@@ -4,7 +4,7 @@ User: "[quote removed]", "[quote removed]", "[quote removed]"
 , and "[quote removed]".
 
 ## What it owns
-`harness/` builds `z3d_harness`, a headless libretro frontend for Azahar's core. It runs a 3DS game
+`app/` builds `z3d`, a libretro frontend for Azahar's core. It runs a 3DS game
 frame by frame from stdin lines, one reply line each (`ok [value]` or `err <reason>`):
 
 | Command | Does |
