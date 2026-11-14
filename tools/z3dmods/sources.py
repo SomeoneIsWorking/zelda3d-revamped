@@ -53,7 +53,7 @@ SOURCES = (
            _home("setup-ui")),
     Source("RmlUi", "https://github.com/mikke89/RmlUi", "ba95ffe8bfb6370efb2cdcca927eaad4710c5413", _home("RmlUi")),
     Source("port-assets", "https://github.com/SomeoneIsWorking/port-assets",
-           "88366028738d6d8974cb845d8afe3fb2fa035da6", lambda cfg: cfg.port_assets),
+           "67831aa4fdbe8fe5d55e31300f0303fd525f4329", lambda cfg: cfg.port_assets),
 )
 
 
