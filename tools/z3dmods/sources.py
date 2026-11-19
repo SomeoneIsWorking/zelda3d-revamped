@@ -47,7 +47,7 @@ def _azahar(cfg: Config) -> Path:
 
 SOURCES = (
     Source("azahar", "https://github.com/SomeoneIsWorking/azahar", app.AZAHAR_REVISION, _azahar, submodules=True),
-    Source("lucent", "https://github.com/SomeoneIsWorking/lucent", "fcf8905631953bbcfe8caf75a457fbcae4cbe445",
+    Source("lucent", "https://github.com/SomeoneIsWorking/lucent", "301fa17635397e95bd84b7e9879bf3090c6d55f1",
            _home("lucent")),
     Source("setup-ui", "https://github.com/SomeoneIsWorking/setup-ui", "6798b0bf014a0e3c73a010566939bf44cb8259ed",
            _home("setup-ui")),
