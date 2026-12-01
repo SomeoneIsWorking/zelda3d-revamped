@@ -14,3 +14,8 @@ for the shadows).
 - **Vegetation:** grass drawn as real 3D blades where the game draws a flat grass texture on the ground.
 - **Vines:** vines as 3D geometry where the game draws a flat vine texture (for example the climbable
   vine walls and the hanging vines inside the Deku Tree, `docs/issues/deku-vines.md`).
+
+User, 2026-12-02 (Fedora), circling the grass tufts in a colour-probe shot of Kokiri Forest: "[quote removed]"
+. The tufts are `s04_kusa_03` (room `spot04_0`,
+mesh 2): flat crossed cards with an alpha-tested grass texture standing on the ground. They are to
+become real 3D grass.
