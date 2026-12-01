@@ -19,3 +19,6 @@ User, 2026-12-02 (Fedora), circling the grass tufts in a colour-probe shot of Ko
 . The tufts are `s04_kusa_03` (room `spot04_0`,
 mesh 2): flat crossed cards with an alpha-tested grass texture standing on the ground. They are to
 become real 3D grass.
+
+User, 2026-12-02 (Fedora), after the ground fade landed: "[quote removed]"
+. The same `s04_kusa_03` tufts; now the next work.
