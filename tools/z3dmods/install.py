@@ -9,6 +9,7 @@ import hashlib
 import json
 import shutil
 import struct
+from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -18,6 +19,7 @@ from z3dmods import (
     bps,
     ctr,
     games,
+    ground_blend,
     ground_uv,
     hud,
     hud_icons,
@@ -211,6 +213,24 @@ def _floored_rooms(rooms: dict[str, bytes]) -> dict[str, bytes]:
     return out
 
 
+def _faded_rooms(rooms: dict[str, bytes], only: set[str] | None = None, label: str = "") -> dict[str, bytes]:
+    """The rooms whose ground ground_blend faded over the floors it meets, each scene's rooms
+    read together; with `only`, just the scenes of those rooms, and just those rooms."""
+    wanted = {stairs.scene_of(path) for path in only} if only is not None else None
+    scenes: dict[str, dict[str, bytes]] = defaultdict(dict)
+    for path, data in rooms.items():
+        scene = stairs.scene_of(path)
+        if wanted is None or scene in wanted:
+            scenes[scene][path] = data
+    out = {}
+    for scene in scenes.values():
+        faded, lines = ground_blend.scene(scene)
+        out.update(faded)
+        for line in lines:
+            print(f"Ground faded{label}, {line}")
+    return out if only is None else {path: data for path, data in out.items() if path in only}
+
+
 def _stepped_rooms(rom: ctr.Ncch, base_romfs: Path | None, floored: dict[str, bytes], named: str,
                    pack: TexturePack | None, rules: bgcheck.Rules,
                    style) -> tuple[dict[str, bytes], dict[str, bgcheck.Use]]:
@@ -271,6 +291,7 @@ def install(cfg: Config, game: GameSet) -> Path:
     code = _apply(game.base["code_patch"], code_patch.read_bytes(), vanilla) if game.patch else vanilla
     game_rooms = _rooms(rom, base_romfs)
     floored = _floored_rooms(game_rooms)
+    grounds = {**floored, **_faded_rooms({**game_rooms, **floored})}
     # Each size of steps is a layer of its own.
     rooms: dict[str, dict[str, bytes]] = {}
     rules = bgcheck.Rules(game.patch, symbols.load(cfg.repo, game.patch), code) if game.stairs else None
@@ -278,7 +299,10 @@ def install(cfg: Config, game: GameSet) -> Path:
     stone = stairs_stone.StoneTextures(pack)
     for layer in stairs_layers:
         style = stairs_stone.Stone(layer.rise, stone) if layer.style == "stone" else stairs.Painted(layer.rise)
-        rooms[layer.folder], uses = _stepped_rooms(rom, base_romfs, floored, game.stairs, pack, rules, style)
+        stepped, uses = _stepped_rooms(rom, base_romfs, floored, game.stairs, pack, rules, style)
+        # The ground fades after the stairs, in what room the stairs leave.
+        rooms[layer.folder] = {**stepped, **_faded_rooms({**game_rooms, **floored, **stepped}, set(stepped),
+                                                         f" ({layer.label})")}
         for scene, use in uses.items():
             print(f"{layer.label} {scene}: {use}")
     for name, steps in sorted(stone.chosen.items()):
@@ -296,7 +320,7 @@ def install(cfg: Config, game: GameSet) -> Path:
     textures = cfg.textures_dir(game.title_id) if game.textures or menus or letters or stone.pack_images else None
     staged = [(folder, _staging(folder)) for folder in (mods, textures) if folder is not None]
     try:
-        _build_mods(cfg, game, rom, pack, code, root, base_romfs, staged[0][1], floored, rooms, words)
+        _build_mods(cfg, game, rom, pack, code, root, base_romfs, staged[0][1], grounds, rooms, words)
         if textures is not None:
             _build_textures(game, texture_root, menus, keyboard, letters, stone.pack_images, fixes, staged[1][1])
         # Every refusal comes before the first file is taken out.
@@ -329,10 +353,10 @@ def _text(cfg: Config, game: GameSet, rom: ctr.Ncch, base_romfs: Path | None,
 
 
 def _build_mods(cfg: Config, game: GameSet, rom: ctr.Ncch, pack: TexturePack | None, code: bytes, root: Path,
-                base_romfs: Path | None, mods: Path, floored: dict[str, bytes], rooms: dict[str, dict[str, bytes]],
+                base_romfs: Path | None, mods: Path, grounds: dict[str, bytes], rooms: dict[str, dict[str, bytes]],
                 words: dict[str, bytes]) -> None:
-    """The game's mods folder, whole, with its record. `floored` are the rooms whose patchwork
-    floors ground_uv mapped by position, `rooms` the stepped files by layer folder."""
+    """The game's mods folder, whole, with its record. `grounds` are the rooms whose ground changed
+    (ground_uv, ground_blend), `rooms` the stepped files by layer folder."""
     if game.patch:
         _layer(cfg, game, code, (root / game.base["exheader"]).read_bytes(), mods, set(rooms))
     else:
@@ -340,7 +364,7 @@ def _build_mods(cfg: Config, game: GameSet, rom: ctr.Ncch, pack: TexturePack | N
         shutil.copyfile(root / game.base["exheader"], mods / "exheader.bin")
     if base_romfs:
         _copy_tree(base_romfs, mods / "romfs")
-    for path, data in [*floored.items(), *words.items()]:
+    for path, data in [*grounds.items(), *words.items()]:
         target = mods / "romfs" / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)

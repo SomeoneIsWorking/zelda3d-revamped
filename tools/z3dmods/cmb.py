@@ -26,12 +26,44 @@ UNSIGNED_SHORT = 0x1403
 MAX_PRIMITIVE_INDICES = 0x7FFF
 WIDTHS = {"position": 3, "normal": 3, "tangent": 3, "color": 4, "tex0": 2, "tex1": 2, "tex2": 2}
 SEPD_ATTRIBUTES = 0x24
+SEPD_CENTER = 0x0C
+# The largest magnitude each integer component type holds.
+_INTEGER_LIMITS = {"b": 127, "B": 255, "h": 32767, "H": 65535, "i": (1 << 31) - 1, "I": (1 << 32) - 1}
+# Material fields (noclip's readMatsChunk): render layer, polygon offset, depth write, blending.
+MATERIAL_LAYER = 0x03
+MATERIAL_POLYGON_OFFSET = 0x05
+MATERIAL_POLYGON_UNITS = 0x07
+MATERIAL_DEPTH_WRITE = 0x135
+MATERIAL_BLEND = 0x138
+MATERIAL_BLEND_FACTORS = 0x13C
+TRANSLUCENT_LAYER = 1
+GL_SRC_ALPHA = 0x302
+GL_ONE_MINUS_SRC_ALPHA = 0x303
+# A decal's depth bias toward the camera, in the units the game's own decals use.
+DECAL_POLYGON_UNITS = -2
+# mshs: entry count at +0x08, opaque meshes at +0x0C, entries from +0x10 (shape u16, material u8).
+MESHES_OPAQUE = 0x0C
+CHUNK_HEADER = 0x10
+# A texture table entry: data size at +0, data offset (in the texture data chunk) at +0x10.
+TEXTURE_ENTRY = 0x24
+TEXTURE_OFFSET = 0x10
+TEXTURE_ALIGN = 0x80
+# The header's first chunk pointer (the skeleton's); the rest follow, one word each.
+FIRST_CHUNK = 0x24
 ATTRIBUTE_SIZE = 0x1C
 SEPD_COUNT = 0x08
 CHUNK_SIZE = 0x04
 VATR_TABLE = 0x0C
 INDEX_COUNT = 0x20
 CHUNK_ALIGN = 0x100
+
+
+class ModelFull(ValueError):
+    """The model's 16-bit indices or offsets cannot take what is added."""
+
+
+class TexturesOutside(ValueError):
+    """The model's textures live outside it (MM3D's .ctxb bundles): none can be added to it."""
 
 
 @dataclass(frozen=True)
@@ -171,6 +203,145 @@ class Cmb:
         entry = table + 0x0C + material * self.layout.material_size + BINDING + slot * BINDING_SIZE
         return struct.unpack_from("<HH", self.data, entry + BINDING_WRAP)
 
+    def material_entry(self, material: int) -> bytes:
+        """The material's record as the model stores it."""
+        table = struct.unpack_from("<I", self.data, self.layout.materials)[0]
+        entry = table + 0x0C + material * self.layout.material_size
+        return self.data[entry:entry + self.layout.material_size]
+
+    def with_mesh(self, shape: int, material: bytes, vertices: dict[str, list[tuple[float, ...]]],
+                  indices: list[int]) -> bytes:
+        """The model with one more mesh, drawn after every other: a copy of `shape`'s layout, in its
+        component types, holding `vertices`, and `material` (a record, as `material_entry` gives)."""
+        if not material[MATERIAL_BLEND]:
+            raise ValueError("an appended mesh draws after the translucent ones; its material must blend")
+        data = self.data
+        layout = self.layout
+
+        def word(at: int) -> int:
+            return struct.unpack_from("<I", data, at)[0]
+
+        mats = word(layout.materials)
+        count = word(mats + 0x08)
+        records = mats + 0x0C + count * layout.material_size
+        new_mats = bytearray(data[mats:records]) + material + data[records:mats + word(mats + CHUNK_SIZE)]
+        struct.pack_into("<II", new_mats, CHUNK_SIZE, len(new_mats), count + 1)
+
+        sklm = word(layout.sklm)
+        mshs = sklm + word(sklm + 0x08)
+        shp = sklm + word(sklm + 0x0C)
+        meshes = word(mshs + 0x08)
+        entries = mshs + CHUNK_HEADER + meshes * layout.mesh_size
+        entry = bytearray(data[entries - layout.mesh_size:entries])
+        struct.pack_into("<HB", entry, 0, len(self.shapes), count)
+        new_mshs = bytearray(data[mshs:entries]) + entry
+        new_mshs.extend(bytes(-len(new_mshs) % 4))
+        struct.pack_into("<II", new_mshs, CHUNK_SIZE, len(new_mshs), meshes + 1)
+
+        template = self.shapes[shape]
+        sepd = bytearray(data[template.offset:template.offset + word(template.offset + CHUNK_SIZE)])
+        for name, values in vertices.items():
+            # The template's formats: the game draws the ones its own models use.
+            attribute = template.attribute(name)
+            code = COMPONENTS[attribute.data_type][0]
+            scale = attribute.scale
+            if code != "f":
+                largest = max(abs(v) for value in values for v in value)
+                scale = max(scale, largest / _INTEGER_LIMITS[code])
+            # Its starts too: the vertices go past the slice's end at one index, as with_shape puts them.
+            at = SEPD_ATTRIBUTES + layout.slices.index(name) * ATTRIBUTE_SIZE
+            struct.pack_into("<f", sepd, at + 4, scale)
+        positions = vertices["position"]
+        struct.pack_into("<3f", sepd, SEPD_CENTER,
+                         *(sum(p[axis] for p in positions) / len(positions) for axis in range(3)))
+        shapes = len(self.shapes)
+        old_first = CHUNK_HEADER + shapes * 2
+        old_first += -old_first % 4
+        first = CHUNK_HEADER + (shapes + 1) * 2
+        first += -first % 4
+        body = data[shp + old_first:shp + word(shp + CHUNK_SIZE)]
+        offsets = [s.offset - shp - old_first + first for s in self.shapes]
+        new_shp = bytearray(data[shp:shp + CHUNK_HEADER])
+        new_shp.extend(struct.pack(f"<{shapes + 1}H", *offsets, first + len(body)))
+        new_shp.extend(bytes(first - len(new_shp)))
+        new_shp.extend(body)
+        new_shp.extend(sepd)
+        if len(new_shp) > 0xFFFF:
+            raise ModelFull("shapes outgrow 16-bit offsets")
+        struct.pack_into("<II", new_shp, CHUNK_SIZE, len(new_shp), shapes + 1)
+        new_sklm = bytearray(data[sklm:sklm + CHUNK_HEADER])
+        struct.pack_into("<III", new_sklm, CHUNK_SIZE, CHUNK_HEADER + len(new_mshs) + len(new_shp),
+                         CHUNK_HEADER, CHUNK_HEADER + len(new_mshs))
+        new_sklm.extend(new_mshs + new_shp)
+
+        grown = self._with_chunks({mats: (bytes(new_mats), word(mats + CHUNK_SIZE)),
+                                   sklm: (bytes(new_sklm), word(sklm + CHUNK_SIZE))})
+        return Cmb.parse(grown).with_shape(shapes, vertices, indices)
+
+    def with_texture(self, source: Cmb, texture: Texture) -> tuple[bytes, int]:
+        """The model holding `source`'s `texture` too, byte for byte (so a texture pack replaces it
+        alike), and its index here; one it holds already is not added twice."""
+        pixels = source.texture_data(texture)
+        if pixels is None or not self.layout.texture_data or not struct.unpack_from("<I", self.data,
+                                                                                     self.layout.texture_data)[0]:
+            raise TexturesOutside(f"{texture.name}: a model whose textures live outside it")
+        for index, held in enumerate(self.textures):
+            if (held.name, held.format, held.width, held.height) == (texture.name, texture.format, texture.width,
+                                                                     texture.height) \
+                    and self.texture_data(held) == pixels:
+                return self.data, index
+        data = self.data
+
+        def word(at: int) -> int:
+            return struct.unpack_from("<I", data, at)[0]
+
+        table = word(self.layout.textures)
+        count = word(table + 0x08)
+        entries = table + 0x0C + count * TEXTURE_ENTRY
+        pixel_chunk = word(self.layout.texture_data)
+        held = word(CHUNK_SIZE) - pixel_chunk
+        offset = held + -held % TEXTURE_ALIGN
+        source_table = struct.unpack_from("<I", source.data, source.layout.textures)[0]
+        at = source_table + 0x0C + source.textures.index(texture) * TEXTURE_ENTRY
+        entry = bytearray(source.data[at:at + TEXTURE_ENTRY])
+        struct.pack_into("<I", entry, TEXTURE_OFFSET, offset)
+        new_table = bytearray(data[table:entries]) + entry + data[entries:table + word(table + CHUNK_SIZE)]
+        struct.pack_into("<II", new_table, CHUNK_SIZE, len(new_table), count + 1)
+        new_pixels = data[pixel_chunk:pixel_chunk + held] + bytes(offset - held) + pixels
+        return self._with_chunks({table: (bytes(new_table), word(table + CHUNK_SIZE)),
+                                  pixel_chunk: (new_pixels, held)}), count
+
+    def _with_chunks(self, replaced: dict[int, tuple[bytes, int]]) -> bytes:
+        """The model with chunks replaced, each start mapped to its new bytes and the length of the
+        old; the chunks after a grown one move, each keeping its alignment."""
+        data = self.data
+
+        def word(at: int) -> int:
+            return struct.unpack_from("<I", data, at)[0]
+
+        pointers = range(FIRST_CHUNK, self.layout.texture_data + 4, 4)
+        starts = sorted({word(at) for at in pointers if word(at)})
+        size = word(CHUNK_SIZE)
+        out = bytearray(data[:starts[0]])
+        moved = {}
+        for i, start in enumerate(starts):
+            end = starts[i + 1] if i + 1 < len(starts) else size
+            # Index and texture data keep their alignment.
+            align = CHUNK_ALIGN if start % CHUNK_ALIGN == 0 else 4
+            out.extend(bytes(-len(out) % align))
+            moved[start] = len(out)
+            if start in replaced:
+                chunk, old = replaced[start]
+                out.extend(chunk)
+                out.extend(data[start + old:end])
+            else:
+                out.extend(data[start:end])
+        for at in pointers:
+            if word(at):
+                struct.pack_into("<I", out, at, moved[word(at)])
+        struct.pack_into("<I", out, CHUNK_SIZE, len(out))
+        return bytes(out)
+
     def attribute_at(self, shape: Shape, name: str) -> int:
         """Offset of the shape's attribute record for a slice: start, then scale at +4."""
         return shape.offset + SEPD_ATTRIBUTES + self.layout.slices.index(name) * ATTRIBUTE_SIZE
@@ -236,7 +407,7 @@ class Cmb:
             stride = COMPONENTS[attribute.data_type][1] * WIDTHS[name]
             base = max(base, -(-(self.vatr[name][1] - attribute.start) // stride))
         if base + count > 0xFFFF:
-            raise ValueError("new vertices do not fit 16-bit indices")
+            raise ModelFull("new vertices do not fit 16-bit indices")
 
         layout = self.layout
         vatr = struct.unpack_from("<I", self.data, layout.vatr)[0]
@@ -271,7 +442,7 @@ class Cmb:
         per_set = -(-len(indices) // 3 // len(shape.prm_chunks)) * 3
         # A set names its first index in 16 bits.
         if index_count + (len(shape.prm_chunks) - 1) * per_set > 0xFFFF:
-            raise ValueError("index buffer outgrows 16-bit primitive offsets")
+            raise ModelFull("index buffer outgrows 16-bit primitive offsets")
         index_data.extend(struct.pack(f"<{len(indices)}H", *(base + i for i in indices)))
         texture_data = struct.unpack_from("<I", self.data, layout.texture_data)[0]
         size = struct.unpack_from("<I", self.data, 4)[0]
@@ -294,6 +465,26 @@ class Cmb:
             struct.pack_into("<H", out, prm + 0x10, UNSIGNED_SHORT)
             struct.pack_into("<HH", out, prm + 0x14, count, index_count + i * per_set)
         return bytes(out)
+
+
+def bound(material: bytes, slot: int, texture: int) -> bytes:
+    """A material record with another texture in a binding slot."""
+    out = bytearray(material)
+    struct.pack_into("<h", out, BINDING + slot * BINDING_SIZE, texture)
+    return bytes(out)
+
+
+def decal(material: bytes) -> bytes:
+    """A material record drawn as the game draws its decals: blended by its alpha, after the opaque
+    meshes, without writing depth, pulled toward the camera over the surface it lies on."""
+    out = bytearray(material)
+    out[MATERIAL_LAYER] = TRANSLUCENT_LAYER
+    out[MATERIAL_POLYGON_OFFSET] = 1
+    struct.pack_into("<b", out, MATERIAL_POLYGON_UNITS, DECAL_POLYGON_UNITS)
+    out[MATERIAL_DEPTH_WRITE] = 0
+    out[MATERIAL_BLEND] = 1
+    struct.pack_into("<HH", out, MATERIAL_BLEND_FACTORS, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+    return bytes(out)
 
 
 def _with_primitive_sets(data: bytes, layout: Layout, sepd: int, sets: int) -> bytes:
@@ -344,7 +535,7 @@ def texture_table(data: bytes, offset: int) -> list[Texture]:
     count = struct.unpack_from("<I", data, offset + 0x08)[0]
     textures = []
     for i in range(count):
-        entry = offset + 0x0C + i * 0x24
+        entry = offset + 0x0C + i * TEXTURE_ENTRY
         size, _, width, height, gl_format, data_offset = struct.unpack_from("<IIHHII", data, entry)
         name = data[entry + 0x14: entry + 0x24].split(b"\0")[0].decode("ascii")
         textures.append(Texture(name, width, height, gl_format, data_offset, size))
