@@ -82,3 +82,6 @@ Fixing it means a blend across the edge: a strip of one texture faded over the o
 new geometry and an alpha-blended material at every such edge, or one of the two images replaced.
 
 The Deku Tree vines (`deku-vines.md`) are walls, which this does not map; they are still open.
+
+User, 2026-12-02 (Fedora): "[quote removed]" — the line between the two ground textures. Fixing it
+by a cross-fade strip at every edge where two ground textures meet (the first of the two ways above).
