@@ -71,17 +71,34 @@ User, 2026-11-27 (Fedora), after `9a05250`: a screenshot of the grass with a sha
 line, brighter and yellower on one side, darker on the other, the grass's grain differing across it.
 That is the line called vertex lighting below; the note was wrong, it is still open.
 
-The line is where two ground textures meet. At the report's spot, a probe that turned the pack's
-`s04_yuka_01r` grey left a V-shaped region in its own grass: room 2's floor (`spot04_2`, mesh 2,
-`s04_ha_01x`), whose edge is the line. A grid probe shows `s04_yuka_01r` itself running unbroken.
-The two images differ in the game's own art (mean colour 49,60,7 against 23,29,8), and the line
-shows in the game without the pack too, blurred. The patchwork fix cannot touch it: the two sides
-are different images.
-
-Fixing it means a blend across the edge: a strip of one texture faded over the other, which needs
-new geometry and an alpha-blended material at every such edge, or one of the two images replaced.
+The line is where two floor meshes with different textures meet. At the report's spot it is the
+edge of room 0's road, `spot04_0` mesh 10, `s04_road_01r`, where it runs down into the hollow by
+Link's house: a probe that turned the road's pack image (`ENVIRONMENT/tex1_128x128_BADA9EE911F937AB_12`,
+grass in the pack) magenta turned the whole V-shaped region magenta. An earlier note here blamed
+room 2's canopy `s04_ha_01x`; that mesh hangs 200 to 1300 units above the ground and is not it. The
+patchwork fix cannot touch it: the two sides are different images, lit and tinted differently.
 
 The Deku Tree vines (`deku-vines.md`) are walls, which this does not map; they are still open.
 
 User, 2026-12-02 (Fedora): "[quote removed]" — the line between the two ground textures. Fixing it
 by a cross-fade strip at every edge where two ground textures meet (the first of the two ways above).
+
+## Fix: the ground faded over its neighbours
+
+`tools/z3dmods/ground_blend.py`, run by `install` after the patchwork mapping and after each stair
+layer: along every open edge of a ground mesh (`ground_uv.ground`) that lies on another floor's open
+edge (within 1 unit across and 4 in height, the two surfaces within 15° of each other), a strip of
+the ground continues onto the other floor at the ground's own mapping and fades out over 16 of its
+texels. The strip is one more mesh of the model of the floor it lies on, so it draws after that floor
+(a later room's meshes draw over an earlier room's); its material is the ground's, blended
+(`cmb.decal`), with the ground's texture copied into that model (`Cmb.with_texture`). Two grounds that
+meet fade one way, the larger over the smaller. Where a model's 16-bit index or vertex ranges are full
+(Hyrule Field, Lon Lon Ranch) the strip is refused and named in the install's output.
+
+The strips first drew nothing: the floor material they copy culls back faces, and they were wound
+the other way from every floor (2544 of 2544 triangles). They now wind as the ground they continue.
+
+Proof: fresh boots to the report's spot, before and after (`scratch/runs/boot-blend`, `boot-wind`):
+the diagonal line at the road's edge is gone, the grass running into the road without a break. With
+the road's pack image magenta (`probe-road2`), the grass visibly fades over the road's edge.
+
