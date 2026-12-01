@@ -39,7 +39,7 @@ _SAME_RUN = 1.5
 _LIMITS = {"b": 127, "h": 32767, "i": (1 << 31) - 1}
 
 
-def _triangles(model: cmb.Cmb, shape: cmb.Shape) -> list[tuple[int, int, int]]:
+def triangles(model: cmb.Cmb, shape: cmb.Shape) -> list[tuple[int, int, int]]:
     indices = model.indices(shape)
     return [tuple(indices[i:i + 3]) for i in range(0, len(indices) - 2, 3)]
 
@@ -64,7 +64,7 @@ def _patchwork(positions, coordinates, triangles, texels: tuple[int, int]) -> fl
     return differ / shared if shared else 0.0
 
 
-def _floor(positions, triangles) -> bool:
+def floor(positions, triangles) -> bool:
     """Whether most of the mesh's area faces up."""
     up = total = 0.0
     for a, b, c in triangles:
@@ -79,8 +79,9 @@ def _floor(positions, triangles) -> bool:
     return total > 0 and up / total >= FLOOR_AREA
 
 
-def _units_per_texel(positions, coordinates, triangles, texels: tuple[int, int]) -> float:
-    """The mesh's median world units per texel along its triangles' edges."""
+def units_per_texel(positions, coordinates, triangles, texels: tuple[int, int]) -> float | None:
+    """The mesh's median world units per texel along its triangles' edges; None when no edge
+    spans a texel."""
     found = []
     for corners in triangles:
         for a, b in ((0, 1), (1, 2), (2, 0)):
@@ -88,10 +89,10 @@ def _units_per_texel(positions, coordinates, triangles, texels: tuple[int, int])
             run = math.hypot(*((coordinates[j][axis] - coordinates[i][axis]) * texels[axis] for axis in (0, 1)))
             if run > 1:
                 found.append(math.dist((positions[i][0], positions[i][2]), (positions[j][0], positions[j][2])) / run)
-    return statistics.median(found)
+    return statistics.median(found) if found else None
 
 
-def _ground(model: cmb.Cmb, texture: cmb.Texture) -> bool:
+def ground(model: cmb.Cmb, texture: cmb.Texture) -> bool:
     """Whether the game's image of `texture` is ground that may be laid anywhere: opaque, alike
     across both axes, and repeating without a seam across its wrap."""
     pixels = model.texture_data(texture)
@@ -155,13 +156,15 @@ def remap(model: bytearray, base: int) -> list[str]:
         texels = (texture.width, texture.height)
         positions = parsed.vertices(shape, "position")
         coordinates = parsed.vertices(shape, "tex0")
-        triangles = _triangles(parsed, shape)
-        if not _floor(positions, triangles) or _patchwork(positions, coordinates, triangles, texels) < PATCHWORK:
+        faces = triangles(parsed, shape)
+        if not floor(positions, faces) or _patchwork(positions, coordinates, faces, texels) < PATCHWORK:
             continue
-        if not _ground(parsed, texture):
+        if not ground(parsed, texture):
             continue
-        units = _units_per_texel(positions, coordinates, triangles, texels)
-        used = sorted({index for corners in triangles for index in corners})
+        units = units_per_texel(positions, coordinates, faces, texels)
+        if units is None:
+            continue
+        used = sorted({index for corners in faces for index in corners})
         placed = {index: (positions[index][0] / (units * texels[0]), -positions[index][2] / (units * texels[1]))
                   for index in used}
         scale = attribute.scale

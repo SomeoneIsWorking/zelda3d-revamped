@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
 from z3dmods import cmb
 
@@ -45,12 +45,16 @@ def _solve(points: list[tuple[float, float]], values: list[float]) -> tuple[floa
 
 
 def render(model: cmb.Cmb, mesh: cmb.Mesh, image: Image.Image, view: View,
-           coordinates: list[tuple[float, ...]] | None = None) -> Image.Image:
+           coordinates: list[tuple[float, ...]] | None = None, canvas: Image.Image | None = None) -> Image.Image:
     """`mesh` of `model` textured with `image`, its own texture coordinates unless `coordinates`
-    (by vertex) stand in for them."""
+    (by vertex) stand in for them, drawn over `canvas` if given. A blended mesh's vertex alpha
+    fades it as the game's decals do."""
     shape = model.shapes[mesh.shape]
     positions = model.vertices(shape, "position")
     uv = coordinates or model.vertices(shape, "tex0")
+    colors = model.vertices(shape, "color")
+    blended = colors is not None and bool(model.material_entry(mesh.material)[cmb.MATERIAL_BLEND])
+    ramp = Image.linear_gradient("L").rotate(90, expand=True).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     indices = model.indices(shape)
     width, height = image.size
     source = image.convert("RGBA")
@@ -66,7 +70,7 @@ def render(model: cmb.Cmb, mesh: cmb.Mesh, image: Image.Image, view: View,
             tilings[count] = sheet
         return tilings[count]
 
-    out = Image.new("RGBA", view.size, (255, 0, 255, 255))
+    out = canvas.copy() if canvas is not None else Image.new("RGBA", view.size, (255, 0, 255, 255))
     for first in range(0, len(indices) - 2, 3):
         corners = indices[first:first + 3]
         points = [view.pixel(positions[i][0], positions[i][2]) for i in corners]
@@ -95,5 +99,11 @@ def render(model: cmb.Cmb, mesh: cmb.Mesh, image: Image.Image, view: View,
                                 Image.Resampling.BILINEAR)
         mask = Image.new("L", box)
         ImageDraw.Draw(mask).polygon([(x - left, y - top) for x, y in points], fill=255)
+        if blended:
+            # The ramp's column is its value: an affine map from pixel to alpha * 255 draws the fade.
+            g, h, k = _solve(points, [colors[i][3] * 255 for i in corners])
+            fade = ramp.transform(box, Image.Transform.AFFINE, (g, h, g * left + h * top + k, 0, 0, 0),
+                                  Image.Resampling.BILINEAR)
+            mask = ImageChops.multiply(mask, fade)
         out.paste(drawn, (left, top), mask)
     return out
