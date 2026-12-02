@@ -23,6 +23,8 @@ SECTIONS {
   .patch.base_b_item kTopHudDraw + 0x458 : { KEEP(*(.patch.base_b_item)) }
   .patch.item_menu_draw kItemMenuDraw : { KEEP(*(.patch.item_menu_draw)) }
   .patch.item_place_cursor kItemMenuPlaceCursor : { KEEP(*(.patch.item_place_cursor)) }
+  .patch.play_destroy kGameplayDestroy : { KEEP(*(.patch.play_destroy)) }
+  .patch.draw_actors kGameplayDraw + kGameplayDrawActorsCall : { KEEP(*(.patch.draw_actors)) }
   .patch.base_camera kGameplayUpdate + 0xA8 : { KEEP(*(.patch.base_camera)) }
   .patch.gear_menu_init kGearMenuInit : { KEEP(*(.patch.gear_menu_init)) }
   .patch.save_menu_init kSaveMenuInit : { KEEP(*(.patch.save_menu_init)) }

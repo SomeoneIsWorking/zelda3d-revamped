@@ -1,10 +1,12 @@
-// Play_Update, overridden: our per-frame features in front of the game's.
+// Play_Update and Gameplay_Destroy, overridden: our per-frame features in front of the game's,
+// and what they hold for a play state let go before the next one loads.
 #include "play_update.hpp"
 
 namespace z3dmods::oot3d {
 
-// The game's Play_Update, from hooks.s.
+// The game's Play_Update and Gameplay_Destroy, from hooks.s.
 void playGame(void *play);
+void destroyPlayGame(void *play);
 
 namespace {
 
@@ -13,6 +15,7 @@ public:
   void update(void *play) {
     updateSlotItems(play);
     updateAutosave(play);
+    updateLawnGrass(play);
     updating_ = true;
     playGame(play);
     updating_ = false;
@@ -32,6 +35,11 @@ constinit PlayUpdate playUpdate;
 
 void updatePlay(void *play) {
   playUpdate.update(play);
+}
+
+void destroyPlay(void *play) {
+  leaveLawnGrass();
+  destroyPlayGame(play);
 }
 
 bool playUpdating() {

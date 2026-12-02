@@ -76,21 +76,40 @@ Next: a lawn needs tens of times these blades, more than any room file can carry
 be drawn at runtime by the patched game around the camera (one tuft model repeated over the ground
 near the player), not baked into rooms.
 
-## Lawn grass at runtime (planned 2026-12-02)
+## Lawn grass at runtime: built (2026-12-02)
 
-The room files hold too few blades for a lawn, so the patched game draws them itself:
+The rooms keep only the card blades (`grass.py`); the lawns are drawn by the patched game near the
+camera (`patch/oot3d/lawn_grass.cpp`) from what the install writes (`tools/z3dmods/lawn.py`):
 
-- Install bakes each room's tufts over its green ground (as `_spread` places them now: position,
-  ground normal, ground colour) into a table, about 10 bytes a tuft, one file per room in the romfs.
-  A full Kokiri lawn (one tuft to 900 square units) is about 20000 tufts, 200 KB.
-- One tuft model (a CMB of 40 blades) goes into an object archive the game always has loaded.
-- Each frame the patch places a pool of models of that tuft (`FUN_00372f38` makes one from an
-  object's CMB; `FUN_003721e0` sets its matrix, `FUN_00372170` queues it, as
-  Bg_Spot01_Idomizu_Draw does) at the table's tufts nearest the camera, each matrix standing the
-  tuft on its ground normal; the tufts past the pool's reach are not drawn.
-- The baked room tufts give way to the runtime ones; the card blades stay in the rooms.
+- Tufts stand over every room's green repeating ground on faces gentler than 35°, one to 400
+  square units, each a tuft model of 80 blades within 9 units. A tuft's colour is one of a 16-colour
+  palette the whole game shares: the ground's vertex colour where it stands with its texture's
+  mean. Each palette colour is a model in the ground's material, that vertex colour on a flat
+  texture of that mean, so the ground's combiner (vertex colour × texture × 2) makes of it what it
+  makes of the ground.
+- A scene's table (`grass/<scene id>.bin`) holds its tufts in 128-unit cells, 5 bytes a tuft, at
+  most 1 MB: Hyrule Field keeps 193544 of its 349142 tufts, Kokiri Forest all 73203 (377 KB).
+- Each tick (Play_Update) the patch loads the scene's table when it enters a scene, picks the 256
+  tufts nearest where the camera looks (`View.at`) within 320 units and ahead of the eye, and grows
+  each colour's model pool to what it picked, at most 384 models in all; spare models of other
+  colours are freed first. The draw (after `Actor_DrawAll`) only sets each model's matrix and
+  queues it, lit as the rooms are (`Lights_DrawRoom`, decomp docs/frame.md "Models").
+- Gameplay_Destroy frees the table and the models before the next scene loads: a field table held
+  through the ranch's load stopped the game, and models kept across scenes ran the model memory out
+  (the lake drawn black).
+- The game's file loader does not check its allocation, so a table loads only where the system
+  arena's largest free block holds it, the block of the largest room of the scene not loaded, and
+  256 KB.
+
+Proof: Kokiri Forest (`scratch/runs/lawntour2`, `lawnr9`): a lawn of the ground's colour around
+Link; a warp tour through Kokiri, Hyrule Field, Lon Lon Ranch, Lake Hylia, Sacred Forest Meadow and
+back loads and draws each.
 
 ### More lawn grass (asked 2026-12-02, Fedora desktop)
 
 On the first runtime lawn in Kokiri Forest and Hyrule Field: "This is very good, can we spread it
 more? more grass?" The lawn should cover the green ground more densely and reach further.
+
+Built the same day: tufts of 80 blades over 9 units instead of 40 over 5, one to 400 square units
+instead of 900 (about 4.5 times the blades on the ground), the table cut to 5 bytes a tuft so the
+larger scenes fit (see above).

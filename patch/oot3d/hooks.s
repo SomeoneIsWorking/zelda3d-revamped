@@ -25,6 +25,16 @@
     b _ZN7z3dmods5oot3d10updatePlayEPv
 .section .expect.play_update, "", %progbits
     .word 0xE92D4FF0 @ push {r4-r11, lr}
+@ Gameplay_Destroy overridden: our play state's holdings let go, then the game's (play_update.cpp).
+.section .patch.play_destroy, "ax", %progbits
+    b _ZN7z3dmods5oot3d11destroyPlayEPv
+.section .expect.play_destroy, "", %progbits
+    .word 0xE92D4010 @ push {r4, lr}
+@ Gameplay_Draw's call of Actor_DrawAll: the actors, then the lawn's grass (lawn_grass.cpp).
+.section .patch.draw_actors, "ax", %progbits
+    bl _ZN7z3dmods5oot3d10drawActorsEPvS1_
+.section .expect.draw_actors, "", %progbits
+    .word 0xEB05FB00 @ bl Actor_DrawAll
 @ Sram_WriteSave's first instruction: every save passes here.
 .section .patch.save_entry, "ax", %progbits
     b save_entry
@@ -271,6 +281,10 @@ _ZN7z3dmods5oot3d12cutsceneGameEPvS1_PKv:
 _ZN7z3dmods5oot3d8playGameEPv:
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     b kPlayUpdate + 4
+.global _ZN7z3dmods5oot3d15destroyPlayGameEPv
+_ZN7z3dmods5oot3d15destroyPlayGameEPv:
+    push {r4, lr}
+    b kGameplayDestroy + 4
 .global _ZN7z3dmods5oot3d10cameraGameEPvS1_
 _ZN7z3dmods5oot3d10cameraGameEPvS1_:
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
