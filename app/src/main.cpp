@@ -64,7 +64,7 @@ std::vector<GameOptions> loadAll(const AppConfig &config, const GameLibrary &lib
 
 // Whether the screens around the game must be made again for `after`.
 bool screensChanged(const GameSetup &before, const GameSetup &after) {
-  return before.layout != after.layout || before.resolution != after.resolution ||
+  return before.resolution != after.resolution ||
          before.customTextures != after.customTextures;
 }
 

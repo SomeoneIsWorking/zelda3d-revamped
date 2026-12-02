@@ -1628,7 +1628,7 @@ def _option_row(session: Session, row: str, key: str) -> None:
 
 
 def _settings(session: Session, pad: Gamepad) -> None:
-    """OoT3D in play: Esc holds the game for its options; a bigger HUD and another layout take
+    """OoT3D in play: Esc holds the game for its options; a bigger HUD and another resolution take
     effect when Esc closes them, on the same game; the pad's View opens them and B closes them;
     Enter is the game's Start (its save prompt) and Tab its item screen, as before."""
     _oot3d_file_1(session)
@@ -1642,9 +1642,9 @@ def _settings(session: Session, pad: Gamepad) -> None:
     _option_category(session, "hud_size", arrow, "options")
     session.press(["Right"])
     session.expect("options: hud_size = ", 5)
-    _option_row(session, "layout", "Up")
+    _option_row(session, "resolution", "Up")
     session.press(["Right"])
-    session.expect("options: layout = ", 5)
+    session.expect("options: resolution = ", 5)
     session.wait(0.5)
     session.shot("options-changed")
     session.key("window", "settings")
