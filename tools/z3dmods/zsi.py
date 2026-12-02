@@ -6,6 +6,7 @@ src/OcarinaOfTime3D/zsi.ts (MIT, Jasper St. Pierre and contributors).
 
 from __future__ import annotations
 
+import math
 import struct
 from dataclasses import dataclass, replace
 
@@ -18,8 +19,11 @@ MULTI_SETUP = 0x18
 # Commands whose word is an offset into the file.
 POINTERS = {0x01, MESH, 0x0B, MULTI_SETUP}
 MESH_ENTRY_MODELS = (0x08, 0x0C)
-# The second model slot, empty in every room the games ship; the game draws a model put there.
-MESH_ENTRY_SECOND = 0x0C
+# A mesh header of this type lists entries the game culls one by one: a centre (three s16), a
+# radius (s16), then an opaque and a translucent model. The games ship one entry a room; the game
+# draws every entry the header counts.
+CULLED = 2
+CULLED_ENTRY = 0x10
 # Where an added model starts in the file: its texture and index data keep their alignment.
 MODEL_ALIGN = 0x100
 CMB_MAGIC = b"cmb "
@@ -67,30 +71,34 @@ class Room:
         offsets = (BASE + struct.unpack_from("<I", self.data, p)[0] for p in self.model_pointers)
         return [o for o in offsets if self.data[o:o + 4] == CMB_MAGIC]
 
-    def second_model(self) -> int | None:
-        """File offset of the model in the mesh entry's second slot, if one is there."""
-        value = struct.unpack_from("<I", self.data, self._mesh_entry() + MESH_ENTRY_SECOND)[0]
-        return BASE + value if value else None
-
-    def with_second_model(self, cmb: bytes) -> bytes:
-        """The room with `cmb` in its mesh entry's second slot, appended to the file."""
-        at = self._mesh_entry() + MESH_ENTRY_SECOND
-        if struct.unpack_from("<I", self.data, at)[0]:
-            raise ValueError("the room's second model slot is taken")
+    def with_entries(self, entries: list[tuple[tuple[float, float, float], float, bytes]]) -> bytes:
+        """The room with more culled mesh entries, each (centre, radius, CMB): the models are
+        appended to the file and drawn opaque where the game finds the sphere in view."""
+        header = self._mesh_header()
+        if self.data[header] != CULLED:
+            raise ValueError(f"mesh header type {self.data[header]}, not culled entries")
+        count = self.data[header + 1]
+        table = BASE + struct.unpack_from("<I", self.data, header + 4)[0]
+        if count + len(entries) > 0xFF:
+            raise ValueError("a mesh header counts at most 255 entries")
+        rows = bytearray(self.data[table:table + count * CULLED_ENTRY])
         out = bytearray(self.data)
-        out.extend(bytes(-len(out) % MODEL_ALIGN))
-        struct.pack_into("<I", out, at, len(out) - BASE)
-        out.extend(cmb)
+        for centre, radius, model in entries:
+            out.extend(bytes(-len(out) % MODEL_ALIGN))
+            rows.extend(struct.pack("<3hhII", *(round(c) for c in centre), min(0x7FFF, math.ceil(radius)),
+                                    len(out) - BASE, 0))
+            out.extend(model)
+        out.extend(bytes(-len(out) % CULLED_ENTRY))
+        out[header + 1] = count + len(entries)
+        struct.pack_into("<I", out, header + 4, len(out) - BASE)
+        out.extend(rows)
         return bytes(out)
 
-    def _mesh_entry(self) -> int:
+    def _mesh_header(self) -> int:
         for command in self.commands:
             code, _, word = struct.unpack_from("<BBxxI", self.data, command)
             if code == MESH:
-                header = BASE + word
-                if self.data[header + 1] != 1:
-                    raise ValueError(f"mesh header with {self.data[header + 1]} entries")
-                return BASE + struct.unpack_from("<I", self.data, header + 4)[0]
+                return BASE + word
         raise ValueError("a room without a mesh header")
 
     def with_model(self, model: int, cmb: bytes) -> bytes:
@@ -120,12 +128,10 @@ class Room:
 def _model_pointers(data: bytes, header: int) -> list[int]:
     count = data[header + 1]
     entries = BASE + struct.unpack_from("<I", data, header + 4)[0]
-    if count == 0:
-        return []
-    if count != 1:
-        raise ValueError(f"mesh header with {count} entries")
-    return [entries + field for field in MESH_ENTRY_MODELS
-            if struct.unpack_from("<I", data, entries + field)[0]]
+    if count > 1 and data[header] != CULLED:
+        raise ValueError(f"mesh header type {data[header]} with {count} entries")
+    return [entry + field for entry in range(entries, entries + count * CULLED_ENTRY, CULLED_ENTRY)
+            for field in MESH_ENTRY_MODELS if struct.unpack_from("<I", data, entry + field)[0]]
 
 
 COLLISION = 0x03
