@@ -126,3 +126,7 @@ multi-grass rendering that I don't know about like object grouping? What do you 
 - The blades sway.
 - Grass stepped on bends under Link and stands back up once he steps off.
 - Draw many tufts cheaply by grouping them.
+
+On the grouped-tuft proposal (skinned tufts within the 3DS GPU's limits), the same day: "Well we
+don't have to be bound by 3DS for anything imo". The grass need not stay within what the 3DS
+hardware can draw.
