@@ -22,3 +22,10 @@ become real 3D grass.
 
 User, 2026-12-02 (Fedora), after the ground fade landed: "[quote removed]"
 . The same `s04_kusa_03` tufts; now the next work.
+
+`s04_kusa_03` is 163 upright quads, about 65 units long and 15 tall, along the ground's edges,
+alpha-tested and drawn both sides. Real blades at about one per 3 units come to about 4000 blades,
+40k indices: more than room 0's model has left under its 16-bit limits. A room's mesh entry has a
+second model slot (+0x0C), empty in every OoT3D room: pointed at a model, the game draws it
+(probe, 2026-12-02: a copy of Kokiri room 0's model with the grass lifted 40 units drew over Link).
+The grass goes in a second model there, with its own 16-bit budget.
