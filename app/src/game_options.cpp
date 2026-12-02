@@ -20,7 +20,6 @@
 namespace z3d::app {
 namespace {
 
-constexpr const char *kLayoutId = "layout";
 constexpr const char *kTexturesId = "textures";
 constexpr const char *kResolutionId = "resolution";
 // "Auto" (the launch's scale), then 1x to this.
@@ -35,10 +34,6 @@ constexpr std::string_view kMouseScale = "mouse_scale";
 constexpr std::string_view kFrameInterpolation = "frame_interpolation";
 // The group of the app's own options.
 constexpr const char *kDisplay = "Display";
-// In ScreenLayout's order.
-constexpr std::array<const char *, 5> kLayoutNames{
-    "Both screens", "Top screen only", "Large top screen", "Side by side", "Single screen"};
-
 std::vector<std::string> switchChoices() {
   return {"Off", "On"};
 }
@@ -149,15 +144,6 @@ GameOptions::GameOptions(const GameSetup &setup, const std::filesystem::path &ma
       blockCount_ += inBlock ? 1 : 0;
     }
   }
-  items_.push_back({kLayoutId,
-                    "Screen layout",
-                    kDisplay,
-                    std::vector<std::string>(kLayoutNames.begin(), kLayoutNames.end()),
-                    static_cast<uint8_t>(setup_.layout),
-                    {},
-                    {},
-                    {},
-                    {}});
   Option resolution;
   resolution.id = kResolutionId;
   resolution.label = "Resolution";
@@ -227,9 +213,7 @@ bool GameOptions::set(std::string_view id, uint8_t value) {
 GameSetup GameOptions::setup() const {
   GameSetup result = setup_;
   for (const Option &item : items_) {
-    if (item.id == kLayoutId) {
-      result.layout = static_cast<ScreenLayout>(item.value);
-    } else if (item.id == kResolutionId && item.value != 0) {
+    if (item.id == kResolutionId && item.value != 0) {
       result.resolution = item.value;
     } else if (item.id == kTexturesId) {
       result.customTextures = item.value != 0;
