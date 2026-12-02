@@ -168,4 +168,7 @@ lawn covers the clearing to its far edge in the ground's colour; blades lie flat
 feet and the strip he walked stands back up within about 2.5 s; tips move between frames half a
 second apart while he stands. Cost, the baseline's recipe: `z3d` 71.93 G instructions against
 71.38 G with no lawn (+0.8 %, spread under 0.1 %) and 88.3 G for the PICA lawn; Vulkan worker
-0.905 G against 0.875 G and 1.72 G. GPU work (blades drawn per present) is not counted yet.
+0.905 G against 0.875 G and 1.72 G. GPU work, the core's `[perf] lawn` lines (2026-12-03, a
+lawn draw a present): Kokiri Forest 151k blades at p50, 188k at p99, 195k at most, in 31 to 34
+draws; Hyrule Field at night (`warp:0xCD`) 148k, 174k, 177k, in 27 to 34 draws. A blade is one
+triangle of three vertices.

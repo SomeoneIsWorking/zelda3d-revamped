@@ -463,6 +463,7 @@ games.
    position input on the tuft, sways and bends it (`lawn_clock`, `lawn_trail` in the VS uniforms)
    and multiplies the colour output by the tuft's. Cells around the eye are drawn in runs, fewer
    of the marker's blades the farther the cell. A device without 18 vertex inputs draws no lawn.
+   At its end the pass logs `[perf] lawn blades` and `[perf] lawn draws`, per lawn draw.
 
 The checkout is named in `env-assets/local.json` as `"azahar_source"`; `app.py` refuses one that is
 not at the pinned revision. `app.core` builds and installs the core once per revision and
