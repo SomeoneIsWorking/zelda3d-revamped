@@ -35,6 +35,12 @@
     bl _ZN7z3dmods5oot3d10drawActorsEPvS1_
 .section .expect.draw_actors, "", %progbits
     .word 0xEB05FB00 @ bl Actor_DrawAll
+@ Gameplay_Draw's fill of the touch screen goes through The One Screen's fade primitive, as
+@ TransitionFade_Draw's does, so its top-screen pass fills the whole screen, not rows 40 to 360.
+.section .patch.touch_fill, "ax", %progbits
+    bl tosFadePrimitive
+.section .expect.touch_fill, "", %progbits
+    .word 0xEB01446C @ bl FUN_003339e8
 @ Sram_WriteSave's first instruction: every save passes here.
 .section .patch.save_entry, "ax", %progbits
     b save_entry
