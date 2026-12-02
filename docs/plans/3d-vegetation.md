@@ -113,3 +113,16 @@ more? more grass?" The lawn should cover the green ground more densely and reach
 Built the same day: tufts of 80 blades over 9 units instead of 40 over 5, one to 400 square units
 instead of 900 (about 4.5 times the blades on the ground), the table cut to 5 bytes a tuft so the
 larger scenes fit (see above).
+
+### Cover the grass, sway, and bend underfoot (asked 2026-12-02, Fedora desktop)
+
+On the dense lawn's screenshots: "looks very nice, you can cover the grass surfaces with this
+without making it lag if you can". "Also I only saw your screenshots so idk how they behave in the
+game, do they sway? and I think we can make it affected by being stepped over like you know then
+revert them back after stepped off". "There should be rendering techniques for efficient
+multi-grass rendering that I don't know about like object grouping? What do you think?"
+
+- Cover every grass surface with the lawn, as far as it can go without lag.
+- The blades sway.
+- Grass stepped on bends under Link and stands back up once he steps off.
+- Draw many tufts cheaply by grouping them.
