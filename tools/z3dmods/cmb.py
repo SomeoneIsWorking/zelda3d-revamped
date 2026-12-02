@@ -33,6 +33,7 @@ _INTEGER_LIMITS = {"b": 127, "B": 255, "h": 32767, "H": 65535, "i": (1 << 31) - 
 MATERIAL_LAYER = 0x03
 MATERIAL_POLYGON_OFFSET = 0x05
 MATERIAL_POLYGON_UNITS = 0x07
+MATERIAL_ALPHA_TEST = 0x130
 MATERIAL_DEPTH_WRITE = 0x135
 MATERIAL_BLEND = 0x138
 MATERIAL_BLEND_FACTORS = 0x13C
@@ -278,6 +279,132 @@ class Cmb:
                                    sklm: (bytes(new_sklm), word(sklm + CHUNK_SIZE))})
         return Cmb.parse(grown).with_shape(shapes, vertices, indices)
 
+    def alone(self, parts: list[tuple[int, dict[str, list[tuple[float, ...]]], list[int]]]) -> bytes:
+        """A model of this one's meshes in `parts` alone, each (mesh, vertices, indices): the mesh's
+        material and vertex layout drawn with those triangles. It holds just their materials and
+        textures, and every 16-bit range is its own."""
+        data = self.data
+        layout = self.layout
+
+        def word(at: int) -> int:
+            return struct.unpack_from("<I", data, at)[0]
+
+        parts = sorted(parts, key=lambda part: part[0])
+        materials = sorted({self.meshes[mesh].material for mesh, _, _ in parts})
+        textures = sorted({t for material in materials for t in self.materials[material] if t >= 0})
+        new_material = {old: new for new, old in enumerate(materials)}
+        new_texture = {old: new for new, old in enumerate(textures)}
+
+        mats = word(layout.materials)
+        records_end = mats + 0x0C + len(self.materials) * layout.material_size
+        new_mats = bytearray(data[mats:mats + 0x0C])
+        for material in materials:
+            record = bytearray(self.material_entry(material))
+            for slot, texture in enumerate(self.materials[material]):
+                if texture >= 0:
+                    struct.pack_into("<h", record, BINDING + slot * BINDING_SIZE, new_texture[texture])
+            new_mats.extend(record)
+        new_mats.extend(data[records_end:mats + word(mats + CHUNK_SIZE)])
+        struct.pack_into("<II", new_mats, CHUNK_SIZE, len(new_mats), len(materials))
+
+        table = word(layout.textures)
+        pixel_chunk = word(layout.texture_data)
+        new_table = bytearray(data[table:table + 0x0C])
+        new_pixels = bytearray()
+        for texture in textures:
+            entry = bytearray(data[table + 0x0C + texture * TEXTURE_ENTRY:table + 0x0C + (texture + 1) * TEXTURE_ENTRY])
+            if pixel_chunk:
+                new_pixels.extend(bytes(-len(new_pixels) % TEXTURE_ALIGN))
+                struct.pack_into("<I", entry, TEXTURE_OFFSET, len(new_pixels))
+                new_pixels.extend(self.texture_data(self.textures[texture]))
+            new_table.extend(entry)
+        new_table.extend(data[table + 0x0C + len(self.textures) * TEXTURE_ENTRY:table + word(table + CHUNK_SIZE)])
+        struct.pack_into("<II", new_table, CHUNK_SIZE, len(new_table), len(textures))
+
+        sklm = word(layout.sklm)
+        mshs = sklm + word(sklm + 0x08)
+        shp = sklm + word(sklm + 0x0C)
+        new_mshs = bytearray(data[mshs:mshs + CHUNK_HEADER])
+        for number, (mesh, _, _) in enumerate(parts):
+            at = mshs + CHUNK_HEADER + mesh * layout.mesh_size
+            entry = bytearray(data[at:at + layout.mesh_size])
+            struct.pack_into("<HB", entry, 0, number, new_material[self.meshes[mesh].material])
+            new_mshs.extend(entry)
+        new_mshs.extend(bytes(-len(new_mshs) % 4))
+        opaque = sum(1 for mesh, _, _ in parts if mesh < word(mshs + MESHES_OPAQUE))
+        struct.pack_into("<III", new_mshs, CHUNK_SIZE, len(new_mshs), len(parts), opaque)
+
+        first = CHUNK_HEADER + len(parts) * 2
+        first += -first % 4
+        sepds = bytearray()
+        offsets = []
+        for mesh, vertices, _ in parts:
+            template = self.shapes[self.meshes[mesh].shape]
+            sepd = bytearray(data[template.offset:template.offset + word(template.offset + CHUNK_SIZE)])
+            # The vertices start each slice, at scales that hold them.
+            for i, name in enumerate(layout.slices):
+                struct.pack_into("<I", sepd, SEPD_ATTRIBUTES + i * ATTRIBUTE_SIZE, 0)
+                if name in vertices:
+                    attribute = template.attribute(name)
+                    code = COMPONENTS[attribute.data_type][0]
+                    if code != "f":
+                        largest = max(abs(v) for value in vertices[name] for v in value)
+                        struct.pack_into("<f", sepd, SEPD_ATTRIBUTES + i * ATTRIBUTE_SIZE + 4,
+                                         max(attribute.scale, largest / _INTEGER_LIMITS[code]))
+            offsets.append(first + len(sepds))
+            sepds.extend(sepd)
+        new_shp = bytearray(data[shp:shp + CHUNK_HEADER])
+        new_shp.extend(struct.pack(f"<{len(parts)}H", *offsets))
+        new_shp.extend(bytes(first - len(new_shp)))
+        new_shp.extend(sepds)
+        if len(new_shp) > 0xFFFF:
+            raise ModelFull("shapes outgrow 16-bit offsets")
+        struct.pack_into("<II", new_shp, CHUNK_SIZE, len(new_shp), len(parts))
+        new_sklm = bytearray(data[sklm:sklm + CHUNK_HEADER])
+        struct.pack_into("<III", new_sklm, CHUNK_SIZE, CHUNK_HEADER + len(new_mshs) + len(new_shp),
+                         CHUNK_HEADER, CHUNK_HEADER + len(new_mshs))
+        new_sklm.extend(new_mshs + new_shp)
+
+        replaced = {mats: (bytes(new_mats), word(mats + CHUNK_SIZE)),
+                    table: (bytes(new_table), word(table + CHUNK_SIZE)),
+                    sklm: (bytes(new_sklm), word(sklm + CHUNK_SIZE))}
+        if pixel_chunk:
+            replaced[pixel_chunk] = (bytes(new_pixels), word(CHUNK_SIZE) - pixel_chunk)
+        emptied = bytearray(self._with_chunks(replaced))
+        vatr = struct.unpack_from("<I", emptied, layout.vatr)[0]
+        for i in range(len(layout.slices)):
+            struct.pack_into("<I", emptied, vatr + VATR_TABLE + i * 8, 0)
+        struct.pack_into("<I", emptied, INDEX_COUNT, 0)
+        out = bytes(emptied)
+        for number, (_, vertices, indices) in enumerate(parts):
+            out = Cmb.parse(out).with_shape(number, vertices, indices)
+        return out
+
+    def without_mesh(self, mesh: int) -> bytes:
+        """The model with a mesh no longer drawn; its shape and material stay."""
+        data = self.data
+        layout = self.layout
+
+        def word(at: int) -> int:
+            return struct.unpack_from("<I", data, at)[0]
+
+        sklm = word(layout.sklm)
+        mshs = sklm + word(sklm + 0x08)
+        shp = sklm + word(sklm + 0x0C)
+        count, opaque = word(mshs + 0x08), word(mshs + MESHES_OPAQUE)
+        entries = mshs + CHUNK_HEADER
+        new_mshs = bytearray(data[mshs:entries])
+        new_mshs.extend(data[entries:entries + mesh * layout.mesh_size])
+        new_mshs.extend(data[entries + (mesh + 1) * layout.mesh_size:entries + count * layout.mesh_size])
+        new_mshs.extend(bytes(-len(new_mshs) % 4))
+        struct.pack_into("<III", new_mshs, CHUNK_SIZE, len(new_mshs), count - 1, opaque - (mesh < opaque))
+        body = data[shp:shp + word(shp + CHUNK_SIZE)]
+        new_sklm = bytearray(data[sklm:sklm + CHUNK_HEADER])
+        struct.pack_into("<III", new_sklm, CHUNK_SIZE, CHUNK_HEADER + len(new_mshs) + len(body),
+                         CHUNK_HEADER, CHUNK_HEADER + len(new_mshs))
+        new_sklm.extend(new_mshs + body)
+        return self._with_chunks({sklm: (bytes(new_sklm), word(sklm + CHUNK_SIZE))})
+
     def with_texture(self, source: Cmb, texture: Texture) -> tuple[bytes, int]:
         """The model holding `source`'s `texture` too, byte for byte (so a texture pack replaces it
         alike), and its index here; one it holds already is not added twice."""
@@ -398,7 +525,10 @@ class Cmb:
             return Cmb.parse(_with_primitive_sets(self.data, self.layout, shape.offset, sets)).with_shape(
                 shape_index, vertices, indices)
         arrays = self.arrays(shape)
-        if set(arrays) != set(vertices):
+        readable = {name for name in self.layout.slices
+                    if name in WIDTHS and shape.attribute(name).mode == ATTRIBUTE_ARRAY}
+        # An emptied model (`single`) has no slices yet: what the shape reads as arrays is wanted.
+        if not set(arrays) <= set(vertices) <= readable:
             raise ValueError(f"shape {shape_index} has arrays {arrays}, got {sorted(vertices)}")
         count = len(next(iter(vertices.values())))
         base = 0

@@ -5,8 +5,8 @@
 - `shared/setup-ui` (beside this repo's parent, consumed by `app/CMakeLists.txt` like Lucent): the first-run screen every port shows; RmlUi from the `RmlUi` checkout beside it.
 - `shared/bug-report` (consumed the same way): the RmlUi bug report form on `lucent::bug_report`.
 - `tools/z3dmods/ctr.py`: decrypted CCI/NCCH/exheader/ExeFS/RomFS reading and `.code` LZ decompression.
-- `tools/z3dmods/zsi.py`: OoT3D and MM3D room files: header commands, their CMB models, replacing a model and moving what follows. Scene files: the collision's vertices and triangles, read and written.
-- `tools/z3dmods/cmb.py`: CMB models, OoT3D's version 6 and MM3D's 10: textures, materials, meshes, vertices; rewriting one shape's geometry, adding a mesh or a texture.
+- `tools/z3dmods/zsi.py`: OoT3D and MM3D room files: header commands, their CMB models, replacing a model and moving what follows, filling the mesh entry's second model slot. Scene files: the collision's vertices and triangles, read and written.
+- `tools/z3dmods/cmb.py`: CMB models, OoT3D's version 6 and MM3D's 10: textures, materials, meshes, vertices; rewriting one shape's geometry, adding a mesh or a texture, dropping a mesh, a model of some meshes alone.
 - `tools/z3dmods/lzs.py`: unpacks MM3D's LzS-wrapped game files.
 - `tools/z3dmods/etc1.py`: 3DS ETC1/ETC1A4 texture decoding and encoding.
 - `tools/z3dmods/pica_texture.py`: PICA texture decoding (RGBA4444, 4-bit alpha, ETC1, ETC1A4), 4-bit alpha encoding and Azahar's custom-texture file name, by either of its hashes.
@@ -32,6 +32,7 @@
 - `tools/z3dmods/bps.py`: BPS info and apply, with source and target CRC checks.
 - `tools/z3dmods/ground_uv.py`: floors whose texture the model lays as a patchwork of turned and mirrored cells, given texture coordinates from world x and z at install.
 - `tools/z3dmods/ground_blend.py`: ground faded over the floor meshes it meets, as a blended strip added to the neighbouring floor's model at install.
+- `tools/z3dmods/grass.py`: upright grass cards stood up as blades of grass, in the room's second model, at install.
 - `tools/z3dmods/model_render.py`: a room mesh drawn textured from above, from the model and an image alone, to check texture coordinates without the emulator.
 - `tools/z3dmods/install.py`: installs a `sets/<game>.json` set into Azahar's `load/`, with an install record.
 - `tools/z3dmods/azahar_config.py`: global `qt-config.ini` edits.

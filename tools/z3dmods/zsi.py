@@ -18,6 +18,10 @@ MULTI_SETUP = 0x18
 # Commands whose word is an offset into the file.
 POINTERS = {0x01, MESH, 0x0B, MULTI_SETUP}
 MESH_ENTRY_MODELS = (0x08, 0x0C)
+# The second model slot, empty in every room the games ship; the game draws a model put there.
+MESH_ENTRY_SECOND = 0x0C
+# Where an added model starts in the file: its texture and index data keep their alignment.
+MODEL_ALIGN = 0x100
 CMB_MAGIC = b"cmb "
 CMB_SIZE = 0x04
 
@@ -62,6 +66,32 @@ class Room:
         """File offsets of the room's CMB models."""
         offsets = (BASE + struct.unpack_from("<I", self.data, p)[0] for p in self.model_pointers)
         return [o for o in offsets if self.data[o:o + 4] == CMB_MAGIC]
+
+    def second_model(self) -> int | None:
+        """File offset of the model in the mesh entry's second slot, if one is there."""
+        value = struct.unpack_from("<I", self.data, self._mesh_entry() + MESH_ENTRY_SECOND)[0]
+        return BASE + value if value else None
+
+    def with_second_model(self, cmb: bytes) -> bytes:
+        """The room with `cmb` in its mesh entry's second slot, appended to the file."""
+        at = self._mesh_entry() + MESH_ENTRY_SECOND
+        if struct.unpack_from("<I", self.data, at)[0]:
+            raise ValueError("the room's second model slot is taken")
+        out = bytearray(self.data)
+        out.extend(bytes(-len(out) % MODEL_ALIGN))
+        struct.pack_into("<I", out, at, len(out) - BASE)
+        out.extend(cmb)
+        return bytes(out)
+
+    def _mesh_entry(self) -> int:
+        for command in self.commands:
+            code, _, word = struct.unpack_from("<BBxxI", self.data, command)
+            if code == MESH:
+                header = BASE + word
+                if self.data[header + 1] != 1:
+                    raise ValueError(f"mesh header with {self.data[header + 1]} entries")
+                return BASE + struct.unpack_from("<I", self.data, header + 4)[0]
+        raise ValueError("a room without a mesh header")
 
     def with_model(self, model: int, cmb: bytes) -> bytes:
         """The room with the CMB at a file offset replaced; everything after it moves."""
