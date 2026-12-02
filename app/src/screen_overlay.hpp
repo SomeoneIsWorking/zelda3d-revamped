@@ -4,6 +4,7 @@
 // elements in play, the whole screen large in a menu, nothing while the game blanks it.
 #pragma once
 
+#include "emulator.hpp"
 #include "app_config.hpp"
 
 #include <cstdint>
@@ -18,7 +19,6 @@ class Value;
 
 namespace z3d::app {
 
-class Emulator;
 class GameWindow;
 
 // A pixel of the 320x240 touch screen.
@@ -117,6 +117,7 @@ private:
   Emulator &emulator_;
   std::optional<Screens> screens_;
   std::optional<size_t> layout_;
+  Emulator::Observation frameObservation_;
 };
 
 } // namespace z3d::app

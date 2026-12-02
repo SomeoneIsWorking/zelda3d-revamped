@@ -265,7 +265,7 @@ ScreenOverlay::ScreenOverlay(GameWindow &window, Emulator &emulator, const GameS
   found.outside = named(outside);
   screens_ = std::move(found);
   update();
-  emulator_.onFrame([this] {
+  frameObservation_ = emulator_.onFrame([this] {
     update();
   });
 }
