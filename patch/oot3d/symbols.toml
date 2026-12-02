@@ -2,6 +2,8 @@
 
 [functions]
 kMenuPartDraw = "FUN_002fb934"
+kFadePrimitive = "FUN_003339e8"
+kScreenFill = "FUN_0045d018"
 kItemMenuDrawUnk4C = "FUN_00441fcc"
 kSaveMenuInit = "SaveMenu_Init"
 kFileChooseInitQuads = "FileChoose_InitQuads"
@@ -282,6 +284,7 @@ kArrowTurnConvert = "TARGET_DRAW_ARROW_TURN_CONVERT"
 kArrowTurnStep = "TARGET_ARROW_TURN_STEP"
 kGameplayDrawActorsCall = "GAMEPLAY_DRAW_ACTORS_CALL"
 kGameplayDrawTouchFillCall = "GAMEPLAY_DRAW_TOUCH_FILL_CALL"
+kScreenFillTopCall = "SCREEN_FILL_TOP_CALL"
 kModelSystemFactory = "MODEL_SYSTEM_FACTORY"
 kModelSystemCmbOwner = "MODEL_SYSTEM_CMB_OWNER"
 kCmbManagerSize = "CMB_MANAGER_SIZE"

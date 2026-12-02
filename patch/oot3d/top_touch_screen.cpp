@@ -28,6 +28,7 @@ inline constexpr uint32_t kBackLitQuads = 3;
 
 using ViewportFn = void (*)(int x, int y, int width, int height);
 using DrawFn = void (*)(void *model);
+using FadeFn = void (*)(void *queue, uint32_t lane, const float *rgba, uint32_t order);
 
 // The projection's row for clip y, of a 4x4 row-major matrix; x is the touch screen's across.
 inline constexpr int kClipYScale = 4;
@@ -90,6 +91,14 @@ void touchViewport(int x, int y, int width, int height) {
     height = static_cast<int>(kTopWidth);
   }
   guest::function<ViewportFn>(kGlViewport)(x, y, width, height);
+}
+
+// FUN_0045d018's fill of the top screen. At file select The One Screen draws over that screen but
+// lets it show through, and the touch screen's fill already fades the whole of it, so it is left out.
+void topFill(void *queue, uint32_t lane, const float *rgba, uint32_t order) {
+  if (!fileSelectUp()) {
+    guest::function<FadeFn>(kFadePrimitive)(queue, lane, rgba, order);
+  }
 }
 
 // The touch screen's backdrop model drawn; while widened, over x -40 to 360 instead of 0 to 320.

@@ -41,6 +41,11 @@
     bl tosFadePrimitive
 .section .expect.touch_fill, "", %progbits
     .word 0xEB01446C @ bl FUN_003339e8
+@ FUN_0045d018's fill of the top screen; top_touch_screen.cpp leaves it out at file select.
+.section .patch.top_fill, "ax", %progbits
+    bl _ZN7z3dmods5oot3d7topFillEPvjPKfj
+.section .expect.top_fill, "", %progbits
+    .word 0xEBFB5784 @ bl FUN_003339e8
 @ Sram_WriteSave's first instruction: every save passes here.
 .section .patch.save_entry, "ax", %progbits
     b save_entry
