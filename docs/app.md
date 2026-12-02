@@ -456,6 +456,13 @@ games.
    the pack's own while `<name>` is selected. A change drops only the cached textures some
    variant replaces (`RasterizerCache::UnregisterVariantSurfaces`); their next use uploads the
    selected image.
+9. `renderer_vulkan`: the lawn (`video_core/lawn.h`, `RasterizerInterface::SetLawn`, `LawnPass`).
+   An accelerated draw that loads its first attribute from the scene's marker array is drawn once a
+   tuft: its pipeline adds an instance binding (`LAWN_BINDING`, inputs 16 and 17) and gives the
+   fixed attributes' binding stride 0, its vertex shader (`PicaVSConfigState::lawn`) places the
+   position input on the tuft, sways and bends it (`lawn_clock`, `lawn_trail` in the VS uniforms)
+   and multiplies the colour output by the tuft's. Cells around the eye are drawn in runs, fewer
+   of the marker's blades the farther the cell. A device without 18 vertex inputs draws no lawn.
 
 The checkout is named in `env-assets/local.json` as `"azahar_source"`; `app.py` refuses one that is
 not at the pinned revision. `app.core` builds and installs the core once per revision and
