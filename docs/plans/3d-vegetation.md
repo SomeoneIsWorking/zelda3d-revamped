@@ -29,3 +29,23 @@ alpha-tested and drawn both sides. Real blades at about one per 3 units come to 
 second model slot (+0x0C), empty in every OoT3D room: pointed at a model, the game draws it
 (probe, 2026-12-02: a copy of Kokiri room 0's model with the grass lifted 40 units drew over Link).
 The grass goes in a second model there, with its own 16-bit budget.
+
+## Grass: built (2026-12-02)
+
+`tools/z3dmods/grass.py`, run by `install` after the ground fades (and in each stair layer): every
+upright alpha-tested card whose texture matches the set's `grass` pattern (`^s\d\d_kusa_\d\d$` for
+OoT3D) becomes a clump of blades along its foot, each blade three triangles (root, bend, tip),
+tapered, leaning, wearing one of the card art's painted blades (a column's longest opaque run) and
+the card's colours, darker at the root. A room's blades are one model of those meshes alone
+(`Cmb.alone`: just their materials and textures) in the room's second model slot
+(`Room.with_second_model`); the cards are dropped (`Cmb.without_mesh`). Blades stand every 1.5 units
+of foot, fewer where a room's would pass the model's 65535 indices (9 a blade).
+
+OoT3D: 22 card meshes in 15 rooms (Kokiri Forest, Kakariko, the graveyard, Zora's River, Lake
+Hylia, the Lost Woods, Gerudo Valley and Fortress, Lon Lon Ranch), 1000 to 7700 blades a room.
+
+Proof: Kokiri Forest's clump by Saria, before and after on the same steps (`scratch/runs/grass0`,
+`grass1`): the painted tuft is gone and blades stand in its place. A warp tour through every scene
+with grass (`scratch/runs/grass-tour`) loads and draws each.
+
+Not yet: MM3D (its set names no grass), the vines, wind.
