@@ -89,3 +89,8 @@ The room files hold too few blades for a lawn, so the patched game draws them it
   Bg_Spot01_Idomizu_Draw does) at the table's tufts nearest the camera, each matrix standing the
   tuft on its ground normal; the tufts past the pool's reach are not drawn.
 - The baked room tufts give way to the runtime ones; the card blades stay in the rooms.
+
+### More lawn grass (asked 2026-12-02, Fedora desktop)
+
+On the first runtime lawn in Kokiri Forest and Hyrule Field: "This is very good, can we spread it
+more? more grass?" The lawn should cover the green ground more densely and reach further.
