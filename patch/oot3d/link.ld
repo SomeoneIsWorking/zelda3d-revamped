@@ -26,6 +26,7 @@ SECTIONS {
   .patch.play_destroy kGameplayDestroy : { KEEP(*(.patch.play_destroy)) }
   .patch.draw_actors kGameplayDraw + kGameplayDrawActorsCall : { KEEP(*(.patch.draw_actors)) }
   .patch.touch_fill kGameplayDraw + kGameplayDrawTouchFillCall : { KEEP(*(.patch.touch_fill)) }
+  .patch.top_fill kScreenFill + kScreenFillTopCall : { KEEP(*(.patch.top_fill)) }
   .patch.base_camera kGameplayUpdate + 0xA8 : { KEEP(*(.patch.base_camera)) }
   .patch.gear_menu_init kGearMenuInit : { KEEP(*(.patch.gear_menu_init)) }
   .patch.save_menu_init kSaveMenuInit : { KEEP(*(.patch.save_menu_init)) }
