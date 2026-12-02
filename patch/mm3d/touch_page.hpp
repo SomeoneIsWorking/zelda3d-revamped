@@ -21,7 +21,7 @@ struct PageFrame {
     return top + scale * touchY;
   }
 
-  // The page's root.
+  // The page's root; a layout moved is worked out again, so it draws there this frame.
   void place(void *layout) const;
   // A child with its own layout, whose touch point (touchX, touchY) is drawn at full size at
   // (toX, toY). Its own layout's root carries it, since the game animates the child's translate.
@@ -36,7 +36,7 @@ struct PageFrame {
 
 // The roots the game places itself in touch pixels (cells, cursors, icons), put where a frame takes
 // them. The game's own place is kept field by field, since it may write the translate alone, so
-// a field it has not written since is not placed twice.
+// a field it has not written since is not placed twice; a layout moved is worked out again.
 class FrameRoots {
 public:
   void place(void *layout, const PageFrame &frame);

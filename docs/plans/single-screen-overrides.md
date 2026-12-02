@@ -26,6 +26,12 @@ User, 2026-12-03 (Fedora desktop), on the screen layout option: "[quote removed]
   hooks in the screens' draw and update functions.
 - Both: the mid-function patches listed in overrides-not-patches.md.
 
+## Done
+- 2026-12-03: the screen layout option removed (step 1).
+- 2026-12-03: MM3D's Bombers' Notebook drawn by the game on the top screen through an override of
+  `ScheduleScreen_Draw` at its entry (`patch/mm3d/notebook_screen.cpp`); no MM3D screen uses the
+  side-by-side layout.
+
 ## Order
 1. Remove the screen layout option; each set's layout is the top screen alone.
 2. MM3D: every screen left on the overlay or side by side drawn by the game on the top screen;

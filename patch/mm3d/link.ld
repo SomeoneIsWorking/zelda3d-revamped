@@ -41,6 +41,7 @@ SECTIONS {
   .patch.item_base_70 kItemScreenDrawBase + kItemScreenDrawBase70Call : { KEEP(*(.patch.item_base_70)) }
   .patch.item_base_icon kItemScreenDrawBase + kItemScreenDrawBaseIconCall : { KEEP(*(.patch.item_base_icon)) }
   .patch.item_base_held kItemScreenDrawBase + kItemScreenDrawBaseHeldCall : { KEEP(*(.patch.item_base_held)) }
+  .patch.schedule_draw kScheduleScreenDraw : { KEEP(*(.patch.schedule_draw)) }
   .patch.options_update kOptionsScreenVtable + kOptionsScreenUpdateSlot * 4 : { KEEP(*(.patch.options_update)) }
   .patch.file_select_init kFileSelectScreenVtable + kFileSelectScreenInitSlot * 4 : { KEEP(*(.patch.file_select_init)) }
   . = PAYLOAD;
