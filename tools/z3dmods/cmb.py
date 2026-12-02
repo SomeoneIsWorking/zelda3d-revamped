@@ -32,7 +32,8 @@ _INTEGER_LIMITS = {"b": 127, "B": 255, "h": 32767, "H": 65535, "i": (1 << 31) - 
 # Material fields (noclip's readMatsChunk): render layer, polygon offset, depth write, blending.
 MATERIAL_LAYER = 0x03
 MATERIAL_CULL = 0x04
-CULL_NONE = 0x00
+# Both sides drawn, as the game's grass cards have it; 0 and 2 drew a tuft's blades facing one way.
+CULL_NONE = 0x03
 MATERIAL_POLYGON_OFFSET = 0x05
 MATERIAL_POLYGON_UNITS = 0x07
 MATERIAL_ALPHA_TEST = 0x130
@@ -50,6 +51,8 @@ CHUNK_HEADER = 0x10
 # A texture table entry: data size at +0, data offset (in the texture data chunk) at +0x10.
 TEXTURE_ENTRY = 0x24
 TEXTURE_OFFSET = 0x10
+# A texture entry's width and height (u16 each), after its size and its mip levels.
+TEXTURE_SIZE = 0x08
 TEXTURE_ALIGN = 0x80
 # The header's first chunk pointer (the skeleton's); the rest follow, one word each.
 FIRST_CHUNK = 0x24
@@ -384,6 +387,33 @@ class Cmb:
         for number, (_, _, vertices, indices) in enumerate(parts):
             out = Cmb.parse(out).with_shape(number, vertices, indices)
         return out
+
+    def with_image(self, index: int, width: int, height: int, levels: int, pixels: bytes) -> bytes:
+        """The model with texture `index` drawn from `pixels`, `levels` mip levels of `width` by
+        `height` in the texture's own format; every texture's data is laid out again."""
+        data = self.data
+
+        def word(at: int) -> int:
+            return struct.unpack_from("<I", data, at)[0]
+
+        table = word(self.layout.textures)
+        pixel_chunk = word(self.layout.texture_data)
+        if not pixel_chunk:
+            raise TexturesOutside("the model's textures live outside it")
+        new_table = bytearray(data[table:table + word(table + CHUNK_SIZE)])
+        new_pixels = bytearray()
+        for number, texture in enumerate(self.textures):
+            entry = 0x0C + number * TEXTURE_ENTRY
+            new_pixels.extend(bytes(-len(new_pixels) % TEXTURE_ALIGN))
+            image = self.texture_data(texture)
+            if number == index:
+                image = pixels
+                struct.pack_into("<IH", new_table, entry, len(pixels), levels)
+                struct.pack_into("<HH", new_table, entry + TEXTURE_SIZE, width, height)
+            struct.pack_into("<I", new_table, entry + TEXTURE_OFFSET, len(new_pixels))
+            new_pixels.extend(image)
+        return self._with_chunks({table: (bytes(new_table), word(table + CHUNK_SIZE)),
+                                  pixel_chunk: (bytes(new_pixels), word(CHUNK_SIZE) - pixel_chunk)})
 
     def without_mesh(self, mesh: int) -> bytes:
         """The model with a mesh no longer drawn; its shape and material stay."""

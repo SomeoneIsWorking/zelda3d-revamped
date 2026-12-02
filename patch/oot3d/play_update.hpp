@@ -1,10 +1,13 @@
-// Play_Update overridden (play_update.cpp): what runs once per play frame before the game's own.
+// Play_Update and Gameplay_Destroy overridden (play_update.cpp): what runs once per play frame
+// before the game's own, and what a play state's end releases.
 #pragma once
 
 namespace z3dmods::oot3d {
 
 void updateSlotItems(void *play);
 void updateAutosave(void *play);
+void updateLawnGrass(void *play);
+void leaveLawnGrass();
 // Inside the game's Play_Update.
 bool playUpdating();
 

@@ -6,9 +6,8 @@ of a texture the set names (its "grass" pattern) becomes a clump of blades along
 leaning, of the card's height. Each blade wears one of the card art's own painted blades (a long
 opaque run in one column of its texture) and the card's colours, darker at the root. The blades
 are models of their own in culled mesh entries of the room (`zsi.CULLED`), halved until each
-model has every 16-bit range to itself; the cards are no
-longer drawn. Tufts of blades also spread over the room's green repeating ground, each blade
-wearing the ground's texture and colour at its tuft.
+model has every 16-bit range to itself; the cards are no longer drawn. The lawns' grass is the
+game's to draw (lawn.py).
 """
 
 from __future__ import annotations
@@ -18,8 +17,6 @@ import random
 import re
 from collections import defaultdict
 from dataclasses import dataclass
-
-from PIL import ImageStat
 
 from z3dmods import cmb, ground_uv, pica_texture, zsi
 
@@ -39,20 +36,8 @@ WIDTH = (1.6, 3.0)
 HEIGHT = (0.6, 1.15)
 # How far the tip leans out, against the blade's height.
 LEAN = (0.2, 0.6)
-# Spread blades stand in tufts of this many, within this radius in world units, one tuft to this
-# much ground (square world units) as the room's blades allow.
-TUFT = 40
-TUFT_RADIUS = 5.0
-TUFT_AREA = 900.0
 # A blade's tip against its root's colour: lighter, so it reads against the ground it grows from.
 TIP_LIGHT = 1.3
-# Spread blades' height and root width, in world units, and the steepest ground they grow on.
-LAWN_HEIGHT = (5.0, 13.0)
-LAWN_WIDTH = (1.2, 2.4)
-STEEPEST = math.radians(35)
-# A green texture's green channel outweighs red and blue by this much.
-GREEN = 1.1
-_DECODED = (pica_texture.ETC1, pica_texture.ETC1A4, pica_texture.RGBA4)
 # The root's shade against the card's colour at its foot.
 ROOT_SHADE = 0.65
 # A card faces sideways: its area's share facing up stays under this.
@@ -147,7 +132,7 @@ def _lerp(a, b, t: float) -> tuple[float, ...]:
     return tuple(x + t * (y - x) for x, y in zip(a, b, strict=True))
 
 
-def _blade(out: dict[str, list[tuple[float, ...]]], indices: list[int], pick: random.Random,
+def blade(out: dict[str, list[tuple[float, ...]]], indices: list[int], pick: random.Random,
            root: tuple[float, ...], height: float, width: tuple[float, float], colors, normal, tex0) -> None:
     """One blade into `out`: a leaning triangle from a root pair to a tip, `colors` and `tex0` each
     a (root, tip) pair."""
@@ -190,82 +175,8 @@ def blades(cards: list[_Card], painted: list[tuple[float, float, float]], seed: 
             off = pick.uniform(-SPREAD, SPREAD)
             root = (root[0] + across[0] * off, root[1], root[2] + across[1] * off)
             u, v_root, v_tip = painted[pick.randrange(len(painted))]
-            _blade(out, indices, pick, root, tall * pick.uniform(*HEIGHT), WIDTH, card.colors,
+            blade(out, indices, pick, root, tall * pick.uniform(*HEIGHT), WIDTH, card.colors,
                    _lerp(*card.normals, 0.5), ((u, v_root), (u, v_tip)))
-    return out, indices
-
-
-def _green(model: cmb.Cmb, texture: cmb.Texture) -> bool:
-    """Whether the game's image of the texture is green: grass, not dirt or stone."""
-    pixels = model.texture_data(texture)
-    if pixels is None or texture.format not in _DECODED:
-        return False
-    level = pixels[:pica_texture.level_size(texture.width, texture.height, texture.format)]
-    red, green, blue = ImageStat.Stat(pica_texture.decode(level, texture.width, texture.height,
-                                                          texture.format).convert("RGB")).mean
-    return green > GREEN * red and green > GREEN * blue
-
-
-def _lawns(model: cmb.Cmb) -> list[int]:
-    """The meshes of grass ground: opaque floors whose texture is green repeating ground."""
-    out = []
-    for number, mesh in enumerate(model.meshes):
-        slot = model.materials[mesh.material][0]
-        shape = model.shapes[mesh.shape]
-        record = model.material_entry(mesh.material)
-        if slot < 0 or record[cmb.MATERIAL_BLEND] or record[cmb.MATERIAL_ALPHA_TEST]:
-            continue
-        if not {"position", "tex0"} <= set(model.arrays(shape)) <= _ARRAYS:
-            continue
-        if not ground_uv.floor(model.vertices(shape, "position"), ground_uv.triangles(model, shape)):
-            continue
-        texture = model.textures[slot]
-        if ground_uv.ground(model, texture) and _green(model, texture):
-            out.append(number)
-    return out
-
-
-def _spread(model: cmb.Cmb, number: int, count: int, seed: int):
-    """`count` blades in tufts over the mesh's gentle slopes, each wearing the ground at its tuft."""
-    shape = model.shapes[model.meshes[number].shape]
-    arrays = set(model.arrays(shape))
-    values = {name: model.vertices(shape, name) for name in arrays}
-    positions = values["position"]
-    faces = []
-    for corners in ground_uv.triangles(model, shape):
-        a, b, c = (positions[i] for i in corners)
-        u = [b[k] - a[k] for k in range(3)]
-        v = [c[k] - a[k] for k in range(3)]
-        normal = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
-        area = math.hypot(*normal)
-        if area and abs(normal[1]) / area >= math.cos(STEEPEST):
-            faces.append((corners, normal, area))
-    out: dict[str, list[tuple[float, ...]]] = {name: [] for name in arrays}
-    indices: list[int] = []
-    if not faces:
-        return out, indices
-    pick = random.Random(seed)
-    for corners, normal, _ in pick.choices(faces, weights=[area for _, _, area in faces], k=count // TUFT):
-        b1, b2 = pick.random(), pick.random()
-        if b1 + b2 > 1:
-            b1, b2 = 1 - b1, 1 - b2
-
-        def at(name: str, corners=corners, b1=b1, b2=b2) -> tuple[float, ...]:
-            p, q, r = (values[name][i] for i in corners)
-            return tuple(x + b1 * (y - x) + b2 * (z - x) for x, y, z in zip(p, q, r, strict=True))
-
-        centre = at("position")
-        color = at("color") if "color" in arrays else None
-        uv = at("tex0")
-        up = at("normal") if "normal" in arrays else None
-        for _ in range(TUFT):
-            # The face's plane carries the tuft past the face's edges.
-            reach = TUFT_RADIUS * math.sqrt(pick.random())
-            turn = pick.uniform(0, 2 * math.pi)
-            dx, dz = reach * math.cos(turn), reach * math.sin(turn)
-            y = centre[1] - (normal[0] * dx + normal[2] * dz) / normal[1]
-            _blade(out, indices, pick, (centre[0] + dx, y, centre[2] + dz), pick.uniform(*LAWN_HEIGHT),
-                   LAWN_WIDTH, (color, color), up, (uv, uv))
     return out, indices
 
 
@@ -305,8 +216,8 @@ def _entries(model: cmb.Cmb, parts) -> list[tuple[tuple[float, float, float], fl
 
 
 def room(data: bytes, pattern: str) -> tuple[bytes, list[str]]:
-    """The room with its grass cards (textures named by `pattern`) replaced by blades and tufts of
-    blades spread over its grass ground, at most `ROOM_GROWTH` bytes larger, and a line for each mesh."""
+    """The room with its grass cards (textures named by `pattern`) replaced by blades, at most
+    `ROOM_GROWTH` bytes larger, and a line for each mesh."""
     budget = ROOM_BLADES
     while True:
         grown, lines = _grown(data, pattern, budget)
@@ -343,9 +254,7 @@ def _grown(data: bytes, pattern: str, budget: int) -> tuple[bytes, list[str]]:
                            ground_uv.triangles(model, model.shapes[model.meshes[number].shape]))
             for number in found}
     length = sum(math.dist(card.foot[0][::2], card.foot[1][::2]) for cards in feet.values() for card in cards)
-    # The game's own clumps come first; the tufts take what blades are left.
     spacing = max(SPACING, length / budget)
-    used = 0
     for number in found:
         mesh = model.meshes[number]
         texture = model.textures[model.materials[mesh.material][0]]
@@ -354,25 +263,8 @@ def _grown(data: bytes, pattern: str, budget: int) -> tuple[bytes, list[str]]:
             lines.append(f"{texture.name} (mesh {number}): left a card, its art has no painted blade")
             continue
         vertices, indices = blades(feet[number], painted, number, spacing)
-        used += len(indices) // 3
         parts.append((number, model.material_entry(mesh.material), vertices, indices))
         lines.append(f"{texture.name} (mesh {number}): {len(feet[number])} cards, {len(indices) // 3} blades")
-    lawns = _lawns(model)
-    areas = {number: _area(model, number) for number in lawns}
-    total = sum(areas.values())
-    tufts = min(total / TUFT_AREA, (budget - used) / TUFT)
-    for number in lawns if total else ():
-        mesh = model.meshes[number]
-        count = int(tufts * areas[number] / total) * TUFT
-        if count < TUFT:
-            continue
-        record = bytearray(model.material_entry(mesh.material))
-        # Blades are seen from both sides.
-        record[cmb.MATERIAL_CULL] = cmb.CULL_NONE
-        vertices, indices = _spread(model, number, count, number)
-        parts.append((number, bytes(record), vertices, indices))
-        name = model.textures[model.materials[mesh.material][0]].name
-        lines.append(f"{name} (mesh {number}): {len(indices) // 3} blades in tufts over it")
     if not parts:
         return data, lines
     try:
@@ -386,14 +278,3 @@ def _grown(data: bytes, pattern: str, budget: int) -> tuple[bytes, list[str]]:
     data = parsed.with_model(base, flat.data)
     lines.append(f"{len(entries)} culled entries")
     return zsi.Room.parse(data).with_entries(entries), lines
-
-
-def _area(model: cmb.Cmb, number: int) -> float:
-    """The mesh's area seen from above."""
-    shape = model.shapes[model.meshes[number].shape]
-    positions = model.vertices(shape, "position")
-    total = 0.0
-    for a, b, c in ground_uv.triangles(model, shape):
-        (x0, _, z0), (x1, _, z1), (x2, _, z2) = positions[a], positions[b], positions[c]
-        total += abs((x1 - x0) * (z2 - z0) - (x2 - x0) * (z1 - z0)) / 2
-    return total
