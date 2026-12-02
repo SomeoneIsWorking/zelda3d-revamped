@@ -101,7 +101,7 @@ Esc or the pad's View (without LB) in a game holds it for its options (`OptionsM
 canvas, the picker's X screen); Esc or View go back, as B or X does from its categories, and the
 same game plays on. `main.cpp`'s
 `play` owns the game's screens, HUD and helpers around the running emulator and makes them again
-when an option changes the layout, resolution or textures. `Player::run` starts only once no key
+when an option changes the resolution or textures. `Player::run` starts only once no key
 or button the game reads is still held from the screen before, so the key that closed a screen
 never reaches the game. Enter is the game's Start (Pause in play), LB with View its Select (the
 map in play); Alt with a key is the window's alone.
@@ -227,7 +227,7 @@ row, A, Left or Right change it and B or X goes back to the categories, where B 
   `Settings::values.romfs_layers` and the core stacks it over `romfs/` when the game loads (both
   games' `stair_steps`: stone or painted stepped stairs in three sizes). The manifest leaves the option out
   unless the install wrote all its folders. Standalone Azahar never loads a layer.
-- The app's own rows follow, under Display: the screen layout, the resolution (`GameSetup::resolution`, the
+- The app's own rows follow, under Display: the resolution (`GameSetup::resolution`, the
   core's `resolution_factor`: Auto is the launch's `--resolution`, which a shown window leaves out
   so the core scales the top screen's drawn size over 400x240, rounded up; 1x to 10x are fixed;
   the rasterizer cache rebuilds its surfaces on the next frame), the HUD's size and opacity when the set has a
@@ -238,14 +238,14 @@ row, A, Left or Right change it and B or X goes back to the categories, where B 
   and run every game on its defaults; a run changes one with the `option` command
   (`option:<id>,<value>` step), or before boot with `--option <id>=<value>`
   (`z3dmods run ... --harness --option stair_steps=0`), which is the only way for one that takes
-  effect at boot (a layer, the layout, the textures).
+  effect at boot (a layer, the textures). The screen layout is the set's (`screen_layout`); the player does not choose it (plans/single-screen-overrides.md).
 - At boot the app applies layout and textures through `applyGameSettings` and writes the block once
   the game is loaded; `loadstate` writes it again, since a state carries the block of the run that
   made it. A state also carries the game files that run had open: a layer stays as it was when
   the state was made, and a state from before an install that changed those files stops the game
   on its next scene load.
 - Over a running game (Esc) the patch's switches are written into its block when the menu
-  closes and take effect on the next frame; the layout, resolution and textures make the game's
+  closes and take effect on the next frame; the resolution and textures make the game's
   screens again; a layer takes effect the next time the game boots.
 
 Adding a switch: an `[[option]]` with its category in `patch/<game>/options.toml`, then read `options().<field>` from
