@@ -25,6 +25,7 @@ SECTIONS {
   .patch.item_place_cursor kItemMenuPlaceCursor : { KEEP(*(.patch.item_place_cursor)) }
   .patch.play_destroy kGameplayDestroy : { KEEP(*(.patch.play_destroy)) }
   .patch.draw_actors kGameplayDraw + kGameplayDrawActorsCall : { KEEP(*(.patch.draw_actors)) }
+  .patch.touch_fill kGameplayDraw + kGameplayDrawTouchFillCall : { KEEP(*(.patch.touch_fill)) }
   .patch.base_camera kGameplayUpdate + 0xA8 : { KEEP(*(.patch.base_camera)) }
   .patch.gear_menu_init kGearMenuInit : { KEEP(*(.patch.gear_menu_init)) }
   .patch.save_menu_init kSaveMenuInit : { KEEP(*(.patch.save_menu_init)) }
@@ -47,6 +48,8 @@ SECTIONS {
   .patch.base_file_select_row 0x616400 : { KEEP(*(.patch.base_file_select_row)) }
   .patch.base_file_select_rows 0x616408 : { KEEP(*(.patch.base_file_select_rows)) }
   .patch.base_fade_draw 0x616cc4 : { KEEP(*(.patch.base_fade_draw)) }
+  /* Presentation_FadePrimitive: the fade primitive, its lane-6 fills kept for the top-screen pass. */
+  tosFadePrimitive = 0x616B9C;
   /* Presentation_Target's viewport for a touch screen it draws on the top screen. */
   .patch.base_touch_viewport 0x6164cc : { KEEP(*(.patch.base_touch_viewport)) }
   /* tos_common_backdrop's draw of the touch screen's backdrop. */
