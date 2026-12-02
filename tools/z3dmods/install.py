@@ -21,6 +21,7 @@ from z3dmods import (
     games,
     grass,
     ground_blend,
+    ground_smooth,
     ground_uv,
     hud,
     hud_icons,
@@ -228,18 +229,55 @@ def _grassed_rooms(rooms: dict[str, bytes], pattern: str | None, label: str = ""
     return out
 
 
-def _faded_rooms(rooms: dict[str, bytes], only: set[str] | None = None, label: str = "") -> dict[str, bytes]:
-    """The rooms whose ground ground_blend faded over the floors it meets, each scene's rooms
-    read together; with `only`, just the scenes of those rooms, and just those rooms."""
-    wanted = {stairs.scene_of(path) for path in only} if only is not None else None
-    scenes: dict[str, dict[str, bytes]] = defaultdict(dict)
+def _scenes(rooms: dict[str, bytes], wanted: set[str | None] | None = None) -> list[dict[str, bytes]]:
+    """The rooms by scene; with `wanted`, just those scenes."""
+    scenes: dict[str | None, dict[str, bytes]] = defaultdict(dict)
     for path, data in rooms.items():
         scene = stairs.scene_of(path)
         if wanted is None or scene in wanted:
             scenes[scene][path] = data
+    return list(scenes.values())
+
+
+def _smoothed_rooms(rooms: dict[str, bytes], stairs_named: str | None, only: set[str] | None = None,
+                    label: str = "") -> dict[str, bytes]:
+    """Every room with an opaque floor (with `only`, just those rooms), its floors but the stair
+    ramps bent smoothly where their faces meet (ground_smooth). A room is cut coarser, or stays
+    flat, where smoothing would leave one of its scene's ground fades (ground_blend) no room in a
+    model."""
+    candidates = set(rooms) if only is None else only
     out = {}
-    for scene in scenes.values():
-        faded, lines = ground_blend.scene(scene)
+    for scene in _scenes(rooms, {stairs.scene_of(path) for path in candidates}):
+        refused = ground_blend.scene(scene)[2]
+        trying = candidates & set(scene)
+        for first in range(len(ground_smooth.LEVELS)):
+            smooth, notes = {}, {}
+            for path in trying:
+                bent, lines = ground_smooth.room(scene[path], stairs_named, ground_smooth.LEVELS[first:])
+                if bent != scene[path]:
+                    smooth[path], notes[path] = bent, lines
+            lost = ground_blend.scene({**scene, **{p: out.get(p, d) for p, d in scene.items()}, **smooth})[2] - refused
+            crowded = {room for room, _, _ in lost}
+            for path, bent in smooth.items():
+                if path not in crowded:
+                    for line in notes[path]:
+                        print(f"Ground smoothed{label}, {path}: {line}")
+                    out[path] = bent
+            trying = crowded & set(smooth)
+            if not trying:
+                break
+        for path in sorted(trying):
+            print(f"Ground smoothed{label}, {path}: left flat, a ground fade would not fit beside it")
+    return out
+
+
+def _faded_rooms(rooms: dict[str, bytes], only: set[str] | None = None, label: str = "") -> dict[str, bytes]:
+    """The rooms whose ground ground_blend faded over the floors it meets, each scene's rooms
+    read together; with `only`, just the scenes of those rooms, and just those rooms."""
+    wanted = {stairs.scene_of(path) for path in only} if only is not None else None
+    out = {}
+    for scene in _scenes(rooms, wanted):
+        faded, lines, _ = ground_blend.scene(scene)
         out.update(faded)
         for line in lines:
             print(f"Ground faded{label}, {line}")
@@ -306,7 +344,8 @@ def install(cfg: Config, game: GameSet) -> Path:
     code = _apply(game.base["code_patch"], code_patch.read_bytes(), vanilla) if game.patch else vanilla
     game_rooms = _rooms(rom, base_romfs)
     floored = _floored_rooms(game_rooms)
-    grounds = {**floored, **_faded_rooms({**game_rooms, **floored})}
+    smoothed = _smoothed_rooms({**game_rooms, **floored}, game.stairs)
+    grounds = {**floored, **smoothed, **_faded_rooms({**game_rooms, **floored, **smoothed})}
     grounds = {**grounds, **_grassed_rooms({path: grounds.get(path, data) for path, data in game_rooms.items()},
                                            game.grass)}
     # Each size of steps is a layer of its own.
@@ -317,11 +356,13 @@ def install(cfg: Config, game: GameSet) -> Path:
     for layer in stairs_layers:
         style = stairs_stone.Stone(layer.rise, stone) if layer.style == "stone" else stairs.Painted(layer.rise)
         stepped, uses = _stepped_rooms(rom, base_romfs, floored, game.stairs, pack, rules, style)
-        # The ground fades after the stairs, in what room the stairs leave.
+        # Stairs step the flat rooms; the ground is smoothed, faded, then grassed in what room they leave.
         label = f" ({layer.label})"
-        layered = {**stepped, **_faded_rooms({**game_rooms, **floored, **stepped}, set(stepped), label)}
-        rooms[layer.folder] = {**layered, **_grassed_rooms(
-            {path: data for path, data in layered.items() if path in game_rooms}, game.grass, label)}
+        layered = {**game_rooms, **floored, **smoothed, **stepped}
+        stepped = {**stepped, **_smoothed_rooms(layered, game.stairs, set(stepped) & set(game_rooms), label)}
+        faded = {**stepped, **_faded_rooms({**layered, **stepped}, set(stepped), label)}
+        rooms[layer.folder] = {**faded, **_grassed_rooms(
+            {path: data for path, data in faded.items() if path in game_rooms}, game.grass, label)}
         for scene, use in uses.items():
             print(f"{layer.label} {scene}: {use}")
     for name, steps in sorted(stone.chosen.items()):

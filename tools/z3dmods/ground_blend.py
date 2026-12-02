@@ -313,9 +313,9 @@ def _strip(ground: _Floor, edges: list[_Edge], arrays: set[str]):
     return {name: values for name, values in vertices.items() if name in arrays}, indices
 
 
-def scene(rooms: dict[str, bytes]) -> tuple[dict[str, bytes], list[str]]:
-    """The rooms of one scene whose ground was faded over a neighbouring floor, and a line naming
-    each strip."""
+def scene(rooms: dict[str, bytes]) -> tuple[dict[str, bytes], list[str], set[tuple[str, str, str]]]:
+    """The rooms of one scene whose ground was faded over a neighbouring floor, a line naming each
+    strip, and the strips that found no room in their model: (room, ground texture, floor texture)."""
     floors = [floor for room, data in rooms.items() for floor in _floors(room, data)]
     opened = [_open_edges(floor) for floor in floors]
     strips: dict[int, list] = defaultdict(list)
@@ -337,6 +337,7 @@ def scene(rooms: dict[str, bytes]) -> tuple[dict[str, bytes], list[str]]:
             owned[(index[id(edge.other)], g)].append(edge)
     out = dict(rooms)
     lines = []
+    refused_strips = set()
     # Later models first, so earlier offsets in a room stay valid.
     for o, g in sorted(owned, key=lambda pair: (floors[pair[0]].room, -floors[pair[0]].model, pair)):
         other, ground = floors[o], floors[g]
@@ -356,10 +357,11 @@ def scene(rooms: dict[str, bytes]) -> tuple[dict[str, bytes], list[str]]:
             grown = model.with_mesh(mesh.shape, material, vertices, indices)
         except (cmb.ModelFull, cmb.TexturesOutside, _Unfit) as refused:
             lines.append(f"{line}: not drawn, {refused}")
+            refused_strips.add((other.room, name, _texture_name(other)))
             continue
         out[other.room] = room.with_model(other.model, grown)
         lines.append(line)
-    return {room: data for room, data in out.items() if data != rooms[room]}, lines
+    return {room: data for room, data in out.items() if data != rooms[room]}, lines, refused_strips
 
 
 def _texture_name(floor: _Floor) -> str:

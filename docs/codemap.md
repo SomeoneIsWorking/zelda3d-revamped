@@ -33,6 +33,7 @@
 - `tools/z3dmods/ground_uv.py`: floors whose texture the model lays as a patchwork of turned and mirrored cells, given texture coordinates from world x and z at install.
 - `tools/z3dmods/ground_blend.py`: ground faded over the floor meshes it meets, as a blended strip added to the neighbouring floor's model at install.
 - `tools/z3dmods/grass.py`: upright grass cards stood up as blades of grass, in the room's second model, at install.
+- `tools/z3dmods/ground_smooth.py`: opaque floors redrawn as curved patches from their vertex normals at install, so the ground bends where its faces meet.
 - `tools/z3dmods/model_render.py`: a room mesh drawn textured from above, from the model and an image alone, to check texture coordinates without the emulator.
 - `tools/z3dmods/install.py`: installs a `sets/<game>.json` set into Azahar's `load/`, with an install record.
 - `tools/z3dmods/azahar_config.py`: global `qt-config.ini` edits.
