@@ -49,3 +49,7 @@ Proof: Kokiri Forest's clump by Saria, before and after on the same steps (`scra
 with grass (`scratch/runs/grass-tour`) loads and draws each.
 
 Not yet: MM3D (its set names no grass), the vines, wind.
+
+User, 2026-12-02 (Fedora), after the grass blades landed: "You can spread this grass around as part
+of the more vegetation task". The blades are to grow beyond the game's own cards: spread over the
+grass ground as part of the vegetation work.
