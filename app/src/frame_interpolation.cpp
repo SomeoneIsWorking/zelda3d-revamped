@@ -1,6 +1,7 @@
 #include "frame_interpolation.hpp"
 
 #include "emulator.hpp"
+#include "link_fields.hpp"
 #include "section_memory.hpp"
 
 #include "core/section_replay.h"
@@ -216,9 +217,8 @@ FrameInterpolation::FrameInterpolation(Emulator &emulator, const std::filesystem
         .alpha = field(*table, "effect_alpha"),
     });
   }
-  const lucent::json::Value *link = document->find("link");
-  if (link != nullptr && has(*link, "draw_fraction")) {
-    section.drawFraction = field(*link, "draw_fraction");
+  if (const auto link = LinkFields::read(manifest); link && link->has("draw_fraction")) {
+    section.drawFraction = link->at("draw_fraction");
   }
   if (has(*table, "held_lock")) {
     section.heldLock.emplace(HeldLockAddresses{

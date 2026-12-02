@@ -51,6 +51,7 @@ add_executable(z3d
   src/window_mode.cpp
   src/pad_input.cpp
   src/test_pad.cpp
+  src/link_fields.cpp
   src/slot_link.cpp
   src/mouse_aim.cpp
   src/emulator.cpp

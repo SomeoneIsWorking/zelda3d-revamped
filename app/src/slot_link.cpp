@@ -1,16 +1,12 @@
 #include "slot_link.hpp"
 
 #include "emulator.hpp"
-
-#include <lucent/json.h>
+#include "link_fields.hpp"
 
 #include <algorithm>
 #include <cstring>
-#include <fstream>
-#include <iterator>
 #include <stdexcept>
 #include <string>
-#include <string_view>
 #include <utility>
 
 namespace z3d::app {
@@ -27,42 +23,21 @@ constexpr uint64_t kDeadFrames = 30;
 constexpr int32_t kLookMin = -32768;
 constexpr int32_t kLookMax = 32767;
 
-uint32_t address(const lucent::json::Value &link, std::string_view field,
-                 const std::filesystem::path &manifest) {
-  const lucent::json::Value *value = link.find(field);
-  if (value == nullptr || !value->integer()) {
-    throw std::runtime_error(manifest.string() + ": \"link\" wants " + std::string(field));
-  }
-  return static_cast<uint32_t>(*value->integer());
-}
-
 } // namespace
 
 SlotLink::SlotLink(Emulator &emulator, PadInput &pad, const std::filesystem::path &manifest)
     : emulator_(emulator), pad_(pad) {
-  std::ifstream file(manifest);
-  if (!file) {
+  const auto link = LinkFields::read(manifest);
+  if (!link) {
     return;
   }
-  const std::string json((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-  std::string error;
-  const auto document = lucent::json::parse(json, error);
-  if (!document) {
-    throw std::runtime_error(manifest.string() + " is not JSON " + error);
-  }
-  const lucent::json::Value *link = document->find("link");
-  if (link == nullptr) {
-    return;
-  }
-  if (address(*link, "slots", manifest) != kSlotCount) {
+  if (link->at("slots") != kSlotCount) {
     throw std::runtime_error(manifest.string() +
                              ": the patch's slots are not the app's; install the game's set again");
   }
-  layout_ = Layout{address(*link, "held", manifest),  address(*link, "mode", manifest),
-                   address(*link, "items", manifest), address(*link, "songs", manifest),
-                   address(*link, "lanes", manifest), address(*link, "beat", manifest),
-                   address(*link, "charge", manifest), address(*link, "look", manifest),
-                   address(*link, "options", manifest), address(*link, "device", manifest)};
+  layout_ = Layout{link->at("held"),  link->at("mode"),   link->at("items"), link->at("songs"),
+                   link->at("lanes"), link->at("beat"),   link->at("charge"), link->at("look"),
+                   link->at("options"), link->at("device")};
   emulator_.onFrame([this] {
     update();
   });

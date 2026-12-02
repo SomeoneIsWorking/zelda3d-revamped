@@ -100,6 +100,7 @@
   - `pad_input`: the core's `z3d` input engine: the pad, keyboard and mouse tables (verbs and item slots in play, 3DS buttons by name elsewhere) and tool commands; the menus' pad (`MenuPad`), read by the host's button names.
   - `test_pad`: the input tests' gamepad: an SDL virtual pad in the app alone, made and driven over a loopback channel only `Z3D_TEST_PAD=1` opens.
   - `term_signal`: SIGTERM and SIGINT: SDL's quit event for the window's loop, and the process ended when the loop cannot take it.
+  - `link_fields`: the guest addresses of the link block's fields, from the manifest's "link" table.
   - `slot_link`: the item slots' block in the running game's patch: the held slots written in, the pad table the game wants and each slot's content read out.
   - `frame_interpolation`: the game's draw section hooked through the core's `SectionReplay` (`patch/<game>/interpolation.toml`): census, t = 1 probes and the in-betweens with the tracks the table names, run through the core's `GPU::RunDetached`.
   - `actor_track`: the actors' motion track for an in-between: each live actor's `world.pos`, `shape.rot` and `focus` blended, paired by address and id, and an 8-bit turn the draw of one actor id steps itself (OoT3D's damage flash).
