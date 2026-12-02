@@ -130,3 +130,24 @@ multi-grass rendering that I don't know about like object grouping? What do you 
 On the grouped-tuft proposal (skinned tufts within the 3DS GPU's limits), the same day: "Well we
 don't have to be bound by 3DS for anything imo". The grass need not stay within what the 3DS
 hardware can draw.
+
+## Lawn grass drawn by the host GPU (planned 2026-12-02)
+
+The z3d app runs the core of our Azahar fork with its Vulkan renderer, so the lawn moves out of the
+emulated PICA200 into a native pass of the fork's renderer; the patch's tuft models go once it lands.
+
+- Data: the install's tables stay (`lawn.py`: tufts by cell, ground colour, texture mean), read by the
+  host per scene. The host expands each tuft into blades in a vertex shader from a per-instance
+  buffer uploaded once per scene: instanced draws, no per-tuft draw call, no PICA vertex work.
+- Where it draws: the patch queues one marker model where it queues the tufts now (after
+  `Actor_DrawAll`); the fork's rasterizer recognises the marker's draw and records the grass pass
+  there, into the game's colour and depth surfaces at the render scale, with the marker's own
+  projection and view (so frame interpolation's in-betweens and the camera's shake carry over).
+- Look: the ground's colour as now (vertex colour × texture mean × 2 under the rooms' lights) and
+  the game's fog; blades get a per-blade lean and taper.
+- Sway: a wind phase in the vertex shader, per blade, travelling across the lawn.
+- Underfoot: the patch hands the host Link's and other actors' feet each tick; blades within reach
+  bend away from them and ease back up over about a second after they leave.
+- Reach and density: blades to the edge of the visible lawn with distance LOD (fewer blades, wider
+  far away), counted in draws and blades per present against the lawn off (perf-units).
+- Only the z3d app draws it; stock Azahar and a real 3DS get no lawn.
