@@ -7,7 +7,9 @@
 namespace z3dmods::mm3d {
 
 void PageFrame::place(void *layout) const {
-  ui::place(ui::root(layout), left, top, scale);
+  if (ui::place(ui::root(layout), left, top, scale)) {
+    ui::calc(layout);
+  }
 }
 
 void PageFrame::unscale(uint8_t *child, float touchX, float touchY, float toX, float toY) const {
@@ -48,7 +50,10 @@ void FrameRoots::place(void *layout, const PageFrame &frame) {
     }
   }
   const float *game = entry.game.fields;
-  ui::place(root, frame.x(game[0]), frame.y(game[1]), frame.scale * game[2], frame.scale * game[3]);
+  if (ui::place(root, frame.x(game[0]), frame.y(game[1]), frame.scale * game[2],
+                frame.scale * game[3])) {
+    ui::calc(layout);
+  }
   entry.placed = read(root);
   entry.used = ++clock_;
 }
