@@ -56,7 +56,7 @@ template <typename T> std::array<uint8_t, sizeof(T)> bytesOf(const T &value) {
 MouseAim::MouseAim(GameWindow &window, Emulator &emulator, PadInput &pad, SlotLink &link,
                    const std::filesystem::path &manifest)
     : window_(window), emulator_(emulator), pad_(pad), link_(link) {
-  emulator_.onFrame([this] {
+  frameObservation_ = emulator_.onFrame([this] {
     update();
   });
   std::ifstream file(manifest);

@@ -4,6 +4,7 @@
 // game's own text prompts follow the same device: the texture pack's keyboard variant.
 #pragma once
 
+#include "emulator.hpp"
 #include "game_options.hpp"
 #include "hud_atlas.hpp"
 #include "pad_input.hpp"
@@ -20,7 +21,6 @@
 
 namespace z3d::app {
 
-class Emulator;
 class GameWindow;
 
 class Hud {
@@ -218,6 +218,7 @@ private:
   unsigned width_ = 0;
   unsigned height_ = 0;
   std::vector<Settings::OverlayQuad> quads_;
+  Emulator::Observation frameObservation_;
 };
 
 } // namespace z3d::app

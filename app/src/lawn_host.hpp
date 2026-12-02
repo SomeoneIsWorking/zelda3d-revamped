@@ -4,6 +4,8 @@
 // wrote for them.
 #pragma once
 
+#include "emulator.hpp"
+
 #include <cstdint>
 #include <filesystem>
 #include <memory>
@@ -14,8 +16,6 @@ struct LawnView;
 } // namespace VideoCore
 
 namespace z3d::app {
-
-class Emulator;
 
 class LawnHost {
 public:
@@ -50,6 +50,7 @@ private:
   bool linked_ = false;
   uint16_t scene_ = 0;
   uint32_t marker_ = 0;
+  Emulator::Observation frameObservation_;
 };
 
 } // namespace z3d::app

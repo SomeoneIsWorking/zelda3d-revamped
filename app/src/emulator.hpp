@@ -10,10 +10,12 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace Core {
@@ -69,10 +71,36 @@ public:
   // Runs until the renderer has ended `count` more frames.
   void runFrames(uint64_t count, Capture capture);
   [[nodiscard]] uint64_t framesRun() const;
-  // Each is called as runFrames goes, at least once a frame, in the order they were added.
-  void onFrame(std::function<void()> observer) {
-    frameObservers_.push_back(std::move(observer));
-  }
+  // An observer of frames, removed when its observation goes.
+  class Observation {
+  public:
+    Observation() = default;
+    Observation(Emulator &emulator, uint64_t id) : emulator_(&emulator), id_(id) {}
+    ~Observation() {
+      reset();
+    }
+    Observation(const Observation &) = delete;
+    Observation &operator=(const Observation &) = delete;
+    Observation(Observation &&other) noexcept
+        : emulator_(std::exchange(other.emulator_, nullptr)), id_(other.id_) {}
+    Observation &operator=(Observation &&other) noexcept {
+      if (this != &other) {
+        reset();
+        emulator_ = std::exchange(other.emulator_, nullptr);
+        id_ = other.id_;
+      }
+      return *this;
+    }
+
+  private:
+    void reset();
+
+    Emulator *emulator_ = nullptr;
+    uint64_t id_ = 0;
+  };
+  // Each is called as runFrames goes, at least once a frame, in the order they were added, while
+  // its observation lives.
+  [[nodiscard]] Observation onFrame(std::function<void()> observer);
 
   // False when any page of the range is unmapped in the running process.
   [[nodiscard]] bool read(uint32_t address, std::span<uint8_t> out) const;
@@ -127,7 +155,9 @@ private:
   Frame frame_;
   std::vector<uint32_t> captureRows_;
   std::unique_ptr<WriteWatches> watches_;
-  std::vector<std::function<void()>> frameObservers_;
+  // By the order they were added.
+  std::map<uint64_t, std::function<void()>> frameObservers_;
+  uint64_t nextObserver_ = 0;
 };
 
 // The window lent to a screen drawn over a running game: until the loan ends the core neither

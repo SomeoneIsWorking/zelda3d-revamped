@@ -4,6 +4,7 @@
 // screen) has no slots and the pad by name.
 #pragma once
 
+#include "emulator.hpp"
 #include "pad_input.hpp"
 
 #include <array>
@@ -13,8 +14,6 @@
 #include <utility>
 
 namespace z3d::app {
-
-class Emulator;
 
 class SlotLink {
 public:
@@ -85,6 +84,7 @@ private:
   bool optionsAsked_ = false;
   // The turn look() was given since the last frame.
   std::array<int32_t, 2> look_{};
+  Emulator::Observation frameObservation_;
 };
 
 } // namespace z3d::app

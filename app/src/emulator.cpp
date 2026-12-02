@@ -175,9 +175,22 @@ void Emulator::runFrames(uint64_t count, Capture capture) {
       capture = Capture::None;
     }
     step();
-    for (const std::function<void()> &observer : frameObservers_) {
+    for (const auto &[id, observer] : frameObservers_) {
       observer();
     }
+  }
+}
+
+Emulator::Observation Emulator::onFrame(std::function<void()> observer) {
+  const uint64_t id = nextObserver_++;
+  frameObservers_.emplace(id, std::move(observer));
+  return {*this, id};
+}
+
+void Emulator::Observation::reset() {
+  if (emulator_ != nullptr) {
+    emulator_->frameObservers_.erase(id_);
+    emulator_ = nullptr;
   }
 }
 

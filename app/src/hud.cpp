@@ -327,7 +327,7 @@ Hud::Hud(GameWindow &window, Emulator &emulator, const PadInput &pad, const Slot
   words_ = wordsPrefix(*hud, emulator_.systemLanguage());
   atlas_.emplace(assets);
   requireArt();
-  emulator_.onFrame([this] {
+  frameObservation_ = emulator_.onFrame([this] {
     update();
   });
 }

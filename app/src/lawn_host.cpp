@@ -68,7 +68,7 @@ LawnHost::LawnHost(Emulator &emulator, const std::filesystem::path &manifest)
   linked_ = true;
   layout_ = Layout{link->at("lawn_scene"), link->at("lawn_marker"), link->at("lawn_ticks"),
                    link->at("lawn_eye"),   link->at("lawn_at"),     link->at("lawn_trail")};
-  emulator_.onFrame([this] {
+  frameObservation_ = emulator_.onFrame([this] {
     update();
   });
 }
