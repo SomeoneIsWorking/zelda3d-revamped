@@ -152,3 +152,9 @@ emulated PICA200 into a native pass of the fork's renderer; the patch's tuft mod
   far away), counted in draws and blades per present against the lawn off (perf-units).
 - Only the z3d app draws it; stock Azahar and a real 3DS get no lawn. The user, the same day: "I
   don't care about plain Azahar and 3DS".
+
+Baseline, the PICA lawn (2026-12-02, `perf_run.py --threads`, two runs a side, Kokiri Forest
+standing 10 s in the lawn after boot and two warps, harness at render scale 3): the `z3d` thread
+retires 88.3 G instructions with the lawn and 71.4 G without (+24 %, spread under 0.1 %), the
+Vulkan worker 1.72 G against 0.87 G. The tufts' vertices go through the emulated PICA on the CPU;
+the host pass removes that work.
