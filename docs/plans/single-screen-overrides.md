@@ -1,0 +1,35 @@
+# Both games on one screen by overrides
+
+User, 2026-12-03 (Fedora desktop), on the screen layout option: "[quote removed]"
+, then "[quote removed]"
+.
+
+## What it means
+- The screen layout option goes. Each game runs on the top screen alone; the app shows that one
+  screen and nothing of the touch screen.
+- Each screen the game shows on its touch screen is drawn by the game on its top screen through
+  our overrides of the functions that build and draw it, found by RE (decomp docs), as
+  `ItemMenu_Init` and `ItemMenu_Draw` already are (overrides-not-patches.md).
+- No memory patch of a literal, table or call site in the middle of a function, ours or a base
+  mod's.
+- Nothing draws a part of one screen on the other: no pass of the touch screen replayed onto the
+  top screen, no app overlay pasting touch-screen pieces, no viewport moved to put one screen's
+  draws in the other's framebuffer.
+
+## What does it today
+- OoT3D: The One Screen (base mod, `code.ips`) replays the game's touch-screen pass onto the top
+  screen (its `Presentation_*` hooks: the file select and frontend passes, the promoted fades),
+  draws its HUD, and patches 44 sites. Our `base_*` patches sit in its code. All of it is
+  replaced by our own overrides, and The One Screen leaves the set.
+- MM3D: the app's `overlay` layout (`ScreenOverlay`, `patch/mm3d/overlay.toml`) pastes the
+  touch screen whole for the menus it lists; the Bombers' Notebook is side by side; about 30 call
+  hooks in the screens' draw and update functions.
+- Both: the mid-function patches listed in overrides-not-patches.md.
+
+## Order
+1. Remove the screen layout option; each set's layout is the top screen alone.
+2. MM3D: every screen left on the overlay or side by side drawn by the game on the top screen;
+   `ScreenOverlay` and the `overlay` layout deleted.
+3. OoT3D: The One Screen's work taken over screen by screen by our overrides (HUD, file select,
+   title and frontends, pause screens, fades), then The One Screen removed from the set.
+4. The remaining mid-function patches in both games become overrides.
