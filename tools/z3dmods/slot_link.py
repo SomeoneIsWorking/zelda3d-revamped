@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 SLOTS = 11
+# The lawn's trail points (VideoCore::LawnTrailPoints in the core).
+TRAIL = 16
 
 
 @dataclass(frozen=True)
@@ -32,6 +34,12 @@ FIELDS = (
     Field("draw_fraction", "float", 4, 1, "app: in an in-between's draw, how far it is from the newer tick's in ticks (t - 1); 0 in every real draw"),
     Field("options", "uint8_t", 1, 1, "patch: one more each time the game asks for the app's options in place of its own Options screen"),
     Field("device", "uint8_t", 1, 1, "app: the HostDevice the player last used, whose slots a screen that assigns them shows"),
+    Field("lawn_scene", "uint16_t", 2, 1, "patch: the scene whose lawn the marker draws, plus one; 0 for none"),
+    Field("lawn_marker", "uint32_t", 4, 1, "patch: the GPU address of the lawn marker's positions; 0 before it is made"),
+    Field("lawn_ticks", "float", 4, 1, "patch: at the marker's draw, the ticks played plus draw_fraction"),
+    Field("lawn_eye", "float", 4, 3, "patch: View.eye at the marker's draw"),
+    Field("lawn_at", "float", 4, 3, "patch: View.lookAt at the marker's draw"),
+    Field("lawn_trail", "float", 4, 4 * TRAIL, "patch: at the marker's draw, the points the lawn bends from: x, y, z, how hard 0 to 1"),
 )
 
 # PadMode, in the app's order (app/src/pad_input.hpp).
@@ -74,4 +82,4 @@ def generate(out: Path) -> Path:
 
 def manifest(address: int) -> dict[str, int]:
     """Each field's guest address, and how many slots there are."""
-    return {name: address + offset for name, offset in _offsets().items()} | {"slots": SLOTS}
+    return {name: address + offset for name, offset in _offsets().items()} | {"slots": SLOTS, "trail": TRAIL}

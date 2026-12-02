@@ -229,14 +229,11 @@ def _grassed_rooms(rooms: dict[str, bytes], pattern: str | None, label: str = ""
     return out
 
 
-def _lawns(rooms: dict[str, bytes], installed: list[dict[str, bytes]],
-           rules: bgcheck.Rules | None) -> dict[str, bytes]:
-    """The files of the lawn grass the patched game draws over the game's rooms (lawn); `installed`
-    are the rooms as each layer of the install has them, by path."""
+def _lawns(rooms: dict[str, bytes], rules: bgcheck.Rules | None) -> dict[str, bytes]:
+    """The files of the lawn grass the z3d app draws over the game's rooms (lawn)."""
     if rules is None:
         return {}
-    sizes = {path: max(len(layer.get(path, data)) for layer in installed) for path, data in rooms.items()}
-    out, lines = lawn.files(rooms, sizes, rules.scene_ids())
+    out, lines = lawn.files(rooms, rules.scene_ids())
     for line in lines:
         print(f"Lawn, {line}")
     return out
@@ -339,8 +336,7 @@ def install(cfg: Config, game: GameSet) -> Path:
             {path: data for path, data in layered.items() if path in game_rooms}, game.grass, label)}
         for scene, use in uses.items():
             print(f"{layer.label} {scene}: {use}")
-    grounds = {**grounds, **_lawns(game_rooms, [grounds, *({**grounds, **layer} for layer in rooms.values())],
-                                   rules if game.grass else None)}
+    grounds = {**grounds, **_lawns(game_rooms, rules if game.grass else None)}
     for name, steps in sorted(stone.chosen.items()):
         print(f"Stone layers, {name}: {'stone' if stairs_stone.reads_as_stone(steps) else 'painted'}"
               f" (hue {steps.hue:.0f}, saturation {steps.saturation:.2f})")

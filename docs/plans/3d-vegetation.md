@@ -76,34 +76,16 @@ Next: a lawn needs tens of times these blades, more than any room file can carry
 be drawn at runtime by the patched game around the camera (one tuft model repeated over the ground
 near the player), not baked into rooms.
 
-## Lawn grass at runtime: built (2026-12-02)
+## Lawn grass in the emulated GPU (built and replaced 2026-12-02)
 
-The rooms keep only the card blades (`grass.py`); the lawns are drawn by the patched game near the
-camera (`patch/oot3d/lawn_grass.cpp`) from what the install writes (`tools/z3dmods/lawn.py`):
-
-- Tufts stand over every room's green repeating ground on faces gentler than 35°, one to 400
-  square units, each a tuft model of 80 blades within 9 units. A tuft's colour is one of a 16-colour
-  palette the whole game shares: the ground's vertex colour where it stands with its texture's
-  mean. Each palette colour is a model in the ground's material, that vertex colour on a flat
-  texture of that mean, so the ground's combiner (vertex colour × texture × 2) makes of it what it
-  makes of the ground.
-- A scene's table (`grass/<scene id>.bin`) holds its tufts in 128-unit cells, 5 bytes a tuft, at
-  most 1 MB: Hyrule Field keeps 193544 of its 349142 tufts, Kokiri Forest all 73203 (377 KB).
-- Each tick (Play_Update) the patch loads the scene's table when it enters a scene, picks the 256
-  tufts nearest where the camera looks (`View.at`) within 320 units and ahead of the eye, and grows
-  each colour's model pool to what it picked, at most 384 models in all; spare models of other
-  colours are freed first. The draw (after `Actor_DrawAll`) only sets each model's matrix and
-  queues it, lit as the rooms are (`Lights_DrawRoom`, decomp docs/frame.md "Models").
-- Gameplay_Destroy frees the table and the models before the next scene loads: a field table held
-  through the ranch's load stopped the game, and models kept across scenes ran the model memory out
-  (the lake drawn black).
-- The game's file loader does not check its allocation, so a table loads only where the system
-  arena's largest free block holds it, the block of the largest room of the scene not loaded, and
-  256 KB.
-
-Proof: Kokiri Forest (`scratch/runs/lawntour2`, `lawnr9`): a lawn of the ground's colour around
-Link; a warp tour through Kokiri, Hyrule Field, Lon Lon Ranch, Lake Hylia, Sacred Forest Meadow and
-back loads and draws each.
+The first runtime lawn was tuft models the patched game made and placed itself: a 16-colour
+palette of tuft models, the 256 tufts nearest `View.at` each tick, tables held in the system arena
+(at most 1 MB, so Hyrule Field kept 193544 of its 349142 tufts). It cost the `z3d` thread 24 % more
+instructions in Kokiri Forest (baseline below) and was bound by the 3DS's model queue and arena.
+What carried over: tufts over every room's green repeating ground on faces gentler than 35°, one to
+400 square units, 80 blades within 9 units; lit as the rooms are (`Lights_DrawRoom`, decomp
+docs/frame.md "Models"); the ground's combiner, one stage of texture × vertex colour × 2 with no
+lighting (read from the marker's draw in Kokiri Forest).
 
 ### More lawn grass (asked 2026-12-02, Fedora desktop)
 
@@ -131,18 +113,28 @@ On the grouped-tuft proposal (skinned tufts within the 3DS GPU's limits), the sa
 don't have to be bound by 3DS for anything imo". The grass need not stay within what the 3DS
 hardware can draw.
 
-## Lawn grass drawn by the host GPU (planned 2026-12-02)
+## Lawn grass drawn by the host GPU: built (2026-12-02)
 
 The z3d app runs the core of our Azahar fork with its Vulkan renderer, so the lawn moves out of the
 emulated PICA200 into a native pass of the fork's renderer; the patch's tuft models go once it lands.
 
-- Data: the install's tables stay (`lawn.py`: tufts by cell, ground colour, texture mean), read by the
-  host per scene. The host expands each tuft into blades in a vertex shader from a per-instance
-  buffer uploaded once per scene: instanced draws, no per-tuft draw call, no PICA vertex work.
-- Where it draws: the patch queues one marker model where it queues the tufts now (after
-  `Actor_DrawAll`); the fork's rasterizer recognises the marker's draw and records the grass pass
-  there, into the game's colour and depth surfaces at the render scale, with the marker's own
-  projection and view (so frame interpolation's in-betweens and the camera's shake carry over).
+- Data: the install writes each scene's tufts for the host (`lawn.py`: by cell, root, turn, the
+  ground's colour times its texture's mean), with no thinning to the guest arena; the app reads them
+  per scene and hands them to the fork's renderer, which uploads them once as an instance buffer.
+- Where it draws: the patch queues one marker model after `Actor_DrawAll`, one tuft of white
+  blades in the lawn's material, lit as the rooms are. The fork's rasterizer recognises the
+  marker's draw by its position array (the patch publishes the address) and draws it instanced,
+  one instance a tuft: a prologue in the game's own vertex shader turns and places the blade and
+  tints its colour output, so the game's projection, view, lights, fog, combiner and depth all
+  apply as they do to the ground, frame interpolation's in-betweens and the camera's shake too.
+- Found 2026-12-02 in Kokiri Forest: the marker's draw reads position from input register 0
+  (float3, the published array), normal 1, colour 2 (ubyte4), uv 3; its uniforms carry the
+  projection in c0 to c3 and the view in c20 to c22 (the inverse in c76 to c78, translation equal
+  to `View.eye`).
+- Per draw: the patch writes the draw's tick count (with an in-between's fraction), `View.eye` and
+  `View.at` and the footstep trail into the link block at the marker's draw; an in-between's GX
+  commands run inside its replay, so the fork reads the blended values. The fork culls cells
+  around the eye and picks a level of detail per cell.
 - Look: the ground's colour as now (vertex colour × texture mean × 2 under the rooms' lights) and
   the game's fog; blades get a per-blade lean and taper.
 - Sway: a wind phase in the vertex shader, per blade, travelling across the lawn.
@@ -158,3 +150,22 @@ standing 10 s in the lawn after boot and two warps, harness at render scale 3): 
 retires 88.3 G instructions with the lawn and 71.4 G without (+24 %, spread under 0.1 %), the
 Vulkan worker 1.72 G against 0.87 G. The tufts' vertices go through the emulated PICA on the CPU;
 the host pass removes that work.
+
+Built the same day (fork `video_core: a lawn drawn at its marker's draw`, `app/src/lawn_host.cpp`,
+`patch/oot3d/lawn_grass.cpp`, `tools/z3dmods/lawn.py`):
+
+- Every tuft of every lawn scene is kept (Hyrule Field 349142, 5.7 MB on the host). Cells within
+  450 units of the eye draw all 80 blades, within 900 half, within 1500 a quarter; cells more than
+  about 66° off the camera's heading are skipped.
+- The marker's blades are grey (1 / `grass.TIP_LIGHT`) so the blade's lit tip stays under the
+  vertex colour's clamp at 1; white blades drew the lawn a quarter darker at the tips.
+- Sway: two waves across the lawn per blade, in ticks, so in-betweens move with the draw fraction.
+- Underfoot: the player's, NPCs' and enemies' feet (`ActorShape.feetPos`, else `Actor.world`)
+  press a 16-point trail; a point lets go over 45 ticks. Blades within 24 units lean away and down.
+
+Proof, Kokiri Forest through `warp:0xEE` (`scratch/runs/hostlawn`, `hosttrail`, `hostsway`): the
+lawn covers the clearing to its far edge in the ground's colour; blades lie flat around Link's
+feet and the strip he walked stands back up within about 2.5 s; tips move between frames half a
+second apart while he stands. Cost, the baseline's recipe: `z3d` 71.93 G instructions against
+71.38 G with no lawn (+0.8 %, spread under 0.1 %) and 88.3 G for the PICA lawn; Vulkan worker
+0.905 G against 0.875 G and 1.72 G. GPU work (blades drawn per present) is not counted yet.
