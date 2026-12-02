@@ -75,3 +75,17 @@ Kakariko's sky are not ours: they draw the same with the room before grass (`kak
 Next: a lawn needs tens of times these blades, more than any room file can carry. Dense grass has to
 be drawn at runtime by the patched game around the camera (one tuft model repeated over the ground
 near the player), not baked into rooms.
+
+## Lawn grass at runtime (planned 2026-12-02)
+
+The room files hold too few blades for a lawn, so the patched game draws them itself:
+
+- Install bakes each room's tufts over its green ground (as `_spread` places them now: position,
+  ground normal, ground colour) into a table, about 10 bytes a tuft, one file per room in the romfs.
+  A full Kokiri lawn (one tuft to 900 square units) is about 20000 tufts, 200 KB.
+- One tuft model (a CMB of 40 blades) goes into an object archive the game always has loaded.
+- Each frame the patch places a pool of models of that tuft (`FUN_00372f38` makes one from an
+  object's CMB; `FUN_003721e0` sets its matrix, `FUN_00372170` queues it, as
+  Bg_Spot01_Idomizu_Draw does) at the table's tufts nearest the camera, each matrix standing the
+  tuft on its ground normal; the tufts past the pool's reach are not drawn.
+- The baked room tufts give way to the runtime ones; the card blades stay in the rooms.
