@@ -150,4 +150,5 @@ emulated PICA200 into a native pass of the fork's renderer; the patch's tuft mod
   bend away from them and ease back up over about a second after they leave.
 - Reach and density: blades to the edge of the visible lawn with distance LOD (fewer blades, wider
   far away), counted in draws and blades per present against the lawn off (perf-units).
-- Only the z3d app draws it; stock Azahar and a real 3DS get no lawn.
+- Only the z3d app draws it; stock Azahar and a real 3DS get no lawn. The user, the same day: "I
+  don't care about plain Azahar and 3DS".
