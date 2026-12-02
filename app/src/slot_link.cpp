@@ -38,7 +38,7 @@ SlotLink::SlotLink(Emulator &emulator, PadInput &pad, const std::filesystem::pat
   layout_ = Layout{link->at("held"),  link->at("mode"),   link->at("items"), link->at("songs"),
                    link->at("lanes"), link->at("beat"),   link->at("charge"), link->at("look"),
                    link->at("options"), link->at("device")};
-  emulator_.onFrame([this] {
+  frameObservation_ = emulator_.onFrame([this] {
     update();
   });
 }

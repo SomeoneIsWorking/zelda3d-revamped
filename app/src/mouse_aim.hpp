@@ -7,6 +7,7 @@
 // per count, through the slot link.
 #pragma once
 
+#include "emulator.hpp"
 #include "pad_input.hpp"
 #include "slot_link.hpp"
 
@@ -18,7 +19,6 @@
 
 namespace z3d::app {
 
-class Emulator;
 class GameWindow;
 
 class MouseAim final : public GyroSource {
@@ -119,6 +119,7 @@ private:
   bool yawNext_ = false;
   // Samples since the last one that turned the 3DS.
   uint32_t still_ = 0;
+  Emulator::Observation frameObservation_;
 };
 
 } // namespace z3d::app
