@@ -518,7 +518,7 @@ def texture_image(model: cmb.Cmb, texture: cmb.Texture, pack: TexturePack | None
     return found or image
 
 
-def _stair_shapes(model: cmb.Cmb, named: str) -> list[tuple[int, int]]:
+def stair_shapes(model: cmb.Cmb, named: str) -> list[tuple[int, int]]:
     """(shape, texture slot) of every shape whose texture name matches `named`, once each."""
     found: dict[int, int] = {}
     for mesh in model.meshes:
@@ -635,7 +635,7 @@ def shape_ramps(model: cmb.Cmb, shape_index: int, steps: Profile, rise: float) -
 
 def ramps(model: cmb.Cmb, named: str, pack: TexturePack | None, rise: float) -> list[Ramp]:
     """Every ramp triangle `rebuild` steps, its painted steps `rise` units high."""
-    return [ramp for shape_index, slot in _stair_shapes(model, named)
+    return [ramp for shape_index, slot in stair_shapes(model, named)
             for _, ramp in shape_ramps(model, shape_index, profile(texture_image(model, model.textures[slot], pack)), rise)]
 
 
@@ -706,7 +706,7 @@ def rebuild(model: cmb.Cmb, named: str, pack: TexturePack | None, style) -> tupl
     texture too. `named` is the game's pattern for a stair texture's name (a set's "stairs")."""
     data = model.data
     stepped = []
-    found = _stair_shapes(model, named)
+    found = stair_shapes(model, named)
     # Read before any shape or texture changes: two shapes can share one texture.
     images = {slot: texture_image(model, model.textures[slot], pack) for _, slot in found}
     profiles = {slot: profile(image) for slot, image in images.items()}
