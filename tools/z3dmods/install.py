@@ -19,6 +19,7 @@ from z3dmods import (
     bps,
     ctr,
     games,
+    grass,
     ground_blend,
     ground_uv,
     hud,
@@ -71,6 +72,8 @@ class GameSet:
     # Fold the ramps drawn with a texture whose name matches this into steps, in the folder of
     # the patch's "stair_steps" layer option.
     stairs: str | None
+    # Stand the upright grass cards drawn with a texture whose name matches this up as blades.
+    grass: str | None
     # The menu-texture edit table (sets/hud/): the base mod's edits redone on the texture pack's
     # copies, and the pad glyphs drawn over the game's button prompts.
     hud: str | None
@@ -86,7 +89,7 @@ class GameSet:
         return cls(raw["title_id"], raw["dump"], raw["code_sha256"], raw["base"], raw.get("textures"),
                    raw.get("azahar_global", {}), raw.get("patch"),
                    int(raw["payload"], 16) if "payload" in raw else None, raw.get("screen_layout", "default"),
-                   raw.get("stairs"), raw.get("hud"), raw.get("text"))
+                   raw.get("stairs"), raw.get("grass"), raw.get("hud"), raw.get("text"))
 
 
 def _sources(cfg: Config, game: GameSet) -> tuple[Path, Path | None]:
@@ -213,6 +216,18 @@ def _floored_rooms(rooms: dict[str, bytes]) -> dict[str, bytes]:
     return out
 
 
+def _grassed_rooms(rooms: dict[str, bytes], pattern: str | None, label: str = "") -> dict[str, bytes]:
+    """Every room with grass cards (textures named by `pattern`), its cards stood up as blades (grass)."""
+    out = {}
+    for path, data in rooms.items() if pattern else ():
+        grown, lines = grass.room(data, pattern)
+        for line in lines:
+            print(f"Grass{label}, {path}: {line}")
+        if grown != data:
+            out[path] = grown
+    return out
+
+
 def _faded_rooms(rooms: dict[str, bytes], only: set[str] | None = None, label: str = "") -> dict[str, bytes]:
     """The rooms whose ground ground_blend faded over the floors it meets, each scene's rooms
     read together; with `only`, just the scenes of those rooms, and just those rooms."""
@@ -292,6 +307,8 @@ def install(cfg: Config, game: GameSet) -> Path:
     game_rooms = _rooms(rom, base_romfs)
     floored = _floored_rooms(game_rooms)
     grounds = {**floored, **_faded_rooms({**game_rooms, **floored})}
+    grounds = {**grounds, **_grassed_rooms({path: grounds.get(path, data) for path, data in game_rooms.items()},
+                                           game.grass)}
     # Each size of steps is a layer of its own.
     rooms: dict[str, dict[str, bytes]] = {}
     rules = bgcheck.Rules(game.patch, symbols.load(cfg.repo, game.patch), code) if game.stairs else None
@@ -301,8 +318,10 @@ def install(cfg: Config, game: GameSet) -> Path:
         style = stairs_stone.Stone(layer.rise, stone) if layer.style == "stone" else stairs.Painted(layer.rise)
         stepped, uses = _stepped_rooms(rom, base_romfs, floored, game.stairs, pack, rules, style)
         # The ground fades after the stairs, in what room the stairs leave.
-        rooms[layer.folder] = {**stepped, **_faded_rooms({**game_rooms, **floored, **stepped}, set(stepped),
-                                                         f" ({layer.label})")}
+        label = f" ({layer.label})"
+        layered = {**stepped, **_faded_rooms({**game_rooms, **floored, **stepped}, set(stepped), label)}
+        rooms[layer.folder] = {**layered, **_grassed_rooms(
+            {path: data for path, data in layered.items() if path in game_rooms}, game.grass, label)}
         for scene, use in uses.items():
             print(f"{layer.label} {scene}: {use}")
     for name, steps in sorted(stone.chosen.items()):
