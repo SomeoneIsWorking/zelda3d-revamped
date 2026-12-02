@@ -25,6 +25,7 @@ from z3dmods import (
     hud,
     hud_icons,
     ips,
+    lawn,
     lzs,
     options,
     pack_fixes,
@@ -228,6 +229,19 @@ def _grassed_rooms(rooms: dict[str, bytes], pattern: str | None, label: str = ""
     return out
 
 
+def _lawns(rooms: dict[str, bytes], installed: list[dict[str, bytes]],
+           rules: bgcheck.Rules | None) -> dict[str, bytes]:
+    """The files of the lawn grass the patched game draws over the game's rooms (lawn); `installed`
+    are the rooms as each layer of the install has them, by path."""
+    if rules is None:
+        return {}
+    sizes = {path: max(len(layer.get(path, data)) for layer in installed) for path, data in rooms.items()}
+    out, lines = lawn.files(rooms, sizes, rules.scene_ids())
+    for line in lines:
+        print(f"Lawn, {line}")
+    return out
+
+
 def _faded_rooms(rooms: dict[str, bytes], only: set[str] | None = None, label: str = "") -> dict[str, bytes]:
     """The rooms whose ground ground_blend faded over the floors it meets, each scene's rooms
     read together; with `only`, just the scenes of those rooms, and just those rooms."""
@@ -309,9 +323,10 @@ def install(cfg: Config, game: GameSet) -> Path:
     grounds = {**floored, **_faded_rooms({**game_rooms, **floored})}
     grounds = {**grounds, **_grassed_rooms({path: grounds.get(path, data) for path, data in game_rooms.items()},
                                            game.grass)}
+    rules = (bgcheck.Rules(game.patch, symbols.load(cfg.repo, game.patch), code)
+             if game.stairs or game.grass else None)
     # Each size of steps is a layer of its own.
     rooms: dict[str, dict[str, bytes]] = {}
-    rules = bgcheck.Rules(game.patch, symbols.load(cfg.repo, game.patch), code) if game.stairs else None
     # Every stone size wears the same stone textures.
     stone = stairs_stone.StoneTextures(pack)
     for layer in stairs_layers:
@@ -324,6 +339,8 @@ def install(cfg: Config, game: GameSet) -> Path:
             {path: data for path, data in layered.items() if path in game_rooms}, game.grass, label)}
         for scene, use in uses.items():
             print(f"{layer.label} {scene}: {use}")
+    grounds = {**grounds, **_lawns(game_rooms, [grounds, *({**grounds, **layer} for layer in rooms.values())],
+                                   rules if game.grass else None)}
     for name, steps in sorted(stone.chosen.items()):
         print(f"Stone layers, {name}: {'stone' if stairs_stone.reads_as_stone(steps) else 'painted'}"
               f" (hue {steps.hue:.0f}, saturation {steps.saturation:.2f})")

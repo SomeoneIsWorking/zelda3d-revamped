@@ -14,6 +14,7 @@
 #include "game.hpp"
 #include "inventory_screen.hpp"
 #include "menu_layout.hpp"
+#include "romfs_file.hpp"
 #include "slot_link.hpp"
 #include "slot_places.hpp"
 #include "symbols.hpp"
@@ -30,12 +31,7 @@ namespace {
 using SetIconFn = void (*)(void *layout, int32_t node, int32_t item);
 using TextureGetFn = void *(*)(int32_t slot);
 using ResetFn = void (*)();
-using MbstowcsFn = uint32_t (*)(uint16_t *wide, const char *text, uint32_t length);
-using FileRequestNewFn = void *(*)(const uint16_t *path, int32_t, int32_t, uint8_t);
-using FileRequestWaitFn = bool (*)(void *request, int32_t block);
-using FileRequestDataFn = void *(*)(void *request);
 using TextureInitFn = void *(*)(void *texture, void *data, int32_t, int32_t);
-using FreeFn = void (*)(void *memory);
 using AllocFn = void *(*)(void *allocator, uint32_t size);
 // The game passes floats in VFP registers; the patch is built softfp.
 // NOLINTNEXTLINE(modernize-use-using): only a typedef takes the calling convention.
@@ -76,17 +72,12 @@ int32_t share(int32_t size, int32_t percent) {
 
 // A texture loaded from the romfs as MenuTextures_Load loads the menu's.
 void *loadTexture(const char *path) {
-  uint16_t wide[kMenuTexturePathLength];
-  guest::function<MbstowcsFn>(kMbstowcs)(wide, path, kMenuTexturePathLength);
-  void *request = guest::function<FileRequestNewFn>(kFileRequestNew)(wide, 0, 0, 0);
-  guest::function<FileRequestWaitFn>(kFileRequestWait)(request, 1);
   const auto allocator = guest::read<uintptr_t>(kGfxAllocator);
   const auto alloc = guest::read<AllocFn>(guest::read<uintptr_t>(allocator) + kAllocEntry);
-  void *data = guest::function<FileRequestDataFn>(kFileRequestData)(request);
+  void *data = readRomFile(path);
   void *texture = guest::function<TextureInitFn>(kTextureInit)(
       alloc(reinterpret_cast<void *>(allocator), kTextureSize), data, 0, 0);
-  guest::function<FreeFn>(kSystemArenaFree)(data);
-  guest::function<FreeFn>(kFileRequestDelete)(request);
+  freeRomFile(data);
   return texture;
 }
 

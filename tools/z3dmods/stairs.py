@@ -41,7 +41,7 @@ KEY = 1e-3
 NORMAL_STEPS = 127
 EPSILON = 1e-9
 # OoT3D keeps them in scene/, MM3D in scenes/.
-ROOM_FILE = re.compile(r"^(scenes?)/(.+)_\d+_info\.zsi$")
+ROOM_FILE = re.compile(r"^(scenes?)/(.+)_(\d+)_info\.zsi$")
 # A collision triangle's part over a drawn ramp is on it when it is this close above or below
 # (N64 units; collision vertices are integers).
 ON_RAMP = 4.0
@@ -999,6 +999,12 @@ def room_ramps(data: bytes, named: str, pack: TexturePack | None, rise: float) -
     """The ramp triangles `room` steps at `rise`, as the room file has them."""
     return [ramp for model in zsi.Room.parse(data).models()
             for ramp in ramps(cmb.Cmb.parse(data[model:]), named, pack, rise)]
+
+
+def room_of(path: str) -> int | None:
+    """The room number of a room file; None when `path` is not a room."""
+    found = ROOM_FILE.match(path)
+    return int(found.group(3)) if found else None
 
 
 def scene_of(path: str) -> str | None:
