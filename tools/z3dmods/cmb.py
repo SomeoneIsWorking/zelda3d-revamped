@@ -31,6 +31,8 @@ SEPD_CENTER = 0x0C
 _INTEGER_LIMITS = {"b": 127, "B": 255, "h": 32767, "H": 65535, "i": (1 << 31) - 1, "I": (1 << 32) - 1}
 # Material fields (noclip's readMatsChunk): render layer, polygon offset, depth write, blending.
 MATERIAL_LAYER = 0x03
+MATERIAL_CULL = 0x04
+CULL_NONE = 0x00
 MATERIAL_POLYGON_OFFSET = 0x05
 MATERIAL_POLYGON_UNITS = 0x07
 MATERIAL_ALPHA_TEST = 0x130
@@ -279,33 +281,36 @@ class Cmb:
                                    sklm: (bytes(new_sklm), word(sklm + CHUNK_SIZE))})
         return Cmb.parse(grown).with_shape(shapes, vertices, indices)
 
-    def alone(self, parts: list[tuple[int, dict[str, list[tuple[float, ...]]], list[int]]]) -> bytes:
-        """A model of this one's meshes in `parts` alone, each (mesh, vertices, indices): the mesh's
-        material and vertex layout drawn with those triangles. It holds just their materials and
-        textures, and every 16-bit range is its own."""
+    def alone(self, parts: list[tuple[int, bytes, dict[str, list[tuple[float, ...]]], list[int]]]) -> bytes:
+        """A model of this one's meshes in `parts` alone, each (mesh, material record, vertices,
+        indices): the mesh's vertex layout drawn with those triangles in that material (a record as
+        `material_entry` gives, its bindings this model's textures). It holds just those materials
+        and their textures, and every 16-bit range is its own."""
         data = self.data
         layout = self.layout
 
         def word(at: int) -> int:
             return struct.unpack_from("<I", data, at)[0]
 
+        def bindings(record: bytes) -> list[int]:
+            return [struct.unpack_from("<h", record, BINDING + slot * BINDING_SIZE)[0] for slot in range(3)]
+
         parts = sorted(parts, key=lambda part: part[0])
-        materials = sorted({self.meshes[mesh].material for mesh, _, _ in parts})
-        textures = sorted({t for material in materials for t in self.materials[material] if t >= 0})
-        new_material = {old: new for new, old in enumerate(materials)}
+        records = list(dict.fromkeys(record for _, record, _, _ in parts))
+        textures = sorted({t for record in records for t in bindings(record) if t >= 0})
         new_texture = {old: new for new, old in enumerate(textures)}
 
         mats = word(layout.materials)
         records_end = mats + 0x0C + len(self.materials) * layout.material_size
         new_mats = bytearray(data[mats:mats + 0x0C])
-        for material in materials:
-            record = bytearray(self.material_entry(material))
-            for slot, texture in enumerate(self.materials[material]):
+        for record in records:
+            rebound = bytearray(record)
+            for slot, texture in enumerate(bindings(record)):
                 if texture >= 0:
-                    struct.pack_into("<h", record, BINDING + slot * BINDING_SIZE, new_texture[texture])
-            new_mats.extend(record)
+                    struct.pack_into("<h", rebound, BINDING + slot * BINDING_SIZE, new_texture[texture])
+            new_mats.extend(rebound)
         new_mats.extend(data[records_end:mats + word(mats + CHUNK_SIZE)])
-        struct.pack_into("<II", new_mats, CHUNK_SIZE, len(new_mats), len(materials))
+        struct.pack_into("<II", new_mats, CHUNK_SIZE, len(new_mats), len(records))
 
         table = word(layout.textures)
         pixel_chunk = word(layout.texture_data)
@@ -325,20 +330,20 @@ class Cmb:
         mshs = sklm + word(sklm + 0x08)
         shp = sklm + word(sklm + 0x0C)
         new_mshs = bytearray(data[mshs:mshs + CHUNK_HEADER])
-        for number, (mesh, _, _) in enumerate(parts):
+        for number, (mesh, record, _, _) in enumerate(parts):
             at = mshs + CHUNK_HEADER + mesh * layout.mesh_size
             entry = bytearray(data[at:at + layout.mesh_size])
-            struct.pack_into("<HB", entry, 0, number, new_material[self.meshes[mesh].material])
+            struct.pack_into("<HB", entry, 0, number, records.index(record))
             new_mshs.extend(entry)
         new_mshs.extend(bytes(-len(new_mshs) % 4))
-        opaque = sum(1 for mesh, _, _ in parts if mesh < word(mshs + MESHES_OPAQUE))
+        opaque = sum(1 for mesh, _, _, _ in parts if mesh < word(mshs + MESHES_OPAQUE))
         struct.pack_into("<III", new_mshs, CHUNK_SIZE, len(new_mshs), len(parts), opaque)
 
         first = CHUNK_HEADER + len(parts) * 2
         first += -first % 4
         sepds = bytearray()
         offsets = []
-        for mesh, vertices, _ in parts:
+        for mesh, _, vertices, _ in parts:
             template = self.shapes[self.meshes[mesh].shape]
             sepd = bytearray(data[template.offset:template.offset + word(template.offset + CHUNK_SIZE)])
             # The vertices start each slice, at scales that hold them.
@@ -376,7 +381,7 @@ class Cmb:
             struct.pack_into("<I", emptied, vatr + VATR_TABLE + i * 8, 0)
         struct.pack_into("<I", emptied, INDEX_COUNT, 0)
         out = bytes(emptied)
-        for number, (_, vertices, indices) in enumerate(parts):
+        for number, (_, _, vertices, indices) in enumerate(parts):
             out = Cmb.parse(out).with_shape(number, vertices, indices)
         return out
 
