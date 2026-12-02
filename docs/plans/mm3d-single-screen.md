@@ -48,9 +48,11 @@ The ocarina's pages (2026-11-26) are drawn by the game in the top screen's top l
 0.55, clear of Link, with Cancel in the bottom left corner (`patch/mm3d/ocarina_screen.cpp`,
 `oc4` to `oc6`, `inputtest slots-mm3d`).
 
-The Bombers' Notebook (table entry 2) stays side by side: its list fills the top screen (400 by
-210 under the title bar) and the entry with Return and Schedule fills the touch screen (320 by
-213), so one screen would halve both (`mm-pad2`, `note2`).
+The Bombers' Notebook (table entry 2, 2026-12-03) is drawn by the game on the top screen: an
+override of `ScheduleScreen_Draw` queues the list on the left and the entry with Return and
+Schedule on the right, both at 400/720 under the title bar, each clipped where its own screen's
+edges and the title bar clipped it; the Schedule view the same way (`patch/mm3d/notebook_screen.cpp`,
+`nbfull`, `nbmodes`, `nbtrans`).
 
 Left:
 - The Song of Soaring map and the Pictograph Box have not been seen in this layout.

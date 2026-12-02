@@ -11,34 +11,37 @@ namespace z3dmods::mm3d::ui {
 using FindWidgetFn = uint8_t *(*)(void *layout, const char *name);
 
 // A translate or scale field set with its flag in flags, and in activeFlags whether it holds its
-// default, so the game relays the widget.
-inline void set(uint8_t *widget, uint32_t offset, float value, uint32_t flag, float fallback) {
+// default, so the game relays the widget. Whether it changed.
+inline bool set(uint8_t *widget, uint32_t offset, float value, uint32_t flag, float fallback) {
   if (guest::read<float>(widget, offset) == value) {
-    return;
+    return false;
   }
   guest::write(widget, offset, value);
   guest::write(widget, kUiWidgetFlags, guest::read<uint32_t>(widget, kUiWidgetFlags) | flag);
   const auto active = guest::read<uint32_t>(widget, kUiWidgetActiveFlags) & ~flag;
   guest::write(widget, kUiWidgetActiveFlags, value == fallback ? active | flag : active);
+  return true;
 }
 
-inline void moveX(uint8_t *widget, float x) {
-  set(widget, kUiWidgetTranslate, x, kUiWidgetTranslateX, 0.0F);
+inline bool moveX(uint8_t *widget, float x) {
+  return set(widget, kUiWidgetTranslate, x, kUiWidgetTranslateX, 0.0F);
 }
 
-inline void scale(uint8_t *widget, float x, float y) {
-  set(widget, kUiWidgetScale, x, kUiWidgetScaleX, 1.0F);
-  set(widget, kUiWidgetScale + sizeof(float), y, kUiWidgetScaleY, 1.0F);
+inline bool scale(uint8_t *widget, float x, float y) {
+  const bool movedX = set(widget, kUiWidgetScale, x, kUiWidgetScaleX, 1.0F);
+  const bool movedY = set(widget, kUiWidgetScale + sizeof(float), y, kUiWidgetScaleY, 1.0F);
+  return movedX || movedY;
 }
 
-inline void place(uint8_t *widget, float x, float y, float scaleX, float scaleY) {
-  moveX(widget, x);
-  set(widget, kUiWidgetTranslate + sizeof(float), y, kUiWidgetTranslateY, 0.0F);
-  scale(widget, scaleX, scaleY);
+inline bool place(uint8_t *widget, float x, float y, float scaleX, float scaleY) {
+  const bool movedX = moveX(widget, x);
+  const bool movedY = set(widget, kUiWidgetTranslate + sizeof(float), y, kUiWidgetTranslateY, 0.0F);
+  const bool scaled = scale(widget, scaleX, scaleY);
+  return movedX || movedY || scaled;
 }
 
-inline void place(uint8_t *widget, float x, float y, float scale) {
-  place(widget, x, y, scale, scale);
+inline bool place(uint8_t *widget, float x, float y, float scale) {
+  return place(widget, x, y, scale, scale);
 }
 
 // Hidden until the game shows it again; it stays hidden once its flags are written (decomp
@@ -53,6 +56,11 @@ inline void hide(uint8_t *widget) {
 
 inline uint8_t *root(void *layout) {
   return static_cast<uint8_t *>(layout) + kUiLayoutRoot;
+}
+
+// The layout's matrices worked out again from its widgets' places, as its screen's update does.
+inline void calc(void *layout) {
+  guest::function<void (*)(void *)>(kUiLayoutCalc)(layout);
 }
 
 inline uint8_t *find(void *layout, const char *name) {

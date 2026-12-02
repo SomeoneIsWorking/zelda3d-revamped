@@ -4,8 +4,7 @@
 # drawn at `to`, with corners rounded by `radius` touch pixels. Only a menu shows the touch screen,
 # and whole: play's view never does.
 
-# Outside play (the title, file select) and on a screen not named here. "split" is the app's own:
-# the two screens side by side.
+# Outside play (the title, file select) and on a screen not named here.
 outside = "touch_menus"
 
 [screens]
@@ -16,14 +15,14 @@ UI_SCREEN_GEAR = "touch_menus"
 UI_SCREEN_ITEMS = "touch_menus"
 UI_SCREEN_MASKS = "touch_menus"
 UI_SCREEN_MAP = "touch_menus"
-UI_SCREEN_SCHEDULE = "split"
+UI_SCREEN_SCHEDULE = "touch_menus"
 
 [layouts.top_only]
 pieces = []
 
-# The game draws the title's, file select's and the Items, Masks, Gear, Map and Ocarina screens'
-# touch menus across the top screen (item_screens.cpp, gear_screen.cpp, map_screen.cpp,
-# ocarina_screen.cpp) and hit-tests touches where it draws
+# The game draws the title's, file select's and the Items, Masks, Gear, Map, notebook and Ocarina
+# screens' touch menus across the top screen (item_screens.cpp, gear_screen.cpp, map_screen.cpp,
+# notebook_screen.cpp, ocarina_screen.cpp) and hit-tests touches where it draws
 # them: the pointer over the top screen is the stylus over the touch screen, whose 320 columns the
 # game spreads back over the 400 (top_touch_screen.cpp readTouch).
 [layouts.touch_menus]

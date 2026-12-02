@@ -20,7 +20,6 @@ namespace {
 
 using LayoutDrawFn = void (*)(void *manager, void *layout, int32_t queue, int32_t order);
 
-inline constexpr float kScreenHeight = 240.0F;
 // The title bar ("Items" and the clock) the screens keep along the top screen's top.
 inline constexpr float kTitleBarHeight = 30.0F;
 // The left edge of the app's slots on these screens (hud.toml).
@@ -46,9 +45,9 @@ inline constexpr float kTabsTop = kTitleBarHeight + 10.0F;
 inline constexpr float kTabPitch = 44.0F;
 // Play's message box: its root in its middle, 80 high with its margins.
 inline constexpr float kWindowHeight = 80.0F;
-inline constexpr float kDescriptionScale = (kScreenHeight - kGridBottomOnTop) / kWindowHeight;
+inline constexpr float kDescriptionScale = (kTopHeight - kGridBottomOnTop) / kWindowHeight;
 inline constexpr float kDescriptionX = (kReturnRight + kPanelLeft) / 2.0F;
-inline constexpr float kDescriptionY = (kGridBottomOnTop + kScreenHeight) / 2.0F;
+inline constexpr float kDescriptionY = (kGridBottomOnTop + kTopHeight) / 2.0F;
 
 void queueTop(void *manager, void *layout, int32_t order) {
   guest::function<LayoutDrawFn>(kLayoutDrawManagerDraw)(manager, layout, kDrawQueueTop2, order);

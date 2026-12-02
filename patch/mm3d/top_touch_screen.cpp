@@ -23,9 +23,9 @@ using DrawQueueFn = void (*)(void *manager, int32_t queue, void *context);
 using ReadTouchFn = bool (*)(void *reader, void *status);
 
 // The touch screens the patch has the game draw on the top screen.
-inline constexpr uintptr_t kScreensOnTop[] = {kTitleUiScreen,  kFileSelectUiScreen, kItemsUiScreen,
-                                              kMasksUiScreen,  kGearUiScreen,       kMapUiScreen,
-                                              kOcarinaUiScreen};
+inline constexpr uintptr_t kScreensOnTop[] = {
+    kTitleUiScreen, kFileSelectUiScreen, kItemsUiScreen,    kMasksUiScreen,
+    kGearUiScreen,  kMapUiScreen,        kScheduleUiScreen, kOcarinaUiScreen};
 
 // PRESS START, under the title's logo.
 inline constexpr float kPressStartDrop = 44.0F;
@@ -57,29 +57,45 @@ void queueLayout(void *manager, void *layout, int32_t queue, int32_t order) {
   guest::function<LayoutDrawFn>(kLayoutDrawManagerDraw)(manager, layout, queue, order);
 }
 
-// The list clipped at the touch screen's right edge as a PICA scissor in the top screen's target,
-// whose x runs up the screen and y leftwards across it; the pass's own scissor, the whole target,
-// is put back after.
-class FilesClip {
+// Queue 1 drawn once for each rect armed since it was last drawn, clipped to it as a PICA scissor
+// in the top screen's target, whose x runs up the screen at two per line and y leftwards across it;
+// the pass's own scissor, the whole target, is put back after.
+class QueueClip {
 public:
-  void arm() {
-    armed_ = true;
+  void arm(const TopRect &rect) {
+    if (count_ < kRects) {
+      rects_[count_++] = rect;
+    }
   }
 
   void drawQueue(void *manager, int32_t queue, void *context) {
-    const bool clipped = armed_;
-    armed_ = false;
-    if (clipped) {
-      const auto fromY = static_cast<uint32_t>(kTopWidth - kCentred.x - kTouchWidth);
-      scissor(fromY << 16U, (kTopTargetWidth - 1) | (kTopTargetHeight - 1) << 16U);
+    const uint32_t count = count_;
+    count_ = 0;
+    if (count == 0) {
+      guest::function<DrawQueueFn>(kLayoutDrawManagerDrawQueue)(manager, queue, context);
+      return;
     }
-    guest::function<DrawQueueFn>(kLayoutDrawManagerDrawQueue)(manager, queue, context);
-    if (clipped) {
-      scissor(0, (kTopTargetWidth - 1) | (kTopTargetHeight - 1) << 16U);
+    const float lines = static_cast<float>(kTopTargetWidth) / kTopHeight;
+    for (uint32_t i = 0; i < count; ++i) {
+      const TopRect &rect = rects_[i];
+      const uint32_t fromX = pixel(lines * (kTopHeight - rect.bottom));
+      const uint32_t toX = pixel(lines * (kTopHeight - rect.top)) - 1;
+      const uint32_t fromY = pixel(kTopWidth - rect.right);
+      const uint32_t toY = pixel(kTopWidth - rect.left) - 1;
+      scissor(fromX | fromY << 16U, toX | toY << 16U);
+      guest::function<DrawQueueFn>(kLayoutDrawManagerDrawQueue)(manager, queue, context);
     }
+    scissor(0, (kTopTargetWidth - 1) | (kTopTargetHeight - 1) << 16U);
   }
 
 private:
+  static constexpr uint32_t kRects = 2;
+
+  // The first target pixel whose centre is at or past an edge.
+  static uint32_t pixel(float edge) {
+    return static_cast<uint32_t>(edge + 0.5F);
+  }
+
   static void scissor(uint32_t from, uint32_t to) {
     write(kPicaRegScissorFrom, from);
     write(kPicaRegScissorTo, to);
@@ -97,11 +113,14 @@ private:
     *next = at + 2;
   }
 
-  // The list was queued since the queue was last drawn.
-  bool armed_ = false;
+  TopRect rects_[kRects] = {};
+  uint32_t count_ = 0;
 };
 
-constinit FilesClip filesClip;
+constinit QueueClip queueClip;
+
+// The list's rect: left of the touch screen's right edge.
+inline constexpr TopRect kFilesRect{0.0F, 0.0F, kCentred.x + kTouchWidth, kTopHeight};
 
 } // namespace
 
@@ -117,7 +136,7 @@ void drawFileList(void *manager, void *layout, int32_t /*queue*/, int32_t order)
   place(layout, kCentred);
   queueLayout(manager, layout, kDrawQueueTop1, order);
   if (!fileStartPageShown(reinterpret_cast<void *>(kFileSelectUiScreen))) {
-    filesClip.arm();
+    queueClip.arm(kFilesRect);
   }
 }
 
@@ -131,9 +150,8 @@ void drawFileDialogs(void *manager, void *layout, int32_t /*queue*/, int32_t ord
   queueLayout(manager, layout, kDrawQueueTop3, order);
 }
 
-// Input_ReadTouch's read of the stylus: across the top screen while the title, file select or the
-// Items or Masks screen (item_screens.cpp) is up, as the app maps the pointer over it (overlay.toml
-// touch_menus).
+// Input_ReadTouch's read of the stylus: across the top screen while a touch screen the patch has
+// the game draw there is up, as the app maps the pointer over it (overlay.toml touch_menus).
 bool readTouch(void *reader, void *status) {
   const bool read = guest::function<ReadTouchFn>(kTouchPanelReadLatest)(reader, status);
   const auto active = guest::read<uintptr_t>(kUiScreenContext + kUiActiveScreen);
@@ -145,9 +163,13 @@ bool readTouch(void *reader, void *status) {
   return read;
 }
 
+void clipTopQueue1(const TopRect &rect) {
+  queueClip.arm(rect);
+}
+
 // Graph_DrawTopScreen's draw of queue 1.
 void drawTopQueue1(void *manager, int32_t queue, void *context) {
-  filesClip.drawQueue(manager, queue, context);
+  queueClip.drawQueue(manager, queue, context);
 }
 
 } // namespace z3dmods::mm3d
