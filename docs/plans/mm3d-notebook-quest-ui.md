@@ -49,3 +49,16 @@ list, a click on a row or a tab acts on it.
 2. Lay the widgets out in `patch/mm3d/notebook_screen.cpp` by name, replacing the side-by-side
    frames.
 3. Prove it with every event known, one in progress, one completed, and the Schedule view.
+
+## Done
+- 2026-12-03, Pages (`patch/mm3d/notebook_screen.cpp`, option `notebook_layout`, the default):
+  the top page (Event Notes' list or Schedule's table) at the top screen's own place and size
+  under the title bar, or the touch page (the entry) at full size in the screen's middle without
+  the bar. X turns the page; B on the touch page turns back; A on an event opens its person's
+  entry in Schedule on the touch page; a click on the top page turns to the touch page, whose
+  buttons take clicks. The pad is filtered in our override of `ScheduleScreen_Update` (its
+  vtable entry), after Play_Update has read it (decomp docs/ui.md). Seen (pages2, pages3): the
+  list scrolled, X and B, "The couple's vow" opened by A, B back to the table and the list, a
+  click turning to the entry and Return closing the notebook.
+- Journal is for now the side-by-side view of 75fee11; the custom design above replaces it.
+

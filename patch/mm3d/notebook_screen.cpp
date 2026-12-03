@@ -1,12 +1,18 @@
 // The Bombers' Notebook on the top screen (decomp docs/ui.md "Bombers' Notebook"): its draw, in
-// place of the game's, queues the top screen's list and the touch screen's page side by side under
-// the title bar, at the scale that fits both across, and leaves out the touch backdrop. The game
-// hit-tests the page where it draws it, so the stylus spreads across the top screen
+// place of the game's, queues the top screen's page and the touch screen's page and leaves out the
+// touch backdrop. Pages shows one of them at a time at full size, X turning between them; Journal
+// shows both side by side under the title bar, at the scale that fits both across. The game
+// hit-tests the touch page where it draws it, so the stylus spreads across the top screen
 // (top_touch_screen.cpp readTouch).
+#include "notebook_screen.hpp"
+
 #include "../common/guest.hpp"
+#include "game.hpp"
+#include "options.hpp"
 #include "symbols.hpp"
 #include "top_touch_screen.hpp"
 #include "touch_page.hpp"
+#include "ui_widget.hpp"
 
 #include <stdint.h>
 
@@ -16,21 +22,160 @@ namespace {
 using LayoutDrawFn = void (*)(void *manager, void *layout, int32_t queue, int32_t order);
 using GetFn = void *(*)();
 using FillFn = void (*)(void *fills, int32_t lane, const float *rgba, int32_t order);
-using MemberFn = void (*)(void *self, void *context);
 
 inline constexpr float kTitleBarHeight = 30.0F;
 inline constexpr float kScale = kTopWidth / (kTopWidth + kTouchWidth);
 inline constexpr float kTop =
     kTitleBarHeight + (kTopHeight - kTitleBarHeight - kScale * kTopHeight) / 2.0F;
 
-// Both on queue 1, drawn once clipped to each, as its screen's edges clipped it and the title bar
-// covered the list's top.
+// options.toml's notebook_layout choices, in order.
+inline constexpr uint8_t kNotebookPages = 0;
+using MemberFn = void (*)(void *self, void *context);
+
+// Where each page goes and what is drawn. Both pages are on queue 1, drawn once clipped to each
+// rect, as its screen's edges clipped it and the title bar covered the list's top.
+struct Arrangement {
+  PageFrame top;
+  PageFrame touch;
+  bool showTop;
+  bool showTouch;
+  bool titleBar;
+  TopRect clips[2];
+  uint32_t clipCount;
+};
+
 inline constexpr PageFrame kList{0.0F, kTop, kScale};
 inline constexpr PageFrame kPage{kScale * kTopWidth, kTop, kScale};
-inline constexpr TopRect kListRect{kList.x(0.0F), kList.y(kTitleBarHeight), kList.x(kTopWidth),
-                                   kList.y(kTopHeight)};
-inline constexpr TopRect kPageRect{kPage.x(0.0F), kPage.y(0.0F), kPage.x(kTouchWidth),
-                                   kPage.y(kTopHeight)};
+inline constexpr Arrangement kJournal{
+    kList,
+    kPage,
+    true,
+    true,
+    true,
+    {{kList.x(0.0F), kList.y(kTitleBarHeight), kList.x(kTopWidth), kList.y(kTopHeight)},
+     {kPage.x(0.0F), kPage.y(0.0F), kPage.x(kTouchWidth), kPage.y(kTopHeight)}},
+    2};
+inline constexpr PageFrame kFullTop{0.0F, 0.0F, 1.0F};
+inline constexpr PageFrame kFullTouch{kTouchLeft, 0.0F, 1.0F};
+inline constexpr Arrangement kTopPage{kFullTop, kFullTouch, true, false, true, {}, 0};
+// The touch page's own top, without the title bar over it.
+inline constexpr Arrangement kTouchPage{
+    kFullTop, kFullTouch, false,
+    true,     false,      {{kFullTouch.x(0.0F), 0.0F, kFullTouch.x(kTouchWidth), kTopHeight}},
+    1};
+
+// A pointer to member function at `field`: its function, then the object's adjustment times two,
+// odd when the function is a vtable offset. The object and the function, or no function.
+struct Member {
+  uint8_t *self;
+  uintptr_t function;
+};
+
+Member member(uint8_t *screen, uint32_t field) {
+  auto function = guest::read<uintptr_t>(screen, field);
+  const auto adjust = guest::read<int32_t>(screen, field + sizeof(uint32_t));
+  uint8_t *self = screen + (adjust >> 1);
+  if ((adjust & 1) != 0) {
+    function = guest::read<uintptr_t>(guest::read<uintptr_t>(self, 0) + function);
+  } else if (function == 0) {
+    return {self, 0};
+  }
+  return {self, function};
+}
+
+void runMember(uint8_t *screen, uint32_t field, void *context) {
+  const Member run = member(screen, field);
+  if (run.function != 0) {
+    reinterpret_cast<MemberFn>(run.function)(run.self, context);
+  }
+}
+
+// The title bar's day and clock from the save, day 0 at 6:00 while the clock is stopped.
+void showClock(void *titleBar, void *play, float step) {
+  if (titleBar == nullptr) {
+    return;
+  }
+  const uint8_t *save = reinterpret_cast<uint8_t *>(kCommonData) + kCommonSave;
+  auto day = guest::read<int32_t>(save, kSaveDay);
+  auto time = guest::read<uint16_t>(save, kSaveTime);
+  if (day < 1 || guest::function<int32_t (*)(void *)>(kPlayClockStopped)(play) != 0) {
+    day = 0;
+    time = static_cast<uint16_t>(kClockStoppedTime);
+  }
+  guest::function<void (*)(void *, int32_t)>(kUiTitleBarSetDay)(titleBar, day);
+  guest::function<void (*)(void *, uint16_t)>(kUiTitleBarSetTime)(titleBar, time);
+  ui::calc(titleBar, step);
+}
+
+bool notebookUp() {
+  return guest::read<uintptr_t>(kUiScreenContext + kUiActiveScreen) == kScheduleUiScreen;
+}
+
+bool pagesChosen() {
+  return options().notebookLayout == kNotebookPages;
+}
+
+// Pages' page: the top screen's (the list or the days' table) or the touch screen's (the entry).
+class Pages {
+public:
+  // Before the notebook's update reads play's buttons this frame: X turns the page, B on the
+  // entry's page turns back, and neither reaches the notebook.
+  void takeButtons(uint8_t *play, uint8_t view) {
+    const auto frame = guest::read<uint32_t>(play, kPlayFrames);
+    if (frame - frame_ > 1) {
+      touchPage_ = false;
+      view_ = view;
+    }
+    frame_ = frame;
+    const uint32_t pressed = guest::read<uint32_t>(play, kPlayInputPressed) |
+                             guest::read<uint32_t>(play, kPlayInputPressed2);
+    pick_ = !touchPage_ && view == kScheduleViewEvents && (pressed & kButtonA) != 0;
+    uint32_t taken = 0;
+    if ((pressed & kButtonX) != 0) {
+      touchPage_ = !touchPage_;
+      taken = kButtonX;
+    } else if (touchPage_ && (pressed & kButtonB) != 0) {
+      touchPage_ = false;
+      taken = kButtonB;
+    }
+    const uint32_t fields[] = {kPlayInputPressed, kPlayInputPressed2};
+    for (const uint32_t field : fields) {
+      guest::write<uint32_t>(play, field, guest::read<uint32_t>(play, field) & ~taken);
+    }
+  }
+
+  // After it: a change of view shows the new view's top page, but A on an event opens its
+  // person's entry.
+  void viewSeen(uint8_t view) {
+    if (view != view_) {
+      touchPage_ = pick_;
+      view_ = view;
+    }
+    pick_ = false;
+  }
+
+  void readTouch(void *status) {
+    if (touchPage_) {
+      return;
+    }
+    if (guest::read<uint8_t>(status, kTouchStatusTouched) != 0) {
+      guest::write<uint8_t>(status, kTouchStatusTouched, 0);
+      touchPage_ = true;
+    }
+  }
+
+  [[nodiscard]] const Arrangement &arrangement() const {
+    return touchPage_ ? kTouchPage : kTopPage;
+  }
+
+private:
+  bool touchPage_ = false;
+  bool pick_ = false;
+  uint8_t view_ = kScheduleViewEvents;
+  uint32_t frame_ = 0;
+};
+
+constinit Pages pages;
 
 class Notebook {
 public:
@@ -41,12 +186,20 @@ public:
       return;
     }
     manager_ = guest::function<GetFn>(kLayoutDrawManagerGet)();
+    at_ = pagesChosen() ? &pages.arrangement() : &kJournal;
     queue(layout(screen, kScheduleTopBackground), 0, kDrawQueueTopBack);
-    runMember(screen, kScheduleDrawTop, context);
-    runMember(screen, kScheduleDrawTouch, context);
-    clipTopQueue1(kListRect);
-    clipTopQueue1(kPageRect);
-    queue(layout(screen, kScheduleTitleBar), 0);
+    if (at_->showTop) {
+      runDraw(screen, kScheduleDrawTop, context);
+    }
+    if (at_->showTouch) {
+      runDraw(screen, kScheduleDrawTouch, context);
+    }
+    for (uint32_t i = 0; i < at_->clipCount; ++i) {
+      clipTopQueue1(at_->clips[i]);
+    }
+    if (at_->titleBar) {
+      queue(layout(screen, kScheduleTitleBar), 0);
+    }
     if (guest::read<int32_t>(screen, kSchedulePrompt) != kSchedulePromptNone ||
         guest::read<uint8_t>(guest::read<uintptr_t>(screen, kSchedulePromptState) +
                              kSchedulePromptClosing) != 0) {
@@ -72,19 +225,13 @@ private:
     }
   }
 
-  // A pointer to member function: its function, then the object's adjustment times two, odd when
-  // the function is a vtable offset.
-  void runMember(uint8_t *screen, uint32_t field, void *context) {
-    auto function = guest::read<uintptr_t>(screen, field);
-    const auto adjust = guest::read<int32_t>(screen, field + sizeof(uint32_t));
-    if (function == 0 && (adjust & 1) == 0) {
-      return;
-    }
-    uint8_t *self = screen + (adjust >> 1);
-    if ((adjust & 1) != 0) {
-      function = guest::read<uintptr_t>(guest::read<uintptr_t>(self, 0) + function);
-    }
-    switch (function) {
+  // The draws the arrangement places run as ours, any other as the game's.
+  void runDraw(uint8_t *screen, uint32_t field, void *context) {
+    const Member run = member(screen, field);
+    uint8_t *self = run.self;
+    switch (run.function) {
+    case 0:
+      break;
     case kScheduleScreenDrawList:
       drawList(self);
       break;
@@ -101,53 +248,53 @@ private:
       drawTouchA(self);
       break;
     case kScheduleScreenDrawTouchB:
-      queueIn(layout(self, kScheduleTouchB), kPage, 0);
+      queueIn(layout(self, kScheduleTouchB), at_->touch, 0);
       break;
     default:
-      reinterpret_cast<MemberFn>(function)(self, context);
+      reinterpret_cast<MemberFn>(run.function)(self, context);
       break;
     }
   }
 
   void drawList(const uint8_t *screen) {
-    queueIn(layout(screen, kScheduleList), kList, 0);
+    queueIn(layout(screen, kScheduleList), at_->top, 0);
     if (layout(screen, kScheduleListCursor) != nullptr &&
         guest::read<uint8_t>(screen, kScheduleListCursorShown) != 0 &&
         guest::read<uint8_t>(screen, kScheduleCursorsActive) == 1) {
-      queueIn(layout(screen, kScheduleListCursor), kList, 1);
+      queueIn(layout(screen, kScheduleListCursor), at_->top, 1);
     }
   }
 
   void drawTopA(const uint8_t *screen) {
-    queueIn(layout(screen, kScheduleTopA), kList, 0);
+    queueIn(layout(screen, kScheduleTopA), at_->top, 0);
     if (guest::read<uint8_t>(screen, kScheduleTopOverlayShown) != 0) {
-      queueIn(layout(screen, kScheduleTopOverlay), kList, 0);
+      queueIn(layout(screen, kScheduleTopOverlay), at_->top, 0);
     }
     dim(screen);
   }
 
   void drawTopB(const uint8_t *screen) {
-    queueIn(layout(screen, kScheduleTopB), kList, 0);
+    queueIn(layout(screen, kScheduleTopB), at_->top, 0);
     if (guest::read<uint8_t>(screen, kScheduleTopOverlayShown) != 0 &&
         guest::read<uint8_t>(screen, kScheduleTopOverlay2Hidden) == 0) {
       if (guest::read<int32_t>(screen, kScheduleUnk59C) != 0) {
-        queueIn(layout(screen, kScheduleTopOverlay2), kList, 0);
+        queueIn(layout(screen, kScheduleTopOverlay2), at_->top, 0);
       }
-      queueIn(layout(screen, kScheduleTopOverlay), kList, 0);
+      queueIn(layout(screen, kScheduleTopOverlay), at_->top, 0);
     }
     dim(screen);
   }
 
   void drawEntry(const uint8_t *screen) {
-    queueIn(layout(screen, kScheduleEntryPage), kPage, 0);
+    queueIn(layout(screen, kScheduleEntryPage), at_->touch, 0);
     for (uint32_t i = 0; i < 6; ++i) {
-      queueIn(layout(screen, kScheduleEntryRows + i * sizeof(uint32_t)), kPage, 1);
+      queueIn(layout(screen, kScheduleEntryRows + i * sizeof(uint32_t)), at_->touch, 1);
     }
     for (uint32_t i = 0; i < 6; ++i) {
-      queueIn(layout(screen, kScheduleEntryIcons + i * sizeof(uint32_t)), kPage, 2);
+      queueIn(layout(screen, kScheduleEntryIcons + i * sizeof(uint32_t)), at_->touch, 2);
     }
     if (guest::read<uint8_t>(screen, kScheduleCursorsActive) == 1) {
-      queueIn(layout(screen, kScheduleEntryCursor), kPage, 3);
+      queueIn(layout(screen, kScheduleEntryCursor), at_->touch, 3);
     }
   }
 
@@ -155,11 +302,11 @@ private:
     if (layout(screen, kScheduleTouchA) == nullptr) {
       return;
     }
-    queueIn(layout(screen, kScheduleTouchA), kPage, 0);
+    queueIn(layout(screen, kScheduleTouchA), at_->touch, 0);
     if (guest::read<uint8_t>(screen, kScheduleTopOverlayShown) != 0 &&
         guest::read<uint8_t>(screen, kScheduleTouchOverlayShown) != 0 &&
         guest::read<int32_t>(screen, kScheduleUnk59C) != 0) {
-      queueIn(layout(screen, kScheduleTouchOverlay), kPage, 0);
+      queueIn(layout(screen, kScheduleTouchOverlay), at_->touch, 0);
     }
   }
 
@@ -174,12 +321,61 @@ private:
   }
 
   void *manager_ = nullptr;
+  const Arrangement *at_ = &kJournal;
   FrameRoots roots_;
 };
 
 constinit Notebook notebook;
 
 } // namespace
+
+// ScheduleScreen_Update (decomp docs/ui.md), with Pages' buttons taken first.
+void updateScheduleScreen(void *self, void *context) {
+  auto *screen = static_cast<uint8_t *>(self);
+  auto *owner = guest::read<uint8_t *>(context, kScheduleGateOwner);
+  const auto step = guest::read<float>(owner, kScheduleUpdateStep);
+  if (guest::read<uintptr_t>(owner, kScheduleGateObject) != 0) {
+    const bool pagesUp = pagesChosen();
+    if (pagesUp) {
+      pages.takeButtons(guest::read<uint8_t *>(owner, kScheduleGateObject),
+                        guest::read<uint8_t>(screen, kScheduleView));
+    }
+    const auto latch = guest::read<uint32_t>(screen, kScheduleLatch);
+    const auto latched = guest::read<uint32_t>(screen, kScheduleLatched);
+    guest::write<uint32_t>(screen, kScheduleLatch, 0);
+    guest::write<uint32_t>(screen, kScheduleLatched, latch);
+    guest::write<uint32_t>(screen, kScheduleLatchedNew, latch & ~latched);
+    const uint32_t backgrounds[] = {kScheduleTopBackground, kScheduleTouchBackground};
+    for (const uint32_t field : backgrounds) {
+      if (void *background = guest::read<void *>(screen, field)) {
+        ui::calc(background, step);
+      }
+    }
+    runMember(screen, kScheduleUpdateTop, context);
+    runMember(screen, kScheduleUpdateTouch, context);
+    guest::function<MemberFn>(kScheduleScreenUpdateCommon)(screen, context);
+    if (pagesUp) {
+      pages.viewSeen(guest::read<uint8_t>(screen, kScheduleView));
+    }
+    auto *play = guest::read<uint8_t *>(owner, kScheduleGateObject);
+    if (play != nullptr && guest::read<uint8_t>(play, kScheduleGateMode) == kScheduleGateValue) {
+      showClock(guest::read<void *>(screen, kScheduleTitleBar), play, step);
+      guest::function<void (*)(void *)>(kPlayUiUpdated)(play);
+    }
+  }
+  if (guest::read<uint8_t>(screen, kScheduleTopOverlay2Hidden) != 0) {
+    const auto timer = guest::read<float>(screen, kScheduleOverlayTimer);
+    if (timer != 0.0F) {
+      guest::write(screen, kScheduleOverlayTimer, timer - step);
+    }
+  }
+}
+
+void readNotebookTouch(void *status) {
+  if (notebookUp() && pagesChosen()) {
+    pages.readTouch(status);
+  }
+}
 
 // ScheduleScreen_Draw's first instruction (hooks.s).
 void drawScheduleScreen(void *screen, void *context) {

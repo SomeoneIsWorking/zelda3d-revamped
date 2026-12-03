@@ -58,9 +58,12 @@ inline uint8_t *root(void *layout) {
   return static_cast<uint8_t *>(layout) + kUiLayoutRoot;
 }
 
-// The layout's matrices worked out again from its widgets' places, as its screen's update does.
-inline void calc(void *layout) {
-  guest::function<void (*)(void *)>(kUiLayoutCalc)(layout);
+// The layout's matrices worked out again from its widgets' places, as its screen's update does;
+// `step` advances its animations.
+// The game passes the step in s0.
+typedef void (*CalcFn)(void *layout, float step) __attribute__((pcs("aapcs-vfp")));
+inline void calc(void *layout, float step) {
+  guest::function<CalcFn>(kUiLayoutCalc)(layout, step);
 }
 
 inline uint8_t *find(void *layout, const char *name) {
