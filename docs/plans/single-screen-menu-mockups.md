@@ -6,6 +6,10 @@ User, 2026-12-03 (Fedora desktop): "[quote removed]"
 User, 2026-12-03 (Fedora desktop): "[quote removed]"
 .
 
+User, 2026-12-03 (Fedora desktop), on the menu mockups: "[quote removed]"
+
+.
+
 ## Versions
 Each menu gets both, picked by an option as the notebook's Pages and its single-screen design are:
 - **Mockup**: designed as a single-screen game would design it (below), drawn by the game with its
