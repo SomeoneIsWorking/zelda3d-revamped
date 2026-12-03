@@ -62,3 +62,8 @@ on strong edges; row profiles of the front panel): the middle column now lines u
 - the bottom arch (columns 78 to 104, rows 94 to 128) is drawn on a different curve;
 - the right strip below row 72 is different art (a framed panel where the game has a latch on
   stone).
+
+User, 2026-12-03 (Fedora, 3840x2160, OoT3D, Inside the Deku Tree, a chest opening): bug report
+"textures here also need correcting like the other chest corrections"
+(`<user>/bug-reports/20261203-121224-textures-here-also-need-correcting-like-the-othe`). The large chest's
+textures need the same correction.
