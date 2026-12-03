@@ -109,8 +109,8 @@ def generate(repo: Path, game: str, out: Path) -> Path:
 
 def manifest(repo: Path, game: str, address: int, layers: set[str], link: int | None, inputs: str) -> str:
     """`address` is the block's guest address: the payload's start. `layers` are the layer folders
-    this install wrote; a layer option without all of its folders is left out. "screens" tells the app's
-    overlay layout (app/src/screen_overlay.hpp) which touch screen is up; "inputs" is `inputs`, what
+    this install wrote; a layer option without all of its folders is left out. "screens" tells the app
+    (app/src/game_screens.hpp) which touch screen is up; "inputs" is `inputs`, what
     the set was made from (set_inputs.py). `link` is where the patch keeps the item slots' block
     (slot_link.py)."""
     # A layer option's choices are Off and its layers, in order.
@@ -127,7 +127,7 @@ def manifest(repo: Path, game: str, address: int, layers: set[str], link: int | 
     layout = games.layout(repo, game)
     if layout.active_screen is not None:
         document["screens"] = {"active": layout.active_screen, "table": layout.screens,
-                               "layouts": layout.screen_layouts,
+                               "modes": layout.screen_modes,
                                "placements": layout.screen_placements, "outside": layout.screen_outside,
                                "hud": layout.hud_visibility, "hud_hidden": layout.hud_hidden}
     if layout.hud is not None:

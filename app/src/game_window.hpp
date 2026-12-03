@@ -4,7 +4,7 @@
 #pragma once
 
 #include "app_config.hpp"
-#include "screen_overlay.hpp"
+#include "game_screens.hpp"
 #include "window_mode.hpp"
 
 #include "core/frontend/emu_window.h"
@@ -85,8 +85,8 @@ public:
 
   // The window's size in pixels.
   [[nodiscard]] std::pair<unsigned, unsigned> pixelSize() const;
-  // Where the overlay layout draws the screens from now on.
-  void placeOverlay(const OverlayLayout &layout);
+  // What the game shows on the top screen from now on.
+  void showScreen(const ScreenMode &mode);
 
   // A stylus held at a point of the 320x240 touch screen, wherever the layout draws it, or lifted.
   void touchScreen(std::optional<TouchPoint> at);
@@ -144,11 +144,8 @@ private:
   void pump(bool inGame, const std::function<void(const SDL_Event &)> &each);
   void fitToDisplay();
   void updateLayout();
-  // Window coordinates to framebuffer pixels.
+  // The pointer pressed, dragged or let go: the stylus through the screen's touch rectangle.
   void touch(SDL_FPoint at, bool pressed);
-  // A single screen lays the touch screen over the top screen's middle; a press beside it on the
-  // top screen, where the menus draw past its edges, touches its nearest column.
-  bool pressBeside(unsigned x, unsigned y);
 
   PadInput &pad_;
   bool hidden_;
@@ -166,7 +163,7 @@ private:
   bool touching_ = false;
   bool mouseCaptured_ = false;
   SDL_FPoint mouseMotion_{};
-  OverlayLayout overlay_ = splitLayout();
+  ScreenMode screen_ = kCentredTouch;
   std::vector<SDL_FPoint> clicks_;
 };
 

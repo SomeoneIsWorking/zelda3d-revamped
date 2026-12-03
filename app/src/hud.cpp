@@ -83,7 +83,7 @@ constexpr int kChargeSteps = 24;
 constexpr float kFlipFrames = 10.0F;
 
 // `at` squashed to `share` of its height about its middle row.
-OverlayRect squashed(const OverlayRect &at, float share) {
+ViewRect squashed(const ViewRect &at, float share) {
   const float height = at.h * share;
   return {at.x, at.y + (at.h - height) / 2.0F, at.w, height};
 }
@@ -99,18 +99,18 @@ std::optional<Verb> verbNamed(const std::string &name) {
 
 // `rect` grown by `size` about the top screen's corner nearest its middle, so a corner's group
 // stays in its corner.
-OverlayRect aboutCorner(const OverlayRect &rect, float size) {
-  const float x = rect.x + rect.w / 2.0F <= kOverlayWidth / 2.0F ? 0.0F : kOverlayWidth;
-  const float y = rect.y + rect.h / 2.0F <= kOverlayHeight / 2.0F ? 0.0F : kOverlayHeight;
+ViewRect aboutCorner(const ViewRect &rect, float size) {
+  const float x = rect.x + rect.w / 2.0F <= kViewWidth / 2.0F ? 0.0F : kViewWidth;
+  const float y = rect.y + rect.h / 2.0F <= kViewHeight / 2.0F ? 0.0F : kViewHeight;
   return {x + (rect.x - x) * size, y + (rect.y - y) * size, rect.w * size, rect.h * size};
 }
 
 } // namespace
 
 Hud::Hud(GameWindow &window, Emulator &emulator, const PadInput &pad, const SlotLink &link,
-         const ScreenOverlay &overlay, const GameOptions &options,
+         const GameScreens &screens, const GameOptions &options,
          const std::filesystem::path &assets, const std::filesystem::path &manifest)
-    : window_(window), emulator_(emulator), pad_(pad), link_(link), overlay_(overlay),
+    : window_(window), emulator_(emulator), pad_(pad), link_(link), screens_(screens),
       options_(options) {
   std::ifstream file(manifest);
   if (assets.empty() || !file) {
@@ -267,7 +267,7 @@ Hud::Hud(GameWindow &window, Emulator &emulator, const PadInput &pad, const Slot
     }
     Element element;
     element.kind = known->second;
-    element.rect = parseOverlayRect(entry.find("rect"), "hud " + kind + ": \"rect\"");
+    element.rect = parseViewRect(entry.find("rect"), "hud " + kind + ": \"rect\"");
     element.value = guest(entry, "value");
     element.capacity = guest(entry, "capacity");
     element.unit = integer(entry, "unit", 1);
@@ -480,7 +480,7 @@ void Hud::update() {
   quads_.clear();
   // A screen that assigns slots shows the slots; play shows the rest.
   const bool assign = link_.mode() == PadMode::Assign;
-  if (assign || overlay_.hudShown() || (!show_.empty() && hold(show_))) {
+  if (assign || screens_.hudShown() || (!show_.empty() && hold(show_))) {
     const auto [width, height] = window_.pixelSize();
     const HudLook look = options_.hudLook();
     if (width != width_ || height != height_ || look.size != look_.size) {
@@ -504,7 +504,7 @@ void Hud::update() {
 }
 
 // `sprite` drawn at `at` window pixels.
-void Hud::quad(const HudSprite &sprite, const OverlayRect &at, float opacity) {
+void Hud::quad(const HudSprite &sprite, const ViewRect &at, float opacity) {
   if (sprite.w <= 0.0F) {
     return;
   }
@@ -518,7 +518,7 @@ HudSprite Hud::art(const std::string &name, float width, float height) {
 
 void Hud::draw(const Element &element) {
   // Whole window pixels, so a sprite is drawn pixel for pixel.
-  OverlayRect box = overlayWindowRect(width_, height_, aboutCorner(element.rect, look_.size));
+  ViewRect box = viewWindowRect(width_, height_, aboutCorner(element.rect, look_.size));
   box = {std::round(box.x), std::round(box.y), std::round(box.w), std::round(box.h)};
   const auto sized = [&](const char *set, const std::string &name, float w, float h) {
     return atlas_->svg(set, name, static_cast<int>(w), static_cast<int>(h));
@@ -535,8 +535,8 @@ void Hud::draw(const Element &element) {
     // the rest.
     const auto parts = static_cast<uint32_t>(element.art.size() - 1);
     for (uint32_t i = 0; i < *capacity / element.unit; ++i) {
-      const OverlayRect at{box.x + static_cast<float>(i % element.columns) * box.w,
-                           box.y + static_cast<float>(i / element.columns) * box.h, box.w, box.h};
+      const ViewRect at{box.x + static_cast<float>(i % element.columns) * box.w,
+                        box.y + static_cast<float>(i / element.columns) * box.h, box.w, box.h};
       const uint32_t before = i * element.unit;
       const uint32_t held = *health <= before ? 0 : std::min(element.unit, *health - before);
       const uint32_t part = held == element.unit || element.unit < 2
@@ -622,7 +622,7 @@ void Hud::draw(const Element &element) {
   }
 }
 
-void Hud::button(const Element &element, const OverlayRect &box) {
+void Hud::button(const Element &element, const ViewRect &box) {
   // What it shows: a slot's content (the chord's slot while that is held), else the item it reads.
   // A button whose two pages differ turns over, and shows the chord's page from the turn's middle.
   const std::optional<size_t> chordSlot = element.assign ? std::nullopt : element.chordSlot;
@@ -678,11 +678,11 @@ void Hud::button(const Element &element, const OverlayRect &box) {
   prompt(by, box.x - std::round(size / 4.0F), box.y - std::round(size / 4.0F), size);
 }
 
-void Hud::content(const OverlayRect &box, std::optional<uint32_t> item, std::optional<uint8_t> song,
+void Hud::content(const ViewRect &box, std::optional<uint32_t> item, std::optional<uint8_t> song,
                   bool dimmed, const Lent *lent) {
   const float size = std::round(box.w * kIconShare);
   const float inset = std::round((box.w - size) / 2.0F);
-  const OverlayRect at{box.x + inset, box.y + inset, size, size};
+  const ViewRect at{box.x + inset, box.y + inset, size, size};
   if (song) {
     const uint32_t colour = *song < songColours_.size() ? songColours_[*song] : HudAtlas::kNoTint;
     quad(atlas_->svg(kHudSet, kNote, static_cast<int>(size), static_cast<int>(size), colour), at);
@@ -740,7 +740,7 @@ bool Hud::full(uint32_t item, uint32_t count) const {
 }
 
 void Hud::prompt(const Prompt &by, float x, float y, float size) {
-  const OverlayRect at{x, y, size, size};
+  const ViewRect at{x, y, size, size};
   const auto sized = [&](const char *set, std::string_view name) {
     return atlas_->svg(set, std::string(name), static_cast<int>(size), static_cast<int>(size));
   };

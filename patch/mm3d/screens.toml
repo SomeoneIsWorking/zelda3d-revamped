@@ -1,0 +1,30 @@
+# The app's one screen (app/src/game_screens.hpp): the mode each touch screen puts the window in.
+# The game draws every screen on the top screen itself; a mode only says where touches land and
+# whether our HUD is up.
+
+# Outside play (the title, file select) and on a screen not named here.
+outside = "touch_menus"
+
+[screens]
+UI_SCREEN_BLACK = "top_only"
+UI_SCREEN_MAIN = { mode = "play", hidden = "top_only" }
+UI_SCREEN_OCARINA = "touch_menus"
+UI_SCREEN_GEAR = "touch_menus"
+UI_SCREEN_ITEMS = "touch_menus"
+UI_SCREEN_MASKS = "touch_menus"
+UI_SCREEN_MAP = "touch_menus"
+UI_SCREEN_SCHEDULE = "touch_menus"
+
+[modes.top_only]
+
+# The game draws the title's, file select's and the Items, Masks, Gear, Map, notebook and Ocarina
+# screens' touch menus across the top screen (item_screens.cpp, gear_screen.cpp, map_screen.cpp,
+# notebook_screen.cpp, ocarina_screen.cpp) and hit-tests touches where it draws them: the pointer
+# over the top screen is the stylus, whose 320 columns the game spreads back over the 400
+# (top_touch_screen.cpp readTouch).
+[modes.touch_menus]
+touch = [0, 0, 400, 240]
+
+# Play: the top screen under our own HUD (hud.toml).
+[modes.play]
+hud = true

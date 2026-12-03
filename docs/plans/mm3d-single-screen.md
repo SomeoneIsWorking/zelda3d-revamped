@@ -16,7 +16,8 @@ User, 2026-11-13: "this needs to be an app using Azahar libretro underneath": si
 to the packed app (docs/plans/packed-app.md), drawn by the app. The code-patch route below is the
 fallback for plain Azahar.
 
-Status (2026-11-14): the app's `overlay` layout is MM3D's set default (docs/app.md, "Overlay
+Status (2026-11-14; replaced 2026-12-03 by plans/single-screen-overrides.md, which deleted the
+overlay layout): the app's `overlay` layout is MM3D's set default (docs/app.md, "Overlay
 layout"): pieces of the game's own touch screen drawn on the top screen from a table,
 `patch/mm3d/overlay.toml`, by which touch screen is up (`gUiScreenContext.activeScreen`,
 mm3d-decomp `docs/ui.md`): the HUD's elements one by one in play, the whole screen in a menu. The
@@ -28,7 +29,7 @@ properly RE based instead of copying patches of bottom screen"). Play gets our o
 the game's state (plans/pc-controls-hud.md, "Rule"); the cut-out pieces are deleted when it lands.
 The menus showing the touch screen whole is a stopgap.
 
-Done for play (2026-11-14): `patch/mm3d/overlay.toml`'s `play` layout has no pieces; the HUD is
+Done for play (2026-11-14): the `play` layout has no pieces; the HUD is
 `patch/mm3d/hud.toml` (`mm-hud2`). What it does not draw yet is listed in plans/pc-controls-hud.md.
 
 Seen (`mm-ov3`): play has the elements along the edges, Items and Masks are large, the area's
