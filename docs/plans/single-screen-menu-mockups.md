@@ -13,6 +13,11 @@ User, 2026-12-03 (Fedora desktop), on the menu mockups: "[quote removed]"
 User, 2026-12-03 (Fedora desktop), on the mockups with every slot shown: "[quote removed]".
 The mockups are the approved design.
 
+User, 2026-12-03 (Fedora desktop), while the header was built from the game's category plates:
+"[quote removed]".
+The mockup's own pieces (its rounded tabs, panels, slot cells and button glyphs) may be drawn as our
+art (menu_art.py) instead of the game's plates.
+
 ## Versions
 Each menu gets both, picked by an option as the notebook's Pages and its single-screen design are:
 - **Mockup**: designed as a single-screen game would design it (below), drawn by the game with its
