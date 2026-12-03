@@ -1,0 +1,7 @@
+# Grass drawn in the air
+
+User, 2026-12-03 (Fedora, 3840x2160, OoT3D, Kokiri Forest by the Know-It-All house): bug report
+"[quote removed]" (`<user>/bug-reports/20261203-121120`).
+
+Observed: grass tufts floating above the ground. Expected: every tuft on the ground it grows from.
+The report's state reproduces it.

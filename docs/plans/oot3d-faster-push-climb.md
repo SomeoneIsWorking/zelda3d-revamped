@@ -1,0 +1,6 @@
+# Faster pushing and climbing
+
+User, 2026-12-03 (Fedora, OoT3D), in bug report 20261203-121224: "[quote removed]"
+.
+
+Pushing blocks and climbing (ladders, vines, ledges) at a faster rate, each an option.
