@@ -10,6 +10,9 @@ User, 2026-12-03 (Fedora desktop), on the menu mockups: "[quote removed]"
 
 .
 
+User, 2026-12-03 (Fedora desktop), on the mockups with every slot shown: "[quote removed]".
+The mockups are the approved design.
+
 ## Versions
 Each menu gets both, picked by an option as the notebook's Pages and its single-screen design are:
 - **Mockup**: designed as a single-screen game would design it (below), drawn by the game with its
@@ -37,4 +40,12 @@ Mockups in `mockups/` (placeholder art and note sequences; the layout is the des
 - Footer prompts: a slot Assign, A Play (Songs), B Close.
 
 ## State
-- 2026-12-03: mockups drawn; neither version built.
+- 2026-12-03: mockups approved; neither version built.
+
+## Work
+1. One pause-menu owner in the patch: the header (tabs, day, clock), the footer's prompts and the
+   slot panel, shared by every tab, drawn by the game (its font, its item icons).
+2. RE (decomp first): placing a new text and a new picture (an item icon, a face, a button glyph)
+   anywhere on the screen; the item, mask and song names and descriptions as messages.
+3. The notebook's tabs (docs/plans/mm3d-notebook-quest-ui.md), then Items, Masks, Songs.
+4. Each tab's game-screens version beside it, the option picking one.
