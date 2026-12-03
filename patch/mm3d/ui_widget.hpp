@@ -27,15 +27,23 @@ inline bool moveX(uint8_t *widget, float x) {
   return set(widget, kUiWidgetTranslate, x, kUiWidgetTranslateX, 0.0F);
 }
 
+inline bool moveY(uint8_t *widget, float y) {
+  return set(widget, kUiWidgetTranslate + sizeof(float), y, kUiWidgetTranslateY, 0.0F);
+}
+
+inline bool scaleX(uint8_t *widget, float x) {
+  return set(widget, kUiWidgetScale, x, kUiWidgetScaleX, 1.0F);
+}
+
 inline bool scale(uint8_t *widget, float x, float y) {
-  const bool movedX = set(widget, kUiWidgetScale, x, kUiWidgetScaleX, 1.0F);
+  const bool movedX = scaleX(widget, x);
   const bool movedY = set(widget, kUiWidgetScale + sizeof(float), y, kUiWidgetScaleY, 1.0F);
   return movedX || movedY;
 }
 
 inline bool place(uint8_t *widget, float x, float y, float scaleX, float scaleY) {
   const bool movedX = moveX(widget, x);
-  const bool movedY = set(widget, kUiWidgetTranslate + sizeof(float), y, kUiWidgetTranslateY, 0.0F);
+  const bool movedY = moveY(widget, y);
   const bool scaled = scale(widget, scaleX, scaleY);
   return movedX || movedY || scaled;
 }
@@ -68,6 +76,15 @@ inline void calc(void *layout, float step) {
 
 inline uint8_t *find(void *layout, const char *name) {
   return guest::function<FindWidgetFn>(kUiLayoutFindWidget)(layout, name);
+}
+
+// The widget's child at index, if it has one.
+inline uint8_t *child(const uint8_t *widget, uint32_t index) {
+  if (widget == nullptr || index >= guest::read<uint32_t>(widget, kUiWidgetChildCount)) {
+    return nullptr;
+  }
+  return guest::read<uint8_t *>(guest::read<uintptr_t>(widget, kUiWidgetChildren) +
+                                index * sizeof(uint32_t));
 }
 
 // Where the widget was last drawn, across the screen.
