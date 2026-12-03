@@ -13,6 +13,11 @@ to things like songs and inventory".
 User, 2026-12-03 (Fedora desktop), on the mockups with every slot shown: "I like these".
 The mockups are the approved design.
 
+User, 2026-12-03 (Fedora desktop), while the header was built from the game's category plates:
+"you can use the same graphics you used in the mockup, you don't have to use the game's ones".
+The mockup's own pieces (its rounded tabs, panels, slot cells and button glyphs) may be drawn as our
+art (menu_art.py) instead of the game's plates.
+
 ## Versions
 Each menu gets both, picked by an option as the notebook's Pages and its single-screen design are:
 - **Mockup**: designed as a single-screen game would design it (below), drawn by the game with its
