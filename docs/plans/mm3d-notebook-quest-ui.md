@@ -9,7 +9,19 @@ two device screens shrunk next to each other, not one screen. The rows' text is 
 sits above and below them, the page's portrait frame floats empty over its text box, and Return
 and Schedule hang under the page as the touch screen's corner buttons.
 
-## Design
+## Choice (2026-12-03)
+The game's art does not fit side by side at a readable size: a list row is 342 px wide and the
+entry's box 306 px on the 400 px screen, so both shown at once draw at about 0.6. Asked to pick
+between two full-size pages, side by side at 0.6 and a fully custom drawing, the user answered:
+"[quote removed]".
+
+Both are built, and the player picks one with an option (Bombers' Notebook: Pages or Journal):
+- **Pages**: the event list fills the screen at the game's own size; a pick slides to the event's
+  page, also full size (its steps, title, description and place); B goes back to the list.
+  Schedule works the same way: the timetable, then the person's page.
+- **Journal**: the design below, our own layout drawn by the game with its font and art.
+
+## Design (Journal)
 One screen laid out as a single-screen game's quest journal, drawn by the game from its own
 notebook layouts and widgets, rearranged by name (no app panel, no piece of a screen pasted on
 another; plans/single-screen-overrides.md):
