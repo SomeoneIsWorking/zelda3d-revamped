@@ -3,6 +3,10 @@
 User, 2026-12-03 (Fedora desktop), on the notebook drawn on the top screen (75fee11): the
 notebook does not work; it needs a custom design like a quest screen in a single-screen game.
 
+User, 2026-12-03 (Fedora desktop), on Journal (db6d104): this misses the intent: it
+leans on the game's own designs instead of asking how a single-screen
+game would design it.
+
 ## What is wrong today
 75fee11 puts the native top screen's list and the touch screen's page side by side at 0.56 scale:
 two device screens shrunk next to each other, not one screen. The rows' text is small, a dark band
