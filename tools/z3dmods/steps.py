@@ -9,7 +9,8 @@ pressing <button> meanwhile), csframe:<n> (wait until a running cutscene
 reaches frame n), save:<name> (dump the save context),
 cs (print the cutscene context and script header),
 arena:<addr>[,<name>] (walk a game arena's blocks: used, free and the largest free block; with a
-name, the block list goes to <name>.arena.txt).
+name, the block list goes to <name>.arena.txt), widgets:<addr>[,<name>] (MM3D: the widget tree of the
+UiLayout at the address into <name>.widgets.txt).
 Harness only: savestate:<name>, loadstate:<name or state file>, watch:<addr>,<size>, hits, keydown:<button>,
 keyup:<button> (hold across other steps), stick:<x>,<y>,<s> (circle pad, -32767..32767, y down),
 cstick:<x>,<y>,<s> (the New 3DS C-stick, the same way),
@@ -154,6 +155,31 @@ def _arena(session: Session, arena: int, listing: Path | None) -> str:
     return f"{blocks} blocks, used 0x{used:X}, free 0x{free:X}, largest free 0x{largest:X}"
 
 
+def _widgets(session: Session, layout: Layout, address: int) -> list[str]:
+    """The widget tree of the UiLayout at `address` (decomp UiWidget): name, translate, scale, the
+    screen place it was last drawn at and its flags, a line each, children indented."""
+    if layout.ui_widget is None:
+        raise RuntimeError("no UI widget layout for this game")
+    w = layout.ui_widget
+    lines: list[str] = []
+
+    def walk(widget: int, depth: int) -> None:
+        name_at = session.u32(widget + w["name"])
+        name = session.read(name_at, 48).split(b"\0")[0].decode(errors="replace") if name_at else "?"
+        tx, ty, _ = struct.unpack("<3f", session.read(widget + w["translate"], 12))
+        sx, sy, _ = struct.unpack("<3f", session.read(widget + w["scale"], 12))
+        world = struct.unpack("<12f", session.read(widget + w["world"], 48))
+        flags = session.u32(widget + w["flags"])
+        lines.append(f"{'  ' * depth}{name} @0x{widget:08X} t({tx:g},{ty:g}) s({sx:g},{sy:g}) "
+                     f"at({world[3]:g},{world[7]:g}) flags 0x{flags:X}")
+        children = session.u32(widget + w["children"])
+        for i in range(min(session.u32(widget + w["childCount"]), 256)):
+            walk(session.u32(children + i * 4), depth + 1)
+
+    walk(address + w["root"], 0)
+    return lines
+
+
 WALK_SAMPLE = 0.1
 WALK_ARRIVED = 4.0
 # The pad eases off inside this distance, down to the weakest push that still moves the player.
@@ -207,6 +233,12 @@ def run(session: Session, steps: list[str], out: Path, layout: Layout) -> None:
             where, size = arg.split(",")
             address = _address(session, layout, where)
             log(f"peek 0x{address:08X} {session.read(address, int(size, 0)).hex()}")
+        elif kind == "widgets":
+            where, _, name = arg.partition(",")
+            address = _address(session, layout, where)
+            lines = _widgets(session, layout, address)
+            (out / f"{name or index}.widgets.txt").write_text("\n".join(lines) + "\n")
+            log(f"widgets 0x{address:08X} {len(lines)} widgets")
         elif kind == "arena":
             where, _, name = arg.partition(",")
             address = _address(session, layout, where)

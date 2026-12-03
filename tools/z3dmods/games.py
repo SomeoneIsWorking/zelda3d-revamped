@@ -54,6 +54,8 @@ class Layout:
     # CommonData.hudVisibility and its values that leave the main touch screen blank or dimmed.
     hud_visibility: int | None = None
     hud_hidden: tuple[int, ...] | None = None
+    # UiLayout.root and UiWidget's name, children, translate, scale and world, for the widgets step.
+    ui_widget: dict[str, int] | None = None
 
 
 # ACTORCAT_PLAYER, the player's actor list.
@@ -240,6 +242,10 @@ def _mm3d(repo: Path, d: symbols.Decomp) -> Layout:
         interpolation=_interpolation(repo, "mm3d", d),
         hud_visibility=symbols.global_(d, "gCommonData") + symbols.offset(d, "CommonData.hudVisibility"),
         hud_hidden=(d.define("HUD_VISIBILITY_NONE"), d.define("HUD_VISIBILITY_NONE_ALT")),
+        ui_widget={"root": symbols.offset(d, "UiLayout.root"),
+                   **{field: symbols.offset(d, f"UiWidget.{field}")
+                      for field in ("name", "children", "childCount", "layout", "translate", "scale", "flags",
+                                    "world")}},
     )
 
 
