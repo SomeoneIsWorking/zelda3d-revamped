@@ -41,6 +41,11 @@ Mockups in `mockups/` (placeholder art and note sequences; the layout is the des
 
 ## State
 - 2026-12-03: mockups approved; neither version built.
+- 2026-12-03: step 2's pictures and text found (decomp docs/ui.md "Making layouts"): the patch
+  makes the game's own layouts by name (`ItemIconButton`, `ItemIcon`, `QuestPlate`) and draws
+  them anywhere; an item icon by its frame, a text by a message into a made layout's text pane.
+  Item and mask names with descriptions are messages 0x1700 + item, song names 0x4E39 to 0x4E46
+  (decomp docs/message.md). Button glyphs in a label still need messages of our own.
 
 ## Work
 1. One pause-menu owner in the patch: the header (tabs, day, clock), the footer's prompts and the
