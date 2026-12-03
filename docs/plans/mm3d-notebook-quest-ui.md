@@ -10,6 +10,10 @@ game, how it would be designed".
 User, 2026-12-03 (Fedora desktop), on the single-screen mockups: "Also you know what I just
 remembered? Majora already has a single screen version in N64".
 
+User, 2026-12-03 (Fedora desktop), on the mockups: "But also your mockups are great IMO".
+Decision: build the mockups' design (below), with the N64 notebook as the reference for the
+Schedule tab's timetable and its data (people, events, times, met and done flags).
+
 ## The N64 game's notebook (zeldaret/mm, CC0: `src/code/z_play_hireso.c`)
 One 640x480 screen, no second page: a paper background; three day columns from x 120, 150 wide
 each, with coloured headers and four shaded sub-columns; a row per person (photo, or an empty
@@ -18,7 +22,7 @@ at its day and times (`sBombersNotebookEntries`); the current time's line; the c
 photo or on one of the row's events. The description is not a page: the person's or the event's
 text opens in the game's own message box (`Message_ContinueTextbox`, `sBombersNotebookTextIds`).
 
-Proposed from it for MM3D: the 3DS's own days' table (`topB`, already a 400-wide people-by-days
+Considered from it, before the user chose the mockups: the 3DS's own days' table (`topB`, already a 400-wide people-by-days
 grid) as the whole screen, and the person's or event's description in play's message box at the
 bottom, as the Items screen already shows its descriptions (patch/mm3d/item_screens.cpp). Event
 Notes stays as a second view (Y), its list full width with the selected event's text in the
