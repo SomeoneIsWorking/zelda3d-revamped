@@ -239,6 +239,11 @@ actor_update:
     .word _ZN7z3dmods4mm3d13updateOptionsEPvS1_
 .section .expect.options_update, "", %progbits
     .word 0x005A3D60 @ OptionsScreen_Update
+@ ScheduleScreen's vtable entry for its update (notebook_screen.cpp).
+.section .patch.schedule_update, "a", %progbits
+    .word _ZN7z3dmods4mm3d20updateScheduleScreenEPvS1_
+.section .expect.schedule_update, "", %progbits
+    .word 0x005B475C @ ScheduleScreen_Update
 @ ScheduleScreen_Draw's first instruction: the notebook's draw (notebook_screen.cpp).
 .section .patch.schedule_draw, "ax", %progbits
     b _ZN7z3dmods4mm3d18drawScheduleScreenEPvS1_

@@ -57,6 +57,16 @@ label = "Swimming"
 choices = ["Normal", "Invert Y"]
 default = "Normal"
 
+# The Bombers' Notebook on the one screen (notebook_screen.cpp): its two pages one at a time at
+# full size, X flipping between them, or both side by side.
+[[option]]
+id = "notebook_layout"
+category = "Display"
+field = "notebookLayout"
+label = "Bombers' Notebook"
+choices = ["Pages", "Journal"]
+default = "Pages"
+
 [[option]]
 id = "volume"
 category = "Sound"
