@@ -9,7 +9,7 @@
 #include "../common/guest.hpp"
 #include "game.hpp"
 #include "notebook_journal.hpp"
-#include "options.hpp"
+#include "pause_menu.hpp"
 #include "symbols.hpp"
 #include "top_touch_screen.hpp"
 #include "touch_page.hpp"
@@ -24,8 +24,6 @@ using LayoutDrawFn = void (*)(void *manager, void *layout, int32_t queue, int32_
 using GetFn = void *(*)();
 using FillFn = void (*)(void *fills, int32_t lane, const float *rgba, int32_t order);
 
-// options.toml's notebook_layout choices, in order.
-inline constexpr uint8_t kNotebookPages = 0;
 using MemberFn = void (*)(void *self, void *context);
 
 inline constexpr PageFrame kFullTop{0.0F, 0.0F, 1.0F};
@@ -90,7 +88,7 @@ bool notebookUp() {
 }
 
 bool pagesChosen() {
-  return options().notebookLayout == kNotebookPages;
+  return !singleScreenMenus();
 }
 
 // Pages' page: the top screen's (the list or the days' table) or the touch screen's (the entry).
