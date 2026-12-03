@@ -24,7 +24,7 @@ ROMS = "ROM/3DS"
 SAVES = app.COPIED
 # What a backup leaves out of user/: the sets and the mod downloads, which setup makes again.
 DERIVED = ("user/Azahar/load", "user/mods", "user/Azahar/shaders", "user/Azahar/log")
-STEAM_NAME = "z3d"
+STEAM_NAME = shortcut.DISPLAY_NAME
 
 
 def _ssh(host: str, command: str) -> str:

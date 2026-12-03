@@ -12,6 +12,8 @@ from pathlib import Path
 from z3dmods import play
 from z3dmods.config import Config
 
+# The product's name as the player sees it in menus and launchers.
+DISPLAY_NAME = "Zelda3D: Revamped"
 # Per-game entries from before the picker.
 RETIRED = ("z3d-oot3d.desktop", "z3d-mm3d.desktop")
 
@@ -26,7 +28,7 @@ def exec_line(cfg: Config) -> str:
 
 def desktop_entry(exec_: str, folder: Path | None = None) -> str:
     """The entry that opens the title picker; `folder` is its working directory."""
-    return ("[Desktop Entry]\nType=Application\nName=z3d\n"
+    return (f"[Desktop Entry]\nType=Application\nName={DISPLAY_NAME}\n"
             "Comment=Ocarina of Time 3D and Majora's Mask 3D with their mods\n"
             f"Exec={exec_}\n" + (f"Path={folder}\n" if folder else "") +
             "Icon=z3d\nTerminal=false\nCategories=Game;\n")
