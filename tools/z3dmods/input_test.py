@@ -48,15 +48,14 @@ SMALL = (854, 480)
 # The key the shared setup screen (setup-ui) takes a folder question's answer on: its own, not
 # one of the app's tables.
 SETUP_UI_CONFIRM = "Return"
-# The top screen, which the single-screen layouts fit into the window.
+# The top screen, which the window fits whole.
 TOP_SCREEN = (400, 240)
 # Every button of an Xbox 360 pad by SDL's gamepad names, which the app's test pad takes.
 PAD_BUTTONS = {"a": "a", "b": "b", "x": "x", "y": "y", "lb": "leftshoulder", "rb": "rightshoulder",
                "start": "start", "select": "back", "guide": "guide", "ls": "leftstick", "rs": "rightstick"}
 PAD_DPAD = {"up": "dpup", "down": "dpdown", "left": "dpleft", "right": "dpright"}
-# File select's second slot on MM3D's touch screen, which the overlay layout puts beside the top
-# screen there: the right two fifths of the window, half its height, centred.
-MM3D_SLOT_2 = (0.6 + 0.4 * 0.51, 0.25 + 0.5 * 0.54)
+# File select's second slot, which MM3D's patch has the game draw on the top screen.
+MM3D_SLOT_2 = (200, 122)
 
 
 class Session:
@@ -227,8 +226,8 @@ class Session:
         return window, int(geometry["WIDTH"]), int(geometry["HEIGHT"])
 
     def click_top(self, x: float, y: float) -> None:
-        """A left click at a point of the top screen's 400x240, which a single-screen layout
-        fits into the window's middle."""
+        """A left click at a point of the top screen's 400x240, which the window fits in its
+        middle."""
         _, width, height = self._window()
         scale = min(width / TOP_SCREEN[0], height / TOP_SCREEN[1])
         self.click(((width - TOP_SCREEN[0] * scale) / 2 + x * scale) / width,
@@ -555,7 +554,7 @@ def _slots(session: Session, pad: Gamepad) -> None:
 
 
 def _mm3d(session: Session, pad: Gamepad) -> None:
-    """The overlay layout: keys reach file select, a tap on slot 2 makes a file, Start skips the opening."""
+    """The single screen: keys reach file select, a tap on slot 2 makes a file, Start skips the opening."""
     session.wait(30)
     session.key("name", "start")
     session.wait(12)
@@ -563,7 +562,7 @@ def _mm3d(session: Session, pad: Gamepad) -> None:
     session.key("name", "a")
     session.wait(5)
     session.shot("files")
-    session.click(*MM3D_SLOT_2)
+    session.click_top(*MM3D_SLOT_2)
     session.wait(4)
     session.shot("tapped-slot-2")
     session.key("name", "a")
@@ -1397,7 +1396,7 @@ def _options(session: Session, pad: Gamepad) -> None:
     session.wait(12)
     session.key("name", "a")
     session.wait(5)
-    session.click(*MM3D_SLOT_2)
+    session.click_top(*MM3D_SLOT_2)
     session.wait(4)
     session.key("name", "a")
     session.wait(6)

@@ -69,7 +69,7 @@ add_executable(z3d
   src/gx_cmdlist.cpp
   src/frame.cpp
   src/repl.cpp
-  src/screen_overlay.cpp
+  src/game_screens.cpp
   src/hud.cpp
   src/hud_atlas.cpp
   src/mod_swap.cpp

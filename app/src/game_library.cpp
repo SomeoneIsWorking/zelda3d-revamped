@@ -66,7 +66,6 @@ GameLibrary GameLibrary::load(const std::filesystem::path &path) {
   for (const lucent::json::Value &entry : *document->array()) {
     Game game;
     game.setup.rom = member(entry, "rom");
-    game.setup.layout = parseLayout(member(entry, "layout"));
     const lucent::json::Value *textures = entry.find("textures");
     game.setup.customTextures =
         textures != nullptr && textures->boolean() != nullptr && *textures->boolean();

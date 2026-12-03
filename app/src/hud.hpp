@@ -8,7 +8,7 @@
 #include "game_options.hpp"
 #include "hud_atlas.hpp"
 #include "pad_input.hpp"
-#include "screen_overlay.hpp"
+#include "game_screens.hpp"
 #include "slot_link.hpp"
 
 #include <cstdint>
@@ -28,7 +28,7 @@ public:
   // Draws nothing without `assets` (a port-assets copy) or without "hud" in `manifest`; `options`
   // say its size and opacity as it draws.
   Hud(GameWindow &window, Emulator &emulator, const PadInput &pad, const SlotLink &link,
-      const ScreenOverlay &overlay, const GameOptions &options, const std::filesystem::path &assets,
+      const GameScreens &screens, const GameOptions &options, const std::filesystem::path &assets,
       const std::filesystem::path &manifest);
   ~Hud();
   Hud(const Hud &) = delete;
@@ -78,7 +78,7 @@ private:
   // Positions and sizes are in the top screen's 400x240 pixels.
   struct Element {
     Kind kind = Kind::Hearts;
-    OverlayRect rect;
+    ViewRect rect;
     GuestValue value;
     // Drawn only while all of these hold.
     std::vector<Condition> when;
@@ -155,14 +155,14 @@ private:
   [[nodiscard]] bool laneDisabled(uint32_t lane) const;
   void update();
   void draw(const Element &element);
-  void quad(const HudSprite &sprite, const OverlayRect &at, float opacity = 1.0F);
+  void quad(const HudSprite &sprite, const ViewRect &at, float opacity = 1.0F);
   // The game's art of that name, scaled to the size.
   [[nodiscard]] HudSprite art(const std::string &name, float width, float height);
   // A button element with what it shows now.
-  void button(const Element &element, const OverlayRect &box);
+  void button(const Element &element, const ViewRect &box);
   // An item's icon in a button's box, its count on a plate below (`lent`'s own count for a lent
   // item); a song's note.
-  void content(const OverlayRect &box, std::optional<uint32_t> item, std::optional<uint8_t> song,
+  void content(const ViewRect &box, std::optional<uint32_t> item, std::optional<uint8_t> song,
                bool dimmed, const Lent *lent = nullptr);
   // The pad glyph or key cap of `by`, `size` pixels, its top left corner at (x, y).
   void prompt(const Prompt &by, float x, float y, float size);
@@ -171,12 +171,12 @@ private:
   Emulator &emulator_;
   const PadInput &pad_;
   const SlotLink &link_;
-  const ScreenOverlay &overlay_;
+  const GameScreens &screens_;
   const GameOptions &options_;
   HudLook look_;
   std::optional<HudAtlas> atlas_;
   std::vector<Element> elements_;
-  // A game without an overlay table (screen_overlay.hpp) is in play while all of these hold.
+  // A game without a table of its screens (game_screens.hpp) is in play while all of these hold.
   std::vector<Condition> show_;
   // The game's array of counts and the index in it of each item that has one; the game's array
   // of button statuses, by the game's button index, and the value that dims an item.

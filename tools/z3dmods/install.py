@@ -68,8 +68,6 @@ class GameSet:
     patch: str | None
     # Where the patch's payload starts: the page after the base mod's .bss.
     payload: int | None
-    # The screen layout the set is made for: "single_screen" when the mod draws everything on top.
-    screen_layout: str
     # Fold the ramps drawn with a texture whose name matches this into steps, in the folder of
     # the patch's "stair_steps" layer option.
     stairs: str | None
@@ -89,7 +87,7 @@ class GameSet:
         raw = json.loads((repo / "sets" / f"{name}.json").read_text())
         return cls(raw["title_id"], raw["dump"], raw["code_sha256"], raw["base"], raw.get("textures"),
                    raw.get("azahar_global", {}), raw.get("patch"),
-                   int(raw["payload"], 16) if "payload" in raw else None, raw.get("screen_layout", "default"),
+                   int(raw["payload"], 16) if "payload" in raw else None,
                    raw.get("stairs"), raw.get("grass"), raw.get("hud"), raw.get("text"))
 
 

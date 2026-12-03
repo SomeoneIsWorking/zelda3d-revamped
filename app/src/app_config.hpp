@@ -11,15 +11,9 @@
 
 namespace z3d::app {
 
-// Overlay is the app's own single screen (screen_overlay.hpp).
-enum class ScreenLayout : uint8_t { Default, SingleScreen, LargeScreen, SideBySide, Overlay };
-
-[[nodiscard]] ScreenLayout parseLayout(std::string_view name);
-
 // What one game boots with.
 struct GameSetup {
   std::filesystem::path rom;
-  ScreenLayout layout = ScreenLayout::Default;
   bool customTextures = false;
   // The installed patch's z3d-options.json (game_options.hpp), relative to the user folder.
   std::filesystem::path options;
@@ -75,7 +69,7 @@ struct AppConfig {
   bool unpaced = false;
 
   // z3d --keys
-  // z3d --user <dir> (--rom <3ds> [--layout l] [--textures] [--options <json>] [--option
+  // z3d --user <dir> (--rom <3ds> [--textures] [--options <json>] [--option
   // <id>=<value>]... [--assets <dir>] | --library <json> --font <ttf> --assets <dir>)
   //     [--title t] [--app-id id] [--resolution n] [--hidden] [--dump-textures] [--record <dir>]
   //     [--tools <program> [<argument>]...]

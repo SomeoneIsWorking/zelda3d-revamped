@@ -1,7 +1,7 @@
 #include "core_settings.hpp"
 
 #include "pad_input.hpp"
-#include "screen_overlay.hpp"
+#include "game_screens.hpp"
 
 #include "audio_core/sink_details.h"
 #include "common/file_util.h"
@@ -29,22 +29,6 @@ std::string userPath(const std::filesystem::path &userDir) {
 // Frames the interactive loop paces to, as a percentage of the 3DS's own rate.
 constexpr double kRealTime = 100.0;
 
-Settings::LayoutOption layoutOption(ScreenLayout layout) {
-  switch (layout) {
-  case ScreenLayout::Default:
-    return Settings::LayoutOption::Default;
-  case ScreenLayout::SingleScreen:
-    return Settings::LayoutOption::SingleScreen;
-  case ScreenLayout::LargeScreen:
-    return Settings::LayoutOption::LargeScreen;
-  case ScreenLayout::SideBySide:
-    return Settings::LayoutOption::SideScreen;
-  case ScreenLayout::Overlay:
-    return Settings::LayoutOption::CustomLayout;
-  }
-  throw std::invalid_argument("unknown screen layout");
-}
-
 } // namespace
 
 void setRealTimePacing(bool realTime) {
@@ -70,15 +54,12 @@ void applyCoreSettings(const AppConfig &config) {
 }
 
 void applyGameSettings(const GameSetup &game) {
-  Settings::values.layout_option = layoutOption(game.layout);
   // The rasterizer cache rebuilds its surfaces on the next frame when this changes.
   Settings::values.resolution_factor = game.resolution;
-  if (game.layout == ScreenLayout::Overlay) {
-    // A hidden window takes its shape from this: the top screen's, at the render scale. A shown
-    // one is placed again at its own size when it boots.
-    const uint32_t scale = std::max(game.resolution, 1U);
-    placeOverlay(Core::kScreenTopWidth * scale, Core::kScreenTopHeight * scale, {});
-  }
+  // A hidden window takes its shape from this: the top screen's, at the render scale. A shown one
+  // is placed again at its own size when it boots.
+  const uint32_t scale = std::max(game.resolution, 1U);
+  placeScreens(Core::kScreenTopWidth * scale, Core::kScreenTopHeight * scale, kCentredTouch);
   Settings::values.custom_textures = game.customTextures;
   Settings::values.romfs_layers = game.romfsLayers;
 }
