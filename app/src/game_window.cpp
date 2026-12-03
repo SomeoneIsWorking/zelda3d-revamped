@@ -1,7 +1,7 @@
 #include "game_window.hpp"
 
 #include "pad_input.hpp"
-#include "screen_overlay.hpp"
+#include "game_screens.hpp"
 
 #include "common/settings.h"
 #include "core/3ds.h"
@@ -130,8 +130,8 @@ std::pair<unsigned, unsigned> GameWindow::pixelSize() const {
   return {static_cast<unsigned>(std::max(width, 1)), static_cast<unsigned>(std::max(height, 1))};
 }
 
-void GameWindow::placeOverlay(const OverlayLayout &layout) {
-  overlay_ = layout;
+void GameWindow::showScreen(const ScreenMode &mode) {
+  screen_ = mode;
   updateLayout();
 }
 
@@ -144,7 +144,7 @@ void GameWindow::boot(const std::string &title) {
 }
 
 void GameWindow::relayout() {
-  overlay_ = splitLayout();
+  screen_ = kCentredTouch;
   updateLayout();
 }
 
@@ -266,10 +266,8 @@ void GameWindow::updateLayout() {
   int width = 0;
   int height = 0;
   SDL_GetWindowSizeInPixels(window_, &width, &height);
-  if (Settings::values.layout_option.GetValue() == Settings::LayoutOption::CustomLayout) {
-    app::placeOverlay(static_cast<unsigned>(std::max(width, 1)),
-                      static_cast<unsigned>(std::max(height, 1)), overlay_);
-  }
+  placeScreens(static_cast<unsigned>(std::max(width, 1)),
+               static_cast<unsigned>(std::max(height, 1)), screen_);
   UpdateCurrentFramebufferLayout(static_cast<unsigned>(std::max(width, 1)),
                                  static_cast<unsigned>(std::max(height, 1)));
 }
@@ -310,42 +308,20 @@ void GameWindow::captureMouse(bool captured) {
 }
 
 void GameWindow::touch(SDL_FPoint at, bool pressed) {
-  const float density = SDL_GetWindowPixelDensity(window_);
-  if (pressed &&
-      Settings::values.layout_option.GetValue() == Settings::LayoutOption::CustomLayout) {
-    int width = 0;
-    int height = 0;
-    SDL_GetWindowSizeInPixels(window_, &width, &height);
-    const std::optional<TouchPoint> point = overlayTouch(static_cast<unsigned>(std::max(width, 1)),
-                                                         static_cast<unsigned>(std::max(height, 1)),
-                                                         overlay_, at.x * density, at.y * density);
-    if (point || touching_) {
-      touchScreen(point);
-    }
+  if (!pressed) {
+    touchScreen(std::nullopt);
     return;
   }
-  const auto px = static_cast<unsigned>(std::max(at.x * density, 0.0F));
-  const auto py = static_cast<unsigned>(std::max(at.y * density, 0.0F));
-  if (!pressed) {
-    TouchReleased();
-    touching_ = false;
-  } else if (touching_) {
-    TouchMoved(px, py);
-  } else {
-    touching_ = TouchPressed(px, py) || pressBeside(px, py);
+  const float density = SDL_GetWindowPixelDensity(window_);
+  int width = 0;
+  int height = 0;
+  SDL_GetWindowSizeInPixels(window_, &width, &height);
+  const std::optional<TouchPoint> point = screenTouch(static_cast<unsigned>(std::max(width, 1)),
+                                                      static_cast<unsigned>(std::max(height, 1)),
+                                                      screen_, at.x * density, at.y * density);
+  if (point || touching_) {
+    touchScreen(point);
   }
-}
-
-bool GameWindow::pressBeside(unsigned x, unsigned y) {
-  const auto &layout = GetFramebufferLayout();
-  const auto &top = layout.top_screen;
-  const auto &bottom = layout.bottom_screen;
-  const bool over = bottom.left >= top.left && bottom.right <= top.right && bottom.top >= top.top &&
-                    bottom.bottom <= top.bottom;
-  if (!over || x < top.left || x >= top.right || y < bottom.top || y >= bottom.bottom) {
-    return false;
-  }
-  return TouchPressed(std::clamp(x, bottom.left, bottom.right - 1), y);
 }
 
 } // namespace z3d::app

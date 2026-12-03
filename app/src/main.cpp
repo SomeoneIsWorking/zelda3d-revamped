@@ -20,7 +20,7 @@
 #include "pad_input.hpp"
 #include "player.hpp"
 #include "repl.hpp"
-#include "screen_overlay.hpp"
+#include "game_screens.hpp"
 #include "set_install.hpp"
 #include "slot_link.hpp"
 #include "term_signal.hpp"
@@ -77,9 +77,9 @@ void play(const AppConfig &config, GameWindow &window, PadInput &pad, Emulator &
   ModSwap mods(emulator, manifest.parent_path(), options.blockAddress());
   const LawnHost lawn(emulator, manifest);
   while (!window.closeRequested()) {
-    const ScreenOverlay overlay(window, emulator, options.setup(), manifest);
+    const GameScreens screens(window, emulator, manifest);
     SlotLink link(emulator, pad, manifest);
-    const Hud hud(window, emulator, pad, link, overlay, options, config.assets, manifest);
+    const Hud hud(window, emulator, pad, link, screens, options, config.assets, manifest);
     const MouseAim aim(window, emulator, pad, link, manifest);
     FrameInterpolation interpolation(emulator, manifest);
     Player player(emulator, window, mods, options, pad, link, interpolation, config.record);
@@ -137,9 +137,9 @@ int direct(const AppConfig &config, const GameSetup &game, PadInput &pad) {
     play(config, window, pad, emulator, options, config.title, game);
     return 0;
   }
-  const ScreenOverlay overlay(window, emulator, options.setup(), config.userDir / game.options);
+  const GameScreens screens(window, emulator, config.userDir / game.options);
   SlotLink link(emulator, pad, config.userDir / game.options);
-  const Hud hud(window, emulator, pad, link, overlay, options, config.assets,
+  const Hud hud(window, emulator, pad, link, screens, options, config.assets,
                 config.userDir / game.options);
   ModSwap mods(emulator, (config.userDir / game.options).parent_path(), options.blockAddress());
   MouseAim aim(window, emulator, pad, link, config.userDir / game.options);

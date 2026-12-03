@@ -151,7 +151,7 @@ void drawFileDialogs(void *manager, void *layout, int32_t /*queue*/, int32_t ord
 }
 
 // Input_ReadTouch's read of the stylus: across the top screen while a touch screen the patch has
-// the game draw there is up, as the app maps the pointer over it (overlay.toml touch_menus).
+// the game draw there is up, as the app maps the pointer over it (screens.toml touch_menus).
 bool readTouch(void *reader, void *status) {
   const bool read = guest::function<ReadTouchFn>(kTouchPanelReadLatest)(reader, status);
   const auto active = guest::read<uintptr_t>(kUiScreenContext + kUiActiveScreen);

@@ -1,6 +1,5 @@
 #include "app_config.hpp"
 
-#include <array>
 #include <cstdlib>
 #include <stdexcept>
 #include <utility>
@@ -9,20 +8,11 @@ namespace z3d::app {
 namespace {
 
 constexpr std::string_view kUsage =
-    "usage: z3d --help | z3d --keys | z3d --user <dir> (--rom <3ds> [--layout "
-    "default|single_screen|large_screen|"
-    "side_by_side|overlay] [--textures] [--options <json>] [--option <id>=<value>]... | "
+    "usage: z3d --help | z3d --keys | z3d --user <dir> (--rom <3ds> [--textures] [--options "
+    "<json>] [--option <id>=<value>]... | "
     "--library <json> --font <ttf> --assets <dir>) [--assets <dir>] [--title <text>] "
     "[--app-id <id>] [--resolution <1..10>] [--hidden] [--dump-textures] [--record <dir>] "
     "[--tools <program> [<argument>]...]";
-
-constexpr std::array kLayouts{
-    std::pair{std::string_view("default"), ScreenLayout::Default},
-    std::pair{std::string_view("single_screen"), ScreenLayout::SingleScreen},
-    std::pair{std::string_view("large_screen"), ScreenLayout::LargeScreen},
-    std::pair{std::string_view("side_by_side"), ScreenLayout::SideBySide},
-    std::pair{std::string_view("overlay"), ScreenLayout::Overlay},
-};
 
 constexpr uint32_t kMaxResolution = 10;
 
@@ -47,15 +37,6 @@ uint32_t parseResolution(const std::string &text) {
 }
 
 } // namespace
-
-ScreenLayout parseLayout(std::string_view name) {
-  for (const auto &[text, layout] : kLayouts) {
-    if (text == name) {
-      return layout;
-    }
-  }
-  throw std::invalid_argument("unknown layout " + std::string(name));
-}
 
 AppConfig AppConfig::parse(int argc, char **argv) {
   AppConfig config;
@@ -111,8 +92,6 @@ AppConfig AppConfig::parse(int argc, char **argv) {
       config.title = value;
     } else if (flag == "--app-id") {
       config.appId = value;
-    } else if (flag == "--layout") {
-      game.layout = parseLayout(value);
     } else if (flag == "--resolution") {
       config.resolution = parseResolution(value);
     } else if (flag == "--record") {

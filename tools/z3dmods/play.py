@@ -52,7 +52,7 @@ def write_library(cfg: Config, folder: Path, rom_folder: Path | None = None) -> 
         rom = cfg.rom(game.title_id)
         if rom_folder is not None:
             rom = rom_folder / rom.name
-        entry = {"rom": str(rom), "layout": game.screen_layout, "textures": app.uses_textures(game),
+        entry = {"rom": str(rom), "textures": app.uses_textures(game),
                  "options": str(app.options_manifest(game))}
         if cfg.packaged:
             # The picker sets a game up again when its set was made from something else.

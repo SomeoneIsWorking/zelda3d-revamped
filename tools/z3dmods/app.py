@@ -174,7 +174,7 @@ def launch_args(cfg: Config, game: GameSet, user: Path, resolution: int | None,
     """`resolution` is the render scale (1 is the 3DS's own 400x240 top screen), None for the
     window's size and the player's choice; `textures` overrides the set's custom textures."""
     args = [str(binary(cfg)), "--rom", str(cfg.rom(game.title_id)), "--user", str(user),
-            "--layout", game.screen_layout, "--assets", str(cfg.port_assets)]
+            "--assets", str(cfg.port_assets)]
     if resolution is not None:
         args += ["--resolution", str(resolution)]
     if uses_textures(game, textures):

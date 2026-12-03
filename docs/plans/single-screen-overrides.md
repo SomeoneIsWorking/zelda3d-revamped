@@ -21,9 +21,7 @@ User, 2026-12-03 (Fedora desktop), on the screen layout option: "[quote removed]
   screen (its `Presentation_*` hooks: the file select and frontend passes, the promoted fades),
   draws its HUD, and patches 44 sites. Our `base_*` patches sit in its code. All of it is
   replaced by our own overrides, and The One Screen leaves the set.
-- MM3D: the app's `overlay` layout (`ScreenOverlay`, `patch/mm3d/overlay.toml`) pastes the
-  touch screen whole for the menus it lists; the Bombers' Notebook is side by side; about 30 call
-  hooks in the screens' draw and update functions.
+- MM3D: about 30 call hooks in the screens' draw and update functions.
 - Both: the mid-function patches listed in overrides-not-patches.md.
 
 ## Done
@@ -31,6 +29,11 @@ User, 2026-12-03 (Fedora desktop), on the screen layout option: "[quote removed]
 - 2026-12-03: MM3D's Bombers' Notebook drawn by the game on the top screen through an override of
   `ScheduleScreen_Draw` at its entry (`patch/mm3d/notebook_screen.cpp`); no MM3D screen uses the
   side-by-side layout.
+- 2026-12-03: the app's overlay layout and its pieces deleted (step 2): the window shows the top
+  screen alone in both games and only maps the mouse to the stylus (`app/src/game_screens`,
+  `patch/mm3d/screens.toml`; docs/app.md "One screen"). Seen: MM3D's file select, Items and Masks
+  clicked on the top screen (`files-mm3d`, `gs-mm4`); OoT3D's item screen, its Map and Gear tabs
+  beside the touch area (`pause-wide`).
 
 ## Order
 1. Remove the screen layout option; each set's layout is the top screen alone.

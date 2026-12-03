@@ -35,12 +35,11 @@ only. It links the core's shared library, so it is GPL-2.0-or-later as linked. T
 | `watch <va> <size>` / `hits` / `unwatch` | guest CPU writes to a range, `address:size:value:pc:lr` |
 | `interp off\|census\|probe\|on\|leakcheck\|report` | frame interpolation (docs/plans/replay-interpolation.md): census reports the draw section's pages, SVCs (number, site and the caller's return address), GX requests and host time each tick; probe also replays it at t = 1 and compares its memory and its command list's requests and PICA lists with the real run's; on replays it at t = 0.5 with the tracks blended and shows the in-between on the vblank before the tick's frame; leakcheck is on with the rasterizer cache's state (surfaces with their contents read back, dirty regions, cached pages, texture cubes) and FCRAM and VRAM compared before and after each replay, reported as `leak_checked`, `leaking` and the leaks by kind (`src/replay_leak_check`) |
 | `pace on\|off` / `pacing` | frames in real time (the core's frame limit) or as fast as they run (the tools' default); the emulated vblanks, the game's frame submissions (its logic ticks) and the presents to the window (`flips`, and those that showed an in-between) a second of real time since the last `pacing`, ticks a vblank and a flip, and real time over emulated time |
-| `touch <x> <y>` / `touch off` | the stylus held at a pixel of the 320x240 touch screen, wherever the layout draws it, or lifted |
+| `touch <x> <y>` / `touch off` | the stylus held at a pixel of the 320x240 touch screen, or lifted |
 | `option <id> <value>` | sets a game option and writes the patch's block (Options below) |
 | `patch on` / `patch off` / `textures on` / `textures off` | swaps the running game's mods (Hotswap below) |
 
-Flags (`src/app_config.hpp`): `--user`, then either `--rom` with `--layout`
-(`default|single_screen|large_screen|side_by_side|overlay`), `--textures` and `--options <json>`, or `--library <json>` and
+Flags (`src/app_config.hpp`): `--user`, then either `--rom` with `--textures` and `--options <json>`, or `--library <json>` and
 `--font <ttf>` for the picker (never `--hidden`); `--title`, `--app-id`, `--resolution`, `--hidden`,
 `--dump-textures` (the core writes every texture without a replacement as PNG under
 `<user>/Azahar/dump/textures/<title id>/`; `z3dmods run ... --harness --dump-textures`),
@@ -48,9 +47,9 @@ Flags (`src/app_config.hpp`): `--user`, then either `--rom` with `--layout`
 `<dir>/<index>.png`, written on a thread of its own by `src/frame_recorder`; `z3dmods inputtest
 interp-textures` and `interp-textures-mm3d` record File 1's scene loading with the window's
 asynchronous custom textures, at render scale 1 so the writes keep up).
-`tools/z3dmods/app.py` derives a game's from its set: its `screen_layout`, textures when it has a
+`tools/z3dmods/app.py` derives a game's from its set: textures when it has a
 pack, render scale 1 for the tools and 3 for play. `play.py` writes the library,
-`<user>/library.json`, an array of `{"rom", "layout", "textures", "options"}` per set (and
+`<user>/library.json`, an array of `{"rom", "textures", "options"}` per set (and
 `"inputs"` in a package), and takes its font from the checkout (`app/fonts/OpenSans-Bold.ttf`, Open Sans Bold under the
 SIL Open Font License 1.1).
 
@@ -238,7 +237,7 @@ row, A, Left or Right change it and B or X goes back to the categories, where B 
   and run every game on its defaults; a run changes one with the `option` command
   (`option:<id>,<value>` step), or before boot with `--option <id>=<value>`
   (`z3dmods run ... --harness --option stair_steps=0`), which is the only way for one that takes
-  effect at boot (a layer, the textures). The screen layout is the set's (`screen_layout`); the player does not choose it (plans/single-screen-overrides.md).
+  effect at boot (a layer, the textures). There is no screen layout to choose: the window shows the top screen alone ("One screen" below).
 - At boot the app applies layout and textures through `applyGameSettings` and writes the block once
   the game is loaded; `loadstate` writes it again, since a state carries the block of the run that
   made it. A state also carries the game files that run had open: a layer stays as it was when
@@ -280,41 +279,34 @@ statue still saves.
 (`z3dmods inputtest hotswap`, real F7, F6 and F5 keys): the log names each swap ("patch out: 4112
 bytes written", "patch in") and the Lost Woods cutscene plays on through them.
 
-## Overlay layout
-`overlay` is the app's own single screen for a game that keeps its HUD and menus on the touch
-screen (MM3D's set uses it; `screen_overlay`). The window has the top screen's shape. A layout
-places the top screen and pieces of the touch screen in it: a piece is a rectangle of the touch
-screen's 320x240 pixels drawn at a rectangle of the top screen's 400x240, with rounded corners and
-an opacity. The game's table, `patch/<game>/overlay.toml`, holds the layouts and names one for each
-of the game's touch screens (and one for while its HUD visibility hides that screen); MM3D's:
+## One screen
+The window shows the top screen alone, in every game (`game_screens`; plans/single-screen-overrides.md).
+Every screen of a game is drawn by the game on the top screen through the patch's overrides; the
+app composites nothing of the touch screen. The core's custom layout puts the touch screen in a
+rectangle of the top screen, drawn fully transparent (`custom_second_layer_opacity` 0), only so
+touches land there: a click on the top screen touches the touch-screen pixel under it, and a click
+beside the rectangle in its rows its nearest column (`screenTouch`).
 
-- `play` (the main touch screen): the top screen alone, under our own HUD (`hud = true`; "HUD"
-  below). No part of the touch screen is drawn in play;
+A mode is that rectangle (`touch`, none for no touches) and whether our HUD is up (`hud`). A game
+without a table keeps `kCentredTouch`: the touch screen's 320x240 under the top screen's middle,
+where OoT3D's touch pass is drawn. A game's table, `patch/<game>/screens.toml`, names a mode for
+each of its touch screens (and one for while its HUD visibility hides that screen); MM3D's:
+
+- `play` (the main touch screen): no touches, under our own HUD (`hud = true`; "HUD" below);
 - `top_only` (the game blanks the touch screen, or its HUD visibility hides the main one: an
-  area's title card, a cutscene): the top screen alone;
+  area's title card, a cutscene): no touches;
 - `touch_menus` (outside play: boot, the title, file select; Items, Masks, Gear, the map, the
-  Bombers' Notebook and the ocarina): the top screen alone, where the patch has the game draw those
-  touch menus across the top screen (`patch/mm3d/top_touch_screen.cpp`, `file_start_page.cpp`,
-  `item_screens.cpp`, `gear_screen.cpp`, `map_screen.cpp`, `notebook_screen.cpp`,
-  `ocarina_screen.cpp`). Its `touch` rectangle is the part of the top screen the touch screen's
-  320x240 spans, the whole of it: the game hit-tests touches where it draws them and the patch
-  spreads the stylus's 320 columns back over the top screen's 400, so a click touches the pixel
-  under it. The core keeps the touch screen drawn fully transparent (`custom_second_layer_opacity`
-  0);
-- `split`, the app's own (`splitLayout`): the two screens side by side, the window's layout
-  before a game's table is read; no screen of either game names it.
+  Bombers' Notebook and the ocarina), where the patch has the game draw those touch menus across
+  the top screen (`patch/mm3d/top_touch_screen.cpp`, `file_start_page.cpp`, `item_screens.cpp`,
+  `gear_screen.cpp`, `map_screen.cpp`, `notebook_screen.cpp`, `ocarina_screen.cpp`). Its `touch`
+  rectangle is the whole top screen: the game hit-tests touches where it draws them and the patch
+  spreads the stylus's 320 columns back over the top screen's 400.
 
 The install writes the table into `z3d-options.json` as `"screens"`, with the address of the
 game's pointer to the touch screen that is up, the table of play's screens and the HUD visibility
-word (from the decomp, `tools/z3dmods/games.py`). `ScreenOverlay` reads the game after every frame
-and hands the layout to `GameWindow`, which writes the core's custom layout and
-`custom_bottom_pieces` (`placeOverlay`). The mouse goes back through the same pieces
-(`overlayTouch`): a click on a piece touches the touch-screen pixel drawn there, a click in a
-`touch` rectangle the pixel under it, and a click elsewhere touches nothing. A tool screenshot of the side-by-side layout is cut to the
-screens' extent (800x384 at scale 2).
-
-Seen (`mm-ov3`, scale 3): the Items and Masks menus, and Woodfall Temple's title card with the
-top screen alone.
+word (from the decomp, `tools/z3dmods/games.py`). `GameScreens` reads the game after every frame
+and hands the mode to `GameWindow::showScreen`, which writes the core's custom layout
+(`placeScreens`) and maps the mouse through it.
 
 ## HUD
 `hud` is the play HUD's one owner, for every game (plans/pc-controls-hud.md). It knows element
@@ -347,8 +339,8 @@ start with the file's name when one is missing or unreadable; an item without an
 button. Everything lands in one RGBA atlas, and `Hud` gives the
 core that image and a list of quads every frame (`Settings::values.overlay_image`,
 `overlay_quads`). It reads the game after every frame through `Emulator::read`, and draws only
-while the overlay's layout is play's (`hud = true` in `overlay.toml`), or, for a game without
-an overlay table, while every condition of `hud.toml`'s `show` holds.
+while the game's mode is play's (`hud = true` in `screens.toml`), or, for a game without
+a table of its screens, while every condition of `hud.toml`'s `show` holds.
 
 Lettering is port-assets' outline typeface sized by its capitals' height, with a dark outline,
 cut to its ink and placed by its baseline. A number is one piece of lettering. An item's count

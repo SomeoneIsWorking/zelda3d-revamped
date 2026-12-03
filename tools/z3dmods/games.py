@@ -38,11 +38,11 @@ class Layout:
     respawn_entrance: int | None = None
     respawn_room: int | None = None
     # MM3D only: where the game keeps the touch screen that is up, the table of play's screens,
-    # and where the app's overlay layout puts the touch screen for each entry (screen_overlay.hpp).
+    # and the window's mode for each entry (game_screens.hpp).
     active_screen: int | None = None
     screens: int | None = None
-    # overlay.toml's layouts, the entry of each of the table's screens and the one outside play.
-    screen_layouts: dict[str, dict] | None = None
+    # screens.toml's modes, the entry of each of the table's screens and the one outside play.
+    screen_modes: dict[str, dict] | None = None
     screen_placements: tuple[dict[str, str], ...] | None = None
     screen_outside: str | None = None
     # hud.toml as the app reads it (app/src/hud.hpp): elements with their guest addresses.
@@ -90,17 +90,17 @@ def _oot3d(repo: Path, d: symbols.Decomp) -> Layout:
     )
 
 
-def _overlay(repo: Path, game: str, d: symbols.Decomp) -> dict[str, object]:
-    """overlay.toml as the app reads it: each of the decomp's UI screens gets its layout."""
-    table = tomllib.loads((repo / "patch" / game / "overlay.toml").read_text())
-    layouts = table["layouts"]
-    placements = [{"layout": table["outside"]} for _ in range(d.define("UI_SCREEN_COUNT"))]
+def _screens(repo: Path, game: str, d: symbols.Decomp) -> dict[str, object]:
+    """screens.toml as the app reads it: each of the decomp's UI screens gets its mode."""
+    table = tomllib.loads((repo / "patch" / game / "screens.toml").read_text())
+    modes = table["modes"]
+    placements = [{"mode": table["outside"]} for _ in range(d.define("UI_SCREEN_COUNT"))]
     for name, entry in table["screens"].items():
-        placements[d.define(name)] = {"layout": entry} if isinstance(entry, str) else entry
+        placements[d.define(name)] = {"mode": entry} if isinstance(entry, str) else entry
     for used in [table["outside"]] + [name for entry in placements for name in entry.values()]:
-        if used not in layouts and used != "split":
-            raise SystemExit(f"patch/{game}/overlay.toml names a layout that is not there: {used}")
-    return {"screen_layouts": layouts, "screen_placements": tuple(placements), "screen_outside": table["outside"]}
+        if used not in modes:
+            raise SystemExit(f"patch/{game}/screens.toml names a mode that is not there: {used}")
+    return {"screen_modes": modes, "screen_placements": tuple(placements), "screen_outside": table["outside"]}
 
 
 def _guest_address(d: symbols.Decomp, terms: list[str | int]) -> int:
@@ -234,7 +234,7 @@ def _mm3d(repo: Path, d: symbols.Decomp) -> Layout:
         respawn_room=symbols.offset(d, "RespawnData.room"),
         active_screen=symbols.global_(d, "gUiScreenContext") + symbols.offset(d, "UiScreenContext.activeScreen"),
         screens=symbols.global_(d, "gUiScreens"),
-        **_overlay(repo, "mm3d", d),
+        **_screens(repo, "mm3d", d),
         hud=_hud(repo, "mm3d", d),
         aim=_aim(repo, "mm3d", d),
         interpolation=_interpolation(repo, "mm3d", d),
