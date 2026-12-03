@@ -45,6 +45,10 @@ with those hashes under `env-assets/downloads/` (`source_check.py`; a package's 
 the player's mods folder the same way, and `Z3D_MOD_SOURCES` names another folder for a test). It checks the ROM's
 `code.bin` hash, writes `z3dmods-install.json` beside the files it wrote, and on reinstall removes
 only those (refusing a folder with files it did not write, or a file changed since).
+The rooms it changes (floors, faded grounds, grass, lawns, the stairs layers and the stone's pack
+images) are kept in the app's data folder (`cache/rooms/`, `room_cache.py`), one entry a game, by a
+digest of the set, its stairs layers, the decomp's tables and the tools; an install whose digest
+matches reuses them (a patch-only change: about 1 minute, against 6 with the rooms made again).
 
 ### OoT3D: The One Screen
 

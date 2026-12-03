@@ -30,6 +30,7 @@ from z3dmods import (
     options,
     pack_fixes,
     patch_build,
+    room_cache,
     set_inputs,
     source_check,
     stairs,
@@ -292,6 +293,37 @@ def _stepped_rooms(rom: ctr.Ncch, base_romfs: Path | None, floored: dict[str, by
     return out, uses
 
 
+def _made_rooms(game: GameSet, rom: ctr.Ncch, base_romfs: Path | None, pack: TexturePack | None, code: bytes,
+                stairs_layers: tuple[options.Layer, ...], decomp: symbols.Decomp | None) -> room_cache.Rooms:
+    """Every room the set changes: floors mapped, grounds faded, grass, lawns, and each stairs
+    layer's stepped rooms with the stone's images."""
+    game_rooms = _rooms(rom, base_romfs)
+    floored = _floored_rooms(game_rooms)
+    grounds = {**floored, **_faded_rooms({**game_rooms, **floored})}
+    grounds = {**grounds, **_grassed_rooms({path: grounds.get(path, data) for path, data in game_rooms.items()},
+                                           game.grass)}
+    rules = bgcheck.Rules(game.patch, decomp, code) if decomp is not None else None
+    # Each size of steps is a layer of its own.
+    rooms: dict[str, dict[str, bytes]] = {}
+    # Every stone size wears the same stone textures.
+    stone = stairs_stone.StoneTextures(pack)
+    for layer in stairs_layers:
+        style = stairs_stone.Stone(layer.rise, stone) if layer.style == "stone" else stairs.Painted(layer.rise)
+        stepped, uses = _stepped_rooms(rom, base_romfs, floored, game.stairs, pack, rules, style)
+        # The ground fades after the stairs, in what room the stairs leave.
+        label = f" ({layer.label})"
+        layered = {**stepped, **_faded_rooms({**game_rooms, **floored, **stepped}, set(stepped), label)}
+        rooms[layer.folder] = {**layered, **_grassed_rooms(
+            {path: data for path, data in layered.items() if path in game_rooms}, game.grass, label)}
+        for scene, use in uses.items():
+            print(f"{layer.label} {scene}: {use}")
+    grounds = {**grounds, **_lawns(game_rooms, rules if game.grass else None)}
+    for name, steps in sorted(stone.chosen.items()):
+        print(f"Stone layers, {name}: {'stone' if stairs_stone.reads_as_stone(steps) else 'painted'}"
+              f" (hue {steps.hue:.0f}, saturation {steps.saturation:.2f})")
+    return room_cache.Rooms(grounds, rooms, stone.pack_images)
+
+
 def install(cfg: Config, game: GameSet) -> Path:
     rom_path = cfg.rom(game.title_id)
     try:
@@ -313,31 +345,15 @@ def install(cfg: Config, game: GameSet) -> Path:
         raise RuntimeError(f"{game.title_id}: stairs want the patch whose options.toml switches them")
     stairs_layers = options.layers(cfg.repo, game.patch, STAIRS_OPTION) if game.stairs else ()
     code = _apply(game.base["code_patch"], code_patch.read_bytes(), vanilla) if game.patch else vanilla
-    game_rooms = _rooms(rom, base_romfs)
-    floored = _floored_rooms(game_rooms)
-    grounds = {**floored, **_faded_rooms({**game_rooms, **floored})}
-    grounds = {**grounds, **_grassed_rooms({path: grounds.get(path, data) for path, data in game_rooms.items()},
-                                           game.grass)}
-    rules = (bgcheck.Rules(game.patch, symbols.load(cfg.repo, game.patch), code)
-             if game.stairs or game.grass else None)
-    # Each size of steps is a layer of its own.
-    rooms: dict[str, dict[str, bytes]] = {}
-    # Every stone size wears the same stone textures.
-    stone = stairs_stone.StoneTextures(pack)
-    for layer in stairs_layers:
-        style = stairs_stone.Stone(layer.rise, stone) if layer.style == "stone" else stairs.Painted(layer.rise)
-        stepped, uses = _stepped_rooms(rom, base_romfs, floored, game.stairs, pack, rules, style)
-        # The ground fades after the stairs, in what room the stairs leave.
-        label = f" ({layer.label})"
-        layered = {**stepped, **_faded_rooms({**game_rooms, **floored, **stepped}, set(stepped), label)}
-        rooms[layer.folder] = {**layered, **_grassed_rooms(
-            {path: data for path, data in layered.items() if path in game_rooms}, game.grass, label)}
-        for scene, use in uses.items():
-            print(f"{layer.label} {scene}: {use}")
-    grounds = {**grounds, **_lawns(game_rooms, rules if game.grass else None)}
-    for name, steps in sorted(stone.chosen.items()):
-        print(f"Stone layers, {name}: {'stone' if stairs_stone.reads_as_stone(steps) else 'painted'}"
-              f" (hue {steps.hue:.0f}, saturation {steps.saturation:.2f})")
+    decomp = symbols.load(cfg.repo, game.patch) if game.stairs or game.grass else None
+    key = room_cache.digest(cfg.repo, game, stairs_layers, decomp)
+    made = room_cache.load(cfg.app_data, game.title_id, key)
+    if made is None:
+        made = _made_rooms(game, rom, base_romfs, pack, code, stairs_layers, decomp)
+        room_cache.save(cfg.app_data, game.title_id, key, made)
+    else:
+        print(f"{game.title_id}: rooms reused, their inputs unchanged")
+    grounds, rooms = made.grounds, made.layers
     menus, keyboard = (hud.build(rom.romfs(), base_romfs, pack, cfg.repo / "sets" / game.hud, cfg.key_font(),
                                  cfg.glyph_set(), cfg.hud_set(), AppKeys(cfg))
                        if game.hud else ({}, {}))
@@ -347,12 +363,12 @@ def install(cfg: Config, game: GameSet) -> Path:
              if texture_root and game.textures and "fixes" in game.textures else {})
 
     mods = cfg.mods_dir(game.title_id)
-    textures = cfg.textures_dir(game.title_id) if game.textures or menus or letters or stone.pack_images else None
+    textures = cfg.textures_dir(game.title_id) if game.textures or menus or letters or made.stone_images else None
     staged = [(folder, _staging(folder)) for folder in (mods, textures) if folder is not None]
     try:
         _build_mods(cfg, game, rom, pack, code, root, base_romfs, staged[0][1], grounds, rooms, words)
         if textures is not None:
-            _build_textures(game, texture_root, menus, keyboard, letters, stone.pack_images, fixes, staged[1][1])
+            _build_textures(game, texture_root, menus, keyboard, letters, made.stone_images, fixes, staged[1][1])
         # Every refusal comes before the first file is taken out.
         recorded = [_recorded(folder) for folder, _ in staged]
         for (folder, staging), files in zip(staged, recorded):
