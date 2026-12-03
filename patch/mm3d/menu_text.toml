@@ -1,0 +1,48 @@
+# Our own messages for the pause menu the patch draws (tools/z3dmods/menu_text.py,
+# docs/plans/single-screen-menu-mockups.md). Markup is gmsg.py's: {25:1} A, {25:2} B, {25:5} L,
+# {25:6} R (decomp/mm3d docs/message.md). The words are the game's own where it has them.
+
+# "Select Item": its entry bytes are a label's.
+like = 0x17B3
+
+[[message]]
+name = "TabItems"
+en = "Items"
+fr = "Objets"
+es = "Objetos"
+
+[[message]]
+name = "TabMasks"
+en = "Masks"
+fr = "Masques"
+es = "Máscaras"
+
+[[message]]
+name = "TabSongs"
+en = "Songs"
+fr = "Chants"
+es = "Canciones"
+
+[[message]]
+name = "TabMap"
+en = "Map"
+fr = "Carte"
+es = "Mapa"
+
+[[message]]
+name = "TabNotebook"
+en = "Notebook"
+fr = "Carnet"
+es = "Cuaderno"
+
+[[message]]
+name = "PromptClose"
+en = "{25:2} Close"
+fr = "{25:2} Fermer"
+es = "{25:2} Cerrar"
+
+[[message]]
+name = "PromptTabs"
+en = "{25:5}{25:6} Change tab"
+fr = "{25:5}{25:6} Changer d'onglet"
+es = "{25:5}{25:6} Cambiar pestaña"

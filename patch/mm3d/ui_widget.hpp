@@ -62,6 +62,12 @@ inline void hide(uint8_t *widget) {
   guest::write<uint32_t>(widget, kUiWidgetActiveFlags, kUiWidgetActiveFlagsHidden);
 }
 
+// Shown or hidden as the game's own setter does it; the setter takes the widget's place block.
+inline void setVisible(uint8_t *widget, bool visible) {
+  guest::function<void (*)(uint8_t *, uint32_t)>(kUiWidgetSetVisible)(widget + kUiWidgetTranslate,
+                                                                       visible ? 1U : 0U);
+}
+
 inline uint8_t *root(void *layout) {
   return static_cast<uint8_t *>(layout) + kUiLayoutRoot;
 }

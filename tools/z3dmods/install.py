@@ -27,6 +27,7 @@ from z3dmods import (
     ips,
     lawn,
     lzs,
+    menu_text,
     options,
     pack_fixes,
     patch_build,
@@ -395,7 +396,11 @@ def _text(cfg: Config, game: GameSet, rom: ctr.Ncch, base_romfs: Path | None,
         return files.read(path)
 
     # Azahar names a texture by its decoded pixels unless a pack's config says otherwise.
-    return text.build(read, cfg.repo / "sets" / game.text, pack.new_hash if pack else False)
+    def added(language: str) -> text.Added:
+        return text.Added(menu_text.added(cfg.repo, game.patch, language), menu_text.like(cfg.repo, game.patch))
+
+    return text.build(read, cfg.repo / "sets" / game.text, pack.new_hash if pack else False,
+                      added if game.patch and menu_text.load(cfg.repo, game.patch) else None)
 
 
 def _build_mods(cfg: Config, game: GameSet, rom: ctr.Ncch, pack: TexturePack | None, code: bytes, root: Path,

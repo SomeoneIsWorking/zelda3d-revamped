@@ -7,6 +7,7 @@
 // draws, so the stylus spreads across the top screen as at file select (top_touch_screen.cpp
 // readTouch).
 #include "../common/guest.hpp"
+#include "pause_menu.hpp"
 #include "symbols.hpp"
 #include "top_touch_screen.hpp"
 #include "touch_page.hpp"
@@ -165,12 +166,14 @@ void drawItemCell(void *manager, void *layout, int32_t /*queue*/, int32_t order)
 void drawItemsPage(void *manager, void *layout, int32_t /*queue*/, int32_t order) {
   pages[0].place(layout);
   queueTop(manager, layout, order);
+  drawMenuHeader(manager, MenuTab::Items, guest::read<void *>(kItemsUiScreen + kItemScreenTitleBar));
 }
 
 // MaskScreen_Draw's queueing of the Masks page.
 void drawMasksPage(void *manager, void *layout, int32_t /*queue*/, int32_t order) {
   pages[1].place(layout);
   queueTop(manager, layout, order);
+  drawMenuHeader(manager, MenuTab::Masks, guest::read<void *>(kMasksUiScreen + kItemScreenTitleBar));
 }
 
 } // namespace z3dmods::mm3d

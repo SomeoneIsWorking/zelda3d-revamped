@@ -57,15 +57,15 @@ label = "Swimming"
 choices = ["Normal", "Invert Y"]
 default = "Normal"
 
-# The Bombers' Notebook on the one screen (notebook_screen.cpp): its two pages one at a time at
-# full size, X flipping between them, or both side by side.
+# The pause menus on the one screen (pause_menu.cpp): the game's screens one at a time at full
+# size, or the single-screen design with its tabs (the notebook's Journal).
 [[option]]
-id = "notebook_layout"
+id = "menu_layout"
 category = "Display"
-field = "notebookLayout"
-label = "Bombers' Notebook"
-choices = ["Pages", "Journal"]
-default = "Pages"
+field = "menuLayout"
+label = "Pause menus"
+choices = ["Game screens", "Single screen"]
+default = "Game screens"
 
 [[option]]
 id = "volume"

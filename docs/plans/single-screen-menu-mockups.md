@@ -52,6 +52,17 @@ Mockups in `mockups/` (placeholder art and note sequences; the layout is the des
   Item and mask names with descriptions are messages 0x1700 + item, song names 0x4E39 to 0x4E46
   (decomp docs/message.md). Button glyphs in a label still need messages of our own.
 
+- 2026-12-03: the option is one for every menu, Pause menus: Game screens (the notebook's Pages,
+  the default) or Single screen (the notebook's Journal for now). Step 1 begun: with Single screen,
+  the Items and Masks screens' title bar shows the header's five tabs (`patch/mm3d/pause_menu.cpp`)
+  in place of its title, beside the game's day and clock: the game's `QuestCategoryPlate` made
+  once for each tab with our own messages (`menu_text.toml`, numbered from 0x7000 into every
+  language's message file at install), the selected tab filled and the others framed (run menu5).
+  Next: the tabs in the mockup's own art in place of the game's plates (the user's note above:
+  our art drawn into a sheet's empty cells, a picture pane's texture coordinates pointed at it,
+  decomp docs/ui.md "Elements"), L and R switching tabs, the footer, the slot panel, then the
+  notebook's header.
+
 ## Work
 1. One pause-menu owner in the patch: the header (tabs, day, clock), the footer's prompts and the
    slot panel, shared by every tab, drawn by the game (its font, its item icons).

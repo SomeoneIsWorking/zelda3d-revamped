@@ -9,14 +9,17 @@
   "messages": [
     {
       "file": "message/us/use.gmsg",
+      "language": "en",
       "edits": "mm3d-usa-rev1.en.json"
     },
     {
       "file": "message/us/usf.gmsg",
+      "language": "fr",
       "edits": "mm3d-usa-rev1.fr.json"
     },
     {
       "file": "message/us/uss.gmsg",
+      "language": "es",
       "edits": "mm3d-usa-rev1.es.json"
     }
   ]
