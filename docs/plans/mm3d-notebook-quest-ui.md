@@ -63,9 +63,18 @@ list, a click on a row or a tab acts on it.
 - Journal is for now the side-by-side view of 75fee11; the custom design above replaces it.
 
 ## Journal: where it stands
-Built from the game's own panes, resized: a window is its picture quads (end, middle, end), so a
-panel of any width is its middle stretched and its far end moved; a text box has its own width
-and height (decomp docs/ui.md "Elements"). A text is laid out when the game sets it, so a text
-box at a new width needs the game's set-text call run again after it is resized: that call (and
-the message it reads for each event, title and description) is the next RE step.
+Built from the game's own panes, placed and scaled: a window is its picture quads (end, middle,
+end), so a panel of any width is its middle stretched and its far end moved. A text keeps the
+line breaks its message has (a narrower text box does not re-wrap, decomp docs/ui.md
+"Elements"), so a text is sized by its pane's scale. The parts, by name (the `widgets` step):
 
+- A list row is its own layout under `null_pointerNN`: `quest_plate_default` and
+  `quest_plate_selected` (the plate art), `char_seal` (the person's face, "?" until met),
+  `e_quest_title_g` (the title text, centred at 228), `text_new` (NEW), `category_color_sheet_g`.
+- The entry: `quest_list_detail` (title `e_title_g`, description `e_contents_g`, place
+  `qld_window00`, `pictogram`) on Event Notes, `sche_quest_detail` on Schedule, with the times
+  `event_time_g` and the person's strip.
+
+The layout to build: rows as a face and the title at about 0.65 without the plate art, the cursor
+row's plate shown; the entry's window at the right, its title, description at about 0.7 (288 by
+72 at full size) and place in it; Return and the view switch small along the bottom.
