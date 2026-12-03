@@ -245,7 +245,7 @@ def _mm3d(repo: Path, d: symbols.Decomp) -> Layout:
         ui_widget={"root": symbols.offset(d, "UiLayout.root"),
                    **{field: symbols.offset(d, f"UiWidget.{field}")
                       for field in ("name", "children", "childCount", "layout", "translate", "scale", "flags",
-                                    "world")}},
+                                    "world", "element", "bounds")}},
     )
 
 

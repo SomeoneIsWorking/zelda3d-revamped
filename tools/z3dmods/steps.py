@@ -9,7 +9,7 @@ pressing <button> meanwhile), csframe:<n> (wait until a running cutscene
 reaches frame n), save:<name> (dump the save context),
 cs (print the cutscene context and script header),
 arena:<addr>[,<name>] (walk a game arena's blocks: used, free and the largest free block; with a
-name, the block list goes to <name>.arena.txt), widgets:<addr>[,<name>] (MM3D: the widget tree of the
+name, the block list goes to <name>.arena.txt), widgets:<addr>[,<name>] (MM3D: the widget tree, with panes' drawn boxes, of the
 UiLayout at the address into <name>.widgets.txt).
 Harness only: savestate:<name>, loadstate:<name or state file>, watch:<addr>,<size>, hits, keydown:<button>,
 keyup:<button> (hold across other steps), stick:<x>,<y>,<s> (circle pad, -32767..32767, y down),
@@ -157,7 +157,7 @@ def _arena(session: Session, arena: int, listing: Path | None) -> str:
 
 def _widgets(session: Session, layout: Layout, address: int) -> list[str]:
     """The widget tree of the UiLayout at `address` (decomp UiWidget): name, translate, scale, the
-    screen place it was last drawn at and its flags, a line each, children indented, and a widget's
+    screen place it was last drawn at, its flags and a pane's drawn box, a line each, children indented, and a widget's
     own layout under it."""
     if layout.ui_widget is None:
         raise RuntimeError("no UI widget layout for this game")
@@ -171,11 +171,17 @@ def _widgets(session: Session, layout: Layout, address: int) -> list[str]:
         sx, sy, _ = struct.unpack("<3f", session.read(widget + w["scale"], 12))
         world = struct.unpack("<12f", session.read(widget + w["world"], 48))
         flags = session.u32(widget + w["flags"])
+        drawn = ""
+        if session.u32(widget + w["element"]):
+            left, top, right, bottom = struct.unpack("<4f", session.read(widget + w["bounds"], 16))
+            drawn = f" box({left:g},{top:g},{right:g},{bottom:g})"
         lines.append(f"{'  ' * depth}{name} @0x{widget:08X} t({tx:g},{ty:g}) s({sx:g},{sy:g}) "
-                     f"at({world[3]:g},{world[7]:g}) flags 0x{flags:X}")
+                     f"at({world[3]:g},{world[7]:g}) flags 0x{flags:X}{drawn}")
         children = session.u32(widget + w["children"])
-        for i in range(min(session.u32(widget + w["childCount"]), 256)):
-            walk(session.u32(children + i * 4), depth + 1)
+        count = min(session.u32(widget + w["childCount"]), 256) if children else 0
+        for i in range(count):
+            if child := session.u32(children + i * 4):
+                walk(child, depth + 1)
         if sub := session.u32(widget + w["layout"]):
             lines.append(f"{'  ' * (depth + 1)}[layout 0x{sub:08X}]")
             walk(sub + w["root"], depth + 2)

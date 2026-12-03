@@ -60,21 +60,23 @@ list, a click on a row or a tab acts on it.
   vtable entry), after Play_Update has read it (decomp docs/ui.md). Seen (pages2, pages3): the
   list scrolled, X and B, "The couple's vow" opened by A, B back to the table and the list, a
   click turning to the entry and Return closing the notebook.
-- Journal is for now the side-by-side view of 75fee11; the custom design above replaces it.
+- 2026-12-03, Journal (`patch/mm3d/notebook_journal.cpp`): two columns under the title bar.
+  Event Notes: the list at 0.62 in the left column, its rows' plates, cursor and heading drawn at
+  0.8 of their width with the seal, title and NEW moved in to match (the plates stay: the titles
+  are dark ink that does not read on the backdrop), the arrows and the scroll bar beside them;
+  the event's page at 0.635 in the right column, its steps' line raised to just under the title
+  bar, the box under it, Return and Schedule along the bottom. Schedule: the days' table at 0.5
+  in the left column, the person's page in the right one with its box let down and its buttons
+  along the bottom. Widgets are moved by name from where the game keeps them (a group the game
+  animates is moved by its pane) and put back for Pages. A click on a row selects it
+  (`ScheduleScreen_ListShow`, decomp docs/ui.md), a click on the cursor's row opens it as A
+  does; Return and Schedule take clicks where the game hit-tests them. Seen (jr15): the list
+  scrolled, a row clicked and opened ("A mature decision"), B back, Pages and its Schedule
+  restored, Journal's Schedule, Return.
 
-## Journal: where it stands
-Built from the game's own panes, placed and scaled: a window is its picture quads (end, middle,
-end), so a panel of any width is its middle stretched and its far end moved. A text keeps the
-line breaks its message has (a narrower text box does not re-wrap, decomp docs/ui.md
-"Elements"), so a text is sized by its pane's scale. The parts, by name (the `widgets` step):
-
-- A list row is its own layout under `null_pointerNN`: `quest_plate_default` and
-  `quest_plate_selected` (the plate art), `char_seal` (the person's face, "?" until met),
-  `e_quest_title_g` (the title text, centred at 228), `text_new` (NEW), `category_color_sheet_g`.
-- The entry: `quest_list_detail` (title `e_title_g`, description `e_contents_g`, place
-  `qld_window00`, `pictogram`) on Event Notes, `sche_quest_detail` on Schedule, with the times
-  `event_time_g` and the person's strip.
-
-The layout to build: rows as a face and the title at about 0.65 without the plate art, the cursor
-row's plate shown; the entry's window at the right, its title, description at about 0.7 (288 by
-72 at full size) and place in it; Return and the view switch small along the bottom.
+## Journal: open
+- Empty space under the columns: below the list (the game has seven row places) and, in
+  Schedule, below the table (0.5 to fit its width). The table's rows could be spread down the
+  column (each row set moved, its content kept at size), with its cursor overlays placed to match.
+- The event's text is "???" in every test so far: the people met are not in the save ranges
+  filled for the test (decomp docs/save.md), so a known entry is seen only through Schedule.
