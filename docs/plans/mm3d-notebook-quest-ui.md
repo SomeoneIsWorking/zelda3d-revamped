@@ -62,3 +62,10 @@ list, a click on a row or a tab acts on it.
   click turning to the entry and Return closing the notebook.
 - Journal is for now the side-by-side view of 75fee11; the custom design above replaces it.
 
+## Journal: where it stands
+Built from the game's own panes, resized: a window is its picture quads (end, middle, end), so a
+panel of any width is its middle stretched and its far end moved; a text box has its own width
+and height (decomp docs/ui.md "Elements"). A text is laid out when the game sets it, so a text
+box at a new width needs the game's set-text call run again after it is resized: that call (and
+the message it reads for each event, title and description) is the next RE step.
+
