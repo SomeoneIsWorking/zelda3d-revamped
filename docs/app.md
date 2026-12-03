@@ -58,7 +58,9 @@ picker runs them (`play.py` passes `Config.tool_command`), each run a child proc
 printed lines it reads (`src/tool_process`); a tool's refusal is its lines that start with "! ".
 - `<tools> setup --user <user> <dump>` makes a game's set. `SetInstall` (`src/set_install`) asks
   for it when the options manifest is missing from the user folder, or when its `"inputs"` is
-  not the library entry's (a set made by another package, plans/packed-app.md). The picker shows
+  not the library entry's (a set made by another package, plans/packed-app.md). Until a wanted
+  set is made the picker keeps that game on default options and does not read its manifest, which
+  an older package may have written in another format. The picker shows
   the setup's last line until it ends, then boots the game; when it fails it shows the refusal,
   shrunk until it fits, until A.
 - `<tools> folders --user <user> --roms <folder>` and `--mods <folder>` take the player's

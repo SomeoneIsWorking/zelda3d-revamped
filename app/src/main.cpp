@@ -46,18 +46,20 @@ std::filesystem::path storedOptions(const AppConfig &config, const GameSetup &ga
   return config.userDir / "options" / game.rom.stem().concat(".json");
 }
 
-GameOptions loadOptions(const AppConfig &config, const GameSetup &game) {
+GameOptions loadOptions(const AppConfig &config, const GameSetup &game, bool setReady = true) {
   GameSetup launched = game;
   launched.resolution = config.resolution;
   // The tools run every game on its defaults.
-  return {launched, config.userDir / game.options,
+  return {launched, setReady ? config.userDir / game.options : std::filesystem::path(),
           config.hidden ? std::filesystem::path() : storedOptions(config, game)};
 }
 
-std::vector<GameOptions> loadAll(const AppConfig &config, const GameLibrary &library) {
+// A set the picker makes again is read once it has been made: an older one may be another format.
+std::vector<GameOptions> loadAll(const AppConfig &config, const GameLibrary &library,
+                                 const SetInstall &install) {
   std::vector<GameOptions> options;
   for (const Game &game : library.games()) {
-    options.push_back(loadOptions(config, game.setup));
+    options.push_back(loadOptions(config, game.setup, !install.wanted(game.setup)));
   }
   return options;
 }
@@ -166,8 +168,8 @@ int picker(const AppConfig &config, PadInput &pad) {
   if (library.games().empty()) {
     throw std::runtime_error("library " + config.library.string() + " names no games");
   }
-  std::vector<GameOptions> options = loadAll(config, library);
   SetInstall install(config.tools, config.userDir);
+  std::vector<GameOptions> options = loadAll(config, library, install);
   while (true) {
     std::optional<TitlePicker::Picked> picked;
     {
@@ -184,7 +186,7 @@ int picker(const AppConfig &config, PadInput &pad) {
         return 0;
       }
       library = GameLibrary::load(config.library);
-      options = loadAll(config, library);
+      options = loadAll(config, library, install);
       continue;
     }
     const Game &game = library.games()[*chosen];
