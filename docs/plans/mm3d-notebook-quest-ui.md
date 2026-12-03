@@ -64,7 +64,7 @@ entry's box 306 px on the 400 px screen, so both shown at once draw at about 0.6
 between two full-size pages, side by side at 0.6 and a fully custom drawing, the user answered:
 "[quote removed]".
 
-Both are built, and the player picks one with an option (Bombers' Notebook: Pages or Journal):
+Both are built, and the player picks one with an option (Pause menus: Game screens shows Pages, Single screen Journal):
 - **Pages**: the event list fills the screen at the game's own size; a pick slides to the event's
   page, also full size (its steps, title, description and place); B goes back to the list.
   Schedule works the same way: the timetable, then the person's page.
@@ -100,7 +100,7 @@ list, a click on a row or a tab acts on it.
 3. Prove it with every event known, one in progress, one completed, and the Schedule view.
 
 ## Done
-- 2026-12-03, Pages (`patch/mm3d/notebook_screen.cpp`, option `notebook_layout`, the default):
+- 2026-12-03, Pages (`patch/mm3d/notebook_screen.cpp`, option `menu_layout`'s Game screens, the default):
   the top page (Event Notes' list or Schedule's table) at the top screen's own place and size
   under the title bar, or the touch page (the entry) at full size in the screen's middle without
   the bar. X turns the page; B on the touch page turns back; A on an event opens its person's

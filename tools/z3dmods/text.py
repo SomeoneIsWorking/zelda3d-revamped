@@ -19,6 +19,7 @@ from __future__ import annotations
 import io
 import json
 import re
+from dataclasses import dataclass
 from collections.abc import Callable
 from pathlib import Path
 
@@ -117,10 +118,25 @@ def _qm_messages(data: bytes, language: int, edits: list[dict]) -> tuple[bytes, 
             texts[language] = qm.from_markup(edited)
             changed += 1
     _check(edits, used)
+    if added is not None and added.messages:
+        first = added.messages[0][0]
+        if any(number >= first for number, _, _ in messages.entries):
+            raise ValueError(f"the file already has a message from 0x{first:04X} on")
+        rest = next(entry_rest for number, entry_rest, _ in messages.entries if number == added.like)
+        messages.entries += [(number, rest, gmsg.from_markup(markup + "{00}")) for number, markup in added.messages]
     return messages.build(), changed
 
 
-def _gmsg_messages(data: bytes, edits: list[dict]) -> tuple[bytes, int]:
+@dataclass(frozen=True)
+class Added:
+    """Messages of our own for one language: (number, markup) rising past the file's last, and
+    the game's message whose entry bytes they copy."""
+
+    messages: list[tuple[int, str]]
+    like: int
+
+
+def _gmsg_messages(data: bytes, edits: list[dict], added: Added | None) -> tuple[bytes, int]:
     messages = gmsg.Messages.parse(data)
     used = [0] * len(edits)
     changed = 0
@@ -136,12 +152,20 @@ def _gmsg_messages(data: bytes, edits: list[dict]) -> tuple[bytes, int]:
             messages.entries[index] = (number, rest, gmsg.from_markup(edited))
             changed += 1
     _check(edits, used)
+    if added is not None and added.messages:
+        first = added.messages[0][0]
+        if any(number >= first for number, _, _ in messages.entries):
+            raise ValueError(f"the file already has a message from 0x{first:04X} on")
+        rest = next(entry_rest for number, entry_rest, _ in messages.entries if number == added.like)
+        messages.entries += [(number, rest, gmsg.from_markup(markup + "{00}")) for number, markup in added.messages]
     return messages.build(), changed
 
 
-def build(read: Callable[[str], bytes], table: Path, new_hash: bool) -> tuple[dict[str, bytes], dict[str, bytes]]:
+def build(read: Callable[[str], bytes], table: Path, new_hash: bool,
+          added: Callable[[str], Added] | None = None) -> tuple[dict[str, bytes], dict[str, bytes]]:
     """The game's files to replace (RomFS path -> bytes) and the pack's images (file name -> PNG).
-    `read` gives a file of the game as the set has it."""
+    `read` gives a file of the game as the set has it; `added` gives our own messages for a
+    message file's "language"."""
     document = json.loads(table.read_text())
     files: dict[str, bytes] = {}
     textures: dict[str, bytes] = {}
@@ -165,7 +189,9 @@ def build(read: Callable[[str], bytes], table: Path, new_hash: bool) -> tuple[di
             if path.endswith(".qm"):
                 files[path], changed = _qm_messages(data, messages["language"], edits)
             else:
-                files[path], changed = _gmsg_messages(data, edits)
+                language = messages.get("language")
+                files[path], changed = _gmsg_messages(data, edits,
+                                                      added(language) if added and language else None)
         except ValueError as error:
             raise ValueError(f"{messages['edits']}: {error}") from error
         print(f"{path}: {changed} messages reworded by {messages['edits']}")
