@@ -25,12 +25,16 @@ Mockups in `mockups/` (placeholder art and note sequences; the layout is the des
 - One tabbed pause menu: a header with the tabs Items, Masks, Songs, Map, Notebook (L and R),
   the day and the clock; a footer of button prompts.
 - Items: the 24 slots as a 6x4 grid at the left with their counts; the right half the selected
-  item's icon, name, ammo, description, the buttons it is on (X, Y, I, II) and a note.
+  item's icon, name, ammo and description.
 - Masks: the same grid of 24 masks, the transformation masks in the top row; the right half the
-  mask's description and its buttons.
+  mask's description.
 - Songs: the twelve songs as a list with their notes as button icons, unlearned ones "???"; the
-  right half the song on a staff, where it was learned, what it does and its buttons.
-- Footer prompts: X Y I II Assign, A Use / Wear / Play, B Close.
+  right half the song on a staff, where it was learned and what it does.
+- Every screen that assigns shows all eleven slots with what each holds (the user's request
+  above): Y, B, RB and the D-pad's four, then LB with A, B, X, Y (docs/plans/pc-controls-hud.md),
+  each its button's glyph under its item; the slots holding the cursor's item outlined. Pressing a
+  slot's button (or key 1 to 8) assigns the cursor's item to it, as the item screen does today.
+- Footer prompts: a slot Assign, A Play (Songs), B Close.
 
 ## State
 - 2026-12-03: mockups drawn; neither version built.
