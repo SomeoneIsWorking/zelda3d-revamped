@@ -18,6 +18,12 @@ User, 2026-12-03 (Fedora desktop), while the header was built from the game's ca
 The mockup's own pieces (its rounded tabs, panels, slot cells and button glyphs) may be drawn as our
 art (menu_art.py) instead of the game's plates.
 
+User, 2026-12-03 (Fedora desktop), on the header built from the game's plates squeezed into the
+title bar (shots menu4/menu5): "We are making a PC game, we can do whatever we want in it, again no
+3DS limitations. The shots you sent me are NOT good. Try again". The single-screen menus are the
+mockups as drawn, at the PC's resolution: the mockup's own art, layout and sizes, not the 3DS
+screens' parts fitted into 400x240.
+
 ## Versions
 Each menu gets both, picked by an option as the notebook's Pages and its single-screen design are:
 - **Mockup**: designed as a single-screen game would design it (below), drawn by the game with its
