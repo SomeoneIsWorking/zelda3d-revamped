@@ -157,7 +157,8 @@ def _arena(session: Session, arena: int, listing: Path | None) -> str:
 
 def _widgets(session: Session, layout: Layout, address: int) -> list[str]:
     """The widget tree of the UiLayout at `address` (decomp UiWidget): name, translate, scale, the
-    screen place it was last drawn at and its flags, a line each, children indented."""
+    screen place it was last drawn at and its flags, a line each, children indented, and a widget's
+    own layout under it."""
     if layout.ui_widget is None:
         raise RuntimeError("no UI widget layout for this game")
     w = layout.ui_widget
@@ -175,6 +176,9 @@ def _widgets(session: Session, layout: Layout, address: int) -> list[str]:
         children = session.u32(widget + w["children"])
         for i in range(min(session.u32(widget + w["childCount"]), 256)):
             walk(session.u32(children + i * 4), depth + 1)
+        if sub := session.u32(widget + w["layout"]):
+            lines.append(f"{'  ' * (depth + 1)}[layout 0x{sub:08X}]")
+            walk(sub + w["root"], depth + 2)
 
     walk(address + w["root"], 0)
     return lines
