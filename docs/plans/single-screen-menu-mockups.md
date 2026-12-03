@@ -58,10 +58,13 @@ Mockups in `mockups/` (placeholder art and note sequences; the layout is the des
   in place of its title, beside the game's day and clock: the game's `QuestCategoryPlate` made
   once for each tab with our own messages (`menu_text.toml`, numbered from 0x7000 into every
   language's message file at install), the selected tab filled and the others framed (run menu5).
-  Next: the tabs in the mockup's own art in place of the game's plates (the user's note above:
-  our art drawn into a sheet's empty cells, a picture pane's texture coordinates pointed at it,
-  decomp docs/ui.md "Elements"), L and R switching tabs, the footer, the slot panel, then the
-  notebook's header.
+  R on Items opens Masks and the header lights Masks (pic6).
+- 2026-12-03, the mockup's art: a picture element's texture and coordinates can be rewritten
+  (decomp docs/ui.md "Elements"), but the category plate's material tints what it samples, so our
+  colours would not survive it. Next: a layout whose picture draws its sheet's own colours (an
+  item icon's, a button's), pointed at our art in an empty cell of a common sheet
+  (`menu_popup_parts00`, already in the HUD table); then L and R across all five tabs, the footer,
+  the slot panel and the notebook's header.
 
 ## Work
 1. One pause-menu owner in the patch: the header (tabs, day, clock), the footer's prompts and the
