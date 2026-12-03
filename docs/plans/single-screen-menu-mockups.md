@@ -6,6 +6,10 @@ make mockups like this for other screens like inventory and songs view".
 User, 2026-12-03 (Fedora desktop): "Anyway like I said, you can make multiple versions, one based
 on your mockups and one based on swapping between the game's own screens".
 
+User, 2026-12-03 (Fedora desktop), on the menu mockups: "Yes these are so good, the only thing is,
+we need to see all existing button mappings somewhere during places where we can assign buttons
+to things like songs and inventory".
+
 ## Versions
 Each menu gets both, picked by an option as the notebook's Pages and its single-screen design are:
 - **Mockup**: designed as a single-screen game would design it (below), drawn by the game with its
