@@ -118,22 +118,66 @@ def _qm_messages(data: bytes, language: int, edits: list[dict]) -> tuple[bytes, 
             texts[language] = qm.from_markup(edited)
             changed += 1
     _check(edits, used)
-    if added is not None and added.messages:
-        first = added.messages[0][0]
+    ours = added.all({number: gmsg.to_markup(text) for number, _, text in messages.entries
+                      if _reads(text)}) if added is not None else []
+    if ours:
+        first = ours[0][0]
         if any(number >= first for number, _, _ in messages.entries):
             raise ValueError(f"the file already has a message from 0x{first:04X} on")
+        if any(a >= b for (a, _), (b, _) in zip(ours, ours[1:])):
+            raise ValueError("our messages' numbers do not rise")
         rest = next(entry_rest for number, entry_rest, _ in messages.entries if number == added.like)
-        messages.entries += [(number, rest, gmsg.from_markup(markup + "{00}")) for number, markup in added.messages]
+        messages.entries += [(number, rest, gmsg.from_markup(markup + "{00}")) for number, markup in ours]
     return messages.build(), changed
+
+
+def _reads(text: bytes) -> bool:
+    try:
+        gmsg.to_markup(text)
+    except (UnicodeDecodeError, ValueError):
+        return False
+    return True
+
+
+@dataclass(frozen=True)
+class Split:
+    """Each message from `source` to `source + count` cut at its first line break: its first line
+    as `name + n`, the rest as `description + n`, both without colour codes and the closing ones."""
+
+    source: int
+    count: int
+    name: int
+    description: int
+
+
+# Codes a split part leaves out: colour (3A), instant text (37) and the box's end (2C).
+_SPLIT_DROPPED = re.compile(r"\{(?:3A:[0-9A-F]+|37|2C|00)\}")
+
+
+def _split(markup: str) -> tuple[str, str]:
+    name, _, description = _SPLIT_DROPPED.sub("", markup).partition("\n")
+    return name.strip(), description
 
 
 @dataclass(frozen=True)
 class Added:
-    """Messages of our own for one language: (number, markup) rising past the file's last, and
-    the game's message whose entry bytes they copy."""
+    """Messages of our own for one language: (number, markup) rising past the file's last, then
+    the splits' parts; the game's message whose entry bytes they copy."""
 
     messages: list[tuple[int, str]]
     like: int
+    splits: tuple[Split, ...] = ()
+
+    def all(self, file: dict[int, str]) -> list[tuple[int, str]]:
+        """Ours with the splits' parts of the file's messages (number -> markup)."""
+        names, descriptions = [], []
+        for split in self.splits:
+            for n in range(split.count):
+                if split.source + n in file:
+                    name, description = _split(file[split.source + n])
+                    names.append((split.name + n, name))
+                    descriptions.append((split.description + n, description))
+        return [*self.messages, *names, *descriptions]
 
 
 def _gmsg_messages(data: bytes, edits: list[dict], added: Added | None) -> tuple[bytes, int]:
@@ -152,13 +196,25 @@ def _gmsg_messages(data: bytes, edits: list[dict], added: Added | None) -> tuple
             messages.entries[index] = (number, rest, gmsg.from_markup(edited))
             changed += 1
     _check(edits, used)
-    if added is not None and added.messages:
-        first = added.messages[0][0]
+    ours = added.all({number: gmsg.to_markup(text) for number, _, text in messages.entries
+                      if _reads(text)}) if added is not None else []
+    if ours:
+        first = ours[0][0]
         if any(number >= first for number, _, _ in messages.entries):
             raise ValueError(f"the file already has a message from 0x{first:04X} on")
+        if any(a >= b for (a, _), (b, _) in zip(ours, ours[1:])):
+            raise ValueError("our messages' numbers do not rise")
         rest = next(entry_rest for number, entry_rest, _ in messages.entries if number == added.like)
-        messages.entries += [(number, rest, gmsg.from_markup(markup + "{00}")) for number, markup in added.messages]
+        messages.entries += [(number, rest, gmsg.from_markup(markup + "{00}")) for number, markup in ours]
     return messages.build(), changed
+
+
+def _reads(text: bytes) -> bool:
+    try:
+        gmsg.to_markup(text)
+    except (UnicodeDecodeError, ValueError):
+        return False
+    return True
 
 
 def build(read: Callable[[str], bytes], table: Path, new_hash: bool,

@@ -1,12 +1,16 @@
 """Our own messages for the menus the patch draws: patch/<game>/menu_text.toml's `[[message]]`s,
 each a name and its text in every language as gmsg.py markup ({25:x} draws a prompt icon). They are
 numbered from FIRST in the table's order and added to each message file at install (text.py); the
-patch gets a generated `menu_text.hpp` with each one's number (kMenuText<Name>)."""
+patch gets a generated `menu_text.hpp` with each one's number (kMenuText<Name>). A `[[split]]` cuts
+each of a range of the game's messages into its first line and the rest (text.Split), named
+kMenuText<Name>Name and kMenuText<Name>Description, the first of each range."""
 
 from __future__ import annotations
 
 import tomllib
 from pathlib import Path
+
+from z3dmods import text
 
 # Past the game's last message (0x6132 in MM3D's US files), which keeps the files' numbers rising.
 FIRST = 0x7000
@@ -34,6 +38,12 @@ def like(repo: Path, game: str) -> int:
     return _table(repo, game)["like"]
 
 
+def splits(repo: Path, game: str) -> tuple[text.Split, ...]:
+    """The table's splits."""
+    return tuple(text.Split(entry["source"], entry["count"], entry["name_first"], entry["description_first"])
+                 for entry in _table(repo, game).get("split", []))
+
+
 def added(repo: Path, game: str, language: str) -> list[tuple[int, str]]:
     """(number, markup) of each message in `language`."""
     return [(FIRST + index, message[language]) for index, message in enumerate(load(repo, game))]
@@ -48,6 +58,9 @@ def generate(repo: Path, game: str, out: Path) -> Path | None:
              "#pragma once", "", "#include <stdint.h>", "", f"namespace z3dmods::{game} {{", ""]
     lines += [f"inline constexpr int32_t kMenuText{message['name']} = 0x{FIRST + index:04X};"
               for index, message in enumerate(messages)]
+    for entry in _table(repo, game).get("split", []):
+        lines += [f"inline constexpr int32_t kMenuText{entry['name']}Name = 0x{entry['name_first']:04X};",
+                  f"inline constexpr int32_t kMenuText{entry['name']}Description = 0x{entry['description_first']:04X};"]
     lines += ["", f"}} // namespace z3dmods::{game}", ""]
     out.mkdir(parents=True, exist_ok=True)
     header = out / "menu_text.hpp"

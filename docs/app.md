@@ -319,7 +319,9 @@ kind, its rectangle on the top screen's 400x240 and the guest memory it reads, w
 of the decomp's names (`at = ["gCommonData", "CommonData.save", ...]`); the install resolves the
 sums and writes them into `z3d-options.json` as `"hud"`. A value can sit behind a guest pointer
 (`through`) or be a bit field (`mask`, then `shift`), and an element is drawn only while its
-`when` conditions hold (a value in `least` to `most`, or `equals` one value or any of a list).
+`when` conditions hold (a value in `least` to `most`, or `equals` one value or any of a list)
+and, with `option = { id, choice }`, while that game option has that choice (MM3D's slot rings on
+the item screens, only with Pause menus at Game screens).
 
 Art comes from two places. Frames, the meter and the pad's glyphs are port-assets' SVGs
 (`--assets <port-assets copy>`: `sets/hud`, `sets/gamepad-xbox360`, the key typeface), which

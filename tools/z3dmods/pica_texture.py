@@ -89,6 +89,20 @@ def encode_ia4(texture: Image.Image) -> bytes:
     return bytes(out)
 
 
+def encode_rgba4(texture: Image.Image) -> bytes:
+    """An "RGBA" image as RGBA4444 texels in tiled Morton order, each channel rounded to sixteen levels."""
+    width, height = texture.size
+    pixels = texture.tobytes()
+    out = bytearray(width * height * 2)
+    tiles = width // 8
+    for y in range(height):
+        for x in range(width):
+            r, g, b, a = ((c + 8) // 17 for c in pixels[4 * (y * width + x):4 * (y * width + x) + 4])
+            i = ((y // 8) * tiles + x // 8) * 64 + _morton(x & 7, y & 7)
+            struct.pack_into("<H", out, 2 * i, (r << 12) | (g << 8) | (b << 4) | a)
+    return bytes(out)
+
+
 def decoded_hash(image: Image.Image, gl_format: int) -> int:
     rows = [image.crop((0, y, image.width, y + 1)).tobytes() for y in range(image.height - 1, -1, -1)]
     if gl_format in (ETC1, ETC1A4, A4, IA4):

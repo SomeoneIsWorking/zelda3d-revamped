@@ -307,6 +307,10 @@ Hud::Hud(GameWindow &window, Emulator &emulator, const PadInput &pad, const Slot
     }
     element.dim = guest(entry, "dim");
     element.when = conditions(entry, "when");
+    if (const lucent::json::Value *option = entry.find("option"); option != nullptr) {
+      element.optionId = text(*option, "id");
+      element.optionChoice = text(*option, "choice");
+    }
     element.index = guest(entry, "index");
     element.label = guest(entry, "label");
     element.art = strings(entry, "art");
@@ -492,6 +496,7 @@ void Hud::update() {
     const HostDevice device = pad_.lastDevice();
     for (const Element &element : elements_) {
       if (element.assign == assign && element.device.value_or(device) == device &&
+          (element.optionId.empty() || options_.choice(element.optionId) == element.optionChoice) &&
           hold(element.when)) {
         draw(element);
       }

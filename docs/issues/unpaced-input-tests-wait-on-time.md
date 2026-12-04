@@ -14,3 +14,6 @@ limiter off, so the game is minutes further on by then (the attract mode has sta
 Fix: the boot to File 1 waits on what the app or the game reports (the title's PRESS START, file
 select's list, play) through `session.expect`, as the menus' scenarios do, or the scenarios that
 boot through the opening leave `UNPACED`.
+
+2026-12-04 (Fedora desktop): `slots-mm3d` the same, twice: black at "play", the title at
+"items-screen", then a "Save completed." box; it never reached File 1.
