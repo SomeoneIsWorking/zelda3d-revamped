@@ -129,9 +129,6 @@ private:
     bool assign = false;
     // Drawn only while the device used last is this one; for both without it.
     std::optional<HostDevice> device;
-    // Drawn only while the game option `optionId` has the choice `optionChoice`; always without it.
-    std::string optionId;
-    std::string optionChoice;
   };
 
   // What a button's ring shows on one page: a slot's item or song, or the item and action word

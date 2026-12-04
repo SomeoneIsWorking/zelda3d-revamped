@@ -98,6 +98,19 @@ en = "???"
 fr = "???"
 es = "???"
 
+# The Songs tab's last row: the song list a slot opens (docs/plans/song-list-button.md).
+[[message]]
+name = "SongList"
+en = "Song List"
+fr = "Liste des chants"
+es = "Lista de canciones"
+
+[[message]]
+name = "SongListDoes"
+en = "Put on a slot, it opens this list\nin play: pick a song and press {25:1}\nto play it."
+fr = "Sur un bouton, ouvre cette liste en\njeu : choisissez un chant et\njouez-le avec {25:1}."
+es = "En un botón, abre esta lista al\njugar: elige una canción y\ntócala con {25:1}."
+
 # The Songs tab's rows, in its order (song_menu.cpp): Time, Healing, Epona's, Soaring, Storms, the
 # Sonata, the Goron Lullaby, the New Wave, the Elegy, the Oath, Inverted, Double Time. Their names
 # are the game's (decomp docs/message.md) without the song list's colours.

@@ -98,8 +98,8 @@ Mockups in `mockups/` (placeholder art and note sequences; the layout is the des
   L and R change tab. Notes are generated at install from the game's song table, names are the
   game's without the list's colours, descriptions the second page of the game's "You learned"
   messages where it has one, ours otherwise (`menu_text.toml`). Play (A) closes the tab once A is
-  let go and asks for the song as a song's slot does; not yet seen playing, since a slot press
-  does nothing in runs either (docs/issues/mm3d-slot-press-does-nothing-in-runs.md).
+  let go and asks for the song as a song's slot does; seen playing the Song of Healing on the Ally
+  (`song3`). The last row is the Song List a slot can hold (docs/plans/song-list-button.md).
 
 ## Work
 1. One pause-menu owner in the patch: the header (tabs, day, clock), the footer's prompts and the
