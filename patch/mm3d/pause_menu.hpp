@@ -22,6 +22,10 @@ void updateMenuTabs();
 // Whether the save holds the Bombers' Notebook, which the Notebook tab opens (notebook.cpp).
 bool notebookOwned();
 
+// The header alone (the tabs with `selected` lit, the day and the clock) over a screen the game
+// draws whole, in the orders after `after`.
+void drawMenuHeader(void *manager, MenuTab selected, uint32_t after);
+
 // Starts the frame's menu on the top screen: the panel, the tabs with `selected` lit, the day and
 // the clock, and the footer's prompts (Play only where songs are played). The tab's own parts go
 // on the canvas returned, over the frame.

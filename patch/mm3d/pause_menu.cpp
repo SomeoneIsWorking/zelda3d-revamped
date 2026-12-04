@@ -161,9 +161,9 @@ bool singleScreenMenus() {
   return options().menuLayout == kSingleScreen;
 }
 
-MenuCanvas &beginMenu(void *manager, MenuTab selected, bool play) {
-  canvas.begin(manager);
-  canvas.piece(kAtlasChrome, 0.0F, 0.0F);
+namespace {
+
+void drawHeader(MenuTab selected) {
   for (size_t i = 0; i < kMenuTabCount; ++i) {
     const float left = kMenuTabLeft + kMenuTabPitch * static_cast<float>(i);
     const bool lit = i == static_cast<size_t>(selected);
@@ -174,6 +174,20 @@ MenuCanvas &beginMenu(void *manager, MenuTab selected, bool play) {
                 Align::Centre, kTabTextSize, lit ? Ink::Paper : Ink::Dark);
   }
   drawClock();
+}
+
+} // namespace
+
+void drawMenuHeader(void *manager, MenuTab selected, uint32_t after) {
+  canvas.begin(manager, after);
+  canvas.piece(kAtlasHeader, 0.0F, 0.0F);
+  drawHeader(selected);
+}
+
+MenuCanvas &beginMenu(void *manager, MenuTab selected, bool play) {
+  canvas.begin(manager);
+  canvas.piece(kAtlasChrome, 0.0F, 0.0F);
+  drawHeader(selected);
   canvas.text(texts.hint, kMenuTextKeysHint, kHintLeft, kFooterMiddle, Align::Left, kHintSize,
               Ink::Faded);
   if (play) {

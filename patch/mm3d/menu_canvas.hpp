@@ -40,7 +40,8 @@ private:
 class MenuCanvas {
 public:
   // Starts a frame: the parts drawn from here are queued on `manager`.
-  void begin(void *manager);
+  // `after` is the last order the screen's own layouts take; the canvas draws over them.
+  void begin(void *manager, uint32_t after = 1);
   // A piece with its top left at (x, y), at its own size or stretched to width x height.
   void piece(const AtlasPiece &piece, float x, float y);
   void piece(const AtlasPiece &piece, float x, float y, float width, float height);

@@ -208,6 +208,8 @@ def _digit(character: str, name: str) -> Piece:
 
 PIECES = (
     Piece("chrome", 400, 240, _chrome),
+    # The chrome's top down to its header rule, for a tab over a screen the game draws (the Map).
+    Piece("header", 400, HEADER_RULE + 2, _chrome),
     Piece("tab_on", TAB_WIDTH, TAB_HEIGHT, lambda d, s: _box(d, s, (0, 0, TAB_WIDTH, TAB_HEIGHT), 4, INK)),
     Piece("cell", CELL, CELL, lambda d, s: _box(d, s, (0.5, 0.5, CELL - 0.5, CELL - 0.5), 4, CELL_FILL, CELL_EDGE, 1)),
     Piece("cell_empty", CELL, CELL, lambda d, s: _box(d, s, (0.5, 0.5, CELL - 0.5, CELL - 0.5), 4, None, EMPTY_EDGE, 1)),
