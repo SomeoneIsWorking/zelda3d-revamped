@@ -106,6 +106,11 @@ Mockups in `mockups/` (placeholder art and note sequences; the layout is the des
   "the selection border cuts the prompt", "the glyphs below get cropped", "I liked it more when
   the glyphs were sticking out, you can make the border take the shape of the glphys bottom
   side"). Seen at 4x on the Ally (`cells3`).
+- 2026-12-05: the Map tab (no mockup) keeps the game's map whole under the frame's header: the
+  tabs with Map lit, the day and the clock, queued after the map's touch page so its corner and
+  side zones stay under it (`map_screen.cpp`, `drawMenuHeader`); the dungeon items' box
+  (`item_set_base_g`) moved down under the top map's title scroll. The game's own Return, place
+  name and A and X prompts stay at the bottom. Seen on the Ally (`map14`, `map15`).
 
 ## Work
 1. One pause-menu owner in the patch: the header (tabs, day, clock), the footer's prompts and the

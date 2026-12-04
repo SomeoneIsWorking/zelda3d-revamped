@@ -5,6 +5,7 @@
 // wherever it starts, around the middle of the map. The game hit-tests where it draws, so the
 // stylus spreads across the top screen (top_touch_screen.cpp readTouch).
 #include "../common/guest.hpp"
+#include "pause_menu.hpp"
 #include "symbols.hpp"
 #include "top_touch_screen.hpp"
 #include "ui_widget.hpp"
@@ -20,6 +21,8 @@ using LayoutDrawFn = void (*)(void *manager, void *layout, int32_t queue, int32_
 // A's two buttons end at the touch screen's right edge; X's prompt starts at its left edge.
 inline constexpr float kButtonsShift = kTopWidth - kTouchWidth;
 inline constexpr float kPromptX = 300.0F;
+// The top map's title scroll ends 60 down; the dungeon items' box starts 4 down.
+inline constexpr float kUnderTitleScroll = 58.0F;
 // X's prompt, "Zoom Out" the longer, ends clear of the buttons.
 inline constexpr float kPromptShift = -42.0F;
 
@@ -36,6 +39,12 @@ public:
       buttons_[0] = ui::find(layout, "btn_expansion_g");
       buttons_[1] = ui::find(layout, "btn_reduction_g");
       arrows_ = ui::find(layout, "icon_touch_direct");
+      dungeonItems_ = ui::find(layout, "item_set_base_g");
+    }
+    // The dungeon items' box goes under the top map's title scroll, clear of the single-screen
+    // menus' header.
+    if (dungeonItems_ != nullptr) {
+      ui::moveY(dungeonItems_, singleScreenMenus() ? kUnderTitleScroll : 0.0F);
     }
     if (arrows_ != nullptr) {
       ui::moveX(arrows_, kTouchLeft);
@@ -64,6 +73,7 @@ private:
   void *page_ = nullptr;
   uint8_t *buttons_[2] = {};
   uint8_t *arrows_ = nullptr;
+  uint8_t *dungeonItems_ = nullptr;
   void *info_ = nullptr;
   uint8_t *prompts_[2] = {};
 };
@@ -72,10 +82,13 @@ constinit Moved moved;
 
 } // namespace
 
-// MapScreen_Draw's queueing of its touch page (hooks.s).
+// MapScreen_Draw's queueing of its touch page (hooks.s); the single-screen menus' header over it.
 void drawMapPage(void *manager, void *layout, int32_t /*queue*/, int32_t order) {
   moved.page(layout);
   queue(manager, layout, kDrawQueueTop3, order);
+  if (singleScreenMenus()) {
+    drawMenuHeader(manager, MenuTab::Map, static_cast<uint32_t>(order));
+  }
 }
 
 // MapScreen_Draw's queueing of the top screen's place name and X's prompt.

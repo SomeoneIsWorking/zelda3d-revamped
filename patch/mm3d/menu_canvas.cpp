@@ -55,8 +55,6 @@ inline constexpr InkColour kInks[] = {
     {0, 58.0F, 40.0F, 28.0F}, {9, 150.0F, 130.0F, 105.0F}, {7, 236.0F, 224.0F, 196.0F}};
 // The game's line alignment for each Align.
 inline constexpr int32_t kLines[] = {kTextAlignLeft, kTextAlignCentre, kTextAlignRight};
-// Over the item screens' title bar, which queue 3 holds at orders 0 and 1.
-inline constexpr uint32_t kFirstOrder = 2;
 // The frame the item screens give an empty slot (ItemScreen_FillSlots).
 inline constexpr uint8_t kEmptyFrame = 0xB4;
 
@@ -90,9 +88,10 @@ void writeRect(uint8_t *at, uint32_t offset, float a, float b, float c, float d)
 
 } // namespace
 
-void MenuCanvas::begin(void *manager) {
+// The default is over the item screens' title bar, which queue 3 holds at orders 0 and 1.
+void MenuCanvas::begin(void *manager, uint32_t after) {
   manager_ = manager;
-  order_ = kFirstOrder;
+  order_ = after + 1;
   usedPictures_ = 0;
   usedIcons_ = 0;
   if (!tried_) {
