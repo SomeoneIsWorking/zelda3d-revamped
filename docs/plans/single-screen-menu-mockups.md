@@ -100,10 +100,12 @@ Mockups in `mockups/` (placeholder art and note sequences; the layout is the des
   messages where it has one, ours otherwise (`menu_text.toml`). Play (A) closes the tab once A is
   let go and asks for the song as a song's slot does; seen playing the Song of Healing on the Ally
   (`song3`). The last row is the Song List a slot can hold (docs/plans/song-list-button.md).
-- 2026-12-04: the slot cells made 27 px tall (rows 30 apart): the button glyph reached 1 px past
-  its 24 px cell, so the atlas cut the second row's glyphs and the ring crossed them (user,
-  Fedora desktop: "the selection border cuts the prompt", "the glyphs below get cropped"). Seen
-  whole at 4x on the Ally (`cells2`).
+- 2026-12-04: the slot glyphs hang below their cells as drawn first; the slot bar piece reaches
+  the glyph's foot, so the second row's are whole, and the ring around a slot holding the cursor's
+  thing follows the cell and the glyph's bottom, one ring per glyph shape (user, Fedora desktop:
+  "the selection border cuts the prompt", "the glyphs below get cropped", "I liked it more when
+  the glyphs were sticking out, you can make the border take the shape of the glphys bottom
+  side"). Seen at 4x on the Ally (`cells3`).
 
 ## Work
 1. One pause-menu owner in the patch: the header (tabs, day, clock), the footer's prompts and the
