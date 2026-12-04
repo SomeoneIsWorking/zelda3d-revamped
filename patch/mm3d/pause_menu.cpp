@@ -48,7 +48,6 @@ inline constexpr float kSlotsTop = 12.0F;
 inline constexpr float kSlotItemX = 10.0F;
 inline constexpr float kSlotItemY = 8.0F;
 inline constexpr float kSlotItemSize = 13.0F;
-inline constexpr float kRingGrow = 1.0F;
 inline constexpr uint32_t kFirstRowSlots = 7;
 // The clock: SaveData.time's turn of the day from midnight, as hours and minutes.
 inline constexpr uint32_t kDayTicks = 0x10000;
@@ -206,7 +205,7 @@ void drawMenuSlots(MenuCanvas &canvas, float x, float y, uint8_t item, uint8_t s
     }
     canvas.item(held, left + kSlotItemX, slotTop + kSlotItemY, kSlotItemSize, false);
     if (heldSong != 0 ? heldSong == song : held == item) {
-      canvas.piece(kAtlasSlotRing, left - kRingGrow, slotTop - kRingGrow);
+      canvas.piece(kAtlasSlotRings[slot], left - kMenuSlotRing, slotTop - kMenuSlotRing);
     }
   }
 }
