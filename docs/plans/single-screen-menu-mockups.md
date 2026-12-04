@@ -71,6 +71,17 @@ Mockups in `mockups/` (placeholder art and note sequences; the layout is the des
   item icon's, a button's), pointed at our art in an empty cell of a common sheet
   (`menu_popup_parts00`, already in the HUD table); then L and R across all five tabs, the footer,
   the slot panel and the notebook's header.
+- 2026-12-04: the Items and Masks tabs drawn as the mockup with Single screen (runs atlas43,
+  atlas44 for Game screens): our art in one atlas (`tools/z3dmods/menu_atlas.py`: the chrome, tabs,
+  cells, cursor, rule, slot bar and ring, the footer's pills and the clock's digits, at the pack's
+  scale) drawn on `ItemIcon` pictures (`menu_canvas.cpp`); the grid of six by four with the game's
+  icons and counts, the cursor's item large with its name and description (each item's message split
+  in two at install, `[[split]]` in `menu_text.toml`), the eleven slots under it with the chosen
+  item's slots ringed, the day and clock, the hint and the footer's prompts (`item_menu.cpp`,
+  `pause_menu.cpp`). The app's slot rings draw only with Game screens (hud.toml's `option`). Texts
+  take a colour index of their own per ink (decomp docs/ui.md "Elements": the renderer keeps one
+  colour an index); descriptions are `Telop` texts, 128 glyphs. Next: the button column's cursor,
+  the quiver's line, L and R across all five tabs, Songs, the Notebook and Map tabs, the mouse.
 
 ## Work
 1. One pause-menu owner in the patch: the header (tabs, day, clock), the footer's prompts and the

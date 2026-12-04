@@ -7,6 +7,7 @@
 // draws, so the stylus spreads across the top screen as at file select (top_touch_screen.cpp
 // readTouch).
 #include "../common/guest.hpp"
+#include "item_menu.hpp"
 #include "pause_menu.hpp"
 #include "symbols.hpp"
 #include "top_touch_screen.hpp"
@@ -121,17 +122,26 @@ constinit FrameRoots roots;
 constinit Page pages[2];
 constinit Description description;
 
+// The game's own parts, which the single-screen tabs draw in their place.
 void drawPlaced(void *manager, void *layout, int32_t order) {
+  if (singleScreenMenus()) {
+    return;
+  }
   roots.place(layout, kFrame);
   queueTop(manager, layout, order);
 }
 
 } // namespace
 
-// MessageMgr_DrawWindow's queueing of play's message box, on the top screen (hooks.s).
+// MessageMgr_DrawWindow's queueing of play's message box, on the top screen (hooks.s); the
+// single-screen tabs show the description themselves.
 void drawMessageWindow(void *manager, void *window, int32_t queue, int32_t order) {
   const auto active = guest::read<uintptr_t>(kUiScreenContext + kUiActiveScreen);
-  description.place(window, active == kItemsUiScreen || active == kMasksUiScreen);
+  const bool itemScreen = active == kItemsUiScreen || active == kMasksUiScreen;
+  if (itemScreen && singleScreenMenus()) {
+    return;
+  }
+  description.place(window, itemScreen);
   guest::function<LayoutDrawFn>(kLayoutDrawManagerDraw)(manager, window, queue, order);
 }
 
@@ -164,16 +174,22 @@ void drawItemCell(void *manager, void *layout, int32_t /*queue*/, int32_t order)
 
 // ItemScreen_Draw's queueing of the Items page.
 void drawItemsPage(void *manager, void *layout, int32_t /*queue*/, int32_t order) {
+  if (singleScreenMenus()) {
+    drawItemMenu(manager, MenuTab::Items, kItemsUiScreen);
+    return;
+  }
   pages[0].place(layout);
   queueTop(manager, layout, order);
-  drawMenuHeader(manager, MenuTab::Items, guest::read<void *>(kItemsUiScreen + kItemScreenTitleBar));
 }
 
 // MaskScreen_Draw's queueing of the Masks page.
 void drawMasksPage(void *manager, void *layout, int32_t /*queue*/, int32_t order) {
+  if (singleScreenMenus()) {
+    drawItemMenu(manager, MenuTab::Masks, kMasksUiScreen);
+    return;
+  }
   pages[1].place(layout);
   queueTop(manager, layout, order);
-  drawMenuHeader(manager, MenuTab::Masks, guest::read<void *>(kMasksUiScreen + kItemScreenTitleBar));
 }
 
 } // namespace z3dmods::mm3d

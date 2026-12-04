@@ -1,6 +1,8 @@
 // The pause menus' single-screen design (docs/plans/single-screen-menu-mockups.md): the option
-// that picks it and the header of tabs every screen shares, made from the game's own layouts.
+// that picks it and the frame every tab shares, drawn with our own art (menu_canvas.hpp).
 #pragma once
+
+#include "menu_canvas.hpp"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -14,8 +16,13 @@ inline constexpr size_t kMenuTabCount = 5;
 // The player's choice (options.toml menu_layout): the single-screen design over the game's screens.
 bool singleScreenMenus();
 
-// With the single-screen menus, the tabs queued along the screen's title bar in place of its
-// title, `selected` lit; else the title bar's own title.
-void drawMenuHeader(void *manager, MenuTab selected, void *titleBar);
+// Starts the frame's menu on the top screen: the panel, the tabs with `selected` lit, the day and
+// the clock, and the footer's prompts (Play only where songs are played). The tab's own parts go
+// on the canvas returned, over the frame.
+MenuCanvas &beginMenu(void *manager, MenuTab selected, bool play);
+
+// The eleven slots with their items, the label above them, their top left at (x, y); the slots
+// holding `item` ringed.
+void drawMenuSlots(MenuCanvas &canvas, float x, float y, uint8_t item);
 
 } // namespace z3dmods::mm3d

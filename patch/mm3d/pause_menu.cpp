@@ -1,94 +1,100 @@
-// The pause menus' header: the game's QuestCategoryPlate made once for each tab (decomp docs/ui.md
-// "Making layouts"), our tab names (menu_text.toml) in its text pane, along the title bar.
+// The single-screen menus' frame, as the mockups draw it: the atlas's chrome under the header's tabs,
+// the day and clock top right and the footer's prompts; and the slots every assigning tab shows.
 #include "pause_menu.hpp"
 
 #include "../common/guest.hpp"
 #include "menu_text.hpp"
 #include "options.hpp"
+#include "slot_link.hpp"
 #include "symbols.hpp"
-#include "ui_widget.hpp"
 
 namespace z3dmods::mm3d {
 namespace {
 
-using FindIdFn = uint32_t (*)(uintptr_t names, const char *name);
-using CreateFn = void *(*)(uintptr_t manager, uint32_t id, uint32_t flags);
-using SetMessageFn = int32_t (*)(void *unused, uint8_t *pane, int32_t message, int32_t, int32_t,
-                                 int32_t, int32_t);
-using LayoutDrawFn = void (*)(void *manager, void *layout, int32_t queue, int32_t order);
-
 // options.toml's menu_layout choices, in order.
 inline constexpr uint8_t kSingleScreen = 1;
-inline constexpr const char *kTabLayout = "Joker.Main.Play.SubMenu.QuestCategoryPlate";
 inline constexpr int32_t kTabText[kMenuTabCount] = {kMenuTextTabItems, kMenuTextTabMasks,
                                                     kMenuTextTabSongs, kMenuTextTabMap,
                                                     kMenuTextTabNotebook};
-// The tabs' middles along the title bar, left of its day and clock; a root is its plate's middle.
-inline constexpr float kTabsLeft = 28.0F;
-inline constexpr float kTabPitch = 50.0F;
-inline constexpr float kTabsY = 15.0F;
-inline constexpr float kTabScale = 0.6F;
-// The plate's width against the notebook's list, where it spans the list.
-inline constexpr float kPlateScaleX = 0.22F;
-// Over the title bar, which the screens queue on top queue 3.
-inline constexpr int32_t kHeaderOrder = 1;
-
-class Header {
-public:
-  void draw(void *manager, MenuTab selected, void *titleBar) {
-    const bool shown = singleScreenMenus();
-    ui::setVisible(ui::find(titleBar, "title_text_pane"), !shown);
-    ui::calc(titleBar, 0.0F);
-    if (!shown) {
-      return;
-    }
-    if (!tried_) {
-      tried_ = true;
-      made_ = make();
-    }
-    if (!made_) {
-      return;
-    }
-    for (size_t i = 0; i < kMenuTabCount; ++i) {
-      ui::setVisible(plates_[i], i == static_cast<size_t>(selected));
-      ui::place(ui::root(tabs_[i]), kTabsLeft + kTabPitch * static_cast<float>(i), kTabsY,
-                kTabScale);
-      ui::calc(tabs_[i], 0.0F);
-      guest::function<LayoutDrawFn>(kLayoutDrawManagerDraw)(manager, tabs_[i], kDrawQueueTop3,
-                                                            kHeaderOrder);
-    }
-  }
-
-private:
-  bool make() {
-    const uint32_t id = guest::function<FindIdFn>(kLayoutManagerFindId)(kLayoutManager + 4,
-                                                                          kTabLayout);
-    if (id == kLayoutIdNone) {
-      return false;
-    }
-    for (size_t i = 0; i < kMenuTabCount; ++i) {
-      tabs_[i] = guest::function<CreateFn>(kLayoutManagerCreate)(kLayoutManager, id,
-                                                                  kLayoutCreateFlags);
-      if (tabs_[i] == nullptr) {
-        return false;
-      }
-      guest::function<SetMessageFn>(kUiWidgetSetMessage)(
-          nullptr, ui::find(tabs_[i], "e_category_text_pane"), kTabText[i], 0, 1, 0, 0);
-      ui::setVisible(ui::find(tabs_[i], "e_category_text_g"), true);
-      ui::scaleX(ui::find(tabs_[i], "category_plate_g"), kPlateScaleX);
-      plates_[i] = ui::find(tabs_[i], "plate_g");
-    }
-    return true;
-  }
-
-  void *tabs_[kMenuTabCount] = {};
-  // The plate's fill, shown on the selected tab; the others show its frame alone.
-  uint8_t *plates_[kMenuTabCount] = {};
-  bool tried_ = false;
-  bool made_ = false;
+inline constexpr int32_t kDayText[] = {kMenuTextDayOne, kMenuTextDayTwo, kMenuTextDayThree};
+inline constexpr float kTabTextSize = 10.0F;
+inline constexpr float kHeaderMiddle = 16.0F;
+// The clock's right edge, and the day's right edge left of the clock.
+inline constexpr float kClockRight = 390.0F;
+inline constexpr float kDayGap = 6.0F;
+// The footer: the hint at the left, the prompts' pills and words from the right.
+inline constexpr float kFooterMiddle = 229.0F;
+inline constexpr float kFooterTextSize = 10.0F;
+inline constexpr float kHintLeft = 14.0F;
+inline constexpr float kHintSize = 9.0F;
+inline constexpr float kPillTop = 223.0F;
+struct Prompt {
+  const AtlasPiece *pill;
+  float left;
+  int32_t message;
 };
+inline constexpr Prompt kAssign{&kAtlasPillSlot, 262.0F, kMenuTextAssign};
+inline constexpr Prompt kPlay{&kAtlasPillA, 222.0F, kMenuTextPlay};
+inline constexpr Prompt kClose{&kAtlasPillB, 338.0F, kMenuTextClose};
+inline constexpr float kPillGap = 3.0F;
+// The slots' label above the bar, and each slot's item over its circle.
+inline constexpr float kSlotsLabelSize = 8.0F;
+inline constexpr float kSlotsLabelMiddle = 5.0F;
+inline constexpr float kSlotsTop = 12.0F;
+inline constexpr float kSlotItemX = 10.0F;
+inline constexpr float kSlotItemY = 8.0F;
+inline constexpr float kSlotItemSize = 13.0F;
+inline constexpr float kRingGrow = 1.0F;
+inline constexpr uint32_t kFirstRowSlots = 7;
+// The clock: SaveData.time's turn of the day from midnight, as hours and minutes.
+inline constexpr uint32_t kDayTicks = 0x10000;
+inline constexpr uint32_t kDayMinutes = 24 * 60;
 
-constinit Header header;
+constinit MenuCanvas canvas;
+
+// The frame's texts, each kept with its own layout.
+struct FrameTexts {
+  MenuText tabs[kMenuTabCount];
+  MenuText day;
+  MenuText hint;
+  MenuText assign;
+  MenuText play;
+  MenuText close;
+  MenuText slots;
+};
+constinit FrameTexts texts;
+
+void drawPrompt(MenuText &text, const Prompt &prompt) {
+  canvas.piece(*prompt.pill, prompt.left, kPillTop);
+  canvas.text(text, prompt.message, prompt.left + prompt.pill->width + kPillGap, kFooterMiddle,
+              Align::Left, kFooterTextSize, Ink::Dark);
+}
+
+// "6:10" right-aligned at kClockRight in the atlas's digits.
+void drawClock() {
+  const uint8_t *save = reinterpret_cast<uint8_t *>(kCommonData) + kCommonSave;
+  const uint32_t minutes = guest::read<uint16_t>(save, kSaveTime) * kDayMinutes / kDayTicks;
+  const uint32_t hours = minutes / 60;
+  const AtlasPiece *glyphs[5];
+  size_t count = 0;
+  if (hours >= 10) {
+    glyphs[count++] = &kAtlasDigits[hours / 10];
+  }
+  glyphs[count++] = &kAtlasDigits[hours % 10];
+  glyphs[count++] = &kAtlasColon;
+  glyphs[count++] = &kAtlasDigits[(minutes % 60) / 10];
+  glyphs[count++] = &kAtlasDigits[minutes % 10];
+  float x = kClockRight - kMenuClockDigit * static_cast<float>(count);
+  for (size_t i = 0; i < count; ++i) {
+    canvas.piece(*glyphs[i], x, kHeaderMiddle - kAtlasColon.height / 2.0F);
+    x += kMenuClockDigit;
+  }
+  const auto day = guest::read<int32_t>(save, kSaveDay);
+  if (day >= 1 && day <= 3) {
+    canvas.text(texts.day, kDayText[day - 1], kClockRight - kMenuClockDigit * 5.0F - kDayGap, kHeaderMiddle,
+                Align::Right, kTabTextSize, Ink::Dark);
+  }
+}
 
 } // namespace
 
@@ -96,8 +102,47 @@ bool singleScreenMenus() {
   return options().menuLayout == kSingleScreen;
 }
 
-void drawMenuHeader(void *manager, MenuTab selected, void *titleBar) {
-  header.draw(manager, selected, titleBar);
+MenuCanvas &beginMenu(void *manager, MenuTab selected, bool play) {
+  canvas.begin(manager);
+  canvas.piece(kAtlasChrome, 0.0F, 0.0F);
+  for (size_t i = 0; i < kMenuTabCount; ++i) {
+    const float left = kMenuTabLeft + kMenuTabPitch * static_cast<float>(i);
+    const bool lit = i == static_cast<size_t>(selected);
+    if (lit) {
+      canvas.piece(kAtlasTabOn, left, kMenuTabTop);
+    }
+    canvas.text(texts.tabs[i], kTabText[i], left + kAtlasTabOn.width / 2.0F, kHeaderMiddle, Align::Centre,
+                kTabTextSize, lit ? Ink::Paper : Ink::Dark);
+  }
+  drawClock();
+  canvas.text(texts.hint, kMenuTextKeysHint, kHintLeft, kFooterMiddle, Align::Left, kHintSize, Ink::Faded);
+  if (play) {
+    drawPrompt(texts.play, kPlay);
+  }
+  drawPrompt(texts.assign, kAssign);
+  drawPrompt(texts.close, kClose);
+  return canvas;
+}
+
+void drawMenuSlots(MenuCanvas &canvas, float x, float y, uint8_t item) {
+  canvas.text(texts.slots, kMenuTextButtons, x, y + kSlotsLabelMiddle, Align::Left, kSlotsLabelSize, Ink::Faded);
+  const float top = y + kSlotsTop;
+  canvas.piece(kAtlasSlotBar, x, top);
+  for (uint32_t slot = 0; slot < kSlotCount; ++slot) {
+    const uint32_t row = slot < kFirstRowSlots ? 0 : 1;
+    const uint32_t column = row == 0 ? slot : slot - kFirstRowSlots;
+    const float left = x + (row == 0 ? 0.0F : kMenuSlotBadge) +
+                       kMenuSlotPitch * static_cast<float>(column);
+    const float slotTop = top + kMenuSlotRowPitch * static_cast<float>(row);
+    const uint8_t held = slotLink().items[slot];
+    if (held == kSlotEmpty) {
+      continue;
+    }
+    canvas.item(held, left + kSlotItemX, slotTop + kSlotItemY, kSlotItemSize, false);
+    if (held == item) {
+      canvas.piece(kAtlasSlotRing, left - kRingGrow, slotTop - kRingGrow);
+    }
+  }
 }
 
 } // namespace z3dmods::mm3d

@@ -65,6 +65,8 @@ public:
   // The setup to boot with: the set's, with the app's own options applied.
   [[nodiscard]] GameSetup setup() const;
   [[nodiscard]] HudLook hudLook() const;
+  // The name of option `id`'s choice; empty for an option the game does not have.
+  [[nodiscard]] std::string_view choice(std::string_view id) const;
   // Whether the player wants the game's in-betweens (frame_interpolation.hpp); false for a game
   // without the switch.
   [[nodiscard]] bool frameInterpolation() const;
