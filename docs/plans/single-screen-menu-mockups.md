@@ -82,6 +82,13 @@ Mockups in `mockups/` (placeholder art and note sequences; the layout is the des
   take a colour index of their own per ink (decomp docs/ui.md "Elements": the renderer keeps one
   colour an index); descriptions are `Telop` texts, 128 glyphs. Next: the button column's cursor,
   the quiver's line, L and R across all five tabs, Songs, the Notebook and Map tabs, the mouse.
+- 2026-12-04: L and R step Items, Masks, Map and the Notebook (run tabs6), taken before the
+  screen's update (decomp docs/ui.md "The screen step"), so the item screens' own swap never runs;
+  no wrap, the Notebook skipped until owned, and the Notebook keeps L and R for its own views.
+  Songs can't be drawn over the Ocarina screen: it returns to the screen it came from unless Link
+  is playing (0x5A7B90), so the Songs tab will be drawn over the Gear screen, which stays up when
+  asked for and is not one of the five tabs, its input taken by the tab. The Map tab still shows
+  the game's map.
 
 ## Work
 1. One pause-menu owner in the patch: the header (tabs, day, clock), the footer's prompts and the
