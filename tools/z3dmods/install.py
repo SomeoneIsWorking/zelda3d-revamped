@@ -184,7 +184,7 @@ def _layer(cfg: Config, game: GameSet, code: bytes, base_exheader: bytes, mods: 
     ours = patch_build.patch(cfg.repo, game.patch, payload)
     for offset, original in ours.expected.items():
         if code[offset:offset + len(original)] != original:
-            raise RuntimeError(f"0x{offset + patch_build.CODE_BASE:08X} in the base mod's code is not the "
+            raise RuntimeError(f"0x{offset + symbols.CODE_BASE:08X} in the base mod's code is not the "
                                f"instruction our hook replaces")
     grown = bytearray(base_exheader)
     struct.pack_into("<I", grown, EXHEADER_BSS_SIZE, _page(ours.payload_end - data_end))
@@ -361,7 +361,7 @@ def install(cfg: Config, game: GameSet) -> Path:
                        if game.hud else ({}, {}))
     menus = {**menus, **menu_atlas.pack_images(game.patch or "", pack.new_hash if pack else False)}
 
-    words, letters = _text(cfg, game, rom, base_romfs, pack)
+    words, letters = _text(cfg, game, rom, base_romfs, pack, code)
     fixes = (pack_fixes.build(texture_root, cfg.repo / "sets" / game.textures["fixes"])
              if texture_root and game.textures and "fixes" in game.textures else {})
 
@@ -385,7 +385,7 @@ def install(cfg: Config, game: GameSet) -> Path:
 
 
 def _text(cfg: Config, game: GameSet, rom: ctr.Ncch, base_romfs: Path | None,
-          pack: TexturePack | None) -> tuple[dict[str, bytes], dict[str, bytes]]:
+          pack: TexturePack | None, code: bytes) -> tuple[dict[str, bytes], dict[str, bytes]]:
     """The set's text: the game's font and message files to replace, and the pack's images of
     the font. A file the base mod replaces is refused: two owners of one file."""
     if not game.text:
@@ -399,7 +399,7 @@ def _text(cfg: Config, game: GameSet, rom: ctr.Ncch, base_romfs: Path | None,
 
     # Azahar names a texture by its decoded pixels unless a pack's config says otherwise.
     def added(language: str) -> text.Added:
-        return text.Added(menu_text.added(cfg.repo, game.patch, language), menu_text.like(cfg.repo, game.patch),
+        return text.Added(menu_text.added(cfg.repo, game.patch, language, code), menu_text.like(cfg.repo, game.patch),
                           menu_text.splits(cfg.repo, game.patch))
 
     return text.build(read, cfg.repo / "sets" / game.text, pack.new_hash if pack else False,

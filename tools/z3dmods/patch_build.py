@@ -14,7 +14,6 @@ from pathlib import Path
 
 from z3dmods import config, ips, menu_atlas, menu_pieces, menu_text, options, slot_link, slot_places, symbols
 
-CODE_BASE = 0x00100000
 SHT_PROGBITS, SHT_NOBITS, SHF_ALLOC = 1, 8, 2
 
 CXXFLAGS = [
@@ -136,7 +135,7 @@ def build(repo: Path, game: str, payload: int, build_dir: Path) -> Patch:
             original = expects.get(label.removeprefix(".patch."))
             if original is None or len(original) != len(data):
                 raise RuntimeError(f"{label} needs a .expect. section of {len(data)} bytes in hooks.s")
-            expected[addr - CODE_BASE] = original
+            expected[addr - symbols.CODE_BASE] = original
         if kind == SHT_PROGBITS:
-            records.append(ips.Record(addr - CODE_BASE, data))
+            records.append(ips.Record(addr - symbols.CODE_BASE, data))
     return Patch(records, expected, payload, end, link)

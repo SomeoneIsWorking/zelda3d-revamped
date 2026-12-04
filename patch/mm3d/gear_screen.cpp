@@ -5,6 +5,8 @@
 // The game hit-tests where it draws, so the stylus spreads across the top screen
 // (top_touch_screen.cpp readTouch).
 #include "../common/guest.hpp"
+#include "pause_menu.hpp"
+#include "song_menu.hpp"
 #include "symbols.hpp"
 #include "top_touch_screen.hpp"
 #include "touch_page.hpp"
@@ -62,12 +64,19 @@ constinit FrameRoots roots;
 
 // GearScreen_Draw's queueing of its page (hooks.s).
 void drawGearPage(void *manager, void *layout, int32_t /*queue*/, int32_t order) {
+  if (singleScreenMenus()) {
+    drawSongMenu(manager);
+    return;
+  }
   page.place(layout);
   queueTop(manager, layout, order);
 }
 
 // GearScreen_Draw's queueing of its cursor.
 void drawGearCursor(void *manager, void *layout, int32_t /*queue*/, int32_t order) {
+  if (singleScreenMenus()) {
+    return;
+  }
   roots.place(layout, kFrame);
   queueTop(manager, layout, order);
 }

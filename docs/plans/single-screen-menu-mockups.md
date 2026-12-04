@@ -89,6 +89,17 @@ Mockups in `mockups/` (placeholder art and note sequences; the layout is the des
   is playing (0x5A7B90), so the Songs tab will be drawn over the Gear screen, which stays up when
   asked for and is not one of the five tabs, its input taken by the tab. The Map tab still shows
   the game's map.
+- 2026-12-04: the Songs tab drawn as the mockup over the Gear screen (`song_menu.cpp`, runs songs1,
+  songs2): twelve rows (the Lullaby's intro and the scarecrow's song left out), each its dot, name
+  and notes as the pad's buttons (LT, RT, Y, X, A: the buttons the ocarina takes on the PC, where
+  the mockup drew the N64's arrows), "???" for one not learned; the cursor's song with where it
+  was learned, its notes on the staff by pitch and what it does, and the slots, a song's slot
+  showing the ocarina and ringed. Up and down move the cursor, a slot's button assigns the song,
+  L and R change tab. Notes are generated at install from the game's song table, names are the
+  game's without the list's colours, descriptions the second page of the game's "You learned"
+  messages where it has one, ours otherwise (`menu_text.toml`). Play (A) closes the tab once A is
+  let go and asks for the song as a song's slot does; not yet seen playing, since a slot press
+  does nothing in runs either (docs/issues/mm3d-slot-press-does-nothing-in-runs.md).
 
 ## Work
 1. One pause-menu owner in the patch: the header (tabs, day, clock), the footer's prompts and the

@@ -7,6 +7,7 @@
 #include "menu_text.hpp"
 #include "options.hpp"
 #include "slot_link.hpp"
+#include "song_menu.hpp"
 #include "symbols.hpp"
 #include "ui_screens.hpp"
 
@@ -35,7 +36,9 @@ struct Prompt {
   int32_t message;
 };
 inline constexpr Prompt kAssign{&kAtlasPillSlot, 262.0F, kMenuTextAssign};
-inline constexpr Prompt kPlay{&kAtlasPillA, 222.0F, kMenuTextPlay};
+// Where songs are played: Assign, then Play, then Close.
+inline constexpr Prompt kAssignBesidePlay{&kAtlasPillSlot, 222.0F, kMenuTextAssign};
+inline constexpr Prompt kPlay{&kAtlasPillA, 296.0F, kMenuTextPlay};
 inline constexpr Prompt kClose{&kAtlasPillB, 338.0F, kMenuTextClose};
 inline constexpr float kPillGap = 3.0F;
 // The slots' label above the bar, and each slot's item over its circle.
@@ -97,14 +100,16 @@ void drawClock() {
   }
 }
 
-// The tabs L and R step through, in the header's order, with the screen each is drawn over. The
-// notebook turns its own views with them, so it is only stepped to.
+// The tabs L and R step through, in the header's order, with the screen each is drawn over: Songs
+// the Gear screen, which no tab shows and which stays up without the ocarina out. The notebook
+// turns its own views with them, so it is only stepped to.
 struct TabHost {
   MenuTab tab;
   uint32_t screen;
 };
 inline constexpr TabHost kTabHosts[] = {{MenuTab::Items, kUiScreenItems},
                                         {MenuTab::Masks, kUiScreenMasks},
+                                        {MenuTab::Songs, kUiScreenGear},
                                         {MenuTab::Map, kUiScreenMap},
                                         {MenuTab::Notebook, kUiScreenSchedule}};
 inline constexpr int32_t kTabHostCount = sizeof(kTabHosts) / sizeof(kTabHosts[0]);
@@ -129,6 +134,9 @@ void updateMenuTabs() {
   const int32_t tab = tabTakingShoulders();
   if (tab < 0) {
     return;
+  }
+  if (kTabHosts[tab].tab == MenuTab::Songs) {
+    updateSongMenu(play);
   }
   const uint32_t pressed = guest::read<uint32_t>(play, kPlayInputPressed) |
                            guest::read<uint32_t>(play, kPlayInputPressed2);
@@ -171,12 +179,12 @@ MenuCanvas &beginMenu(void *manager, MenuTab selected, bool play) {
   if (play) {
     drawPrompt(texts.play, kPlay);
   }
-  drawPrompt(texts.assign, kAssign);
+  drawPrompt(texts.assign, play ? kAssignBesidePlay : kAssign);
   drawPrompt(texts.close, kClose);
   return canvas;
 }
 
-void drawMenuSlots(MenuCanvas &canvas, float x, float y, uint8_t item) {
+void drawMenuSlots(MenuCanvas &canvas, float x, float y, uint8_t item, uint8_t song) {
   canvas.text(texts.slots, kMenuTextButtons, x, y + kSlotsLabelMiddle, Align::Left, kSlotsLabelSize,
               Ink::Faded);
   const float top = y + kSlotsTop;
@@ -187,12 +195,16 @@ void drawMenuSlots(MenuCanvas &canvas, float x, float y, uint8_t item) {
     const float left =
         x + (row == 0 ? 0.0F : kMenuSlotBadge) + kMenuSlotPitch * static_cast<float>(column);
     const float slotTop = top + kMenuSlotRowPitch * static_cast<float>(row);
-    const uint8_t held = slotLink().items[slot];
-    if (held == kSlotEmpty) {
+    const uint8_t heldSong = slotLink().songs[slot];
+    // A song's slot shows the ocarina it is played on.
+    const uint8_t held =
+        heldSong != 0 ? guest::function<uint8_t (*)(uint32_t)>(kInventoryGetSlotItem)(kSlotOcarina)
+                      : slotLink().items[slot];
+    if (held == kSlotEmpty || held == kItemIconNone) {
       continue;
     }
     canvas.item(held, left + kSlotItemX, slotTop + kSlotItemY, kSlotItemSize, false);
-    if (held == item) {
+    if (heldSong != 0 ? heldSong == song : held == item) {
       canvas.piece(kAtlasSlotRing, left - kRingGrow, slotTop - kRingGrow);
     }
   }

@@ -48,7 +48,8 @@ void drawItemMenu(void *manager, MenuTab tab, uintptr_t screen) {
   const bool masks = tab == MenuTab::Masks;
   const uint8_t *save = reinterpret_cast<uint8_t *>(kCommonData) + kCommonSave;
   const uint32_t columns = masks ? kGridColumns : kItemColumns;
-  const auto cursorColumn = static_cast<uint32_t>(guest::read<int8_t>(screen + kItemScreenCursorColumn));
+  const auto cursorColumn =
+      static_cast<uint32_t>(guest::read<int8_t>(screen + kItemScreenCursorColumn));
   const auto cursorRow = static_cast<uint32_t>(guest::read<int8_t>(screen + kItemScreenCursorRow));
   uint8_t chosen = kItemIconNone;
   for (uint32_t row = 0; row < kGridRows; ++row) {
@@ -56,14 +57,12 @@ void drawItemMenu(void *manager, MenuTab tab, uintptr_t screen) {
       const float left = kMenuGridLeft + kMenuCellPitch * static_cast<float>(column);
       const float top = kMenuGridTop + kMenuCellPitch * static_cast<float>(row);
       const uint8_t cell =
-          column >= columns
-              ? kItemIconNone
-              : guest::read<uint8_t>(save, (masks ? kSaveMaskGrid : kSaveItemGrid) +
-                                               row * columns + column);
+          column >= columns ? kItemIconNone
+                            : guest::read<uint8_t>(save, (masks ? kSaveMaskGrid : kSaveItemGrid) +
+                                                             row * columns + column);
       // A mask cell holds its place among the masks, which follow the items' slots.
-      const uint8_t slot = cell == kItemIconNone || !masks
-                               ? cell
-                               : static_cast<uint8_t>(kMaskSlotsFirst + cell);
+      const uint8_t slot =
+          cell == kItemIconNone || !masks ? cell : static_cast<uint8_t>(kMaskSlotsFirst + cell);
       const uint8_t item = slot == kItemIconNone ? kItemIconNone : slotItem(slot);
       if (item == kItemIconNone) {
         canvas.piece(kAtlasCellEmpty, left, top);
@@ -85,10 +84,10 @@ void drawItemMenu(void *manager, MenuTab tab, uintptr_t screen) {
                 kDetailTop + kAtlasCellBig.height / 2.0F, kBigIcon, false);
     canvas.text(name, kMenuTextItemName + chosen, kNameLeft, kNameMiddle, Align::Left, kNameSize,
                 Ink::Dark);
-    canvas.text(description, kMenuTextItemDescription + chosen, kDetailLeft, kDescriptionTop, Align::Left,
-                kDescriptionSize, Ink::Dark);
+    canvas.text(description, kMenuTextItemDescription + chosen, kDetailLeft, kDescriptionTop,
+                Align::Left, kDescriptionSize, Ink::Dark);
   }
-  drawMenuSlots(canvas, kDetailLeft, kSlotsTop, chosen);
+  drawMenuSlots(canvas, kDetailLeft, kSlotsTop, chosen, 0);
 }
 
 } // namespace z3dmods::mm3d

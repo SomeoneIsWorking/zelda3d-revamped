@@ -28,7 +28,7 @@ bool notebookOwned();
 MenuCanvas &beginMenu(void *manager, MenuTab selected, bool play);
 
 // The eleven slots with their items, the label above them, their top left at (x, y); the slots
-// holding `item` ringed.
-void drawMenuSlots(MenuCanvas &canvas, float x, float y, uint8_t item);
+// holding `item`, or the song list entry `song` less one, ringed.
+void drawMenuSlots(MenuCanvas &canvas, float x, float y, uint8_t item, uint8_t song);
 
 } // namespace z3dmods::mm3d

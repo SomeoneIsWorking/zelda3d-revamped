@@ -9,7 +9,6 @@ import struct
 from dataclasses import dataclass
 
 from z3dmods import symbols, zsi
-from z3dmods.patch_build import CODE_BASE
 
 SCENE_PATH_PREFIX = "rom:/"
 
@@ -64,7 +63,7 @@ class Rules:
 
     def _entries(self, table: str, count: str, entry: str | None, layout: str) -> list[tuple]:
         size = symbols.size(self._d, entry) if entry else struct.calcsize(layout)
-        start = symbols.global_(self._d, table) - CODE_BASE
+        start = symbols.global_(self._d, table) - symbols.CODE_BASE
         return [struct.unpack_from(layout, self._code, start + i * size) for i in range(self._define(count))]
 
     def scene_ids(self) -> dict[str, int]:
@@ -76,7 +75,7 @@ class Rules:
         if "gDungeonSceneTable" in self._d.globals:
             tables.append(("gDungeonSceneTable", "SCENE_TABLE_DUNGEON_COUNT"))
         for table, count in tables:
-            start = symbols.global_(self._d, table) - CODE_BASE
+            start = symbols.global_(self._d, table) - symbols.CODE_BASE
             for scene in range(self._define(count)):
                 at = start + scene * size + path_at
                 path = self._code[at:self._code.index(b"\0", at)].decode()
