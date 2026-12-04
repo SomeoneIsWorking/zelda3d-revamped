@@ -11,5 +11,16 @@ the song menu you made".
 - A song can also be played straight from the pause menu's Songs tab (A, Play).
 
 ## State
-- 2026-12-04: the Songs tab's Play is built (song_menu.cpp) and not yet seen playing
-  (docs/issues/mm3d-slot-press-does-nothing-in-runs.md). The song list button is not built.
+- 2026-12-04: built. The Songs tab's last row is the Song List: a slot pressed on it holds the list
+  (a white note on the HUD). In play that slot opens the Gear screen with the Songs tab on it, in
+  either Pause menus layout (`song_menu.cpp` `openSongList`); A on a learned song closes it and
+  plays the song (`slot_items.cpp` `playRequested`). The app draws no slot overlay over a screen
+  that draws its slots itself (`slots_drawn` in the slot link).
+- Shown on the Ally: `song3` (A on the Song of Healing in the tab: the menu closes, the ocarina
+  comes out and the song plays to its effect), `list1` (the Song List put on Y, Y in play opening
+  the list, A playing the Song of Healing), `list2` (the same with Game screens: the tab without
+  the app's slot rings; the Items screen keeping them).
+- The earlier "slot press does nothing in runs" was the test's own spot: the boot recipe's poke of
+  every event flag makes the game turn its item buttons off (`buttonStatus` 0xFF, HUD visibility
+  12) after a scripted scene, so the game's own ocarina button did nothing there either. From plain
+  play the ocarina's slot takes the ocarina out (`slot9`).

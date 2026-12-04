@@ -128,15 +128,16 @@ int32_t tabTakingShoulders() {
 
 void updateMenuTabs() {
   uint8_t *play = screens::gameState();
-  if (play == nullptr || !singleScreenMenus() || screens::changing()) {
+  if (play == nullptr || screens::changing()) {
+    return;
+  }
+  updateSongMenu(play);
+  if (!singleScreenMenus()) {
     return;
   }
   const int32_t tab = tabTakingShoulders();
   if (tab < 0) {
     return;
-  }
-  if (kTabHosts[tab].tab == MenuTab::Songs) {
-    updateSongMenu(play);
   }
   const uint32_t pressed = guest::read<uint32_t>(play, kPlayInputPressed) |
                            guest::read<uint32_t>(play, kPlayInputPressed2);

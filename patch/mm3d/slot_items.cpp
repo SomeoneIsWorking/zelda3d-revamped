@@ -1,8 +1,8 @@
-// Item slots: the player's eleven slots, each an inventory slot or a song, kept in equipment
-// bytes the game leaves alone. The app says which slots are held (slot_link.hpp); a held slot's
+// Item slots: the player's eleven slots, each an inventory slot, a song or the song list, kept in
+// equipment bytes the game leaves alone. The app says which slots are held (slot_link.hpp); a held slot's
 // item is put on one of the game's four item buttons and that button pressed for the player; the
 // ocarina and a song's slot press the game's ocarina button, and a song is then played on it
-// (song_sequence.hpp). The buttons get the game's own items back while the Items or Masks screen
+// (song_sequence.hpp); the song list's slot opens the Songs tab (song_menu.hpp). The buttons get the game's own items back while the Items or Masks screen
 // is up and before a save.
 #include "../common/guest.hpp"
 #include "../common/slots.hpp"
@@ -20,10 +20,12 @@
 namespace z3dmods::mm3d {
 namespace {
 
-// A slot's value, seven bits: an inventory slot, a song list entry from kFirstSong on, or nothing.
+// A slot's value, seven bits: an inventory slot, a song list entry from kFirstSong on (the list
+// itself after the songs), or nothing.
 using Slots = SlotTable<7>;
 constexpr uint8_t kNoValue = Slots::kNone;
 constexpr uint8_t kFirstSong = 0x40;
+constexpr uint8_t kSongList = kFirstSong + songs::kSongList;
 
 // One of the game's item buttons the slots use: its place in the equipment's first row, and what
 // presses it: a pad button, or one of the touch screen's.
@@ -88,6 +90,7 @@ public:
       // The title screen: the next file loads with its own items on the buttons.
       lanes_ = {};
       applied_ = 0;
+      link.slots_drawn = 0;
       link.mode = static_cast<uint8_t>(mode);
       return;
     }
@@ -99,6 +102,8 @@ public:
     Slots table(store.table);
     const uint8_t *screen = screens::active();
     bool editing = false;
+    // The single-screen tabs and the song list draw the slots (pause_menu.cpp drawMenuSlots).
+    bool drawn = false;
     if (screen == screens::at(kUiScreenItems)) {
       editing = true;
       mode = PadMode::Assign;
@@ -116,12 +121,14 @@ public:
       }
     } else if (songMenuUp()) {
       mode = PadMode::Assign;
+      drawn = true;
       const int32_t entry = songMenuEntry();
       table.assign(0, kSlotCount, pressed,
                    entry >= 0 ? static_cast<uint8_t>(kFirstSong + entry) : kNoValue);
     } else if (screen == screens::at(kUiScreenMain)) {
       mode = PadMode::Play;
     }
+    drawn = drawn || (editing && singleScreenMenus());
     drop(save, table);
     if (editing) {
       // The screens that assign the game's own buttons show and change the game's own items.
@@ -136,6 +143,7 @@ public:
     playNotes(screen);
     keep(save, store);
     publish(save, table);
+    link.slots_drawn = drawn ? 1 : 0;
     link.mode = static_cast<uint8_t>(mode);
   }
 
@@ -235,9 +243,18 @@ private:
                : kNoValue;
   }
 
+  static bool isSong(uint8_t value) {
+    return value >= kFirstSong && value < kSongList;
+  }
+
   // Whether a slot value presses the game's ocarina button instead of an item button.
   static bool onOcarina(uint8_t value) {
-    return value == kSlotOcarina || (value >= kFirstSong && value != kNoValue);
+    return value == kSlotOcarina || isSong(value);
+  }
+
+  // Whether a slot value goes on one of the game's item buttons.
+  static bool onLane(uint8_t value) {
+    return value < kFirstSong;
   }
 
   // The item a slot value uses now: a bottle's contents change, and an item can be gone.
@@ -252,8 +269,8 @@ private:
   void drop(uint8_t *save, const Slots &table) {
     for (uint32_t lane = 0; lane < kLaneCount; ++lane) {
       const uint8_t slot = lanes_.slot(lane);
-      if (slot != kSlotEmpty &&
-          (onOcarina(table.get(slot)) || itemOf(save, table.get(slot)) == kItemNone)) {
+      if (slot != kSlotEmpty && (!onLane(table.get(slot)) || onOcarina(table.get(slot)) ||
+                                 itemOf(save, table.get(slot)) == kItemNone)) {
         unapply(save, lane);
         lanes_.drop(lane);
       }
@@ -309,11 +326,16 @@ private:
       if (itemOf(save, value) == kItemNone) {
         continue;
       }
+      if (value == kSongList) {
+        if ((pressed >> slot) & 1U) {
+          openSongList();
+        }
+        continue;
+      }
       if (onOcarina(value)) {
         bool starts = (pressed >> slot) & 1U;
         bool down = (held >> slot) & 1U;
-        if (value >= kFirstSong &&
-            songs::learnedRow(save, value - kFirstSong) == songs::kSongOfTime) {
+        if (isSong(value) && songs::learnedRow(save, value - kFirstSong) == songs::kSongOfTime) {
           starts = down && charge_[slot] + 1 == kHoldUpdates;
           if (down && charge_[slot] < kHoldUpdates) {
             ++charge_[slot];
@@ -325,7 +347,7 @@ private:
         }
         if (starts) {
           touchPressed |= kTouchButtonOcarina;
-          if (value >= kFirstSong) {
+          if (isSong(value)) {
             song_.play(songs::buttons(songs::learnedRow(save, value - kFirstSong)));
           }
         }
