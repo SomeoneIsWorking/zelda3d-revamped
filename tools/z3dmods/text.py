@@ -118,16 +118,6 @@ def _qm_messages(data: bytes, language: int, edits: list[dict]) -> tuple[bytes, 
             texts[language] = qm.from_markup(edited)
             changed += 1
     _check(edits, used)
-    ours = added.all({number: gmsg.to_markup(text) for number, _, text in messages.entries
-                      if _reads(text)}) if added is not None else []
-    if ours:
-        first = ours[0][0]
-        if any(number >= first for number, _, _ in messages.entries):
-            raise ValueError(f"the file already has a message from 0x{first:04X} on")
-        if any(a >= b for (a, _), (b, _) in zip(ours, ours[1:])):
-            raise ValueError("our messages' numbers do not rise")
-        rest = next(entry_rest for number, entry_rest, _ in messages.entries if number == added.like)
-        messages.entries += [(number, rest, gmsg.from_markup(markup + "{00}")) for number, markup in ours]
     return messages.build(), changed
 
 
