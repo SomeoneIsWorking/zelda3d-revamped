@@ -20,6 +20,9 @@ from pathlib import Path
 
 from z3dmods import config
 
+# Where the game's code is loaded: an address less this is its offset in code.bin.
+CODE_BASE = 0x00100000
+
 _LD_LINE = re.compile(r"^\s+([A-Za-z_]\w*) 0x([0-9A-Fa-f]+)\s*$", re.M)
 _STRUCT_OPEN = re.compile(r"^\s*(?:typedef\s+)?struct\s*(\w*)\s*\{")
 _STRUCT_CLOSE = re.compile(r"^\s*\}\s*(\w*)\s*;")
@@ -188,7 +191,9 @@ def generate(repo: Path, game: str, out: Path) -> Generated:
              "#include <stdint.h>", "", f"namespace z3dmods::{game} {{", ""]
     lines += [f"inline constexpr uintptr_t {k} = 0x{v:08X};" for k, v in addresses.items()]
     lines += [f"inline constexpr uint32_t {k} = 0x{v:X};" for k, v in offsets.items()]
-    lines += [f"inline constexpr int32_t {k} = {v};" for k, v in values.items()]
+    # A define is signed unless it only fits unsigned, as a mask with bit 31 does.
+    lines += [f"inline constexpr {'int32_t' if v < 1 << 31 else 'uint32_t'} {k} = {v if v < 1 << 31 else f'0x{v:X}'};"
+              for k, v in values.items()]
     lines += ["", f"}} // namespace z3dmods::{game}", ""]
     out.mkdir(parents=True, exist_ok=True)
     header = out / "symbols.hpp"

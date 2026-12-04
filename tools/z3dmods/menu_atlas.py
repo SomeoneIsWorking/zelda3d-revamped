@@ -68,6 +68,15 @@ SLOT_ROW_PITCH = 27
 SLOT_BADGE = 24
 CLOCK_DIGIT = 7
 CLOCK_HEIGHT = 12
+# The Songs tab: a row of the list, its dot, and the staff of five lines.
+ROW_WIDTH = 212
+ROW_HEIGHT = 14
+DOT = 6
+STAFF_WIDTH = 150
+STAFF_LINES = 5
+STAFF_TOP = 3
+STAFF_GAP = 6
+SONG_BLUE = (70, 110, 190, 255)
 
 
 def _font(points: float, weight: int, scale: float) -> ImageFont.FreeTypeFont:
@@ -138,6 +147,12 @@ def _slot_bar(d: ImageDraw.ImageDraw, s: float) -> None:
             _glyph(d, s, x + SLOT_WIDTH / 2, y + 19, button)
 
 
+def _staff(d: ImageDraw.ImageDraw, s: float) -> None:
+    for line in range(STAFF_LINES):
+        y = (STAFF_TOP + line * STAFF_GAP) * s
+        d.line((0, y, STAFF_WIDTH * s, y), fill=DIM, width=max(1, round(0.75 * s)))
+
+
 def _pill(label: str) -> Piece:
     width = 12 if len(label) == 1 else 26
 
@@ -168,6 +183,15 @@ PIECES = (
     Piece("slot_bar", 6 * SLOT_PITCH + SLOT_WIDTH, SLOT_ROW_PITCH + SLOT_HEIGHT, _slot_bar),
     Piece("slot_ring", SLOT_WIDTH + 2, SLOT_HEIGHT + 2,
           lambda d, s: _box(d, s, (0.5, 0.5, SLOT_WIDTH + 1.5, SLOT_HEIGHT + 1.5), 4, None, GOLD, 2)),
+    Piece("row_on", ROW_WIDTH, ROW_HEIGHT,
+          lambda d, s: _box(d, s, (0.5, 0.5, ROW_WIDTH - 0.5, ROW_HEIGHT - 0.5), 4, HI, GOLD, 1)),
+    Piece("dot_on", DOT, DOT,
+          lambda d, s: d.ellipse((0.5 * s, 0.5 * s, (DOT - 0.5) * s, (DOT - 0.5) * s), fill=SONG_BLUE, outline=INK,
+                                 width=max(1, round(0.75 * s)))),
+    Piece("dot_off", DOT, DOT,
+          lambda d, s: d.ellipse((0.5 * s, 0.5 * s, (DOT - 0.5) * s, (DOT - 0.5) * s), outline=INK,
+                                 width=max(1, round(0.75 * s)))),
+    Piece("staff", STAFF_WIDTH, 2 * STAFF_TOP + (STAFF_LINES - 1) * STAFF_GAP, _staff),
     _pill("Slot"), _pill("A"), _pill("B"),
     *(_digit(str(n), f"digit{n}") for n in range(10)),
     _digit(":", "colon"),
@@ -261,7 +285,9 @@ def generate(game: str, out: Path) -> Path | None:
               f"inline constexpr float kMenuSlotPitch = {SLOT_PITCH}.0F;",
               f"inline constexpr float kMenuSlotRowPitch = {SLOT_ROW_PITCH}.0F;",
               f"inline constexpr float kMenuSlotBadge = {SLOT_BADGE}.0F;",
-              f"inline constexpr float kMenuClockDigit = {CLOCK_DIGIT}.0F;", "",
+              f"inline constexpr float kMenuClockDigit = {CLOCK_DIGIT}.0F;",
+              f"inline constexpr float kMenuStaffTop = {STAFF_TOP}.0F;",
+              f"inline constexpr float kMenuStaffGap = {STAFF_GAP}.0F;", "",
               f"alignas(128) inline constexpr uint8_t kMenuAtlasCtxb[{len(data)}] = {{"]
     for i in range(0, len(data), 24):
         lines.append("    " + ", ".join(f"0x{b:02X}" for b in data[i:i + 24]) + ",")

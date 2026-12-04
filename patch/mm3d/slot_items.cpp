@@ -8,6 +8,9 @@
 #include "../common/slots.hpp"
 #include "../common/song_sequence.hpp"
 #include "game.hpp"
+#include "ocarina_songs.hpp"
+#include "pause_menu.hpp"
+#include "song_menu.hpp"
 #include "play_update.hpp"
 #include "symbols.hpp"
 #include "ui_screens.hpp"
@@ -59,10 +62,8 @@ static_assert(sizeof(Store) <= kStoreRows * kStoreColumns);
 constexpr uint8_t kStoreMarker = 0x5A;
 
 constexpr uint32_t kNoteButtons[kSongNotes] = {kButtonL, kButtonR, kButtonY, kButtonX, kButtonA};
-constexpr uint32_t kNoRow = UINT32_MAX;
-// The Song of Time's row of the song table: it ends the three days without a question, so its
-// slot plays only once held this many updates, half a second.
-constexpr uint32_t kSongOfTime = 6;
+// The Song of Time ends the three days without a question, so its slot plays only once held this
+// many updates, half a second.
 constexpr uint8_t kHoldUpdates = 15;
 constexpr uint32_t kItemGridColumns = 5;
 constexpr uint32_t kMaskGridColumns = 6;
@@ -113,6 +114,11 @@ public:
         mode = PadMode::Assign;
         table.assign(0, kSlotCount, pressed, songUnderCursor(screen, save));
       }
+    } else if (songMenuUp()) {
+      mode = PadMode::Assign;
+      const int32_t entry = songMenuEntry();
+      table.assign(0, kSlotCount, pressed,
+                   entry >= 0 ? static_cast<uint8_t>(kFirstSong + entry) : kNoValue);
     } else if (screen == screens::at(kUiScreenMain)) {
       mode = PadMode::Play;
     }
@@ -124,12 +130,18 @@ public:
       apply(save, table);
       if (mode == PadMode::Play && inPlainPlay(play)) {
         use(play, save, table, held, pressed);
+        playRequested(save);
       }
     }
     playNotes(screen);
     keep(save, store);
     publish(save, table);
     link.mode = static_cast<uint8_t>(mode);
+  }
+
+  // Plays a learned song list entry once play is back (the Songs tab's Play).
+  void request(uint32_t entry) {
+    requested_ = entry;
   }
 
   // A saved file has the game's own items on the buttons, so it reads the same without the patch.
@@ -215,32 +227,10 @@ private:
                : kNoValue;
   }
 
-  // A song list entry's row of the song table, or kNoRow for one the player cannot play.
-  static uint32_t songRow(const uint8_t *save, uint32_t entry) {
-    if (entry >= kOcarinaListSongCount) {
-      return kNoRow;
-    }
-    const uint32_t row = guest::read<uint8_t>(kOcarinaListSongs + entry) - kOcarinaListSongBase;
-    const uint32_t learned = guest::read<uint32_t>(save, kSaveQuestItems);
-    // The two songs after the quest's twelve are the Song of Time played another way; then the
-    // Goron Lullaby's intro.
-    uint32_t bit = 0;
-    if (row < kQuestSongCount) {
-      bit = kQuestSongFirst + row;
-    } else if (row < kQuestSongCount + 2) {
-      bit = kQuestSongFirst + kSongOfTime;
-    } else if (row == kQuestSongCount + 2) {
-      bit = kQuestSongLullabyIntro;
-    } else {
-      return kNoRow;
-    }
-    return (learned >> bit) & 1U ? row : kNoRow;
-  }
-
   // The ocarina's song list: the slot value of the entry under the cursor; none on one not learned.
   static uint8_t songUnderCursor(const uint8_t *screen, const uint8_t *save) {
     const int32_t entry = guest::read<int32_t>(screen, kOcarinaScreenSongCursor);
-    return entry >= 0 && songRow(save, static_cast<uint32_t>(entry)) != kNoRow
+    return entry >= 0 && songs::learnedRow(save, static_cast<uint32_t>(entry)) != songs::kNoRow
                ? static_cast<uint8_t>(kFirstSong + entry)
                : kNoValue;
   }
@@ -322,7 +312,8 @@ private:
       if (onOcarina(value)) {
         bool starts = (pressed >> slot) & 1U;
         bool down = (held >> slot) & 1U;
-        if (value >= kFirstSong && songRow(save, value - kFirstSong) == kSongOfTime) {
+        if (value >= kFirstSong &&
+            songs::learnedRow(save, value - kFirstSong) == songs::kSongOfTime) {
           starts = down && charge_[slot] + 1 == kHoldUpdates;
           if (down && charge_[slot] < kHoldUpdates) {
             ++charge_[slot];
@@ -335,8 +326,7 @@ private:
         if (starts) {
           touchPressed |= kTouchButtonOcarina;
           if (value >= kFirstSong) {
-            song_.play(reinterpret_cast<const uint8_t *>(
-                kOcarinaSongButtons + songRow(save, value - kFirstSong) * kOcarinaSongButtonsSize));
+            song_.play(songs::buttons(songs::learnedRow(save, value - kFirstSong)));
           }
         }
         continue;
@@ -367,6 +357,20 @@ private:
     *touch = *touch | touchHeld | touchPressed;
     touch = reinterpret_cast<volatile uint8_t *>(kTouchButtonsPressed);
     *touch = *touch | touchPressed;
+  }
+
+  // The requested song: the ocarina's button pressed and the song played on it, as a slot's.
+  void playRequested(const uint8_t *save) {
+    const uint32_t row = songs::learnedRow(save, requested_);
+    requested_ = songs::kNoRow;
+    if (row == songs::kNoRow) {
+      return;
+    }
+    song_.play(songs::buttons(row));
+    auto *touch = reinterpret_cast<volatile uint8_t *>(kTouchButtonsHeld);
+    *touch = *touch | kTouchButtonOcarina;
+    touch = reinterpret_cast<volatile uint8_t *>(kTouchButtonsPressed);
+    *touch = *touch | kTouchButtonOcarina;
   }
 
   // A song under way: its notes go into the next pad update while the ocarina takes them.
@@ -410,6 +414,8 @@ private:
   // How many updates each slot that must be held has been.
   uint8_t charge_[kSlotCount] = {};
   SongSequence song_;
+  // A song list entry to play, or songs::kNoRow.
+  uint32_t requested_ = songs::kNoRow;
 };
 
 constinit SlotItems slotItems;
@@ -419,6 +425,10 @@ constinit SlotItems slotItems;
 // Called at the start of Play_Update (hooks.s).
 void updateSlotItems(void *play) {
   slotItems.update(play);
+}
+
+void playSongFromMenu(uint32_t entry) {
+  slotItems.request(entry);
 }
 
 // Called at the start of Play_SaveAtStatue (hooks.s).

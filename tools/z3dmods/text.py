@@ -150,24 +150,58 @@ def _split(markup: str) -> tuple[str, str]:
 
 
 @dataclass(frozen=True)
-class Added:
-    """Messages of our own for one language: (number, markup) rising past the file's last, then
-    the splits' parts; the game's message whose entry bytes they copy."""
+class PageOf:
+    """The second page of one of the game's messages (after its first page break), without colour
+    codes and the box's own codes: a "You learned" message's description."""
 
-    messages: list[tuple[int, str]]
+    source: int
+
+
+@dataclass(frozen=True)
+class PlainOf:
+    """One of the game's messages without its colour codes."""
+
+    source: int
+
+
+# Codes a page leaves out besides a split's: the box's opening (27, 28) and its waits (31).
+_PAGE_DROPPED = re.compile(r"\{(?:27|28|31:[0-9A-F]+)\}")
+
+
+def _page(markup: str) -> str:
+    pages = _PAGE_DROPPED.sub("", _SPLIT_DROPPED.sub("", markup)).split("{02}")
+    if len(pages) < 2:
+        raise ValueError("the message has no second page")
+    return pages[1].strip()
+
+
+def _resolve(text: str | PageOf | PlainOf, file: dict[int, str]) -> str:
+    if isinstance(text, PageOf):
+        return _page(file[text.source])
+    if isinstance(text, PlainOf):
+        return _SPLIT_DROPPED.sub("", file[text.source])
+    return text
+
+
+@dataclass(frozen=True)
+class Added:
+    """Messages of our own for one language: (number, markup or a page of the game's) past the
+    file's last, and the splits' parts; the game's message whose entry bytes they copy."""
+
+    messages: list[tuple[int, str | PageOf | PlainOf]]
     like: int
     splits: tuple[Split, ...] = ()
 
     def all(self, file: dict[int, str]) -> list[tuple[int, str]]:
-        """Ours with the splits' parts of the file's messages (number -> markup)."""
-        names, descriptions = [], []
+        """Ours with the pages and the splits' parts of the file's messages (number -> markup), by
+        number."""
+        ours = [(number, _resolve(text, file)) for number, text in self.messages]
         for split in self.splits:
             for n in range(split.count):
                 if split.source + n in file:
                     name, description = _split(file[split.source + n])
-                    names.append((split.name + n, name))
-                    descriptions.append((split.description + n, description))
-        return [*self.messages, *names, *descriptions]
+                    ours += [(split.name + n, name), (split.description + n, description)]
+        return sorted(ours)
 
 
 def _gmsg_messages(data: bytes, edits: list[dict], added: Added | None) -> tuple[bytes, int]:
