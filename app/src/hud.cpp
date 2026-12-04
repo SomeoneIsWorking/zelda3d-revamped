@@ -307,10 +307,6 @@ Hud::Hud(GameWindow &window, Emulator &emulator, const PadInput &pad, const Slot
     }
     element.dim = guest(entry, "dim");
     element.when = conditions(entry, "when");
-    if (const lucent::json::Value *option = entry.find("option"); option != nullptr) {
-      element.optionId = text(*option, "id");
-      element.optionChoice = text(*option, "choice");
-    }
     element.index = guest(entry, "index");
     element.label = guest(entry, "label");
     element.art = strings(entry, "art");
@@ -482,9 +478,9 @@ void Hud::turn() {
 void Hud::update() {
   turn();
   quads_.clear();
-  // A screen that assigns slots shows the slots; play shows the rest.
+  // A screen that assigns slots shows the slots, unless it draws them itself; play shows the rest.
   const bool assign = link_.mode() == PadMode::Assign;
-  if (assign || screens_.hudShown() || (!show_.empty() && hold(show_))) {
+  if (assign ? !link_.slotsDrawn() : screens_.hudShown() || (!show_.empty() && hold(show_))) {
     const auto [width, height] = window_.pixelSize();
     const HudLook look = options_.hudLook();
     if (width != width_ || height != height_ || look.size != look_.size) {
@@ -496,7 +492,6 @@ void Hud::update() {
     const HostDevice device = pad_.lastDevice();
     for (const Element &element : elements_) {
       if (element.assign == assign && element.device.value_or(device) == device &&
-          (element.optionId.empty() || options_.choice(element.optionId) == element.optionChoice) &&
           hold(element.when)) {
         draw(element);
       }

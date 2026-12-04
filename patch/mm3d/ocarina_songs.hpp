@@ -12,6 +12,8 @@ namespace z3dmods::mm3d::songs {
 inline constexpr uint32_t kNoRow = UINT32_MAX;
 // The Song of Time's row of the song table.
 inline constexpr uint32_t kSongOfTime = 6;
+// The entry after the song list's songs: the list itself, which a slot opens.
+inline constexpr uint32_t kSongList = kOcarinaListSongCount;
 
 // A song list entry's row of the song table, or kNoRow for one the player cannot play.
 inline uint32_t learnedRow(const uint8_t *save, uint32_t entry) {

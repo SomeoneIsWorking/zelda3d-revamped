@@ -346,14 +346,14 @@ rect = [352, 38, 22, 22]
 # The Items and Masks screens and the ocarina's song list: every slot down the right edge under
 # the title bar, ringed as in play. A slot's input puts the item under the cursor, or the song, on
 # it. On the Items and Masks screens the slots replace the game's own four buttons, which the patch
-# hides (item_screens.cpp).
+# hides (item_screens.cpp). A screen that draws the slots itself (the single-screen tabs, the song
+# list a slot opens) says so in the link block, and these are not drawn.
 
 [[element]]
 kind = "button"
 device = "pad"
 frame = "ring"
 assign = true
-option = { id = "menu_layout", choice = "Game screens" }
 slot = 0
 rect = [336, 38, 22, 22]
 
@@ -362,7 +362,6 @@ kind = "button"
 device = "pad"
 frame = "ring"
 assign = true
-option = { id = "menu_layout", choice = "Game screens" }
 slot = 1
 rect = [362, 60, 22, 22]
 
@@ -371,7 +370,6 @@ kind = "button"
 device = "pad"
 frame = "ring"
 assign = true
-option = { id = "menu_layout", choice = "Game screens" }
 slot = 2
 rect = [376, 32, 18, 18]
 
@@ -379,7 +377,6 @@ rect = [376, 32, 18, 18]
 kind = "prompt"
 device = "pad"
 assign = true
-option = { id = "menu_layout", choice = "Game screens" }
 glyph = "dpad"
 rect = [339, 121, 16, 16]
 
@@ -388,7 +385,6 @@ kind = "button"
 device = "pad"
 frame = "ring"
 assign = true
-option = { id = "menu_layout", choice = "Game screens" }
 bare = true
 slot = 3
 rect = [338, 100, 18, 18]
@@ -398,7 +394,6 @@ kind = "button"
 device = "pad"
 frame = "ring"
 assign = true
-option = { id = "menu_layout", choice = "Game screens" }
 bare = true
 slot = 4
 rect = [358, 120, 18, 18]
@@ -408,7 +403,6 @@ kind = "button"
 device = "pad"
 frame = "ring"
 assign = true
-option = { id = "menu_layout", choice = "Game screens" }
 bare = true
 slot = 5
 rect = [338, 140, 18, 18]
@@ -418,7 +412,6 @@ kind = "button"
 device = "pad"
 frame = "ring"
 assign = true
-option = { id = "menu_layout", choice = "Game screens" }
 bare = true
 slot = 6
 rect = [318, 120, 18, 18]
@@ -427,7 +420,6 @@ rect = [318, 120, 18, 18]
 kind = "prompt"
 device = "pad"
 assign = true
-option = { id = "menu_layout", choice = "Game screens" }
 chord = true
 rect = [302, 168, 22, 14]
 
@@ -436,7 +428,6 @@ kind = "button"
 device = "pad"
 frame = "ring"
 assign = true
-option = { id = "menu_layout", choice = "Game screens" }
 slot = 10
 rect = [337, 180, 20, 20]
 
@@ -445,7 +436,6 @@ kind = "button"
 device = "pad"
 frame = "ring"
 assign = true
-option = { id = "menu_layout", choice = "Game screens" }
 slot = 9
 rect = [315, 199, 20, 20]
 
@@ -454,7 +444,6 @@ kind = "button"
 device = "pad"
 frame = "ring"
 assign = true
-option = { id = "menu_layout", choice = "Game screens" }
 slot = 8
 rect = [359, 199, 20, 20]
 
@@ -463,7 +452,6 @@ kind = "button"
 device = "pad"
 frame = "ring"
 assign = true
-option = { id = "menu_layout", choice = "Game screens" }
 slot = 7
 rect = [337, 218, 20, 20]
 
@@ -475,7 +463,6 @@ kind = "button"
 device = "keyboard"
 frame = "ring"
 assign = true
-option = { id = "menu_layout", choice = "Game screens" }
 slot = 0
 rect = [338, 34, 20, 20]
 
@@ -484,7 +471,6 @@ kind = "button"
 device = "keyboard"
 frame = "ring"
 assign = true
-option = { id = "menu_layout", choice = "Game screens" }
 slot = 1
 rect = [338, 59, 20, 20]
 
@@ -493,7 +479,6 @@ kind = "button"
 device = "keyboard"
 frame = "ring"
 assign = true
-option = { id = "menu_layout", choice = "Game screens" }
 slot = 2
 rect = [338, 84, 20, 20]
 
@@ -502,7 +487,6 @@ kind = "button"
 device = "keyboard"
 frame = "ring"
 assign = true
-option = { id = "menu_layout", choice = "Game screens" }
 slot = 3
 rect = [338, 109, 20, 20]
 
@@ -511,7 +495,6 @@ kind = "button"
 device = "keyboard"
 frame = "ring"
 assign = true
-option = { id = "menu_layout", choice = "Game screens" }
 slot = 4
 rect = [338, 134, 20, 20]
 
@@ -520,7 +503,6 @@ kind = "button"
 device = "keyboard"
 frame = "ring"
 assign = true
-option = { id = "menu_layout", choice = "Game screens" }
 slot = 5
 rect = [338, 159, 20, 20]
 
@@ -529,7 +511,6 @@ kind = "button"
 device = "keyboard"
 frame = "ring"
 assign = true
-option = { id = "menu_layout", choice = "Game screens" }
 slot = 6
 rect = [338, 184, 20, 20]
 
@@ -538,7 +519,6 @@ kind = "button"
 device = "keyboard"
 frame = "ring"
 assign = true
-option = { id = "menu_layout", choice = "Game screens" }
 slot = 7
 rect = [338, 209, 20, 20]
 

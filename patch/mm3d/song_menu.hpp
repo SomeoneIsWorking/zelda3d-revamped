@@ -1,6 +1,6 @@
 // The Songs tab (docs/plans/single-screen-menu-mockups.md), drawn over the Gear screen with the
-// single-screen menus: the ocarina's twelve songs, the cursor's on a staff with where it was
-// learned and what it does, and the slots.
+// single-screen menus or when the song list's slot opens it: the ocarina's twelve songs and the
+// song list, the cursor's on a staff with where it was learned and what it does, and the slots.
 #pragma once
 
 #include <stdint.h>
@@ -10,11 +10,15 @@ namespace z3dmods::mm3d {
 // Whether the Songs tab is up.
 bool songMenuUp();
 
-// The cursor's song list entry, once learned; else -1.
+// The cursor's song list entry, once learned, or songs::kSongList; else -1.
 int32_t songMenuEntry();
 
+// The song list's slot: the Gear screen up with the tab on it, in either menu layout.
+void openSongList();
+
 // Takes this frame's buttons before the Gear screen's update reads them: up and down move the
-// cursor, A plays its song in play; B, L and R are left (pause_menu.cpp).
+// cursor, A plays its song in play; B, L and R are left (pause_menu.cpp). Off the Gear screen it
+// only forgets the slot's opening.
 void updateSongMenu(uint8_t *play);
 
 // GearScreen_Draw's page, with the tab in its place (gear_screen.cpp).
