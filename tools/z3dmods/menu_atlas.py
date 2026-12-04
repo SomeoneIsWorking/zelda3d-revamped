@@ -17,7 +17,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from z3dmods import pica_texture
 
@@ -62,10 +62,16 @@ CURSOR_GROW = 2
 # The eleven slots (docs/plans/pc-controls-hud.md): Y, B, RB and the D-pad, then LB with A, B, X, Y.
 SLOT_ROWS = (("Y", "B", "RB", "^", ">", "v", "<"), ("A", "B", "X", "Y"))
 SLOT_WIDTH = 20
-SLOT_HEIGHT = 27
+SLOT_HEIGHT = 24
 SLOT_PITCH = 22
-SLOT_ROW_PITCH = 30
+SLOT_ROW_PITCH = 27
 SLOT_BADGE = 24
+# A slot's button glyph: its middle down the cell and its half size; it hangs past the cell's foot.
+GLYPH_Y = 19
+GLYPH_HALF = 6
+GLYPH_FOOT = GLYPH_Y + GLYPH_HALF + 1
+# The selected slot's ring: its width outside the cell and the glyph's foot.
+RING = 2
 CLOCK_DIGIT = 7
 CLOCK_HEIGHT = 12
 # The Songs tab: a row of the list, its dot, and the staff of five lines.
@@ -115,19 +121,33 @@ def _chrome(d: ImageDraw.ImageDraw, s: float) -> None:
     d.line((10 * s, FOOTER_RULE * s, 390 * s, FOOTER_RULE * s), fill=GOLD, width=max(1, round(s)))
 
 
+def _glyph_kind(button: str) -> str:
+    return "square" if button in "^>v<" else "pill" if button == "RB" else "round"
+
+
+def _glyph_shape(d: ImageDraw.ImageDraw, s: float, cx: float, cy: float, kind: str, fill) -> None:
+    """The glyph's outline filled: the D-pad's square, RB's pill or a face button's disc."""
+    h = GLYPH_HALF
+    if kind == "square":
+        _box(d, s, (cx - h, cy - h, cx + h, cy + h), 2, fill)
+    elif kind == "pill":
+        _box(d, s, (cx - h - 2, cy - h + 1, cx + h + 2, cy + h - 1), 4, fill)
+    else:
+        d.ellipse(((cx - h) * s, (cy - h) * s, (cx + h) * s, (cy + h) * s), fill=fill)
+
+
 def _glyph(d: ImageDraw.ImageDraw, s: float, cx: float, cy: float, button: str) -> None:
-    if button in "^>v<":
-        _box(d, s, (cx - 6, cy - 6, cx + 6, cy + 6), 2, INK)
+    kind = _glyph_kind(button)
+    _glyph_shape(d, s, cx, cy, kind, INK if kind != "round" else FACE[button])
+    if kind == "square":
         t = 3.5
         points = {"^": [(0, -t), (t, t * 0.7), (-t, t * 0.7)], "v": [(0, t), (t, -t * 0.7), (-t, -t * 0.7)],
                   ">": [(t, 0), (-t * 0.7, t), (-t * 0.7, -t)], "<": [(-t, 0), (t * 0.7, t), (t * 0.7, -t)]}[button]
         d.polygon([((cx + x) * s, (cy + y) * s) for x, y in points], fill=PAPER)
         return
-    if button == "RB":
-        _box(d, s, (cx - 8, cy - 5, cx + 8, cy + 5), 4, INK)
+    if kind == "pill":
         d.text((cx * s, cy * s), "RB", font=_font(7, 700, s), fill=PAPER, anchor="mm")
         return
-    d.ellipse(((cx - 6) * s, (cy - 6) * s, (cx + 6) * s, (cy + 6) * s), fill=FACE[button])
     d.text((cx * s, cy * s), button, font=_font(8, 700, s), fill=PAPER, anchor="mm")
 
 
@@ -144,7 +164,23 @@ def _slot_bar(d: ImageDraw.ImageDraw, s: float) -> None:
             x, y = slot_place(row, column)
             _box(d, s, (x, y, x + SLOT_WIDTH, y + SLOT_HEIGHT), 3, CELL_FILL, CELL_EDGE, 1)
             d.ellipse(((x + 4) * s, (y + 2) * s, (x + 16) * s, (y + 14) * s), outline=EMPTY_EDGE, width=max(1, round(s)))
-            _glyph(d, s, x + SLOT_WIDTH / 2, y + 19, button)
+            _glyph(d, s, x + SLOT_WIDTH / 2, y + GLYPH_Y, button)
+
+
+def _slot_ring(kind: str) -> Piece:
+    """The ring around a slot's cell and the glyph hanging below it, RING outside both."""
+    def draw(d: ImageDraw.ImageDraw, s: float) -> None:
+        size = (round((SLOT_WIDTH + 2 * RING) * s), round((GLYPH_FOOT + 2 * RING) * s))
+        shape = Image.new("L", size, 0)
+        sd = ImageDraw.Draw(shape)
+        _box(sd, s, (RING, RING, RING + SLOT_WIDTH, RING + SLOT_HEIGHT), 3, 255)
+        _glyph_shape(sd, s, RING + SLOT_WIDTH / 2, RING + GLYPH_Y, kind, 255)
+        grown = shape.filter(ImageFilter.MaxFilter(2 * round(RING * s) + 1))
+        ring = grown.copy()
+        ring.paste(0, mask=shape)
+        d.bitmap((0, 0), ring, fill=GOLD)
+
+    return Piece(f"slot_ring_{kind}", SLOT_WIDTH + 2 * RING, GLYPH_FOOT + 2 * RING, draw)
 
 
 def _staff(d: ImageDraw.ImageDraw, s: float) -> None:
@@ -180,9 +216,8 @@ PIECES = (
     Piece("cursor", CELL + 2 * CURSOR_GROW, CELL + 2 * CURSOR_GROW,
           lambda d, s: _box(d, s, (1, 1, CELL + 2 * CURSOR_GROW - 1, CELL + 2 * CURSOR_GROW - 1), 5, None, GOLD, 2)),
     Piece("rule", 4, 4, lambda d, s: d.rectangle((0, 0, 4 * s, 4 * s), fill=GOLD)),
-    Piece("slot_bar", 6 * SLOT_PITCH + SLOT_WIDTH, SLOT_ROW_PITCH + SLOT_HEIGHT, _slot_bar),
-    Piece("slot_ring", SLOT_WIDTH + 2, SLOT_HEIGHT + 2,
-          lambda d, s: _box(d, s, (0.5, 0.5, SLOT_WIDTH + 1.5, SLOT_HEIGHT + 1.5), 4, None, GOLD, 2)),
+    Piece("slot_bar", 6 * SLOT_PITCH + SLOT_WIDTH, SLOT_ROW_PITCH + GLYPH_FOOT, _slot_bar),
+    *(_slot_ring(kind) for kind in ("round", "pill", "square")),
     Piece("row_on", ROW_WIDTH, ROW_HEIGHT,
           lambda d, s: _box(d, s, (0.5, 0.5, ROW_WIDTH - 0.5, ROW_HEIGHT - 0.5), 4, HI, GOLD, 1)),
     Piece("dot_on", DOT, DOT,
@@ -273,6 +308,9 @@ def generate(game: str, out: Path) -> Path | None:
                      f"{p.width / ATLAS}F, {p.height / ATLAS}F, {p.width}.0F, {p.height}.0F}};")
     lines += ["inline constexpr AtlasPiece kAtlasDigits[10] = {"
               + ", ".join(f"kAtlasDigit{n}" for n in range(10)) + "};"]
+    rings = [f"kAtlasSlotRing{_glyph_kind(button).capitalize()}" for row in SLOT_ROWS for button in row]
+    lines += [f"// Each slot's ring, by slot.\ninline constexpr AtlasPiece kAtlasSlotRings[{len(rings)}] = {{"
+              + ", ".join(rings) + "};"]
     lines += ["", f"inline constexpr float kMenuTabLeft = {TAB_LEFT}.0F;",
               f"inline constexpr float kMenuTabPitch = {TAB_WIDTH + TAB_GAP}.0F;",
               f"inline constexpr float kMenuTabTop = {TAB_TOP}.0F;",
@@ -285,6 +323,7 @@ def generate(game: str, out: Path) -> Path | None:
               f"inline constexpr float kMenuSlotPitch = {SLOT_PITCH}.0F;",
               f"inline constexpr float kMenuSlotRowPitch = {SLOT_ROW_PITCH}.0F;",
               f"inline constexpr float kMenuSlotBadge = {SLOT_BADGE}.0F;",
+              f"inline constexpr float kMenuSlotRing = {RING}.0F;",
               f"inline constexpr float kMenuClockDigit = {CLOCK_DIGIT}.0F;",
               f"inline constexpr float kMenuStaffTop = {STAFF_TOP}.0F;",
               f"inline constexpr float kMenuStaffGap = {STAFF_GAP}.0F;", "",
