@@ -32,9 +32,10 @@ Ocarina of Time 3D (USA, 0004000000033500) and Majora's Mask 3D (USA, 0004000000
 - `... z3dmods run <game> <name> --harness <steps...>`: the same steps on the harness (the z3d
   app hidden: frame-exact, savestates, watchpoints) on a copy of the player's data;
   `--no-textures` turns the set's textures off; `--host ally` runs the app on the Ally, where every
-  game run goes (user, 2026-12-05, Fedora desktop: "just don't run anything here, use Ally") (the build
-  stays here; the app, sets and run folders are mirrored to `~/agents/z3d-mods/remote` there and the
-  run folder comes back). The app builds against the pinned Azahar fork's
+  game run goes (user, 2026-12-05, Fedora desktop: "just don't run anything here, use Ally"), and
+  where the sets are built too (user, 2026-12-05, Fedora desktop: "You can build on Ally"; Fedora is
+  short on RAM). The app, sets and run folders are mirrored to `~/agents/z3d-mods/remote` there and
+  the run folder comes back. The app builds against the pinned Azahar fork's
   core (`"azahar_source"` in `env-assets/local.json`), installed once per revision under
   `azahar-core/` in the shared dependency prefix (`Config.dependencies`); see [docs/app.md](docs/app.md). Rebuild the app: `ninja -C build/app`.
 - `... z3dmods play [game]`: the z3d app in a window with the installed sets: its title picker, or
