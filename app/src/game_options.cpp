@@ -236,6 +236,11 @@ HudLook GameOptions::hudLook() const {
   return look;
 }
 
+std::string_view GameOptions::choice(std::string_view id) const {
+  const auto found = std::ranges::find(items_, id, &Option::id);
+  return found != items_.end() ? std::string_view(found->choices.at(found->value)) : std::string_view();
+}
+
 bool GameOptions::frameInterpolation() const {
   return std::ranges::any_of(items_, [](const Option &item) {
     return item.app == kFrameInterpolation && item.value != 0;

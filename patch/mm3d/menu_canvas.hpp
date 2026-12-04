@@ -1,0 +1,70 @@
+// The single-screen menus' drawing (docs/plans/single-screen-menu-mockups.md): our atlas's pieces,
+// the game's item icons and its text, each a layout of the game's made once and queued on the top
+// screen over the last, in the order drawn. A frame's drawing starts with begin.
+#pragma once
+
+#include "menu_atlas.hpp"
+#include "symbols.hpp"
+
+#include <stddef.h>
+#include <stdint.h>
+
+namespace z3dmods::mm3d {
+
+enum class Align : uint8_t { Left, Centre, Right };
+
+// The menus' text colours: dark ink, faded ink and the paper's own colour.
+enum class Ink : uint8_t { Dark, Faded, Paper };
+
+// A line holds up to 64 glyphs and is placed by its middle; a paragraph holds up to 128, its
+// lines where its message breaks, and is placed by its top.
+enum class TextRoom : uint8_t { Line, Paragraph };
+
+// One text on the menus: the game's layout it is drawn with, kept by its owner so that the
+// message is set only when it changes (setting one is costly and borrows play's message box).
+class MenuText {
+public:
+  constexpr MenuText() = default;
+  constexpr explicit MenuText(TextRoom room) : room_(room) {}
+
+private:
+  friend class MenuCanvas;
+  TextRoom room_ = TextRoom::Line;
+  void *layout_ = nullptr;
+  uint8_t *pane_ = nullptr;
+  int32_t message_ = -1;
+  Align align_ = Align::Left;
+  Ink ink_ = Ink::Dark;
+};
+
+class MenuCanvas {
+public:
+  // Starts a frame: the parts drawn from here are queued on `manager`.
+  void begin(void *manager);
+  // A piece with its top left at (x, y), at its own size or stretched to width x height.
+  void piece(const AtlasPiece &piece, float x, float y);
+  void piece(const AtlasPiece &piece, float x, float y, float width, float height);
+  // The item's icon, `size` across, centred on (x, y); its count when `count` is set.
+  void item(uint8_t item, float x, float y, float size, bool count);
+  // A message in the game's font, `size` points high, at y by its room's placing.
+  void text(MenuText &text, int32_t message, float x, float y, Align align, float size, Ink ink);
+
+private:
+  static constexpr size_t kPictures = 48;
+  static constexpr size_t kIcons = 48;
+
+  bool make();
+  void queue(void *layout);
+
+  void *manager_ = nullptr;
+  uint32_t order_ = 0;
+  void *pictures_[kPictures] = {};
+  void *icons_[kIcons] = {};
+  size_t usedPictures_ = 0;
+  size_t usedIcons_ = 0;
+  alignas(16) uint8_t texture_[kTextureSize] = {};
+  bool tried_ = false;
+  bool made_ = false;
+};
+
+} // namespace z3dmods::mm3d

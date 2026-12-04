@@ -27,6 +27,7 @@ from z3dmods import (
     ips,
     lawn,
     lzs,
+    menu_atlas,
     menu_text,
     options,
     pack_fixes,
@@ -358,6 +359,7 @@ def install(cfg: Config, game: GameSet) -> Path:
     menus, keyboard = (hud.build(rom.romfs(), base_romfs, pack, cfg.repo / "sets" / game.hud, cfg.key_font(),
                                  cfg.glyph_set(), cfg.hud_set(), AppKeys(cfg))
                        if game.hud else ({}, {}))
+    menus = {**menus, **menu_atlas.pack_images(game.patch or "", pack.new_hash if pack else False)}
 
     words, letters = _text(cfg, game, rom, base_romfs, pack)
     fixes = (pack_fixes.build(texture_root, cfg.repo / "sets" / game.textures["fixes"])
@@ -397,7 +399,8 @@ def _text(cfg: Config, game: GameSet, rom: ctr.Ncch, base_romfs: Path | None,
 
     # Azahar names a texture by its decoded pixels unless a pack's config says otherwise.
     def added(language: str) -> text.Added:
-        return text.Added(menu_text.added(cfg.repo, game.patch, language), menu_text.like(cfg.repo, game.patch))
+        return text.Added(menu_text.added(cfg.repo, game.patch, language), menu_text.like(cfg.repo, game.patch),
+                          menu_text.splits(cfg.repo, game.patch))
 
     return text.build(read, cfg.repo / "sets" / game.text, pack.new_hash if pack else False,
                       added if game.patch and menu_text.load(cfg.repo, game.patch) else None)
