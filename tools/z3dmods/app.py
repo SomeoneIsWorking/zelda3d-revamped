@@ -170,11 +170,12 @@ def seed_user(cfg: Config, user: Path, fresh: bool) -> None:
 
 
 def launch_args(cfg: Config, game: GameSet, user: Path, resolution: int | None,
-                textures: bool | None = None) -> list[str]:
+                textures: bool | None = None, place: Callable[[Path], Path] = lambda path: path) -> list[str]:
     """`resolution` is the render scale (1 is the 3DS's own 400x240 top screen), None for the
-    window's size and the player's choice; `textures` overrides the set's custom textures."""
-    args = [str(binary(cfg)), "--rom", str(cfg.rom(game.title_id)), "--user", str(user),
-            "--assets", str(cfg.port_assets)]
+    window's size and the player's choice; `textures` overrides the set's custom textures. `place`
+    gives each file's path where the app runs (harness_host.py)."""
+    args = [str(place(binary(cfg))), "--rom", str(place(cfg.rom(game.title_id))), "--user", str(place(user)),
+            "--assets", str(place(cfg.port_assets))]
     if resolution is not None:
         args += ["--resolution", str(resolution)]
     if uses_textures(game, textures):

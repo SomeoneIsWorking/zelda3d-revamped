@@ -9,4 +9,7 @@ build stays on Fedora; the app, its libraries, the installed mods and the game's
 `~/agents/z3d-mods/` there; the run's shots and log come back to the run's folder here.
 
 ## State
-- 2026-12-04: not built.
+- 2026-12-04: built (`z3dmods run ... --harness --host ally`, `tools/z3dmods/harness_host.py`).
+  Shown on the Ally (`ally1`): MM3D boots, warps, opens the single-screen Items, Masks and Songs
+  tabs and closes them; the shots and the log came back to `scratch/runs/ally1/`. The first run
+  sent the textures (1.9 GB); later runs send only what changed.
