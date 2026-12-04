@@ -3,30 +3,26 @@
 // notebook is owned (decomp docs/ui.md).
 #include "../common/guest.hpp"
 #include "game.hpp"
+#include "pause_menu.hpp"
 #include "play_update.hpp"
 #include "symbols.hpp"
+#include "ui_screens.hpp"
 
 #include <stdint.h>
 
 namespace z3dmods::mm3d {
-namespace {
 
-uintptr_t screenAt(uint32_t index) {
-  return guest::read<uintptr_t>(kUiScreens + index * sizeof(uint32_t));
+bool notebookOwned() {
+  const uint8_t *save = reinterpret_cast<uint8_t *>(kCommonData) + kCommonSave;
+  return (guest::read<uint32_t>(save, kSaveQuestItems) & (1U << kQuestBombersNotebook)) != 0;
 }
 
-} // namespace
-
 void updateNotebook(void *play) {
-  auto *context = reinterpret_cast<uint8_t *>(kUiScreenContext);
-  const uint8_t *save = reinterpret_cast<uint8_t *>(kCommonData) + kCommonSave;
-  if (guest::read<uintptr_t>(context, kUiActiveScreen) != screenAt(kUiScreenMap) ||
-      guest::read<uintptr_t>(context, kUiNextScreen) != 0 ||
-      (guest::read<uint32_t>(play, kPlayInputPressed) & kButtonSelect) == 0 ||
-      (guest::read<uint32_t>(save, kSaveQuestItems) & (1U << kQuestBombersNotebook)) == 0) {
+  if (screens::active() != screens::at(kUiScreenMap) || screens::changing() ||
+      (guest::read<uint32_t>(play, kPlayInputPressed) & kButtonSelect) == 0 || !notebookOwned()) {
     return;
   }
-  guest::write<uintptr_t>(context, kUiNextScreen, screenAt(kUiScreenSchedule));
+  screens::change(kUiScreenSchedule);
 }
 
 } // namespace z3dmods::mm3d

@@ -32,6 +32,12 @@
     b play_entry
 .section .expect.play_entry, "", %progbits
     .word 0xE92D4FF0 @ push {r4-r11, lr}
+@ Game_Loop's load of the active screen before its update, after the pad is filled; r4 is the
+@ screen context.
+.section .patch.screen_update, "ax", %progbits
+    b screen_update
+.section .expect.screen_update, "", %progbits
+    .word 0xE5940008 @ ldr r0, [r4, #8]
 @ Camera_Follow's first instruction, the camera the C-stick turns; r0 is the camera.
 .section .patch.camera_follow, "ax", %progbits
     b camera_follow
@@ -101,6 +107,12 @@ play_entry:
     pop {r0-r3, r12, lr}
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     b kPlayUpdate + 4
+screen_update:
+    push {r0-r3, r12, lr}
+    bl _ZN7z3dmods4mm3d14updateMenuTabsEv
+    pop {r0-r3, r12, lr}
+    ldr r0, [r4, #8]
+    b screen_update_resume
 save_entry:
     push {r0-r3, r12, lr}
     bl _ZN7z3dmods4mm3d10beforeSaveEv

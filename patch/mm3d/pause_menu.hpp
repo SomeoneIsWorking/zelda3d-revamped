@@ -16,6 +16,12 @@ inline constexpr size_t kMenuTabCount = 5;
 // The player's choice (options.toml menu_layout): the single-screen design over the game's screens.
 bool singleScreenMenus();
 
+// The single-screen menus' tabs on L and R, before the screen's update reads them (hooks.s).
+void updateMenuTabs();
+
+// Whether the save holds the Bombers' Notebook, which the Notebook tab opens (notebook.cpp).
+bool notebookOwned();
+
 // Starts the frame's menu on the top screen: the panel, the tabs with `selected` lit, the day and
 // the clock, and the footer's prompts (Play only where songs are played). The tab's own parts go
 // on the canvas returned, over the frame.

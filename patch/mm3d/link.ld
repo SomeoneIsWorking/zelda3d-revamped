@@ -2,8 +2,11 @@ OUTPUT_FORMAT("elf32-littlearm")
 OUTPUT_ARCH(arm)
 ENTRY(_ZN7z3dmods4mm3d12stepCutsceneEPvS1_PKv)
 INCLUDE symbols.ld
+/* Where the screen step's stub returns to (hooks.s). */
+screen_update_resume = kGameLoop + kGameLoopScreenUpdate + 4;
 SECTIONS {
   /* Fixed sites in address order. */
+  .patch.screen_update kGameLoop + kGameLoopScreenUpdate : { KEEP(*(.patch.screen_update)) }
   .patch.top_queue_1 kGraphDrawTopScreen + kGraphDrawTopQueue1Call : { KEEP(*(.patch.top_queue_1)) }
   .patch.read_touch kInputReadTouch + kInputReadTouchCall : { KEEP(*(.patch.read_touch)) }
   .patch.play_entry kPlayUpdate : { KEEP(*(.patch.play_entry)) }

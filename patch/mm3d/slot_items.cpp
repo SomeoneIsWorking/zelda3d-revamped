@@ -10,6 +10,7 @@
 #include "game.hpp"
 #include "play_update.hpp"
 #include "symbols.hpp"
+#include "ui_screens.hpp"
 
 #include <stdint.h>
 
@@ -95,24 +96,24 @@ public:
       seed(store, save);
     }
     Slots table(store.table);
-    const auto *screen = guest::read<const uint8_t *>(kUiScreenContext + kUiActiveScreen);
+    const uint8_t *screen = screens::active();
     bool editing = false;
-    if (screen == screenAt(kUiScreenItems)) {
+    if (screen == screens::at(kUiScreenItems)) {
       editing = true;
       mode = PadMode::Assign;
       table.assign(0, kSlotCount, pressed,
                    cellUnderCursor(screen, save, kSaveItemGrid, kItemGridColumns, 0));
-    } else if (screen == screenAt(kUiScreenMasks)) {
+    } else if (screen == screens::at(kUiScreenMasks)) {
       editing = true;
       mode = PadMode::Assign;
       table.assign(0, kSlotCount, pressed,
                    cellUnderCursor(screen, save, kSaveMaskGrid, kMaskGridColumns, kMaskSlotsFirst));
-    } else if (screen == screenAt(kUiScreenOcarina)) {
+    } else if (screen == screens::at(kUiScreenOcarina)) {
       if (guest::read<int32_t>(screen, kOcarinaScreenPlayPage) == 0) {
         mode = PadMode::Assign;
         table.assign(0, kSlotCount, pressed, songUnderCursor(screen, save));
       }
-    } else if (screen == screenAt(kUiScreenMain)) {
+    } else if (screen == screens::at(kUiScreenMain)) {
       mode = PadMode::Play;
     }
     drop(save, table);
@@ -137,10 +138,6 @@ public:
   }
 
 private:
-  static const uint8_t *screenAt(uint32_t index) {
-    return guest::read<const uint8_t *>(kUiScreens + index * sizeof(uint32_t));
-  }
-
   static volatile uint8_t *storeByte(uint8_t *save, uint32_t index) {
     return reinterpret_cast<volatile uint8_t *>(save + kSaveEquipment + kEquipButtonSlots +
                                                 (1 + index / kStoreColumns) * kRowButtons + 1 +
@@ -376,7 +373,7 @@ private:
   void playNotes(const uint8_t *screen) {
     const auto *message = guest::read<const uint8_t *>(kMessageObject);
     const bool ready =
-        screen == screenAt(kUiScreenOcarina) &&
+        screen == screens::at(kUiScreenOcarina) &&
         guest::read<int32_t>(screen, kOcarinaScreenPlayPage) != 0 && message != nullptr &&
         guest::read<uint32_t>(message, kMessageOcarinaMode) == kMessageOcarinaModeFreePlay;
     if (const uint32_t notes = song_.next(ready, kNoteButtons); notes != 0) {

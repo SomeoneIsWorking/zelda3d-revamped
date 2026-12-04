@@ -15,8 +15,8 @@ bool inPlainPlay(void *play) {
   return guest::read<uint8_t>(play, kPlayCutscene + kCsState) == 0 &&
          guest::read<int8_t>(play, kPlayTransitionTrigger) == 0 &&
          guest::read<uint16_t>(kCommonData + kCommonHudVisibility) == kHudVisibilityAll &&
-         guest::function<MessageStateFn>(kMessageGetState)(static_cast<uint8_t *>(play) + kPlayMessageContext) ==
-             kMessageStateNone;
+         guest::function<MessageStateFn>(kMessageGetState)(
+             static_cast<uint8_t *>(play) + kPlayMessageContext) == kMessageStateNone;
 }
 
 // Called at the start of Play_Update (hooks.s).
