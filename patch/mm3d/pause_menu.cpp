@@ -1,5 +1,6 @@
-// The single-screen menus' frame, as the mockups draw it: the atlas's chrome under the header's tabs,
-// the day and clock top right and the footer's prompts; and the slots every assigning tab shows.
+// The single-screen menus' frame, as the mockups draw it: the atlas's chrome under the header's
+// tabs, the day and clock top right and the footer's prompts; and the slots every assigning tab
+// shows.
 #include "pause_menu.hpp"
 
 #include "../common/guest.hpp"
@@ -7,15 +8,15 @@
 #include "options.hpp"
 #include "slot_link.hpp"
 #include "symbols.hpp"
+#include "ui_screens.hpp"
 
 namespace z3dmods::mm3d {
 namespace {
 
 // options.toml's menu_layout choices, in order.
 inline constexpr uint8_t kSingleScreen = 1;
-inline constexpr int32_t kTabText[kMenuTabCount] = {kMenuTextTabItems, kMenuTextTabMasks,
-                                                    kMenuTextTabSongs, kMenuTextTabMap,
-                                                    kMenuTextTabNotebook};
+inline constexpr int32_t kTabText[kMenuTabCount] = {
+    kMenuTextTabItems, kMenuTextTabMasks, kMenuTextTabSongs, kMenuTextTabMap, kMenuTextTabNotebook};
 inline constexpr int32_t kDayText[] = {kMenuTextDayOne, kMenuTextDayTwo, kMenuTextDayThree};
 inline constexpr float kTabTextSize = 10.0F;
 inline constexpr float kHeaderMiddle = 16.0F;
@@ -91,12 +92,62 @@ void drawClock() {
   }
   const auto day = guest::read<int32_t>(save, kSaveDay);
   if (day >= 1 && day <= 3) {
-    canvas.text(texts.day, kDayText[day - 1], kClockRight - kMenuClockDigit * 5.0F - kDayGap, kHeaderMiddle,
-                Align::Right, kTabTextSize, Ink::Dark);
+    canvas.text(texts.day, kDayText[day - 1], kClockRight - kMenuClockDigit * 5.0F - kDayGap,
+                kHeaderMiddle, Align::Right, kTabTextSize, Ink::Dark);
   }
 }
 
+// The tabs L and R step through, in the header's order, with the screen each is drawn over. The
+// notebook turns its own views with them, so it is only stepped to.
+struct TabHost {
+  MenuTab tab;
+  uint32_t screen;
+};
+inline constexpr TabHost kTabHosts[] = {{MenuTab::Items, kUiScreenItems},
+                                        {MenuTab::Masks, kUiScreenMasks},
+                                        {MenuTab::Map, kUiScreenMap},
+                                        {MenuTab::Notebook, kUiScreenSchedule}};
+inline constexpr int32_t kTabHostCount = sizeof(kTabHosts) / sizeof(kTabHosts[0]);
+
+int32_t tabTakingShoulders() {
+  for (int32_t i = 0; i < kTabHostCount; ++i) {
+    if (kTabHosts[i].tab != MenuTab::Notebook &&
+        screens::active() == screens::at(kTabHosts[i].screen)) {
+      return i;
+    }
+  }
+  return -1;
+}
+
 } // namespace
+
+void updateMenuTabs() {
+  uint8_t *play = screens::gameState();
+  if (play == nullptr || !singleScreenMenus() || screens::changing()) {
+    return;
+  }
+  const int32_t tab = tabTakingShoulders();
+  if (tab < 0) {
+    return;
+  }
+  const uint32_t pressed = guest::read<uint32_t>(play, kPlayInputPressed) |
+                           guest::read<uint32_t>(play, kPlayInputPressed2);
+  const int32_t step = (pressed & kButtonR) != 0 ? 1 : (pressed & kButtonL) != 0 ? -1 : 0;
+  if (step == 0) {
+    return;
+  }
+  // Taken here, so the screen's own L and R (Items and Masks swap) do not run.
+  guest::write(play, kPlayInputPressed,
+               guest::read<uint32_t>(play, kPlayInputPressed) & ~(kButtonL | kButtonR));
+  guest::write(play, kPlayInputPressed2,
+               guest::read<uint32_t>(play, kPlayInputPressed2) & ~(kButtonL | kButtonR));
+  const int32_t next = tab + step;
+  if (next < 0 || next >= kTabHostCount ||
+      (kTabHosts[next].tab == MenuTab::Notebook && !notebookOwned())) {
+    return;
+  }
+  screens::change(kTabHosts[next].screen);
+}
 
 bool singleScreenMenus() {
   return options().menuLayout == kSingleScreen;
@@ -111,11 +162,12 @@ MenuCanvas &beginMenu(void *manager, MenuTab selected, bool play) {
     if (lit) {
       canvas.piece(kAtlasTabOn, left, kMenuTabTop);
     }
-    canvas.text(texts.tabs[i], kTabText[i], left + kAtlasTabOn.width / 2.0F, kHeaderMiddle, Align::Centre,
-                kTabTextSize, lit ? Ink::Paper : Ink::Dark);
+    canvas.text(texts.tabs[i], kTabText[i], left + kAtlasTabOn.width / 2.0F, kHeaderMiddle,
+                Align::Centre, kTabTextSize, lit ? Ink::Paper : Ink::Dark);
   }
   drawClock();
-  canvas.text(texts.hint, kMenuTextKeysHint, kHintLeft, kFooterMiddle, Align::Left, kHintSize, Ink::Faded);
+  canvas.text(texts.hint, kMenuTextKeysHint, kHintLeft, kFooterMiddle, Align::Left, kHintSize,
+              Ink::Faded);
   if (play) {
     drawPrompt(texts.play, kPlay);
   }
@@ -125,14 +177,15 @@ MenuCanvas &beginMenu(void *manager, MenuTab selected, bool play) {
 }
 
 void drawMenuSlots(MenuCanvas &canvas, float x, float y, uint8_t item) {
-  canvas.text(texts.slots, kMenuTextButtons, x, y + kSlotsLabelMiddle, Align::Left, kSlotsLabelSize, Ink::Faded);
+  canvas.text(texts.slots, kMenuTextButtons, x, y + kSlotsLabelMiddle, Align::Left, kSlotsLabelSize,
+              Ink::Faded);
   const float top = y + kSlotsTop;
   canvas.piece(kAtlasSlotBar, x, top);
   for (uint32_t slot = 0; slot < kSlotCount; ++slot) {
     const uint32_t row = slot < kFirstRowSlots ? 0 : 1;
     const uint32_t column = row == 0 ? slot : slot - kFirstRowSlots;
-    const float left = x + (row == 0 ? 0.0F : kMenuSlotBadge) +
-                       kMenuSlotPitch * static_cast<float>(column);
+    const float left =
+        x + (row == 0 ? 0.0F : kMenuSlotBadge) + kMenuSlotPitch * static_cast<float>(column);
     const float slotTop = top + kMenuSlotRowPitch * static_cast<float>(row);
     const uint8_t held = slotLink().items[slot];
     if (held == kSlotEmpty) {
