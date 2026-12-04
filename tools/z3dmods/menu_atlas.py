@@ -62,9 +62,9 @@ CURSOR_GROW = 2
 # The eleven slots (docs/plans/pc-controls-hud.md): Y, B, RB and the D-pad, then LB with A, B, X, Y.
 SLOT_ROWS = (("Y", "B", "RB", "^", ">", "v", "<"), ("A", "B", "X", "Y"))
 SLOT_WIDTH = 20
-SLOT_HEIGHT = 24
+SLOT_HEIGHT = 27
 SLOT_PITCH = 22
-SLOT_ROW_PITCH = 27
+SLOT_ROW_PITCH = 30
 SLOT_BADGE = 24
 CLOCK_DIGIT = 7
 CLOCK_HEIGHT = 12
