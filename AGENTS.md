@@ -31,7 +31,9 @@ Ocarina of Time 3D (USA, 0004000000033500) and Majora's Mask 3D (USA, 0004000000
   global settings for that run only. Output: `scratch/runs/<name>/`.
 - `... z3dmods run <game> <name> --harness <steps...>`: the same steps on the harness (the z3d
   app hidden: frame-exact, savestates, watchpoints) on a copy of the player's data;
-  `--no-textures` turns the set's textures off. The app builds against the pinned Azahar fork's
+  `--no-textures` turns the set's textures off; `--host ally` runs the app on the Ally (the build
+  stays here; the app, sets and run folders are mirrored to `~/agents/z3d-mods/remote` there and the
+  run folder comes back). The app builds against the pinned Azahar fork's
   core (`"azahar_source"` in `env-assets/local.json`), installed once per revision under
   `azahar-core/` in the shared dependency prefix (`Config.dependencies`); see [docs/app.md](docs/app.md). Rebuild the app: `ninja -C build/app`.
 - `... z3dmods play [game]`: the z3d app in a window with the installed sets: its title picker, or
