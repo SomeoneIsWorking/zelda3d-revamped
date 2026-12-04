@@ -1,7 +1,7 @@
 """Drive the z3d app headless as the frame-exact harness.
 
 Each run gets a fresh user folder, scratch/harness/<name> (app.seed_user), so the player's own data
-is only read.
+is only read. The app runs here or on another machine (harness_host.py).
 """
 
 from __future__ import annotations
@@ -9,8 +9,9 @@ from __future__ import annotations
 import os
 import subprocess
 from pathlib import Path
+from typing import Self
 
-from z3dmods import app, system_config
+from z3dmods import app, harness_host, system_config
 from z3dmods.config import Config
 from z3dmods.install import GameSet
 
@@ -29,8 +30,9 @@ class HarnessSession:
     def __init__(self, cfg: Config, game: GameSet, name: str, log: Path,
                  textures: bool | None = None, dump_textures: bool = False,
                  resolution: int = RESOLUTION, options: list[str] | None = None,
-                 language: str | None = None) -> None:
+                 language: str | None = None, host: str | None = None) -> None:
         self._cfg = cfg
+        self._host = harness_host.host(cfg, host)
         # <id>=<value> choices the game boots with (docs/app.md "Options").
         self._options = options or []
         # The system language the game boots in (system_config.LANGUAGES), else the player's.
@@ -49,20 +51,22 @@ class HarnessSession:
         self._recording: Path | None = None
         self._recorded = 0
 
-    def __enter__(self) -> HarnessSession:
+    def __enter__(self) -> Self:
         app.seed_user(self._cfg, self._user, fresh=True)
         if self._language:
             system_config.set_language(self._user / "Azahar", self._language)
-        args = app.launch_args(self._cfg, self._game, self._user, self._resolution, self._textures) + ["--hidden"]
+        self._host.prepare(self._cfg, self._game, self._user, self._textures)
+        args = app.launch_args(self._cfg, self._game, self._user, self._resolution, self._textures,
+                               self._host.place) + ["--hidden"]
         if self._dump_textures:
             args.append("--dump-textures")
         for option in self._options:
             args += ["--option", option]
         self._log_path.parent.mkdir(parents=True, exist_ok=True)
         self._log = self._log_path.open("wb")
-        env = dict(os.environ, **self._cfg.session_env)
-        self._process = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                         stderr=self._log, text=True, bufsize=1, env=env)
+        self._host.makedirs(self._log_path.parent)
+        self._host.makedirs(self._states)
+        self._process = self._host.start(args, dict(os.environ, **self._cfg.session_env), self._log)
         ready = self._process.stdout.readline().strip()
         if ready != "ready":
             raise RuntimeError(f"harness did not start ({ready!r}); see {self._log_path}")
@@ -77,9 +81,12 @@ class HarnessSession:
             try:
                 self._process.wait(timeout=30)
             except subprocess.TimeoutExpired:
-                self._process.kill()
+                self._host.stop(self._process)
                 self._process.wait()
         self._log.close()
+        self._host.fetch(self._log_path.parent)
+        if self._dump_textures:
+            self._host.fetch(self._user / "Azahar" / "dump")
 
     def _send(self, line: str) -> str:
         assert self._process and self._process.stdin and self._process.stdout
@@ -107,7 +114,7 @@ class HarnessSession:
 
     def screenshot(self, path: Path) -> tuple[int, int]:
         path.parent.mkdir(parents=True, exist_ok=True)
-        width, height = self._send(f"shot {path}").split("x")
+        width, height = self._send(f"shot {self._host.place(path)}").split("x")
         return int(width), int(height)
 
     def run_frames(self, count: int) -> None:
@@ -118,13 +125,14 @@ class HarnessSession:
             return
         for _ in range(count):
             self._send("run 1")
-            self._send(f"shot {self._recording / f'{self._recorded:05d}.png'}")
+            self._send(f"shot {self._host.place(self._recording / f'{self._recorded:05d}.png')}")
             self._recorded += 1
 
     def record(self, name: str) -> str:
         """Captures every frame from now until stoprecord."""
         self._recording = self._log_path.parent / name
         self._recording.mkdir(parents=True, exist_ok=True)
+        self._host.makedirs(self._recording)
         self._recorded = 0
         return str(self._recording)
 
@@ -132,6 +140,7 @@ class HarnessSession:
         if self._recording is None:
             raise RuntimeError("stoprecord without record")
         frames, self._recording = self._recording, None
+        self._host.fetch(frames)
         video = frames.with_suffix(".mp4")
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i",
                         str(frames / "%05d.png"), "-pix_fmt", "yuv420p", "-c:v", "libx264", str(video)],
@@ -209,12 +218,13 @@ class HarnessSession:
 
     def savestate(self, name: str) -> str:
         self._states.mkdir(parents=True, exist_ok=True)
-        return self._send(f"savestate {self._states / name}.state") + " bytes"
+        return self._send(f"savestate {self._host.place(self._states / f'{name}.state')}") + " bytes"
 
     def loadstate(self, name: str) -> str:
         """A state this run's savestate made by name, or a state file by its path (a bug report's)."""
         file = Path(name)
-        return self._send(f"loadstate {file if file.is_file() else self._states / f'{name}.state'}")
+        state = self._host.push(file) if file.is_file() else self._host.place(self._states / f"{name}.state")
+        return self._send(f"loadstate {state}")
 
     def touch(self, x: str, y: str, seconds: str = "0.15") -> str:
         """Holds the stylus at (x, y) of the 320x240 touch screen, then lifts it."""

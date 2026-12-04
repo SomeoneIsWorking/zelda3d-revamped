@@ -63,7 +63,8 @@ def run_steps(args: argparse.Namespace) -> None:
     out = cfg.repo / "scratch" / "runs" / args.name
     if args.harness:
         with harness.HarnessSession(cfg, game, args.game, out / "harness.log", args.textures,
-                                    args.dump_textures, args.resolution, args.option, args.language) as session:
+                                    args.dump_textures, args.resolution, args.option, args.language,
+                                    args.host) as session:
             steps.run(session, args.steps, out, games.layout(cfg.repo, args.game))
             print(f"{session.frames()} frames")
         return
@@ -149,6 +150,8 @@ def main() -> None:
                      help="harness only: the system language the game boots in (default: the player's)")
     run.add_argument("--resolution", type=int, default=harness.RESOLUTION,
                      help="harness only: render scale, 1 is the 3DS's 400x240")
+    run.add_argument("--host", help="harness only: run the app on this ssh host (the build stays here); "
+                     "the run folder comes back here")
     run.set_defaults(run=run_steps)
     played = commands.add_parser("play", help="the z3d app's title picker, or one game directly, with the installed mods")
     played.add_argument("game", nargs="?", choices=["oot3d", "mm3d"])
