@@ -3,14 +3,18 @@ each a name and its text in every language as gmsg.py markup ({25:x} draws a pro
 numbered from FIRST in the table's order and added to each message file at install (text.py); the
 patch gets a generated `menu_text.hpp` with each one's number (kMenuText<Name>). A `[[split]]` cuts
 each of a range of the game's messages into its first line and the rest (text.Split), named
-kMenuText<Name>Name and kMenuText<Name>Description, the first of each range."""
+kMenuText<Name>Name and kMenuText<Name>Description, the first of each range. A `[[list]]` is
+messages numbered from its `first` (kMenuText<Name>), each in every language, the second page of
+a game message (`page_of`, text.PageOf) or a game message without its colours (`plain_of`). A `[[notes]]` is each ocarina song list entry's notes as
+the game's prompt icons, read from the game's song table in its code (kMenuText<Name> + entry),
+and each note's icon alone (kMenuText<Name>Pitch + note)."""
 
 from __future__ import annotations
 
 import tomllib
 from pathlib import Path
 
-from z3dmods import text
+from z3dmods import symbols, text
 
 # Past the game's last message (0x6132 in MM3D's US files), which keeps the files' numbers rising.
 FIRST = 0x7000
@@ -44,9 +48,47 @@ def splits(repo: Path, game: str) -> tuple[text.Split, ...]:
                  for entry in _table(repo, game).get("split", []))
 
 
-def added(repo: Path, game: str, language: str) -> list[tuple[int, str]]:
-    """(number, markup) of each message in `language`."""
-    return [(FIRST + index, message[language]) for index, message in enumerate(load(repo, game))]
+def _list_entry(name: str, entry: dict, language: str) -> str | text.PageOf | text.PlainOf:
+    if "page_of" in entry:
+        return text.PageOf(entry["page_of"])
+    if "plain_of" in entry:
+        return text.PlainOf(entry["plain_of"])
+    if language not in entry:
+        raise ValueError(f"{name}: an entry wants page_of, plain_of or {', '.join(LANGUAGES)}")
+    return entry[language]
+
+
+def _notes(repo: Path, game: str, entry: dict, code: bytes) -> list[tuple[int, str]]:
+    """Each song list entry's notes: its row of gOcarinaSongButtons, a count then the notes, each
+    drawn as `icons[note]`."""
+    decomp = symbols.load(repo, game)
+    base = decomp.define("OCARINA_LIST_SONG_BASE")
+    size = decomp.define("OCARINA_SONG_BUTTONS_SIZE")
+    songs = symbols.global_(decomp, "gOcarinaSongButtons") - symbols.CODE_BASE
+    listed = symbols.global_(decomp, "gOcarinaListSongs") - symbols.CODE_BASE
+    out = []
+    for index in range(decomp.define("OCARINA_LIST_SONGS")):
+        row = songs + (code[listed + index] - base) * size
+        notes = code[row + 1: row + 1 + code[row]]
+        out.append((entry["first"] + index, "".join(_icon(entry, note) for note in notes)))
+    return out + [(entry["pitch_first"] + note, _icon(entry, note)) for note in range(len(entry["icons"]))]
+
+
+def _icon(entry: dict, note: int) -> str:
+    return f"{{25:{entry['icons'][note]:X}}}"
+
+
+def added(repo: Path, game: str, language: str, code: bytes) -> list[tuple[int, str | text.PageOf | text.PlainOf]]:
+    """(number, markup or a game message's page) of each message in `language`."""
+    table = _table(repo, game)
+    out: list[tuple[int, str | text.PageOf | text.PlainOf]] = [(FIRST + index, message[language])
+                                                for index, message in enumerate(load(repo, game))]
+    for entry in table.get("list", []):
+        out += [(entry["first"] + index, _list_entry(entry["name"], item, language))
+                for index, item in enumerate(entry["entries"])]
+    for entry in table.get("notes", []):
+        out += _notes(repo, game, entry, code)
+    return out
 
 
 def generate(repo: Path, game: str, out: Path) -> Path | None:
@@ -58,6 +100,10 @@ def generate(repo: Path, game: str, out: Path) -> Path | None:
              "#pragma once", "", "#include <stdint.h>", "", f"namespace z3dmods::{game} {{", ""]
     lines += [f"inline constexpr int32_t kMenuText{message['name']} = 0x{FIRST + index:04X};"
               for index, message in enumerate(messages)]
+    for entry in [*_table(repo, game).get("list", []), *_table(repo, game).get("notes", [])]:
+        lines.append(f"inline constexpr int32_t kMenuText{entry['name']} = 0x{entry['first']:04X};")
+        if "pitch_first" in entry:
+            lines.append(f"inline constexpr int32_t kMenuText{entry['name']}Pitch = 0x{entry['pitch_first']:04X};")
     for entry in _table(repo, game).get("split", []):
         lines += [f"inline constexpr int32_t kMenuText{entry['name']}Name = 0x{entry['name_first']:04X};",
                   f"inline constexpr int32_t kMenuText{entry['name']}Description = 0x{entry['description_first']:04X};"]

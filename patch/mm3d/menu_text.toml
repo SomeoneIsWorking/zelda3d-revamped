@@ -91,3 +91,66 @@ source = 0x1700
 count = 0x100
 name_first = 0x7100
 description_first = 0x7200
+
+[[message]]
+name = "Unknown"
+en = "???"
+fr = "???"
+es = "???"
+
+# The Songs tab's rows, in its order (song_menu.cpp): Time, Healing, Epona's, Soaring, Storms, the
+# Sonata, the Goron Lullaby, the New Wave, the Elegy, the Oath, Inverted, Double Time. Their names
+# are the game's (decomp docs/message.md) without the song list's colours.
+[[list]]
+name = "SongName"
+first = 0x72F0
+entries = [
+    { plain_of = 0x4E39 }, { plain_of = 0x4E3A }, { plain_of = 0x4E3B }, { plain_of = 0x4E3C },
+    { plain_of = 0x4E3D }, { plain_of = 0x4E3E }, { plain_of = 0x4E3F }, { plain_of = 0x4E40 },
+    { plain_of = 0x4E41 }, { plain_of = 0x4E42 }, { plain_of = 0x4E44 }, { plain_of = 0x4E45 },
+]
+
+[[list]]
+name = "SongFrom"
+first = 0x7300
+entries = [
+    { en = "Remembered from Princess Zelda", fr = "Souvenir de la princesse Zelda", es = "Recuerdo de la princesa Zelda" },
+    { en = "Learned from the Happy Mask Salesman", fr = "Appris du vendeur de masques", es = "Aprendida del vendedor de máscaras" },
+    { en = "Learned from Romani at the ranch", fr = "Appris de Romani au ranch", es = "Aprendida de Romani en el rancho" },
+    { en = "Learned from a stone tablet in Woodfall", fr = "Appris sur une stèle de pierre", es = "Aprendida de una losa de piedra" },
+    { en = "Learned from the Ghost of Flat", fr = "Appris du fantôme de Flat", es = "Aprendida del fantasma de Flat" },
+    { en = "Learned from the monkey at the Deku Palace", fr = "Appris du singe captif", es = "Aprendida del mono cautivo" },
+    { en = "Learned from the Goron Elder and his son", fr = "Appris du doyen goron et de son fils", es = "Aprendida del anciano goron y su hijo" },
+    { en = "Learned from the Zora eggs", fr = "Appris grâce aux œufs zora", es = "Aprendida de los huevos zora" },
+    { en = "Learned from Igos du Ikana", fr = "Appris d'Igos du Ikana", es = "Aprendida de Igos du Ikana" },
+    { en = "Learned from the Giants", fr = "Appris des géants", es = "Aprendida de los gigantes" },
+    { en = "Learned from the Scarecrow", fr = "Appris de l'épouvantail", es = "Aprendida del espantapájaros" },
+    { en = "Learned from the Scarecrow", fr = "Appris de l'épouvantail", es = "Aprendida del espantapájaros" },
+]
+
+# What each row's song does: the description in the game's "You learned" message where it has one.
+[[list]]
+name = "SongDoes"
+first = 0x7380
+entries = [
+    { page_of = 0x1BA4 },
+    { en = "A melody that soothes troubled spirits\nand turns their sorrow into a mask.", fr = "Une mélodie qui apaise les âmes\ntourmentées et change leur peine en masque.", es = "Una melodía que calma a los espíritus\ny convierte su pena en una máscara." },
+    { page_of = 0x1BA6 },
+    { page_of = 0x1BA7 },
+    { page_of = 0x1BA8 },
+    { page_of = 0x1B9E },
+    { page_of = 0x1B9F },
+    { page_of = 0x1BA0 },
+    { page_of = 0x1BA1 },
+    { en = "A song that calls the four giants\nto your aid.", fr = "Un chant qui appelle les quatre\ngéants à votre aide.", es = "Una canción que llama a los cuatro\ngigantes en tu ayuda." },
+    { en = "Slows the flow of time.", fr = "Ralentit le cours du temps.", es = "Ralentiza el paso del tiempo." },
+    { en = "Skips ahead to the next dawn\nor nightfall.", fr = "Avance jusqu'à la prochaine aube\nou tombée de la nuit.", es = "Avanza hasta el próximo amanecer\no anochecer." },
+]
+
+# Each song list entry's notes (gOcarinaListSongs' order) as the pad's buttons: notes 0 to 4 are L,
+# R, Y, X and A (decomp docs/ocarina.md), drawn as icons 5, 6, 4, 3 and 1 (docs/message.md).
+[[notes]]
+name = "SongNotes"
+first = 0x7400
+pitch_first = 0x7440
+icons = [5, 6, 4, 3, 1]
