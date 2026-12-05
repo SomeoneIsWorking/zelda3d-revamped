@@ -1,3 +1,11 @@
+---
+id: 0015
+title: A broken frame as the pause screen opens
+status: open
+created: 2026-11-27
+updated: 2026-12-05
+---
+
 # A broken frame as the pause screen opens
 
 User, 2026-11-27 (Fedora, 3840x2160, OoT3D, Link's house): bug report "geez what is this frame"

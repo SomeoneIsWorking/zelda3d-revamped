@@ -1,3 +1,11 @@
+---
+id: 0027
+title: Pad features: right-stick free camera (OoT3D and MM3D)
+status: in-progress
+created: 2026-11-13
+updated: 2026-12-05
+---
+
 # Pad features: right-stick free camera (OoT3D and MM3D)
 
 User: "Right stick free cam + chord buttons for item uses (on top of Y and B) + Xbox glyphs +

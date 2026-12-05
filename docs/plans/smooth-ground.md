@@ -1,3 +1,11 @@
+---
+id: 0032
+title: Smooth ground where its faces join
+status: planned
+created: 2026-12-02
+updated: 2026-12-05
+---
+
 # Smooth ground where its faces join
 
 User, 2026-12-02 (Fedora), after the ground fade landed: "Maybe we call also smoothen the parts where

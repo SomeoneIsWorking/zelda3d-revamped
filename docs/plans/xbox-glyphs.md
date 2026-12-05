@@ -1,3 +1,11 @@
+---
+id: 0035
+title: Our own Xbox button glyph textures (OoT3D and MM3D)
+status: done
+created: 2026-11-12
+updated: 2026-12-05
+---
+
 # Our own Xbox button glyph textures (OoT3D and MM3D)
 
 User, on the CC BY-NC-ND glyph packs: "I'd rather make MIT versions of those then".
@@ -79,3 +87,5 @@ slots start, Y, B, RB and the D-pad, in both tables; the dialogs named above now
 - MM3D, not seen in game yet: the map's zoom prompts. A fresh file owns no map; with the words
   at `SaveData` + 0x11B0 filled by hand (`mm-map3`) Clock Town's map shows but no zoom buttons.
 - The Gossip Stone model's button texture (not in a layout archive) is not looked at.
+
+Done: the user, 2026-12-05 (Fedora), named it among the things "we've done a while ago".

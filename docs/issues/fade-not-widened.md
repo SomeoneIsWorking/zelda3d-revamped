@@ -1,3 +1,11 @@
+---
+id: 0008
+title: Fade not widened
+status: open
+created: 2026-12-05
+updated: 2026-12-05
+---
+
 # Fade not widened
 
 User, 2026-11-27, Fedora (feedback report `20261127-124044-fade-not-widened`, z3d): "fade not widened"

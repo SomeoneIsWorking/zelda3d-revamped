@@ -1,3 +1,11 @@
+---
+id: 0021
+title: High-resolution HUD textures (OoT3D first, MM3D after)
+status: in-progress
+created: 2026-11-13
+updated: 2026-12-05
+---
+
 # High-resolution HUD textures (OoT3D first, MM3D after)
 
 User: "The UI needs hires textures too..."; "you can also make your own one screen UI using the 4k

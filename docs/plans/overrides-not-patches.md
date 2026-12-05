@@ -1,3 +1,11 @@
+---
+id: 0025
+title: Overrides instead of memory patches
+status: in-progress
+created: 2026-11-27
+updated: 2026-12-05
+---
+
 # Overrides instead of memory patches
 
 User, 2026-11-26 (Fedora): "Replace these patches with overrides", "I mean override functions

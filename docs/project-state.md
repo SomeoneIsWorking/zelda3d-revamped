@@ -1,11 +1,18 @@
 # Project state
 
+## Comparison baseline
+
+The games on a 3DS or stock Azahar: 30 fps, two screens, touch menus, 3DS buttons, flat painted
+stairs, unskippable cutscenes and chest openings.
+
 ## Current focus
 
-The user's active list, 2026-12-05 (Fedora), "From on top of my head the active issues in this
-project are":
+S001 to S007, the user's active list, 2026-12-05 (Fedora): "From on top of my head the active
+issues in this project are". The rest is not active until the user raises it.
 
-| ID | Active work | State | Record |
+## Capability inventory
+
+| ID | Capability or outcome | State | Record |
 |---|---|---|---|
 | S001 | "redesigned single screen UI (the one you were working on)" | partial | docs/plans/single-screen-menu-mockups.md, docs/plans/mm3d-notebook-quest-ui.md, docs/plans/mm3d-single-screen.md |
 | S002 | "Missing interpolation in some scenes" | partial | docs/plans/replay-interpolation.md, docs/issues/oot3d-crawl-camera-not-interpolated.md |
@@ -14,6 +21,17 @@ project are":
 | S005 | "More misaligned chest textures to fix" | partial | docs/issues/chest-textures.md |
 | S006 | "Faster climbing and faster pushing mods" | missing | docs/plans/oot3d-faster-push-climb.md |
 | S007 | Lawn bending underfoot too strong ("looks like a tank rolling over the grass") | partial | docs/issues/0001-lawn-bend-too-strong.md |
-
-Everything else under docs/issues and docs/plans is not active until the user raises it again. The
-full capability inventory and the goals doc are still to be written (re-harness plan 0003).
+| S008 | Both games in one app, title picker, setup from the player's files | verified | README, docs/plans/title-stage.md, docs/plans/setup-in-app.md (in-app setup planned) |
+| S009 | 60 fps replay interpolation (G002) | partial | S002, docs/plans/replay-interpolation.md |
+| S010 | Press-Start cutscene skip, both games | verified | docs/plans/cutscene-skip.md |
+| S011 | Stepped stairs | verified | docs/plans/oot3d-stairs.md |
+| S012 | PC controls, Xbox glyphs, mouse camera and aim, free camera | verified | docs/plans/pc-controls-hud.md, docs/plans/xbox-glyphs.md, docs/plans/pad-features.md (gyro toggles left) |
+| S013 | Quick Text and autosave | verified | docs/plans/oot3d-qol.md, docs/plans/mm3d-qol.md |
+| S014 | 3D grass (host lawn, sway, bending) | partial | S007, docs/plans/3d-vegetation.md |
+| S015 | High-resolution HUD | partial | docs/plans/hires-hud.md (MM3D's uncovered sheets) |
+| S016 | Linux and macOS releases | verified | docs/releases, docs/plans/packed-app.md |
+| S017 | Windows release | partial | docs/plans/all-platforms.md |
+| S018 | Android | missing | docs/plans/all-platforms.md |
+| S019 | Real shadows | missing | docs/plans/real-shadows.md |
+| S020 | Smooth ground where faces join | missing | docs/plans/smooth-ground.md |
+| S021 | Patches as function overrides | partial | docs/plans/overrides-not-patches.md, docs/plans/single-screen-overrides.md |

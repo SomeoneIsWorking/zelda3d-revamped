@@ -1,3 +1,11 @@
+---
+id: 0009
+title: Visible seams in the ground's texture
+status: open
+created: 2026-11-27
+updated: 2026-12-05
+---
+
 # Visible seams in the ground's texture
 
 User, 2026-11-27 (Fedora, 3840x2160, OoT3D, Kokiri Forest): bug report "visible texture seams"

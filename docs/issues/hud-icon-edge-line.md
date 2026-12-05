@@ -1,3 +1,11 @@
+---
+id: 0010
+title: A line under the F key
+status: resolved
+created: 2026-11-27
+updated: 2026-12-05
+---
+
 # A line under the F key
 
 User, 2026-11-27 (Fedora, 3840x2160, OoT3D, Kokiri Forest): bug report "texture seam under F key"

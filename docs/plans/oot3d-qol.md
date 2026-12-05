@@ -1,3 +1,11 @@
+---
+id: 0023
+title: OoT3D QoL in our patch: Quick Text and optional autosave
+status: done
+created: 2026-11-12
+updated: 2026-12-05
+---
+
 # OoT3D QoL in our patch: Quick Text and optional autosave
 
 User: "Oh don't forget about the QoL mods"; on the CC BY-NC-ND mods: "I'd rather make MIT versions

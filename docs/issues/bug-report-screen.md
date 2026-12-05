@@ -1,3 +1,11 @@
+---
+id: 0006
+title: The bug report screen is not Lucent's RmlUi one, and Backspace closes it
+status: open
+created: 2026-11-27
+updated: 2026-12-05
+---
+
 # The bug report screen is not Lucent's RmlUi one, and Backspace closes it
 
 User, 2026-11-27 (Fedora): "Jesus awful, please use lucent RmlUI bug report, also backspace closes

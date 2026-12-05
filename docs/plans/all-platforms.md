@@ -1,3 +1,11 @@
+---
+id: 0018
+title: Every platform, every milestone
+status: in-progress
+created: 2026-11-19
+updated: 2026-12-05
+---
+
 # Every platform, every milestone
 
 User: "a GitHub release on every milestone, all possible platforms, macOS (.app), Linux

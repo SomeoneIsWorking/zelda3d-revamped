@@ -1,3 +1,11 @@
+---
+id: 0017
+title: Unpaced input tests wait on the clock
+status: open
+created: 2026-12-03
+updated: 2026-12-05
+---
+
 # Unpaced input tests wait on the clock
 
 Found 2026-12-03 (Fedora desktop) while proving the Bombers' Notebook on the top screen.

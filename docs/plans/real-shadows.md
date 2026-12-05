@@ -1,3 +1,11 @@
+---
+id: 0029
+title: Real shadows
+status: planned
+created: 2026-12-02
+updated: 2026-12-05
+---
+
 # Real shadows
 
 User, 2026-12-02 (Fedora): "I want it fixed and 3d vines and real shadows too" (said of the grass

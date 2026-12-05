@@ -1,3 +1,11 @@
+---
+id: 0019
+title: Test runs on the Ally
+status: done
+created: 2026-12-04
+updated: 2026-12-05
+---
+
 # Test runs on the Ally
 
 User, 2026-12-04 (Fedora desktop): "Find a way to do tests on Ally". Earlier the same day a peer
