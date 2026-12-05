@@ -64,6 +64,28 @@ struct ShownPrompts {
 };
 constinit ShownPrompts shown;
 
+// Where the slots were last drawn: their label's top left, while the frame drawn shows them.
+struct ShownSlots {
+  float x = 0.0F;
+  float y = 0.0F;
+  bool drawn = false;
+};
+constinit ShownSlots shownSlots;
+
+struct Place {
+  float left;
+  float top;
+};
+
+// A slot's cell, from the slots' label at (x, y): seven in the first row, the rest after the
+// badge in the second.
+Place slotPlace(float x, float y, uint32_t slot) {
+  const uint32_t row = slot < kFirstRowSlots ? 0 : 1;
+  const uint32_t column = row == 0 ? slot : slot - kFirstRowSlots;
+  return {x + (row == 0 ? 0.0F : kMenuSlotBadge) + kMenuSlotPitch * static_cast<float>(column),
+          y + kSlotsTop + kMenuSlotRowPitch * static_cast<float>(row)};
+}
+
 void drawPrompt(MenuText &text, const MenuPrompt &prompt) {
   canvas.piece(*prompt.pill, prompt.left, kPillTop);
   canvas.text(text, prompt.message, prompt.left + prompt.pill->width + kPillGap, kFooterMiddle,
@@ -167,6 +189,7 @@ bool clickFrame(uint8_t *play, int32_t tab) {
 bool readMenuTouch(void *status) {
   const int32_t tab = singleScreenMenus() ? tabTakingShoulders() : -1;
   if (tab < 0) {
+    takeMenuPress();
     return false;
   }
   return readMenuPointer(status, kTabHosts[tab].tab == MenuTab::Map ? mapTakes : nullptr);
@@ -266,6 +289,7 @@ void drawHeader(MenuTab selected) {
 void drawMenuHeader(void *manager, MenuTab selected, uint32_t after) {
   canvas.begin(manager, after);
   shown.count = 0;
+  shownSlots.drawn = false;
   canvas.piece(kAtlasHeader, 0.0F, 0.0F);
   drawHeader(selected);
 }
@@ -280,6 +304,7 @@ MenuCanvas &beginMenu(void *manager, MenuTab selected, bool slotsHint, const Men
                 Ink::Faded);
   }
   shown.count = 0;
+  shownSlots.drawn = false;
   for (size_t i = 0; i < count && i < kMenuPromptsMost; ++i) {
     drawPrompt(texts.prompts[i], prompts[i]);
     shown.prompts[shown.count++] = prompts[i];
@@ -290,14 +315,12 @@ MenuCanvas &beginMenu(void *manager, MenuTab selected, bool slotsHint, const Men
 void drawMenuSlots(MenuCanvas &canvas, float x, float y, uint8_t item, uint8_t song) {
   canvas.text(texts.slots, kMenuTextButtons, x, y + kSlotsLabelMiddle, Align::Left, kSlotsLabelSize,
               Ink::Faded);
-  const float top = y + kSlotsTop;
-  canvas.piece(kAtlasSlotBar, x, top);
+  canvas.piece(kAtlasSlotBar, x, y + kSlotsTop);
+  shownSlots = {x, y, true};
   for (uint32_t slot = 0; slot < kSlotCount; ++slot) {
-    const uint32_t row = slot < kFirstRowSlots ? 0 : 1;
-    const uint32_t column = row == 0 ? slot : slot - kFirstRowSlots;
-    const float left =
-        x + (row == 0 ? 0.0F : kMenuSlotBadge) + kMenuSlotPitch * static_cast<float>(column);
-    const float slotTop = top + kMenuSlotRowPitch * static_cast<float>(row);
+    const Place place = slotPlace(x, y, slot);
+    const float left = place.left;
+    const float slotTop = place.top;
     const uint8_t heldSong = slotLink().songs[slot];
     // A song's slot shows the ocarina it is played on.
     const uint8_t held =
@@ -311,6 +334,22 @@ void drawMenuSlots(MenuCanvas &canvas, float x, float y, uint8_t item, uint8_t s
       canvas.piece(kAtlasSlotRings[slot], left - kMenuSlotRing, slotTop - kMenuSlotRing);
     }
   }
+}
+
+uint32_t clickedMenuSlots() {
+  MenuPoint at{};
+  if (!shownSlots.drawn || !menuPress(at)) {
+    return 0;
+  }
+  for (uint32_t slot = 0; slot < kSlotCount; ++slot) {
+    const Place place = slotPlace(shownSlots.x, shownSlots.y, slot);
+    if (at.x >= place.left && at.x < place.left + kMenuSlotPitch && at.y >= place.top &&
+        at.y < place.top + kMenuSlotRowPitch) {
+      takeMenuPress();
+      return 1U << slot;
+    }
+  }
+  return 0;
 }
 
 } // namespace z3dmods::mm3d

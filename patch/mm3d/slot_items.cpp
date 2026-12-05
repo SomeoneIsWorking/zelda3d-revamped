@@ -75,7 +75,8 @@ public:
   void update(void *play) {
     volatile SlotLink &link = slotLink();
     const uint16_t held = link.held;
-    const uint16_t pressed = held & static_cast<uint16_t>(~held_);
+    const auto pressed =
+        static_cast<uint16_t>((held & static_cast<uint16_t>(~held_)) | clickedMenuSlots());
     held_ = held;
     link.beat = static_cast<uint8_t>(link.beat + 1);
     // Written once an update: the app may read the block while the game is inside it.
