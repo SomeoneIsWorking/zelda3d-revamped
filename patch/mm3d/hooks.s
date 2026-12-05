@@ -166,6 +166,15 @@ actor_update:
     bl _ZN7z3dmods4mm3d14drawItemCursorEPvS1_ii
 .section .expect.item_cursor, "", %progbits
     .word 0xEBEF748C @ bl 0x17EC58
+@ ItemScreen_Update's column steps for Left and Right (item_menu.cpp).
+.section .patch.item_step_left, "ax", %progbits
+    bl _ZN7z3dmods4mm3d14stepItemColumnEPvS1_iii
+.section .expect.item_step_left, "", %progbits
+    .word 0xEBFF7FF2 @ bl 0x5A1468
+.section .patch.item_step_right, "ax", %progbits
+    bl _ZN7z3dmods4mm3d14stepItemColumnEPvS1_iii
+.section .expect.item_step_right, "", %progbits
+    .word 0xEBFF7FE4 @ bl 0x5A1468
 @ GearScreen_Draw's queueing of its page and its cursor (gear_screen.cpp).
 .section .patch.gear_page, "ax", %progbits
     bl _ZN7z3dmods4mm3d12drawGearPageEPvS1_ii

@@ -126,7 +126,11 @@ Mockups in `mockups/` (placeholder art and note sequences; the layout is the des
   "Carried:" against theirs, beans their count alone; the capacity is the game's table at the
   save's level (decomp docs/hud.md "Ammo and its capacity"), the numbers in the clock's digits after
   the label's laid-out width (decomp docs/ui.md, a text quad's pen); seen (`nbc5`: 20 / 30 arrows,
-  10 / 20 bombs). Left of #51: the button column's cursor.
+  10 / 20 bombs).
+- 2026-12-05: the Items tab's cursor stays on the grid: the game's Left and Right step through its
+  item buttons' column one past the fifth (decomp docs/ui.md, `ItemScreen_Update`), where the tab
+  drew no cursor and no item (run bcol1); with single-screen menus they wrap within the grid
+  (`stepItemColumn`, hooks.s), seen (bcol3: Right on the bomb goes to the bow, Left back).
 
 ## Work
 1. One pause-menu owner in the patch: the header (tabs, day, clock), the footer's prompts and the
