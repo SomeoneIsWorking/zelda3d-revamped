@@ -103,18 +103,29 @@ FrameInterpolation::FrameInterpolation(Emulator &emulator, const std::filesystem
         .cameraEye = field(*table, "camera_eye"),
         .cameraAt = field(*table, "camera_at"),
     };
-    if (has(*table, "door_camera_function")) {
-      camera.door = DoorCutAddresses{
+    // The door cut and the draw phase go by the camera's function.
+    if (has(*table, "door_camera_function") || has(*table, "camera_draw_phase_function")) {
+      camera.function = CameraFunctionAddresses{
           .cameraSetting = field(*table, "camera_setting"),
           .cameraMode = field(*table, "camera_mode"),
-          .cameraAnimState = field(*table, "camera_anim_state"),
           .settings = field(*table, "camera_settings"),
           .settingSize = field(*table, "camera_setting_size"),
           .settingModes = field(*table, "camera_setting_modes"),
           .modeSize = field(*table, "camera_mode_size"),
           .modeFunction = field(*table, "camera_mode_function"),
+      };
+    }
+    if (has(*table, "door_camera_function")) {
+      camera.door = DoorCutAddresses{
+          .cameraAnimState = field(*table, "camera_anim_state"),
           .doorFunction = field(*table, "door_camera_function"),
           .doorFarSide = field(*table, "door_camera_far_side"),
+      };
+    }
+    if (has(*table, "camera_draw_phase_function")) {
+      camera.drawPhase = DrawPhaseAddresses{
+          .function = field(*table, "camera_draw_phase_function"),
+          .phase = field(*table, "camera_draw_phase"),
       };
     }
     if (has(*table, "cutscene_shot")) {
