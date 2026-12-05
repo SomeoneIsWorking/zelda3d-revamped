@@ -4,6 +4,7 @@
 #include "item_menu.hpp"
 
 #include "../common/guest.hpp"
+#include "menu_pointer.hpp"
 #include "menu_text.hpp"
 #include "symbols.hpp"
 
@@ -28,7 +29,8 @@ inline constexpr float kNameSize = 14.0F;
 inline constexpr float kDescriptionTop = 86.0F;
 inline constexpr float kDescriptionSize = 10.0F;
 inline constexpr float kSlotsTop = 140.0F;
-inline constexpr MenuPrompt kPrompts[] = {{&kAtlasPillSlot, 262.0F, kMenuTextAssign, 0}, kMenuClose};
+inline constexpr MenuPrompt kPrompts[] = {{&kAtlasPillSlot, 262.0F, kMenuTextAssign, 0},
+                                          kMenuClose};
 
 // The detail's texts.
 constinit MenuText name;
@@ -43,6 +45,26 @@ bool hasCount(uint8_t slot) {
 }
 
 } // namespace
+
+void clickItemMenu(MenuTab tab, uintptr_t screen) {
+  MenuPoint at{};
+  if (!menuPress(at) || at.x < kMenuGridLeft || at.y < kMenuGridTop) {
+    return;
+  }
+  const auto column = static_cast<uint32_t>((at.x - kMenuGridLeft) / kMenuCellPitch);
+  const auto row = static_cast<uint32_t>((at.y - kMenuGridTop) / kMenuCellPitch);
+  const float left = kMenuGridLeft + kMenuCellPitch * static_cast<float>(column);
+  const float top = kMenuGridTop + kMenuCellPitch * static_cast<float>(row);
+  const bool inCell = at.x < left + kAtlasCell.width && at.y < top + kAtlasCell.height;
+  const uint32_t columns = tab == MenuTab::Masks ? kGridColumns : kItemColumns;
+  if (!inCell || column >= columns || row >= kGridRows) {
+    return;
+  }
+  takeMenuPress();
+  auto *itemScreen = reinterpret_cast<uint8_t *>(screen);
+  guest::write(itemScreen, kItemScreenCursorColumn, static_cast<int8_t>(column));
+  guest::write(itemScreen, kItemScreenCursorRow, static_cast<int8_t>(row));
+}
 
 void drawItemMenu(void *manager, MenuTab tab, uintptr_t screen) {
   MenuCanvas &canvas = beginMenu(manager, tab, true, kPrompts, sizeof(kPrompts) / sizeof(kPrompts[0]));

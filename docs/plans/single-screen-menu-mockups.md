@@ -116,8 +116,9 @@ Mockups in `mockups/` (placeholder art and note sequences; the layout is the des
   a click on a header tab opens it, one on a footer prompt presses its button (Slot's has none),
   and the Notebook takes clicks on its rows and on a person's bars. The Map tab leaves the game its
   map below the header. Seen (`nbc1`, 3x): a row picked, Set alarm clicked (the alarm set), Schedule
-  clicked, Postman's Day 2 bar picked, the Items tab opened. Next: clicks on the Items, Masks and
-  Songs tabs' cells and rows.
+  clicked, Postman's Day 2 bar picked, the Items tab opened. A click on an Items or Masks cell puts
+  the game's cursor there (`ItemScreen` cursorColumn and cursorRow), one on a song's row the Songs
+  cursor; seen (`nbc2`). Next: a click on a slot assigning the cursor's thing to it.
 
 ## Work
 1. One pause-menu owner in the patch: the header (tabs, day, clock), the footer's prompts and the
