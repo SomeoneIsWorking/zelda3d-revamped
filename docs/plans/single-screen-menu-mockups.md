@@ -59,7 +59,7 @@ Mockups in `mockups/` (placeholder art and note sequences; the layout is the des
   (decomp docs/message.md). Button glyphs in a label still need messages of our own.
 
 - 2026-12-03: the option is one for every menu, Pause menus: Game screens (the notebook's Pages,
-  the default) or Single screen (the notebook's Journal for now). Step 1 begun: with Single screen,
+  the default) or Single screen (the notebook as the Notebook tab, which replaced Journal). Step 1 begun: with Single screen,
   the Items and Masks screens' title bar shows the header's five tabs (`patch/mm3d/pause_menu.cpp`)
   in place of its title, beside the game's day and clock: the game's `QuestCategoryPlate` made
   once for each tab with our own messages (`menu_text.toml`, numbered from 0x7000 into every

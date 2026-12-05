@@ -123,9 +123,20 @@ list, a click on a row or a tab acts on it.
   scrolled, a row clicked and opened ("A mature decision"), B back, Pages and its Schedule
   restored, Journal's Schedule, Return.
 
-## Journal: open
-- Empty space under the columns: below the list (the game has seven row places) and, in
-  Schedule, below the table (0.5 to fit its width). The table's rows could be spread down the
-  column (each row set moved, its content kept at size), with its cursor overlays placed to match.
-- The event's text is "???" in every test so far: the people met are not in the save ranges
-  filled for the test (decomp docs/save.md), so a known entry is seen only through Schedule.
+- 2026-12-05, the Notebook tab of the single-screen menus (`patch/mm3d/notebook_menu.cpp` over
+  `notebook_data.cpp`, mockups notebook-events.png and notebook-schedule.png), replacing Journal.
+  Events: the list under its headings with each row's face, title and step dots; right of the
+  rule the event's face, title, person, description, its steps (??? while unknown) and the next
+  window with its place, told from the list's shown step or, while that is unknown, the event's
+  latest known step. Schedule: a row per listed person over the three days' lanes with the known
+  steps' bars, the time line, the bar cursor and the strip under it. A sets or clears the alarm
+  (Events, the game's own save field and setters) or opens the bar's event (Schedule); Y turns
+  the view; the alarm's clock shows on its person's face. Seen (nbl1 to nbl3, 3x): Kafei's
+  Testament of Love told from its known step, A setting the alarm (0x776C04 read 01 01 AAAA:
+  Kafei, day 1, 16:00) and the prompt turning to Clear alarm, the clock on Kafei's row, long
+  names whole, the lanes' edges clean.
+
+## Open
+- The Schedule's A on a bar whose event is not in the list (a step known before its event is
+  started) does nothing; the prompt is hidden then.
+- Mouse: the tab takes no clicks yet.

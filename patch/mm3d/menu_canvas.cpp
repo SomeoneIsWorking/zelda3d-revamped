@@ -1,6 +1,7 @@
 // Pictures are made `ItemIcon`s whose picture element is pointed at the atlas's texture (decomp
-// docs/ui.md "Elements"), texts bare `QuestPlate` titles or `Telop` texts, icons `ItemIcon`s; each pool's layouts are
-// made on first use and kept.
+// docs/ui.md "Elements"), texts bare `QuestPlate` titles or `Telop` texts, icons `ItemIcon`s,
+// faces the notebook's `ChrIconButton`s held at a frame (docs/ui.md "Making layouts"); each pool's
+// layouts are made on first use and kept.
 #include "menu_canvas.hpp"
 
 #include "../common/guest.hpp"
@@ -16,6 +17,22 @@ using SetMessageFn = int32_t (*)(void *unused, uint8_t *pane, int32_t message, i
 using LayoutDrawFn = void (*)(void *manager, void *layout, int32_t queue, int32_t order);
 
 inline constexpr const char *kIconLayout = "Joker.Main.ItemIcon";
+inline constexpr const char *kFaceLayout = "Joker.Main.Play.SubMenu.ChrIconButton";
+// The face's players and the animations they hold at a frame, and the button's A prompt.
+inline constexpr const char *kFacePlayer = "change";
+inline constexpr const char *kFaceAnim = "char_change_anim";
+inline constexpr const char *kMarkPlayer = "frame";
+inline constexpr const char *kMarkAnim = "switch_chr_frame_anim";
+inline constexpr const char *kFacePrompt = "disp_a_icon_n";
+inline constexpr const char *kFaceClock = "icon_clock_g";
+// The face button across at scale 1.
+inline constexpr float kFaceSize = 40.0F;
+using FindPlayerFn = void *(*)(void *layout, const char *name);
+using FindAnimFn = void *(*)(void *layout, const char *name);
+using SetAnimFn = void (*)(void *player, void *anim);
+typedef void (*SetFrameFn)(void *player, float frame) __attribute__((pcs("aapcs-vfp")));
+// AnimPlayer's speed: 0 holds the frame set.
+inline constexpr uint32_t kAnimPlayerSpeed = 0x14;
 inline constexpr const char *kPicturePane = "item_icon_pane";
 // The game's layouts a text is drawn with, by room, and the text's height at scale 1 in points.
 struct TextLayout {
@@ -94,6 +111,7 @@ void MenuCanvas::begin(void *manager, uint32_t after) {
   order_ = after + 1;
   usedPictures_ = 0;
   usedIcons_ = 0;
+  usedFaces_ = 0;
   if (!tried_) {
     tried_ = true;
     made_ = make();
@@ -103,7 +121,7 @@ void MenuCanvas::begin(void *manager, uint32_t after) {
 bool MenuCanvas::make() {
   guest::function<void *(*)(void *, const void *, uint32_t, uint32_t)>(kTextureInitFromCtxb)(
       texture_, kMenuAtlasCtxb, 0, 0);
-  if (layoutId(kIconLayout) == kLayoutIdNone) {
+  if (layoutId(kIconLayout) == kLayoutIdNone || layoutId(kFaceLayout) == kLayoutIdNone) {
     return false;
   }
   for (const TextLayout &kind : kTextLayouts) {
@@ -128,6 +146,12 @@ void MenuCanvas::queue(void *layout) {
   }
   guest::function<LayoutDrawFn>(kLayoutDrawManagerDraw)(manager_, layout, kDrawQueueTop3,
                                                         static_cast<int32_t>(order_));
+}
+
+void MenuCanvas::layout(void *layout) {
+  if (layout != nullptr) {
+    queue(layout);
+  }
 }
 
 void MenuCanvas::piece(const AtlasPiece &piece, float x, float y) {
@@ -183,6 +207,40 @@ void MenuCanvas::item(uint8_t item, float x, float y, float size, bool count) {
   ui::place(ui::root(icon), x, y, size / kIconSize);
   ui::calc(icon, 0.0F);
   queue(icon);
+}
+
+void MenuCanvas::face(uint8_t frame, uint8_t mark, bool clock, float x, float y, float size) {
+  if (!made_ || usedFaces_ == kFaces) {
+    return;
+  }
+  Face &face = faces_[usedFaces_++];
+  if (face.layout == nullptr) {
+    void *layout = create(layoutId(kFaceLayout));
+    if (layout == nullptr) {
+      return;
+    }
+    const auto findPlayer = guest::function<FindPlayerFn>(kUiLayoutFindPlayer);
+    const auto findAnim = guest::function<FindAnimFn>(kUiLayoutFindAnim);
+    face.change = findPlayer(layout, kFacePlayer);
+    face.mark = findPlayer(layout, kMarkPlayer);
+    guest::function<SetAnimFn>(kAnimPlayerSetAnim)(face.change, findAnim(layout, kFaceAnim));
+    guest::function<SetAnimFn>(kAnimPlayerSetAnim)(face.mark, findAnim(layout, kMarkAnim));
+    guest::write(static_cast<uint8_t *>(face.change), kAnimPlayerSpeed, 0.0F);
+    guest::write(static_cast<uint8_t *>(face.mark), kAnimPlayerSpeed, 0.0F);
+    if (uint8_t *prompt = ui::find(layout, kFacePrompt); prompt != nullptr) {
+      ui::setVisible(prompt, false);
+    }
+    face.clock = ui::find(layout, kFaceClock);
+    face.layout = layout;
+  }
+  if (face.clock != nullptr) {
+    ui::setVisible(face.clock, clock);
+  }
+  guest::function<SetFrameFn>(kAnimPlayerSetFrame)(face.change, static_cast<float>(frame));
+  guest::function<SetFrameFn>(kAnimPlayerSetFrame)(face.mark, static_cast<float>(mark));
+  ui::place(ui::root(face.layout), x, y, size / kFaceSize);
+  ui::calc(face.layout, 0.0F);
+  queue(face.layout);
 }
 
 void MenuCanvas::text(MenuText &text, int32_t message, float x, float y, Align align, float size,

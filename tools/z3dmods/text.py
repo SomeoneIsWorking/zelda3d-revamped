@@ -164,6 +164,17 @@ class PlainOf:
     source: int
 
 
+@dataclass(frozen=True)
+class TitleOf:
+    """One of the game's messages without its colour codes and its counter, " ({1E})", which the
+    game fills in before printing it: a notebook event's title."""
+
+    source: int
+
+
+_COUNTER = re.compile(r"\s*\(\{1E\}\)")
+
+
 # Codes a page leaves out besides a split's: the box's opening (27, 28) and its waits (31).
 _PAGE_DROPPED = re.compile(r"\{(?:27|28|31:[0-9A-F]+)\}")
 
@@ -175,11 +186,13 @@ def _page(markup: str) -> str:
     return pages[1].strip()
 
 
-def _resolve(text: str | PageOf | PlainOf, file: dict[int, str]) -> str:
+def _resolve(text: str | PageOf | PlainOf | TitleOf, file: dict[int, str]) -> str:
     if isinstance(text, PageOf):
         return _page(file[text.source])
     if isinstance(text, PlainOf):
         return _SPLIT_DROPPED.sub("", file[text.source])
+    if isinstance(text, TitleOf):
+        return _COUNTER.sub("", _SPLIT_DROPPED.sub("", file[text.source]))
     return text
 
 
@@ -188,7 +201,7 @@ class Added:
     """Messages of our own for one language: (number, markup or a page of the game's) past the
     file's last, and the splits' parts; the game's message whose entry bytes they copy."""
 
-    messages: list[tuple[int, str | PageOf | PlainOf]]
+    messages: list[tuple[int, str | PageOf | PlainOf | TitleOf]]
     like: int
     splits: tuple[Split, ...] = ()
 
