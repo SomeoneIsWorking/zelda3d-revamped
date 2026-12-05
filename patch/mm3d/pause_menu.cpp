@@ -30,16 +30,6 @@ inline constexpr float kFooterTextSize = 10.0F;
 inline constexpr float kHintLeft = 14.0F;
 inline constexpr float kHintSize = 9.0F;
 inline constexpr float kPillTop = 223.0F;
-struct Prompt {
-  const AtlasPiece *pill;
-  float left;
-  int32_t message;
-};
-inline constexpr Prompt kAssign{&kAtlasPillSlot, 262.0F, kMenuTextAssign};
-// Where songs are played: Assign, then Play, then Close.
-inline constexpr Prompt kAssignBesidePlay{&kAtlasPillSlot, 222.0F, kMenuTextAssign};
-inline constexpr Prompt kPlay{&kAtlasPillA, 296.0F, kMenuTextPlay};
-inline constexpr Prompt kClose{&kAtlasPillB, 338.0F, kMenuTextClose};
 inline constexpr float kPillGap = 3.0F;
 // The slots' label above the bar, and each slot's item over its circle.
 inline constexpr float kSlotsLabelSize = 8.0F;
@@ -60,14 +50,12 @@ struct FrameTexts {
   MenuText tabs[kMenuTabCount];
   MenuText day;
   MenuText hint;
-  MenuText assign;
-  MenuText play;
-  MenuText close;
+  MenuText prompts[kMenuPromptsMost];
   MenuText slots;
 };
 constinit FrameTexts texts;
 
-void drawPrompt(MenuText &text, const Prompt &prompt) {
+void drawPrompt(MenuText &text, const MenuPrompt &prompt) {
   canvas.piece(*prompt.pill, prompt.left, kPillTop);
   canvas.text(text, prompt.message, prompt.left + prompt.pill->width + kPillGap, kFooterMiddle,
               Align::Left, kFooterTextSize, Ink::Dark);
@@ -77,21 +65,7 @@ void drawPrompt(MenuText &text, const Prompt &prompt) {
 void drawClock() {
   const uint8_t *save = reinterpret_cast<uint8_t *>(kCommonData) + kCommonSave;
   const uint32_t minutes = guest::read<uint16_t>(save, kSaveTime) * kDayMinutes / kDayTicks;
-  const uint32_t hours = minutes / 60;
-  const AtlasPiece *glyphs[5];
-  size_t count = 0;
-  if (hours >= 10) {
-    glyphs[count++] = &kAtlasDigits[hours / 10];
-  }
-  glyphs[count++] = &kAtlasDigits[hours % 10];
-  glyphs[count++] = &kAtlasColon;
-  glyphs[count++] = &kAtlasDigits[(minutes % 60) / 10];
-  glyphs[count++] = &kAtlasDigits[minutes % 10];
-  float x = kClockRight - kMenuClockDigit * static_cast<float>(count);
-  for (size_t i = 0; i < count; ++i) {
-    canvas.piece(*glyphs[i], x, kHeaderMiddle - kAtlasColon.height / 2.0F);
-    x += kMenuClockDigit;
-  }
+  drawMenuTime(canvas, minutes, kClockRight - menuTimeWidth(minutes, 1.0F), kHeaderMiddle, 1.0F);
   const auto day = guest::read<int32_t>(save, kSaveDay);
   if (day >= 1 && day <= 3) {
     canvas.text(texts.day, kDayText[day - 1], kClockRight - kMenuClockDigit * 5.0F - kDayGap,
@@ -100,8 +74,7 @@ void drawClock() {
 }
 
 // The tabs L and R step through, in the header's order, with the screen each is drawn over: Songs
-// the Gear screen, which no tab shows and which stays up without the ocarina out. The notebook
-// turns its own views with them, so it is only stepped to.
+// the Gear screen, which no tab shows and which stays up without the ocarina out.
 struct TabHost {
   MenuTab tab;
   uint32_t screen;
@@ -115,8 +88,7 @@ inline constexpr int32_t kTabHostCount = sizeof(kTabHosts) / sizeof(kTabHosts[0]
 
 int32_t tabTakingShoulders() {
   for (int32_t i = 0; i < kTabHostCount; ++i) {
-    if (kTabHosts[i].tab != MenuTab::Notebook &&
-        screens::active() == screens::at(kTabHosts[i].screen)) {
+    if (screens::active() == screens::at(kTabHosts[i].screen)) {
       return i;
     }
   }
@@ -157,6 +129,40 @@ void updateMenuTabs() {
   screens::change(kTabHosts[next].screen);
 }
 
+namespace {
+
+// The time's glyphs: its hours, a colon and its minutes.
+size_t timeGlyphs(uint32_t minutes, const AtlasPiece **glyphs) {
+  const uint32_t hours = minutes / 60 % 24;
+  size_t count = 0;
+  if (hours >= 10) {
+    glyphs[count++] = &kAtlasDigits[hours / 10];
+  }
+  glyphs[count++] = &kAtlasDigits[hours % 10];
+  glyphs[count++] = &kAtlasColon;
+  glyphs[count++] = &kAtlasDigits[(minutes % 60) / 10];
+  glyphs[count++] = &kAtlasDigits[minutes % 10];
+  return count;
+}
+
+} // namespace
+
+float menuTimeWidth(uint32_t minutes, float scale) {
+  const AtlasPiece *glyphs[5];
+  return kMenuClockDigit * scale * static_cast<float>(timeGlyphs(minutes, glyphs));
+}
+
+float drawMenuTime(MenuCanvas &canvas, uint32_t minutes, float x, float middle, float scale) {
+  const AtlasPiece *glyphs[5];
+  const size_t count = timeGlyphs(minutes, glyphs);
+  for (size_t i = 0; i < count; ++i) {
+    canvas.piece(*glyphs[i], x, middle - kAtlasColon.height * scale / 2.0F,
+                 glyphs[i]->width * scale, glyphs[i]->height * scale);
+    x += kMenuClockDigit * scale;
+  }
+  return x;
+}
+
 bool singleScreenMenus() {
   return options().menuLayout == kSingleScreen;
 }
@@ -184,17 +190,18 @@ void drawMenuHeader(void *manager, MenuTab selected, uint32_t after) {
   drawHeader(selected);
 }
 
-MenuCanvas &beginMenu(void *manager, MenuTab selected, bool play) {
+MenuCanvas &beginMenu(void *manager, MenuTab selected, bool slotsHint, const MenuPrompt *prompts,
+                      size_t count) {
   canvas.begin(manager);
   canvas.piece(kAtlasChrome, 0.0F, 0.0F);
   drawHeader(selected);
-  canvas.text(texts.hint, kMenuTextKeysHint, kHintLeft, kFooterMiddle, Align::Left, kHintSize,
-              Ink::Faded);
-  if (play) {
-    drawPrompt(texts.play, kPlay);
+  if (slotsHint) {
+    canvas.text(texts.hint, kMenuTextKeysHint, kHintLeft, kFooterMiddle, Align::Left, kHintSize,
+                Ink::Faded);
   }
-  drawPrompt(texts.assign, play ? kAssignBesidePlay : kAssign);
-  drawPrompt(texts.close, kClose);
+  for (size_t i = 0; i < count && i < kMenuPromptsMost; ++i) {
+    drawPrompt(texts.prompts[i], prompts[i]);
+  }
   return canvas;
 }
 

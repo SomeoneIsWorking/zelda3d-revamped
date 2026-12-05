@@ -43,6 +43,8 @@ inline constexpr float kStaffNoteSize = 9.0F;
 inline constexpr float kDoesTop = 104.0F;
 inline constexpr float kDoesSize = 9.0F;
 inline constexpr float kSlotsTop = 150.0F;
+inline constexpr MenuPrompt kPrompts[] = {
+    {&kAtlasPillSlot, 222.0F, kMenuTextAssign}, {&kAtlasPillA, 296.0F, kMenuTextPlay}, kMenuClose};
 
 struct SongTexts {
   MenuText names[kRowCount];
@@ -138,7 +140,8 @@ void updateSongMenu(uint8_t *play) {
 }
 
 void drawSongMenu(void *manager) {
-  MenuCanvas &canvas = beginMenu(manager, MenuTab::Songs, true);
+  MenuCanvas &canvas = beginMenu(manager, MenuTab::Songs, true, kPrompts,
+                                 sizeof(kPrompts) / sizeof(kPrompts[0]));
   for (int32_t i = 0; i < kRowCount; ++i) {
     const uint32_t entry = kRows[i];
     const bool list = entry == songs::kSongList;
