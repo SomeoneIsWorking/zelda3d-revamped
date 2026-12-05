@@ -26,6 +26,10 @@ inline constexpr float kBigIcon = 30.0F;
 inline constexpr float kNameLeft = 254.0F;
 inline constexpr float kNameMiddle = 50.0F;
 inline constexpr float kNameSize = 14.0F;
+inline constexpr float kAmmoMiddle = 68.0F;
+inline constexpr float kAmmoSize = 9.0F;
+inline constexpr float kAmmoGap = 4.0F;
+inline constexpr float kAmmoDigits = 0.9F;
 inline constexpr float kDescriptionTop = 86.0F;
 inline constexpr float kDescriptionSize = 10.0F;
 inline constexpr float kSlotsTop = 140.0F;
@@ -35,6 +39,58 @@ inline constexpr MenuPrompt kPrompts[] = {{&kAtlasPillSlot, 262.0F, kMenuTextAss
 // The detail's texts.
 constinit MenuText name;
 constinit MenuText description{TextRoom::Paragraph};
+constinit MenuText ammoLabel;
+
+inline constexpr int32_t kNoUpgrade = -1;
+
+// The line under an item's name: its label and the upgrade whose level holds its capacity.
+struct AmmoLine {
+  int32_t label;
+  int32_t upgrade;
+};
+
+// The bow and its arrows count the quiver's, bombs and bombchus the bomb bag's (decomp docs/hud.md
+// "Ammo and its capacity"); beans are not held to one; other items have no line.
+bool ammoLine(uint8_t item, AmmoLine &out) {
+  switch (item) {
+  case kItemBow:
+  case kItemArrowFire:
+  case kItemArrowIce:
+  case kItemArrowLight:
+    out = {kMenuTextAmmoQuiver, kUpgradeQuiver};
+    return true;
+  case kItemBomb:
+  case kItemBombchu:
+    out = {kMenuTextAmmoBombBag, kUpgradeBombBag};
+    return true;
+  case kItemDekuStick:
+    out = {kMenuTextAmmoCarried, kUpgradeSticks};
+    return true;
+  case kItemDekuNut:
+    out = {kMenuTextAmmoCarried, kUpgradeNuts};
+    return true;
+  case kItemMagicBeans:
+    out = {kMenuTextAmmoCarried, kNoUpgrade};
+    return true;
+  default:
+    return false;
+  }
+}
+
+// The game's capacity at the save's level of the upgrade.
+uint32_t capacity(int32_t upgrade) {
+  const uint8_t *save = reinterpret_cast<uint8_t *>(kCommonData) + kCommonSave;
+  const auto index = static_cast<uint32_t>(upgrade);
+  const uint32_t mask = guest::read<uint32_t>(kUpgradeMasks + index * sizeof(uint32_t));
+  const uint8_t shift = guest::read<uint8_t>(kUpgradeShifts + index);
+  const uint32_t level = (guest::read<uint32_t>(save, kSaveUpgrades) & mask) >> shift;
+  return guest::read<uint16_t>(kUpgradeCapacities +
+                               (index * kUpgradeLevels + level) * sizeof(uint16_t));
+}
+
+uint32_t ammo(uint8_t item) {
+  return guest::function<uint8_t (*)(uint32_t)>(kInventoryGetAmmo)(item);
+}
 
 uint8_t slotItem(uint8_t slot) {
   return guest::function<uint8_t (*)(uint32_t)>(kInventoryGetSlotItem)(slot);
@@ -67,7 +123,8 @@ void clickItemMenu(MenuTab tab, uintptr_t screen) {
 }
 
 void drawItemMenu(void *manager, MenuTab tab, uintptr_t screen) {
-  MenuCanvas &canvas = beginMenu(manager, tab, true, kPrompts, sizeof(kPrompts) / sizeof(kPrompts[0]));
+  MenuCanvas &canvas =
+      beginMenu(manager, tab, true, kPrompts, sizeof(kPrompts) / sizeof(kPrompts[0]));
   const bool masks = tab == MenuTab::Masks;
   const uint8_t *save = reinterpret_cast<uint8_t *>(kCommonData) + kCommonSave;
   const uint32_t columns = masks ? kGridColumns : kItemColumns;
@@ -107,6 +164,12 @@ void drawItemMenu(void *manager, MenuTab tab, uintptr_t screen) {
                 kDetailTop + kAtlasCellBig.height / 2.0F, kBigIcon, false);
     canvas.text(name, kMenuTextItemName + chosen, kNameLeft, kNameMiddle, Align::Left, kNameSize,
                 Ink::Dark);
+    if (AmmoLine line{}; ammoLine(chosen, line)) {
+      const float width = canvas.text(ammoLabel, line.label, kNameLeft, kAmmoMiddle, Align::Left,
+                                      kAmmoSize, Ink::Faded);
+      drawMenuCount(canvas, ammo(chosen), line.upgrade == kNoUpgrade ? 0 : capacity(line.upgrade),
+                    kNameLeft + width + kAmmoGap, kAmmoMiddle, kAmmoDigits);
+    }
     canvas.text(description, kMenuTextItemDescription + chosen, kDetailLeft, kDescriptionTop,
                 Align::Left, kDescriptionSize, Ink::Dark);
   }
