@@ -194,8 +194,8 @@ def _interpolation(repo: Path, game: str, d: symbols.Decomp) -> dict[str, int | 
 INTERPOLATION_SIZES = {
     "actor_list_size": ("actor_lists", "ActorListEntry"), "joint_size": ("skeleton_draw_calls", "SkelJoint"),
     "effect_size": ("effects", "ObjectKankyoEffect"),
-    "camera_setting_size": ("door_camera_function", "CameraSetting"),
-    "camera_mode_size": ("door_camera_function", "CameraMode")}
+    "camera_setting_size": ("camera_setting", "CameraSetting"),
+    "camera_mode_size": ("camera_setting", "CameraMode")}
 
 
 # hud.toml's tables every button shares: the counts and when each is full, the statuses, the
