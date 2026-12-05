@@ -4,6 +4,7 @@
 #include "pause_menu.hpp"
 
 #include "../common/guest.hpp"
+#include "item_menu.hpp"
 #include "menu_pointer.hpp"
 #include "menu_text.hpp"
 #include "options.hpp"
@@ -179,6 +180,11 @@ void updateMenuTabs() {
   const int32_t tab = singleScreenMenus() ? tabTakingShoulders() : -1;
   if (tab >= 0 && clickFrame(play, tab)) {
     return;
+  }
+  if (tab >= 0 && kTabHosts[tab].tab == MenuTab::Items) {
+    clickItemMenu(MenuTab::Items, kItemsUiScreen);
+  } else if (tab >= 0 && kTabHosts[tab].tab == MenuTab::Masks) {
+    clickItemMenu(MenuTab::Masks, kMasksUiScreen);
   }
   updateSongMenu(play);
   if (tab < 0) {

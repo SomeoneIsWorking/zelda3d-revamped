@@ -11,4 +11,7 @@ namespace z3dmods::mm3d {
 // the grid with its cursor, the item under it and the slots.
 void drawItemMenu(void *manager, MenuTab tab, uintptr_t screen);
 
+// A click on a cell puts the game's cursor there, before the screen's update.
+void clickItemMenu(MenuTab tab, uintptr_t screen);
+
 } // namespace z3dmods::mm3d

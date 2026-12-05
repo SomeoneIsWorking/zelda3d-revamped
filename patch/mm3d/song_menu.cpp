@@ -5,6 +5,7 @@
 
 #include "../common/guest.hpp"
 #include "../common/song_sequence.hpp"
+#include "menu_pointer.hpp"
 #include "menu_text.hpp"
 #include "ocarina_songs.hpp"
 #include "pause_menu.hpp"
@@ -44,7 +45,9 @@ inline constexpr float kDoesTop = 104.0F;
 inline constexpr float kDoesSize = 9.0F;
 inline constexpr float kSlotsTop = 150.0F;
 inline constexpr MenuPrompt kPrompts[] = {
-    {&kAtlasPillSlot, 222.0F, kMenuTextAssign, 0}, {&kAtlasPillA, 296.0F, kMenuTextPlay, kButtonA}, kMenuClose};
+    {&kAtlasPillSlot, 222.0F, kMenuTextAssign, 0},
+    {&kAtlasPillA, 296.0F, kMenuTextPlay, kButtonA},
+    kMenuClose};
 
 struct SongTexts {
   MenuText names[kRowCount];
@@ -117,6 +120,13 @@ void updateSongMenu(uint8_t *play) {
   }
   if (!songMenuUp()) {
     return;
+  }
+  // A click on a row puts the cursor on it.
+  MenuPoint at{};
+  if (menuPress(at) && at.x >= kRowLeft && at.x < kRuleX && at.y >= kListTop &&
+      at.y < kListTop + kRowPitch * static_cast<float>(kRowCount)) {
+    takeMenuPress();
+    cursor = static_cast<int32_t>((at.y - kListTop) / kRowPitch);
   }
   const uint32_t pressed = guest::read<uint32_t>(play, kPlayInputPressed) |
                            guest::read<uint32_t>(play, kPlayInputPressed2);
