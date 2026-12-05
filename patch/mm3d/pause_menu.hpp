@@ -60,4 +60,8 @@ float drawMenuTime(MenuCanvas &canvas, uint32_t minutes, float x, float middle, 
 // holding `item`, or the song list entry `song` less one, ringed.
 void drawMenuSlots(MenuCanvas &canvas, float x, float y, uint8_t item, uint8_t song);
 
+// The slots this frame's click is on, a bit a slot, as the slots last drawn place them; the click
+// is taken (slot_items.cpp assigns as a slot's button does).
+uint32_t clickedMenuSlots();
+
 } // namespace z3dmods::mm3d
