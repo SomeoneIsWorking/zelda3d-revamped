@@ -1,3 +1,11 @@
+---
+id: 0031
+title: Both games on one screen by overrides
+status: in-progress
+created: 2026-12-03
+updated: 2026-12-05
+---
+
 # Both games on one screen by overrides
 
 User, 2026-12-03 (Fedora desktop), on the screen layout option: "[quote removed]"

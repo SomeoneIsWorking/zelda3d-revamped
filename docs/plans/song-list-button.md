@@ -1,3 +1,11 @@
+---
+id: 0033
+title: A song list button
+status: done
+created: 2026-12-04
+updated: 2026-12-05
+---
+
 # A song list button
 
 User, 2026-12-04 (Fedora desktop): "[quote removed]"

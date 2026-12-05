@@ -1,3 +1,11 @@
+---
+id: 0011
+title: The item screen's Map tab is not rotated
+status: resolved
+created: 2026-11-27
+updated: 2026-12-05
+---
+
 # The item screen's Map tab is not rotated
 
 User, 2026-11-27 (Fedora, 3840x2160, OoT3D): bug report "[quote removed]"

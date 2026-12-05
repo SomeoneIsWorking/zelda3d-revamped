@@ -1,3 +1,11 @@
+---
+id: 0028
+title: PC controls and our own HUD (OoT3D and MM3D)
+status: in-progress
+created: 2026-11-14
+updated: 2026-12-05
+---
+
 # PC controls and our own HUD (OoT3D and MM3D)
 
 User (2026-11-14): "[quote removed]"

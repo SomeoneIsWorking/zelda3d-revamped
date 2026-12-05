@@ -1,3 +1,11 @@
+---
+id: 0026
+title: Packed app (harness as the product)
+status: in-progress
+created: 2026-11-12
+updated: 2026-12-05
+---
+
 # Packed app (harness as the product)
 
 User: "[quote removed]", "[quote removed]"

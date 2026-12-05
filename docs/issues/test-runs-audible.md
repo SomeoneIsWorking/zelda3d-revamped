@@ -1,3 +1,11 @@
+---
+id: 0016
+title: The tools' runs play sound
+status: resolved
+created: 2026-11-27
+updated: 2026-12-05
+---
+
 # The tools' runs play sound
 
 User, 2026-11-27 (Fedora): "[quote removed]"

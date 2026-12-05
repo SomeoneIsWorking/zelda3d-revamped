@@ -1,3 +1,11 @@
+---
+id: 0020
+title: Press-Start cutscene skip (OoT3D and MM3D)
+status: done
+created: 2026-11-12
+updated: 2026-12-05
+---
+
 # Press-Start cutscene skip (OoT3D and MM3D)
 
 User: "[quote removed]".

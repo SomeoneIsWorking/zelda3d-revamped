@@ -1,3 +1,11 @@
+---
+id: 0005
+title: The bug report says to drag on the picture, but the mouse is not visible
+status: open
+created: 2026-11-27
+updated: 2026-12-05
+---
+
 # The bug report says to drag on the picture, but the mouse is not visible
 
 User, 2026-11-27 (Fedora, 3840x2160, OoT3D): bug report "[quote removed]"

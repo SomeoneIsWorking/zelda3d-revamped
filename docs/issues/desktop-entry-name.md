@@ -1,3 +1,11 @@
+---
+id: 0007
+title: The desktop entry is named z3d
+status: resolved
+created: 2026-12-03
+updated: 2026-12-05
+---
+
 # The desktop entry is named z3d
 
 User, 2026-12-03 (Fedora): "[quote removed]"
