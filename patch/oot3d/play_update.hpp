@@ -8,6 +8,8 @@ void updateSlotItems(void *play);
 void updateAutosave(void *play);
 void updateLawnGrass(void *play);
 void leaveLawnGrass();
+// After a tick: whether a chest skip runs another in this frame.
+bool chestSkipTick(void *play);
 // Inside the game's Play_Update.
 bool playUpdating();
 

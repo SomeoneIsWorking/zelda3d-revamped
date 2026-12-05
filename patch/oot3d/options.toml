@@ -9,6 +9,13 @@ label = "Cutscene skip (Start)"
 default = true
 
 [[option]]
+id = "chest_skip"
+category = "Gameplay"
+field = "chestSkip"
+label = "Chest opening skip (Start)"
+default = true
+
+[[option]]
 id = "quick_text"
 category = "Gameplay"
 field = "quickText"
