@@ -52,6 +52,11 @@ then `savestate`:
   frame holds it about a quarter of a second (46 of 60 vblanks shown in the second around it).
 
 ## Left
-- MM3D's chests: the same skip in `patch/mm3d/` (its EnBox and player flags from decomp/mm3d).
+- MM3D's chests: the same skip in `patch/mm3d/`. Its `updatePlay` is a hook at Play_Update's
+  start (`hooks.s`), not an override, so it cannot run the game's update again: first make it an
+  override that calls the game's Play_Update (as OoT3D's `play_update.cpp`), its own commit.
+  Then from decomp/mm3d: EnBox's opening step (N64 MM's `unk_1EC`) and the player's
+  getting-item bit in `PLAYER_STATE_FLAGS_1` (+0x11DB0), read live on a chest with a new item;
+  the chests are actor category 11 (`actorCtx` +0x10, 0xC a list, `Actor.next` +0x134).
 - Other long fixed scenes of the same kind (locked and boss doors' unlocking, item-get from NPCs
   is text and quick text already) are not asked for yet.
