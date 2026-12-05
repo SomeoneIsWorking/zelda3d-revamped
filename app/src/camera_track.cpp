@@ -32,15 +32,20 @@ void CameraTrack::sample(Core::SectionReplay &replay) {
     sample.cameraEye = readStart<Vec3>(replay, sample.camera + addresses_.cameraEye);
     sample.cameraAt = readStart<Vec3>(replay, sample.camera + addresses_.cameraAt);
   }
-  if (sample.camera != 0 && addresses_.door) {
-    const DoorCutAddresses &door = *addresses_.door;
-    const auto setting = readStart<uint16_t>(replay, sample.camera + door.cameraSetting);
-    const auto mode = readStart<uint16_t>(replay, sample.camera + door.cameraMode);
+  if (sample.camera != 0 && addresses_.function) {
+    const CameraFunctionAddresses &picked = *addresses_.function;
+    const auto setting = readStart<uint16_t>(replay, sample.camera + picked.cameraSetting);
+    const auto mode = readStart<uint16_t>(replay, sample.camera + picked.cameraMode);
     const auto modes = readStart<uint32_t>(
-        replay, door.settings + (setting & 0xFFU) * door.settingSize + door.settingModes);
+        replay, picked.settings + (setting & 0xFFU) * picked.settingSize + picked.settingModes);
     sample.function =
-        readStart<int16_t>(replay, modes + (mode & 0xFFU) * door.modeSize + door.modeFunction);
-    sample.animState = readStart<int16_t>(replay, sample.camera + door.cameraAnimState);
+        readStart<int16_t>(replay, modes + (mode & 0xFFU) * picked.modeSize + picked.modeFunction);
+  }
+  if (sample.camera != 0 && addresses_.door) {
+    sample.animState = readStart<int16_t>(replay, sample.camera + addresses_.door->cameraAnimState);
+  }
+  if (sample.camera != 0 && addresses_.drawPhase) {
+    sample.drawPhase = readStart<int16_t>(replay, sample.camera + addresses_.drawPhase->phase);
   }
   if (addresses_.shot) {
     const ShotCutAddresses &shot = *addresses_.shot;
@@ -81,7 +86,7 @@ std::optional<std::vector<Core::SectionReplay::Input>> CameraTrack::inputs(float
       component /= length;
     }
   }
-  return std::vector<Core::SectionReplay::Input>{
+  std::vector<Core::SectionReplay::Input> out{
       replayInput(to.play + addresses_.viewEye, shaken(from.cameraEye, to.cameraEye, to.viewEye)),
       replayInput(to.play + addresses_.viewAt, shaken(from.cameraAt, to.cameraAt, to.viewAt)),
       replayInput(to.play + addresses_.viewUp, up),
@@ -90,6 +95,15 @@ std::optional<std::vector<Core::SectionReplay::Input>> CameraTrack::inputs(float
       replayInput(to.camera + addresses_.cameraEye, lerp(from.cameraEye, to.cameraEye, t)),
       replayInput(to.camera + addresses_.cameraAt, lerp(from.cameraAt, to.cameraAt, t)),
   };
+  if (addresses_.drawPhase) {
+    const DrawPhaseAddresses &phase = *addresses_.drawPhase;
+    const auto function = static_cast<int16_t>(phase.function);
+    if (from.function == function && to.function == function) {
+      out.push_back(
+          replayInput(to.camera + phase.phase, lerpAngle(from.drawPhase, to.drawPhase, t)));
+    }
+  }
+  return out;
 }
 
 bool CameraTrack::passedDoor(const Sample &from, const Sample &to) const {

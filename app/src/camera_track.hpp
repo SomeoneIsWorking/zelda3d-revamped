@@ -14,21 +14,30 @@
 
 namespace z3d::app {
 
-// The door cut, from the manifest's "interpolation" table: the active camera's function as
-// Camera_Update picks it, and the door camera's step that puts the eye beyond the door.
-struct DoorCutAddresses {
+// The active camera's function as Camera_Update picks it, from the manifest's "interpolation"
+// table: sCameraSettings by the camera's setting and mode.
+struct CameraFunctionAddresses {
   uint32_t cameraSetting; // offsets in a camera
   uint32_t cameraMode;
-  uint32_t cameraAnimState;
-  // sCameraSettings, by which Camera_Update picks a camera's function from its setting and mode.
   uint32_t settings;
   uint32_t settingSize;
   uint32_t settingModes;
   uint32_t modeSize;
   uint32_t modeFunction;
-  // Camera_Special9, and its animState once it has put the eye beyond the door.
+};
+
+// The door cut: Camera_Special9, and its animState once it has put the eye beyond the door.
+struct DoorCutAddresses {
+  uint32_t cameraAnimState; // offset in a camera
   uint32_t doorFunction;
   uint32_t doorFarSide;
+};
+
+// A camera function that steps a binary angle of its own on each run in the draw (the crawlspace
+// camera's sway): blended from the two ticks' samples, then stepped once by the replay's draw.
+struct DrawPhaseAddresses {
+  uint32_t function;
+  uint32_t phase; // offset in a camera
 };
 
 // The cutscene shot cut: offsets in the play state of the cutscene's shot (the frames its eye and
@@ -61,6 +70,9 @@ struct CameraAddresses {
   uint32_t activeCamera;
   uint32_t cameraEye; // offsets in a camera
   uint32_t cameraAt;
+  // Needed by the door cut and the draw phase.
+  std::optional<CameraFunctionAddresses> function{};
+  std::optional<DrawPhaseAddresses> drawPhase{};
   // The cuts a game declares besides a restarted play state and another camera, where found.
   std::optional<DoorCutAddresses> door{};
   std::optional<ShotCutAddresses> shot{};
@@ -95,6 +107,7 @@ private:
     // The active camera's function index, and its animState.
     int16_t function = -1;
     int16_t animState = 0;
+    int16_t drawPhase = 0;
     uint16_t cutsceneEyeShot = 0;
     uint16_t cutsceneAtShot = 0;
     int32_t cutsceneShot = 0;

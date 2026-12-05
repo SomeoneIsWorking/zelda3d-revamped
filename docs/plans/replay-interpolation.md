@@ -1,3 +1,9 @@
+---
+id: replay-interpolation
+title: Replay interpolation (OoT3D and MM3D)
+status: in-progress
+created: 2026-11-17
+---
 # Replay interpolation (OoT3D and MM3D)
 
 Both games tick their logic at 30 Hz. The goal is 60 Hz (and higher) presents whose in-betweens are
@@ -476,3 +482,17 @@ cuts.
   tick, and the step maps of Zora's Domain, Kokiri Forest and the Kakariko intro show nothing
   stepping (zora-step3, kf-step3, kakcs-step2), Lake Hylia one pixel of an outline (lake-step2).
   `interp leakcheck` in Zora's Domain: 119 replays, 0 refused, 0 leaking.
+- OoT3D's crawlspace camera: blended (docs/issues/oot3d-crawl-camera-not-interpolated.md).
+  `Camera_Subj4` runs only in the draw and steps its sway phase there, so the camera track blends
+  a named function's draw phase (`camera_draw_phase`) and the replay's draw steps it once. Kokiri
+  Forest's crawlspace: every present changes where off changes on every second
+  (scratch/runs/crawl-fix, crawl-off).
+- Gaps left (2026-12-05). The other OoT3D camera functions that set `View.updateCamera` from the
+  update, by decompilation: functions 14 (0x23708C, the talking camera), 15 (0x237970) and the
+  one at 0x2580B8 defer to the draw only on a step's first run (`animState` 0, 10 or 20), one
+  tick; 19 (0x25C728, first person) is covered by the focus; 0x299A24 (function 77) runs wholly
+  in the draw and steps `animState` and a scripted path there on each run, not yet seen live nor
+  blended. MM3D's effect pools are not found. Neither game has a scan of every scene's step map: the ones above are Kokiri Forest,
+  Kakariko, Hyrule Field, the Deku Tree, Zora's Domain, Lake Hylia and the crawlspace (OoT3D), and
+  South Clock Town by day and night, the Southern Swamp, Woodfall Temple and the Laundry Pool
+  (MM3D).
