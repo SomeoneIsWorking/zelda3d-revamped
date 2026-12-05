@@ -8,7 +8,7 @@ import os
 import shutil
 import subprocess
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -45,6 +45,8 @@ class Config:
     packaged: bool = False
     # Builds' parallel jobs; 0 leaves it to ninja.
     jobs: int = 0
+    # The ssh hosts whose toolchain is in a distrobox, by host: the box (local.json "build_boxes").
+    build_boxes: dict[str, str] = field(default_factory=dict)
 
     def rom(self, title_id: str) -> Path:
         if title_id not in self.roms:
@@ -190,4 +192,5 @@ def load() -> Config:
         port_assets=Path(os.environ.get("PORT_ASSETS_DIR") or REPO.parent.parent / "shared" / "port-assets"),
         tool_command=(uv, "--directory", str(REPO), "run", "--frozen", "z3dmods"),
         bundled_font=REPO / UI_FONT,
+        build_boxes=local.get("build_boxes", {}),
     )
