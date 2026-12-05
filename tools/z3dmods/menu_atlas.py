@@ -83,6 +83,15 @@ STAFF_LINES = 5
 STAFF_TOP = 3
 STAFF_GAP = 6
 SONG_BLUE = (70, 110, 190, 255)
+# The notebook: a done step's stamp and a failed one's mark; the days' lanes and headers, as the
+# mockup colours them; an event's bar, the cursor's outline on one and the current time's line.
+STAMP = (176, 52, 44, 255)
+DAY_LANES = ((164, 196, 240, 255), (246, 228, 160, 255), (240, 182, 200, 255))
+DAY_HEADS = ((108, 143, 200, 255), (200, 180, 108, 255), (200, 124, 150, 255))
+DAY_WIDTH = 100
+DAY_HEAD_HEIGHT = 12
+BAR = (66, 108, 176, 255)
+BAR_HEIGHT = 5
 
 
 def _font(points: float, weight: int, scale: float) -> ImageFont.FreeTypeFont:
@@ -229,7 +238,21 @@ PIECES = (
           lambda d, s: d.ellipse((0.5 * s, 0.5 * s, (DOT - 0.5) * s, (DOT - 0.5) * s), outline=INK,
                                  width=max(1, round(0.75 * s)))),
     Piece("staff", STAFF_WIDTH, 2 * STAFF_TOP + (STAFF_LINES - 1) * STAFF_GAP, _staff),
-    _pill("Slot"), _pill("A"), _pill("B"),
+    Piece("dot_stamp", DOT, DOT, lambda d, s: d.ellipse((0, 0, DOT * s, DOT * s), fill=STAMP)),
+    Piece("dot_failed", DOT, DOT,
+          lambda d, s: (d.ellipse((0, 0, DOT * s, DOT * s), fill=DIM),
+                        d.line((1.5 * s, (DOT - 1.5) * s, (DOT - 1.5) * s, 1.5 * s), fill=PAPER,
+                               width=max(1, round(s))))),
+    *(Piece(f"lane{n + 1}", 4, 4, lambda d, s, c=colour: d.rectangle((0, 0, 4 * s, 4 * s), fill=c))
+      for n, colour in enumerate(DAY_LANES)),
+    *(Piece(f"day_head{n + 1}", DAY_WIDTH, DAY_HEAD_HEIGHT,
+            lambda d, s, c=colour: _box(d, s, (0, 0, DAY_WIDTH, DAY_HEAD_HEIGHT), 4, c))
+      for n, colour in enumerate(DAY_HEADS)),
+    Piece("bar", 8, BAR_HEIGHT, lambda d, s: _box(d, s, (0, 0, 8, BAR_HEIGHT), 1, BAR)),
+    Piece("bar_cursor", 12, BAR_HEIGHT + 4,
+          lambda d, s: _box(d, s, (0.75, 0.75, 11.25, BAR_HEIGHT + 3.25), 2, None, STAMP, 1.5)),
+    Piece("now", 4, 4, lambda d, s: d.rectangle((0, 0, 4 * s, 4 * s), fill=STAMP)),
+    _pill("Slot"), _pill("A"), _pill("B"), _pill("Y"),
     *(_digit(str(n), f"digit{n}") for n in range(10)),
     _digit(":", "colon"),
 )
@@ -261,8 +284,24 @@ def image(scale: float) -> Image.Image:
     for at in _layout():
         piece = Image.new("RGBA", (round(at.piece.width * scale), round(at.piece.height * scale)), (0, 0, 0, 0))
         at.piece.draw(ImageDraw.Draw(piece), scale)
-        atlas.alpha_composite(piece, (round(at.x * scale), round(at.y * scale)))
+        edge = round(PAD / 2 * scale)
+        left, top = round(at.x * scale) - edge, round(at.y * scale) - edge
+        atlas.alpha_composite(_bled(piece, edge), (max(left, 0), max(top, 0)), (max(-left, 0), max(-top, 0)))
     return atlas
+
+
+def _bled(piece: Image.Image, edge: int) -> Image.Image:
+    """The piece with its outer pixels repeated `edge` wide, so a stretched piece's filtering
+    samples its own edge rather than the gap."""
+    w, h = piece.size
+    out = Image.new("RGBA", (w + 2 * edge, h + 2 * edge), (0, 0, 0, 0))
+    out.paste(piece.resize((w + 2 * edge, h + 2 * edge), Image.NEAREST), (0, 0))
+    out.paste(piece.crop((0, 0, w, 1)).resize((w, edge)), (edge, 0))
+    out.paste(piece.crop((0, h - 1, w, h)).resize((w, edge)), (edge, h + edge))
+    out.paste(piece.crop((0, 0, 1, h)).resize((edge, h)), (0, edge))
+    out.paste(piece.crop((w - 1, 0, w, h)).resize((edge, h)), (w + edge, edge))
+    out.paste(piece, (edge, edge))
+    return out
 
 
 def _guest() -> tuple[Image.Image, bytes]:
@@ -310,6 +349,8 @@ def generate(game: str, out: Path) -> Path | None:
                      f"{p.width / ATLAS}F, {p.height / ATLAS}F, {p.width}.0F, {p.height}.0F}};")
     lines += ["inline constexpr AtlasPiece kAtlasDigits[10] = {"
               + ", ".join(f"kAtlasDigit{n}" for n in range(10)) + "};"]
+    lines += ["inline constexpr AtlasPiece kAtlasLanes[3] = {kAtlasLane1, kAtlasLane2, kAtlasLane3};",
+              "inline constexpr AtlasPiece kAtlasDayHeads[3] = {kAtlasDayHead1, kAtlasDayHead2, kAtlasDayHead3};"]
     rings = [f"kAtlasSlotRing{_glyph_kind(button).capitalize()}" for row in SLOT_ROWS for button in row]
     lines += [f"// Each slot's ring, by slot.\ninline constexpr AtlasPiece kAtlasSlotRings[{len(rings)}] = {{"
               + ", ".join(rings) + "};"]
@@ -328,7 +369,8 @@ def generate(game: str, out: Path) -> Path | None:
               f"inline constexpr float kMenuSlotRing = {RING}.0F;",
               f"inline constexpr float kMenuClockDigit = {CLOCK_DIGIT}.0F;",
               f"inline constexpr float kMenuStaffTop = {STAFF_TOP}.0F;",
-              f"inline constexpr float kMenuStaffGap = {STAFF_GAP}.0F;", "",
+              f"inline constexpr float kMenuStaffGap = {STAFF_GAP}.0F;",
+              f"inline constexpr float kMenuDayWidth = {DAY_WIDTH}.0F;", "",
               f"alignas(128) inline constexpr uint8_t kMenuAtlasCtxb[{len(data)}] = {{"]
     for i in range(0, len(data), 24):
         lines.append("    " + ", ".join(f"0x{b:02X}" for b in data[i:i + 24]) + ",")

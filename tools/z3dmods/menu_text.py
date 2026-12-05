@@ -7,11 +7,15 @@ kMenuText<Name>Name and kMenuText<Name>Description, the first of each range. A `
 messages numbered from its `first` (kMenuText<Name>), each in every language, the second page of
 a game message (`page_of`, text.PageOf) or a game message without its colours (`plain_of`). A `[[notes]]` is each ocarina song list entry's notes as
 the game's prompt icons, read from the game's song table in its code (kMenuText<Name> + entry),
-and each note's icon alone (kMenuText<Name>Pitch + note)."""
+and each note's icon alone (kMenuText<Name>Pitch + note). A `[[titles]]` is each Bombers' Notebook
+event's title (kMenuText<Name> + event) without its counter (text.TitleOf), the events read from the
+game's `file` (schedule.scd, decomp docs/ui.md "The notebook's data")."""
 
 from __future__ import annotations
 
+import struct
 import tomllib
+from collections.abc import Callable
 from pathlib import Path
 
 from z3dmods import symbols, text
@@ -78,16 +82,35 @@ def _icon(entry: dict, note: int) -> str:
     return f"{{25:{entry['icons'][note]:X}}}"
 
 
-def added(repo: Path, game: str, language: str, code: bytes) -> list[tuple[int, str | text.PageOf | text.PlainOf]]:
-    """(number, markup or a game message's page) of each message in `language`."""
+# schedule.scd's header: the event count's byte, then where the events start.
+SCD_EVENT_COUNT = 4
+SCD_EVENTS = 8
+
+
+def _titles(repo: Path, game: str, entry: dict, read: Callable[[str], bytes]) -> list[tuple[int, text.TitleOf]]:
+    decomp = symbols.load(repo, game)
+    size = symbols.size(decomp, "ScheduleEvent")
+    title = symbols.offset(decomp, "ScheduleEvent.title")
+    data = read(entry["file"])
+    return [(entry["first"] + index,
+             text.TitleOf(struct.unpack_from("<I", data, SCD_EVENTS + index * size + title)[0]))
+            for index in range(data[SCD_EVENT_COUNT])]
+
+
+def added(repo: Path, game: str, language: str, code: bytes,
+          read: Callable[[str], bytes]) -> list[tuple[int, str | text.PageOf | text.PlainOf | text.TitleOf]]:
+    """(number, markup or a game message's page) of each message in `language`; `read` gives a
+    file of the game's."""
     table = _table(repo, game)
-    out: list[tuple[int, str | text.PageOf | text.PlainOf]] = [(FIRST + index, message[language])
+    out: list[tuple[int, str | text.PageOf | text.PlainOf | text.TitleOf]] = [(FIRST + index, message[language])
                                                 for index, message in enumerate(load(repo, game))]
     for entry in table.get("list", []):
         out += [(entry["first"] + index, _list_entry(entry["name"], item, language))
                 for index, item in enumerate(entry["entries"])]
     for entry in table.get("notes", []):
         out += _notes(repo, game, entry, code)
+    for entry in table.get("titles", []):
+        out += _titles(repo, game, entry, read)
     return out
 
 
@@ -100,7 +123,8 @@ def generate(repo: Path, game: str, out: Path) -> Path | None:
              "#pragma once", "", "#include <stdint.h>", "", f"namespace z3dmods::{game} {{", ""]
     lines += [f"inline constexpr int32_t kMenuText{message['name']} = 0x{FIRST + index:04X};"
               for index, message in enumerate(messages)]
-    for entry in [*_table(repo, game).get("list", []), *_table(repo, game).get("notes", [])]:
+    for entry in [*_table(repo, game).get("list", []), *_table(repo, game).get("notes", []),
+                  *_table(repo, game).get("titles", [])]:
         lines.append(f"inline constexpr int32_t kMenuText{entry['name']} = 0x{entry['first']:04X};")
         if "pitch_first" in entry:
             lines.append(f"inline constexpr int32_t kMenuText{entry['name']}Pitch = 0x{entry['pitch_first']:04X};")

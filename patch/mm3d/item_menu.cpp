@@ -28,6 +28,7 @@ inline constexpr float kNameSize = 14.0F;
 inline constexpr float kDescriptionTop = 86.0F;
 inline constexpr float kDescriptionSize = 10.0F;
 inline constexpr float kSlotsTop = 140.0F;
+inline constexpr MenuPrompt kPrompts[] = {{&kAtlasPillSlot, 262.0F, kMenuTextAssign}, kMenuClose};
 
 // The detail's texts.
 constinit MenuText name;
@@ -44,7 +45,7 @@ bool hasCount(uint8_t slot) {
 } // namespace
 
 void drawItemMenu(void *manager, MenuTab tab, uintptr_t screen) {
-  MenuCanvas &canvas = beginMenu(manager, tab, false);
+  MenuCanvas &canvas = beginMenu(manager, tab, true, kPrompts, sizeof(kPrompts) / sizeof(kPrompts[0]));
   const bool masks = tab == MenuTab::Masks;
   const uint8_t *save = reinterpret_cast<uint8_t *>(kCommonData) + kCommonSave;
   const uint32_t columns = masks ? kGridColumns : kItemColumns;

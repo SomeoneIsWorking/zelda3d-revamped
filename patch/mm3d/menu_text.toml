@@ -83,6 +83,49 @@ en = "Close"
 fr = "Fermer"
 es = "Cerrar"
 
+# The Notebook tab (docs/plans/mm3d-notebook-quest-ui.md).
+[[message]]
+name = "NotebookEvents"
+en = "Events"
+fr = "Événements"
+es = "Eventos"
+
+[[message]]
+name = "NotebookSchedule"
+en = "Schedule"
+fr = "Horaires"
+es = "Horario"
+
+[[message]]
+name = "NotebookSteps"
+en = "STEPS"
+fr = "ÉTAPES"
+es = "PASOS"
+
+[[message]]
+name = "SetAlarm"
+en = "Set alarm"
+fr = "Alarme"
+es = "Alarma"
+
+[[message]]
+name = "ClearAlarm"
+en = "Clear alarm"
+fr = "Retirer l'alarme"
+es = "Quitar alarma"
+
+[[message]]
+name = "EventDetails"
+en = "Event details"
+fr = "Détails"
+es = "Detalles"
+
+[[message]]
+name = "FinalDay"
+en = "Final Day"
+fr = "Dernier jour"
+es = "Día final"
+
 # Each item's message (0x1700 + item, decomp docs/message.md): its name, a line break, its
 # description; the menus show the two apart.
 [[split]]
@@ -167,3 +210,9 @@ name = "SongNotes"
 first = 0x7400
 pitch_first = 0x7440
 icons = [5, 6, 4, 3, 1]
+
+# The notebook's event titles without the game's counter (notebook_menu.cpp shows the steps).
+[[titles]]
+name = "EventTitle"
+first = 0x7480
+file = "layout/schedule/schedule.scd"

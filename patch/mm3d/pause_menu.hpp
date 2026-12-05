@@ -3,6 +3,7 @@
 #pragma once
 
 #include "menu_canvas.hpp"
+#include "menu_text.hpp"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -26,10 +27,26 @@ bool notebookOwned();
 // draws whole, in the orders after `after`.
 void drawMenuHeader(void *manager, MenuTab selected, uint32_t after);
 
+// A footer prompt: its button's pill, the pill's left and the words after it.
+struct MenuPrompt {
+  const AtlasPiece *pill;
+  float left;
+  int32_t message;
+};
+inline constexpr size_t kMenuPromptsMost = 3;
+inline constexpr float kMenuCloseLeft = 338.0F;
+inline constexpr MenuPrompt kMenuClose{&kAtlasPillB, kMenuCloseLeft, kMenuTextClose};
+
 // Starts the frame's menu on the top screen: the panel, the tabs with `selected` lit, the day and
-// the clock, and the footer's prompts (Play only where songs are played). The tab's own parts go
-// on the canvas returned, over the frame.
-MenuCanvas &beginMenu(void *manager, MenuTab selected, bool play);
+// the clock, and the footer: the slots' keys hint where `slotsHint`, and `count` prompts. The
+// tab's own parts go on the canvas returned, over the frame.
+MenuCanvas &beginMenu(void *manager, MenuTab selected, bool slotsHint, const MenuPrompt *prompts,
+                      size_t count);
+
+// A time of day, minutes from midnight, as "6:10" in the clock's digits at `scale`: its width, and
+// drawn from x with its middle on `middle`, the x it ends at.
+float menuTimeWidth(uint32_t minutes, float scale);
+float drawMenuTime(MenuCanvas &canvas, uint32_t minutes, float x, float middle, float scale);
 
 // The eleven slots with their items, the label above them, their top left at (x, y); the slots
 // holding `item`, or the song list entry `song` less one, ringed.

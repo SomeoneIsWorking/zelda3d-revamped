@@ -47,12 +47,26 @@ public:
   void piece(const AtlasPiece &piece, float x, float y, float width, float height);
   // The item's icon, `size` across, centred on (x, y); its count when `count` is set.
   void item(uint8_t item, float x, float y, float size, bool count);
+  // A person's face from the notebook's art (frame: the person's code less 0x6C), `size` across,
+  // centred on (x, y), with its stamp: 0 none, 1 the stamp, 2 the failure's mark; and the alarm's
+  // clock with `clock`.
+  void face(uint8_t frame, uint8_t mark, bool clock, float x, float y, float size);
+  // A layout of the game's, over what is drawn so far.
+  void layout(void *layout);
   // A message in the game's font, `size` points high, at y by its room's placing.
   void text(MenuText &text, int32_t message, float x, float y, Align align, float size, Ink ink);
 
 private:
-  static constexpr size_t kPictures = 48;
+  static constexpr size_t kPictures = 160;
   static constexpr size_t kIcons = 48;
+  static constexpr size_t kFaces = 24;
+  // A face's layout and its two players.
+  struct Face {
+    void *layout;
+    void *change;
+    void *mark;
+    uint8_t *clock;
+  };
 
   bool make();
   void queue(void *layout);
@@ -61,8 +75,10 @@ private:
   uint32_t order_ = 0;
   void *pictures_[kPictures] = {};
   void *icons_[kIcons] = {};
+  Face faces_[kFaces] = {};
   size_t usedPictures_ = 0;
   size_t usedIcons_ = 0;
+  size_t usedFaces_ = 0;
   alignas(16) uint8_t texture_[kTextureSize] = {};
   bool tried_ = false;
   bool made_ = false;

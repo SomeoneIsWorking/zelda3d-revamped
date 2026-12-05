@@ -1,14 +1,14 @@
 // The Bombers' Notebook on the top screen (decomp docs/ui.md "Bombers' Notebook"): its draw, in
 // place of the game's, queues the top screen's page and the touch screen's page and leaves out the
-// touch backdrop. Pages shows one of them at a time at full size, X turning between them; Journal
-// lays both out as one screen's columns (notebook_journal.cpp). The game
-// hit-tests the touch page where it draws it, so the stylus spreads across the top screen
-// (top_touch_screen.cpp readTouch).
+// touch backdrop. Pages shows one of them at a time at full size, X turning between them; the
+// single-screen menus draw the Notebook tab instead (notebook_menu.cpp). The game hit-tests the
+// touch page where it draws it, so the stylus spreads across the top screen (top_touch_screen.cpp
+// readTouch).
 #include "notebook_screen.hpp"
 
 #include "../common/guest.hpp"
 #include "game.hpp"
-#include "notebook_journal.hpp"
+#include "notebook_menu.hpp"
 #include "pause_menu.hpp"
 #include "symbols.hpp"
 #include "top_touch_screen.hpp"
@@ -25,6 +25,20 @@ using GetFn = void *(*)();
 using FillFn = void (*)(void *fills, int32_t lane, const float *rgba, int32_t order);
 
 using MemberFn = void (*)(void *self, void *context);
+
+// Where each page goes and what is drawn. Both pages are on queue 1, drawn once clipped to each
+// rect, as its screen's edges clipped it and the title bar covered the list's top.
+struct Arrangement {
+  PageFrame top;
+  PageFrame touch;
+  // The entry's rows, stamps and cursor along its steps' line.
+  PageFrame steps;
+  bool showTop;
+  bool showTouch;
+  bool titleBar;
+  TopRect clips[2];
+  uint32_t clipCount;
+};
 
 inline constexpr PageFrame kFullTop{0.0F, 0.0F, 1.0F};
 inline constexpr PageFrame kFullTouch{kTouchLeft, 0.0F, 1.0F};
@@ -152,7 +166,6 @@ private:
 };
 
 constinit Pages pages;
-constinit Journal journal;
 
 class Notebook {
 public:
@@ -163,12 +176,11 @@ public:
       return;
     }
     manager_ = guest::function<GetFn>(kLayoutDrawManagerGet)();
-    if (pagesChosen()) {
-      journal.restore();
-      at_ = &pages.arrangement();
-    } else {
-      at_ = &journal.arrange(screen, guest::read<uint8_t>(screen, kScheduleView));
+    if (!pagesChosen()) {
+      drawNotebookMenu(manager_, screen);
+      return;
     }
+    at_ = &pages.arrangement();
     queue(layout(screen, kScheduleTopBackground), 0, kDrawQueueTopBack);
     if (at_->showTop) {
       runDraw(screen, kScheduleDrawTop, context);
@@ -311,7 +323,7 @@ constinit Notebook notebook;
 
 } // namespace
 
-// ScheduleScreen_Update (decomp docs/ui.md), with Pages' buttons or Journal's click taken first.
+// ScheduleScreen_Update (decomp docs/ui.md), with Pages' or the Notebook tab's buttons taken first.
 void updateScheduleScreen(void *self, void *context) {
   auto *screen = static_cast<uint8_t *>(self);
   auto *owner = guest::read<uint8_t *>(context, kScheduleGateOwner);
@@ -322,7 +334,7 @@ void updateScheduleScreen(void *self, void *context) {
     if (pagesUp) {
       pages.takeButtons(play, guest::read<uint8_t>(screen, kScheduleView));
     } else {
-      journal.takeClick(screen, context, play);
+      updateNotebookMenu(screen, play);
     }
     const auto latch = guest::read<uint32_t>(screen, kScheduleLatch);
     const auto latched = guest::read<uint32_t>(screen, kScheduleLatched);
@@ -361,7 +373,8 @@ void readNotebookTouch(void *status) {
   if (pagesChosen()) {
     pages.readTouch(status);
   } else {
-    journal.readTouch(status);
+    // The tab's pages are not the game's: nothing there takes a touch.
+    guest::write<uint8_t>(status, kTouchStatusTouched, 0);
   }
 }
 

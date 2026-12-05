@@ -58,7 +58,7 @@ choices = ["Normal", "Invert Y"]
 default = "Normal"
 
 # The pause menus on the one screen (pause_menu.cpp): the game's screens one at a time at full
-# size, or the single-screen design with its tabs (the notebook's Journal).
+# size, or the single-screen design with its tabs (the notebook as the Notebook tab).
 [[option]]
 id = "menu_layout"
 category = "Display"

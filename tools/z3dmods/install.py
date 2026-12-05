@@ -399,7 +399,7 @@ def _text(cfg: Config, game: GameSet, rom: ctr.Ncch, base_romfs: Path | None,
 
     # Azahar names a texture by its decoded pixels unless a pack's config says otherwise.
     def added(language: str) -> text.Added:
-        return text.Added(menu_text.added(cfg.repo, game.patch, language, code), menu_text.like(cfg.repo, game.patch),
+        return text.Added(menu_text.added(cfg.repo, game.patch, language, code, read), menu_text.like(cfg.repo, game.patch),
                           menu_text.splits(cfg.repo, game.patch))
 
     return text.build(read, cfg.repo / "sets" / game.text, pack.new_hash if pack else False,
