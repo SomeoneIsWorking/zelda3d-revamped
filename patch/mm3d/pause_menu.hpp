@@ -56,6 +56,11 @@ MenuCanvas &beginMenu(void *manager, MenuTab selected, bool slotsHint, const Men
 float menuTimeWidth(uint32_t minutes, float scale);
 float drawMenuTime(MenuCanvas &canvas, uint32_t minutes, float x, float middle, float scale);
 
+// "20 / 30" (or "20" without a capacity) in the clock's digits at `scale`, from x with its middle
+// on `middle`; the x it ends at.
+float drawMenuCount(MenuCanvas &canvas, uint32_t count, uint32_t capacity, float x, float middle,
+                    float scale);
+
 // The eleven slots with their items, the label above them, their top left at (x, y); the slots
 // holding `item`, or the song list entry `song` less one, ringed.
 void drawMenuSlots(MenuCanvas &canvas, float x, float y, uint8_t item, uint8_t song);
