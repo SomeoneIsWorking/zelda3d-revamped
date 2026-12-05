@@ -121,6 +121,12 @@ Mockups in `mockups/` (placeholder art and note sequences; the layout is the des
   cursor; seen (`nbc2`). A click on a slot presses that slot's button, so it takes the cursor's
   item, mask or song as the button does (`clickedMenuSlots`, read by `slot_items.cpp`); seen
   (`nbc3`: the Hero's Bow onto the D-pad's up).
+- 2026-12-05: the Items tab's ammo line under the name, as the mockup's "Quiver: 30 / 30": the
+  bow and arrows count against the quiver, bombs and bombchus the bomb bag, sticks and nuts
+  "Carried:" against theirs, beans their count alone; the capacity is the game's table at the
+  save's level (decomp docs/hud.md "Ammo and its capacity"), the numbers in the clock's digits after
+  the label's laid-out width (decomp docs/ui.md, a text quad's pen); seen (`nbc5`: 20 / 30 arrows,
+  10 / 20 bombs). Left of #51: the button column's cursor.
 
 ## Work
 1. One pause-menu owner in the patch: the header (tabs, day, clock), the footer's prompts and the

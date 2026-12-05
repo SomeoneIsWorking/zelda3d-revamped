@@ -243,16 +243,38 @@ void MenuCanvas::face(uint8_t frame, uint8_t mark, bool clock, float x, float y,
   queue(face.layout);
 }
 
-void MenuCanvas::text(MenuText &text, int32_t message, float x, float y, Align align, float size,
-                      Ink ink) {
+namespace {
+
+// The pens' span from the first glyph to the last, and one mean advance for the last glyph.
+float laidOutWidth(const uint8_t *words) {
+  const auto count = guest::read<int32_t>(words, kTextGlyphCount);
+  if (count <= 0) {
+    return 0.0F;
+  }
+  const auto *glyphs = guest::read<const uint8_t *>(words, kTextGlyphs);
+  float left = 0.0F;
+  float right = 0.0F;
+  for (int32_t i = 0; i < count; ++i) {
+    const auto x = guest::read<float>(glyphs + i * kTextGlyphSize, kTextGlyphX);
+    left = i == 0 || x < left ? x : left;
+    right = i == 0 || x > right ? x : right;
+  }
+  return count > 1 ? (right - left) * static_cast<float>(count) / static_cast<float>(count - 1)
+                   : 0.0F;
+}
+
+} // namespace
+
+float MenuCanvas::text(MenuText &text, int32_t message, float x, float y, Align align, float size,
+                       Ink ink) {
   if (!made_) {
-    return;
+    return 0.0F;
   }
   const TextLayout &kind = kTextLayouts[static_cast<size_t>(text.room_)];
   if (text.layout_ == nullptr) {
     text.layout_ = create(layoutId(kind.layout));
     if (text.layout_ == nullptr) {
-      return;
+      return 0.0F;
     }
     for (size_t i = 0; i < kind.hiddenCount; ++i) {
       if (uint8_t *widget = ui::find(text.layout_, kind.hidden[i]); widget != nullptr) {
@@ -297,6 +319,7 @@ void MenuCanvas::text(MenuText &text, int32_t message, float x, float y, Align a
   ui::place(ui::root(text.layout_), x - (boxLeft + boxWidth * along) * scale, y - top, scale);
   ui::calc(text.layout_, step);
   queue(text.layout_);
+  return laidOutWidth(words) * scale;
 }
 
 } // namespace z3dmods::mm3d

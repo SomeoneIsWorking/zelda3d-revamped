@@ -255,6 +255,7 @@ PIECES = (
     _pill("Slot"), _pill("A"), _pill("B"), _pill("Y"),
     *(_digit(str(n), f"digit{n}") for n in range(10)),
     _digit(":", "colon"),
+    _digit("/", "slash"),
 )
 
 

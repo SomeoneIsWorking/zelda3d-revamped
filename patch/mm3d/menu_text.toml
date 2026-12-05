@@ -109,6 +109,24 @@ fr = "Alarme"
 es = "Alarma"
 
 [[message]]
+name = "AmmoQuiver"
+en = "Quiver:"
+fr = "Carquois :"
+es = "Carcaj:"
+
+[[message]]
+name = "AmmoBombBag"
+en = "Bomb Bag:"
+fr = "Sac de bombes :"
+es = "Saco de bombas:"
+
+[[message]]
+name = "AmmoCarried"
+en = "Carried:"
+fr = "Possédés :"
+es = "Llevas:"
+
+[[message]]
 name = "ClearAlarm"
 en = "Clear alarm"
 fr = "Retirer l'alarme"

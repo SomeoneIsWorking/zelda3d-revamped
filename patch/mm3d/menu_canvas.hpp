@@ -53,8 +53,9 @@ public:
   void face(uint8_t frame, uint8_t mark, bool clock, float x, float y, float size);
   // A layout of the game's, over what is drawn so far.
   void layout(void *layout);
-  // A message in the game's font, `size` points high, at y by its room's placing.
-  void text(MenuText &text, int32_t message, float x, float y, Align align, float size, Ink ink);
+  // A message in the game's font, `size` points high, at y by its room's placing; its laid-out
+  // width.
+  float text(MenuText &text, int32_t message, float x, float y, Align align, float size, Ink ink);
 
 private:
   static constexpr size_t kPictures = 160;

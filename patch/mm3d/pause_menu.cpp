@@ -254,15 +254,53 @@ float menuTimeWidth(uint32_t minutes, float scale) {
   return kMenuClockDigit * scale * static_cast<float>(timeGlyphs(minutes, glyphs));
 }
 
-float drawMenuTime(MenuCanvas &canvas, uint32_t minutes, float x, float middle, float scale) {
-  const AtlasPiece *glyphs[5];
-  const size_t count = timeGlyphs(minutes, glyphs);
+namespace {
+
+// The glyphs a clock digit apart, a gap of `gap` digits before glyph `gapBefore` and after it.
+float drawGlyphs(MenuCanvas &canvas, const AtlasPiece *const *glyphs, size_t count, float x,
+                 float middle, float scale, size_t gapBefore = SIZE_MAX, float gap = 0.0F) {
   for (size_t i = 0; i < count; ++i) {
+    x += i == gapBefore ? kMenuClockDigit * scale * gap : 0.0F;
     canvas.piece(*glyphs[i], x, middle - kAtlasColon.height * scale / 2.0F,
                  glyphs[i]->width * scale, glyphs[i]->height * scale);
     x += kMenuClockDigit * scale;
+    x += i == gapBefore ? kMenuClockDigit * scale * gap : 0.0F;
   }
   return x;
+}
+
+// A number's digits up to three, most significant first; how many. Constant divisors: the CPU
+// has no divide.
+size_t numberGlyphs(uint32_t value, const AtlasPiece **glyphs) {
+  size_t count = 0;
+  if (value >= 100) {
+    glyphs[count++] = &kAtlasDigits[value / 100 % 10];
+  }
+  if (value >= 10) {
+    glyphs[count++] = &kAtlasDigits[value / 10 % 10];
+  }
+  glyphs[count++] = &kAtlasDigits[value % 10];
+  return count;
+}
+
+} // namespace
+
+float drawMenuTime(MenuCanvas &canvas, uint32_t minutes, float x, float middle, float scale) {
+  const AtlasPiece *glyphs[5];
+  return drawGlyphs(canvas, glyphs, timeGlyphs(minutes, glyphs), x, middle, scale);
+}
+
+float drawMenuCount(MenuCanvas &canvas, uint32_t count, uint32_t capacity, float x, float middle,
+                    float scale) {
+  const AtlasPiece *glyphs[7];
+  size_t used = numberGlyphs(count, glyphs);
+  if (capacity == 0) {
+    return drawGlyphs(canvas, glyphs, used, x, middle, scale);
+  }
+  const size_t slash = used;
+  glyphs[used++] = &kAtlasSlash;
+  used += numberGlyphs(capacity, glyphs + used);
+  return drawGlyphs(canvas, glyphs, used, x, middle, scale, slash, 0.4F);
 }
 
 bool singleScreenMenus() {
