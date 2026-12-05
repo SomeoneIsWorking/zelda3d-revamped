@@ -34,10 +34,14 @@ inline constexpr int32_t kMatrixFloats = 12;
 inline constexpr float kIdentity[kMatrixFloats] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0};
 // The actors whose feet bend the lawn.
 inline constexpr uint32_t kWalkers[] = {kActorCatPlayer, kActorCatNpc, kActorCatEnemy};
-// A trail point is pressed fully when a foot is on it and lets go over this many ticks.
-inline constexpr float kRecovery = 45.0F;
+// A trail point keeps this much of its press each tick once its foot lifts.
+inline constexpr float kLetGo = 0.8F;
+inline constexpr float kLetGone = 0.02F;
+// A foot this high over its floor presses fully, and none from kLifted up; a planted foot is 3 up.
+inline constexpr float kPlanted = 4.0F;
+inline constexpr float kLifted = 8.0F;
 // A foot this close to a trail point, in world units, presses it again rather than a new one.
-inline constexpr float kSameStep = 8.0F;
+inline constexpr float kSameStep = 4.0F;
 inline constexpr int32_t kTrailPoints = sizeof(SlotLink::lawn_trail) / (4 * sizeof(float));
 
 struct Point {
@@ -56,7 +60,7 @@ public:
     }
     ticks_++;
     for (Point &point : trail_) {
-      point.press = point.press > 1.0F / kRecovery ? point.press - 1.0F / kRecovery : 0.0F;
+      point.press = point.press * kLetGo > kLetGone ? point.press * kLetGo : 0.0F;
     }
     for (const uint32_t category : kWalkers) {
       for (auto actor = guest::read<uintptr_t>(play, kPlayActorCtx + kActorCtxLists +
@@ -130,8 +134,9 @@ private:
     slotLink().lawn_marker = guest::read<uint32_t>(manager, kCmbManagerVertices);
   }
 
-  // An actor's feet, or where it stands when its draw keeps none, press the trail.
+  // An actor's feet on its floor, or where it stands when its draw keeps none, press the trail.
   void step(uintptr_t actor) {
+    const auto floor = guest::read<float>(actor + kActorFloorHeight);
     const uintptr_t feet = actor + kActorShape + kActorShapeFeetPos;
     bool kept = false;
     for (int32_t foot = 0; foot < 2; foot++) {
@@ -140,18 +145,32 @@ private:
       const float y = guest::read<float>(at + sizeof(float));
       const float z = guest::read<float>(at + 2 * sizeof(float));
       if (x != 0.0F || y != 0.0F || z != 0.0F) {
-        press(x, y, z);
+        press(x, y, z, floor);
         kept = true;
       }
     }
     if (!kept) {
       const uintptr_t at = actor + kActorWorld;
-      press(guest::read<float>(at), guest::read<float>(at + sizeof(float)), guest::read<float>(at + 2 * sizeof(float)));
+      press(guest::read<float>(at), guest::read<float>(at + sizeof(float)),
+            guest::read<float>(at + 2 * sizeof(float)), floor);
     }
   }
 
+  // How hard a foot this high over its floor presses: fully when planted, none once lifted.
+  static float weight(float y, float floor) {
+    const float over = y - floor;
+    if (over <= kPlanted) {
+      return 1.0F;
+    }
+    return over >= kLifted ? 0.0F : (kLifted - over) * (1.0F / (kLifted - kPlanted));
+  }
+
   // The point nearest the foot within kSameStep is pressed again; else the one most let go is moved there.
-  void press(float x, float y, float z) {
+  void press(float x, float y, float z, float floor) {
+    const float hard = weight(y, floor);
+    if (hard <= 0.0F) {
+      return;
+    }
     Point *target = &trail_[0];
     float nearest = kSameStep * kSameStep;
     bool same = false;
@@ -170,7 +189,7 @@ private:
         }
       }
     }
-    *target = {x, y, z, 1.0F};
+    *target = {x, y, z, same && target->press > hard ? target->press : hard};
   }
 
   // Lit as Gameplay_Draw lights the rooms' models (Room_LightAll): the scene's lights, no point lights.
