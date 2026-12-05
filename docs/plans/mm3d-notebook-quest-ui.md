@@ -1,3 +1,10 @@
+---
+id: mm3d-notebook-quest-ui
+title: "MM3D: the Bombers' Notebook as a quest journal"
+status: done
+created: 2026-12-03
+---
+
 # MM3D: the Bombers' Notebook as a quest journal
 
 User, 2026-12-03 (Fedora desktop), on the notebook drawn on the top screen (75fee11): "This
