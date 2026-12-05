@@ -144,6 +144,18 @@ en = "Final Day"
 fr = "Dernier jour"
 es = "Día final"
 
+[[message]]
+name = "Transformation"
+en = "Transformation"
+fr = "Transformation"
+es = "Transformación"
+
+[[message]]
+name = "TransformationRow"
+en = "TRANSFORMATION MASKS: TOP ROW"
+fr = "MASQUES DE TRANSFORMATION : EN HAUT"
+es = "MÁSCARAS DE TRANSFORMACIÓN: ARRIBA"
+
 # Each item's message (0x1700 + item, decomp docs/message.md): its name, a line break, its
 # description; the menus show the two apart.
 [[split]]

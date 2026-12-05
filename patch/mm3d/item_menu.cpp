@@ -30,6 +30,10 @@ inline constexpr float kAmmoMiddle = 68.0F;
 inline constexpr float kAmmoSize = 9.0F;
 inline constexpr float kAmmoGap = 4.0F;
 inline constexpr float kAmmoDigits = 0.9F;
+// A transformation mask's kind on the ammo line's place, and the masks' note under the grid.
+inline constexpr float kGridNoteLeft = 12.0F;
+inline constexpr float kGridNoteMiddle = 209.0F;
+inline constexpr float kGridNoteSize = 8.0F;
 inline constexpr float kDescriptionTop = 86.0F;
 inline constexpr float kDescriptionSize = 10.0F;
 inline constexpr float kSlotsTop = 140.0F;
@@ -40,6 +44,7 @@ inline constexpr MenuPrompt kPrompts[] = {{&kAtlasPillSlot, 262.0F, kMenuTextAss
 constinit MenuText name;
 constinit MenuText description{TextRoom::Paragraph};
 constinit MenuText ammoLabel;
+constinit MenuText gridNote;
 
 inline constexpr int32_t kNoUpgrade = -1;
 
@@ -88,6 +93,10 @@ uint32_t capacity(int32_t upgrade) {
                                (index * kUpgradeLevels + level) * sizeof(uint16_t));
 }
 
+bool transformation(uint8_t item) {
+  return item >= kItemMaskDeku && item <= kItemMaskFierceDeity;
+}
+
 uint32_t ammo(uint8_t item) {
   return guest::function<uint8_t (*)(uint32_t)>(kInventoryGetAmmo)(item);
 }
@@ -123,9 +132,9 @@ void clickItemMenu(MenuTab tab, uintptr_t screen) {
 }
 
 void stepItemColumn(void *screen, void *input, int32_t step, int32_t first, int32_t last) {
-  const int32_t grid = static_cast<int32_t>(kItemColumns) - 1;
+  // `last` is the screen's buttonColumn, one past its grid: 5 on Items, 6 on Masks.
   guest::function<void (*)(void *, void *, int32_t, int32_t, int32_t)>(kItemScreenStepColumn)(
-      screen, input, step, first, singleScreenMenus() ? grid : last);
+      screen, input, step, first, singleScreenMenus() ? last - 1 : last);
 }
 
 void drawItemMenu(void *manager, MenuTab tab, uintptr_t screen) {
@@ -164,6 +173,10 @@ void drawItemMenu(void *manager, MenuTab tab, uintptr_t screen) {
     }
   }
   canvas.piece(kAtlasRule, kRuleX, kRuleTop, 1.0F, kRuleHeight);
+  if (masks) {
+    canvas.text(gridNote, kMenuTextTransformationRow, kGridNoteLeft, kGridNoteMiddle, Align::Left,
+                kGridNoteSize, Ink::Faded);
+  }
   if (chosen != kItemIconNone) {
     canvas.piece(kAtlasCellBig, kDetailLeft, kDetailTop);
     canvas.item(chosen, kDetailLeft + kAtlasCellBig.width / 2.0F,
@@ -175,6 +188,9 @@ void drawItemMenu(void *manager, MenuTab tab, uintptr_t screen) {
                                       kAmmoSize, Ink::Faded);
       drawMenuCount(canvas, ammo(chosen), line.upgrade == kNoUpgrade ? 0 : capacity(line.upgrade),
                     kNameLeft + width + kAmmoGap, kAmmoMiddle, kAmmoDigits);
+    } else if (transformation(chosen)) {
+      canvas.text(ammoLabel, kMenuTextTransformation, kNameLeft, kAmmoMiddle, Align::Left,
+                  kAmmoSize, Ink::Faded);
     }
     canvas.text(description, kMenuTextItemDescription + chosen, kDetailLeft, kDescriptionTop,
                 Align::Left, kDescriptionSize, Ink::Dark);
