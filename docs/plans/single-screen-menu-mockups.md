@@ -1,3 +1,10 @@
+---
+id: single-screen-menu-mockups
+title: Single-screen menu mockups
+status: done
+created: 2026-12-03
+---
+
 # Single-screen menu mockups
 
 User, 2026-12-03 (Fedora desktop): "[quote removed]"
@@ -131,6 +138,18 @@ Mockups in `mockups/` (placeholder art and note sequences; the layout is the des
   item buttons' column one past the fifth (decomp docs/ui.md, `ItemScreen_Update`), where the tab
   drew no cursor and no item (run bcol1); with single-screen menus they wrap within the grid
   (`stepItemColumn`, hooks.s), seen (bcol3: Right on the bomb goes to the bow, Left back).
+- 2026-12-05: the Masks tab as its mockup: its sixth column was out of the pad's reach (run base2:
+  Right on the Mask of Truth went back to the Deku Mask), since `stepItemColumn` capped both tabs
+  at the Items grid's last column; it now takes the screen's own `buttonColumn` less one, 4 on
+  Items and 5 on Masks. A transformation mask (Deku to Fierce Deity, decomp `ITEM_MASK_DEKU` to
+  `ITEM_MASK_FIERCE_DEITY`) shows "Transformation" under its name, and the grid has the mockup's
+  "[quote removed]" under it. Seen (mk1, 3x): Right five times from the Deku Mask
+  reaches Kafei's Mask, once more wraps to the Deku Mask, Left back to Kafei's; Fierce Deity's
+  Mask with "Transformation". The same run walks every tab against its mockup: Items (Hero's Bow,
+  Quiver 20 / 30), Songs (Song of Storms on the staff), the Map under the header (R from it opens
+  the Notebook), the Notebook's Events and Schedule. Nothing differs from the mockups but the
+  Notebook's view switch: Y in the footer, where the mockup drew Events and Schedule as tabs in
+  its own header, which the five tabs' header replaced.
 
 ## Work
 1. One pause-menu owner in the patch: the header (tabs, day, clock), the footer's prompts and the

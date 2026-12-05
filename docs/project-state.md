@@ -14,7 +14,7 @@ S001 to S007, the user's active list, 2026-12-05 (Fedora): "[quote removed]"
 
 | ID | Capability or outcome | State | Record |
 |---|---|---|---|
-| S001 | "[quote removed]" | partial | docs/plans/single-screen-menu-mockups.md, docs/plans/mm3d-notebook-quest-ui.md, docs/plans/mm3d-single-screen.md |
+| S001 | "[quote removed]" | verified | docs/plans/single-screen-menu-mockups.md, docs/plans/mm3d-notebook-quest-ui.md, docs/plans/mm3d-single-screen.md |
 | S002 | "[quote removed]" | partial | docs/plans/replay-interpolation.md, docs/issues/oot3d-crawl-camera-not-interpolated.md |
 | S003 | "3D vines" | missing | docs/plans/3d-vegetation.md, docs/issues/deku-vines.md |
 | S004 | "[quote removed]" | missing | docs/plans/oot3d-chest-skip.md |

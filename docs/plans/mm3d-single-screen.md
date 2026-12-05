@@ -1,3 +1,10 @@
+---
+id: mm3d-single-screen
+title: "Our own single screen (MM3D; OoT3D as fallback)"
+status: in-progress
+created: 2026-11-13
+---
+
 # Our own single screen (MM3D; OoT3D as fallback)
 
 User: "[quote removed]"; on the CC BY-NC-ND and fork routes: "[quote removed]"
