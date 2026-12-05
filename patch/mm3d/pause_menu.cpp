@@ -4,6 +4,7 @@
 #include "pause_menu.hpp"
 
 #include "../common/guest.hpp"
+#include "menu_pointer.hpp"
 #include "menu_text.hpp"
 #include "options.hpp"
 #include "slot_link.hpp"
@@ -55,6 +56,13 @@ struct FrameTexts {
 };
 constinit FrameTexts texts;
 
+// The footer's prompts as last drawn, which a click presses.
+struct ShownPrompts {
+  MenuPrompt prompts[kMenuPromptsMost]{};
+  size_t count = 0;
+};
+constinit ShownPrompts shown;
+
 void drawPrompt(MenuText &text, const MenuPrompt &prompt) {
   canvas.piece(*prompt.pill, prompt.left, kPillTop);
   canvas.text(text, prompt.message, prompt.left + prompt.pill->width + kPillGap, kFooterMiddle,
@@ -95,18 +103,84 @@ int32_t tabTakingShoulders() {
   return -1;
 }
 
+bool tabOpens(int32_t tab) {
+  return tab >= 0 && tab < kTabHostCount &&
+         (kTabHosts[tab].tab != MenuTab::Notebook || notebookOwned());
+}
+
+// The header's tab under the point, or -1.
+int32_t tabAt(const MenuPoint &at) {
+  if (at.y < kMenuTabTop || at.y >= kMenuTabTop + kAtlasTabOn.height || at.x < kMenuTabLeft) {
+    return -1;
+  }
+  const auto tab = static_cast<int32_t>((at.x - kMenuTabLeft) / kMenuTabPitch);
+  const float left = kMenuTabLeft + kMenuTabPitch * static_cast<float>(tab);
+  return tab < kTabHostCount && at.x < left + kAtlasTabOn.width ? tab : -1;
+}
+
+// The button of the footer's prompt under the point: from its pill to the next prompt's.
+uint32_t promptAt(const MenuPoint &at) {
+  if (at.y < kPillTop) {
+    return 0;
+  }
+  for (size_t i = 0; i < shown.count; ++i) {
+    const float right = i + 1 < shown.count ? shown.prompts[i + 1].left : kClockRight;
+    if (at.x >= shown.prompts[i].left && at.x < right) {
+      return shown.prompts[i].button;
+    }
+  }
+  return 0;
+}
+
+// The Map tab is the game's map under our header: the map takes the touches below it.
+bool mapTakes(const MenuPoint &at) {
+  return at.y >= kMenuTabTop + kAtlasTabOn.height;
+}
+
+// A click on the header's tabs or the footer's prompts; whether it changed the tab.
+bool clickFrame(uint8_t *play, int32_t tab) {
+  MenuPoint at{};
+  if (!menuPress(at)) {
+    return false;
+  }
+  if (const int32_t clicked = tabAt(at); clicked >= 0) {
+    takeMenuPress();
+    if (clicked == tab || !tabOpens(clicked)) {
+      return false;
+    }
+    screens::change(kTabHosts[clicked].screen);
+    return true;
+  }
+  if (kTabHosts[tab].tab == MenuTab::Map) {
+    return false;
+  }
+  if (const uint32_t button = promptAt(at); button != 0) {
+    takeMenuPress();
+    guest::write(play, kPlayInputPressed, guest::read<uint32_t>(play, kPlayInputPressed) | button);
+  }
+  return false;
+}
+
 } // namespace
+
+bool readMenuTouch(void *status) {
+  const int32_t tab = singleScreenMenus() ? tabTakingShoulders() : -1;
+  if (tab < 0) {
+    return false;
+  }
+  return readMenuPointer(status, kTabHosts[tab].tab == MenuTab::Map ? mapTakes : nullptr);
+}
 
 void updateMenuTabs() {
   uint8_t *play = screens::gameState();
   if (play == nullptr || screens::changing()) {
     return;
   }
-  updateSongMenu(play);
-  if (!singleScreenMenus()) {
+  const int32_t tab = singleScreenMenus() ? tabTakingShoulders() : -1;
+  if (tab >= 0 && clickFrame(play, tab)) {
     return;
   }
-  const int32_t tab = tabTakingShoulders();
+  updateSongMenu(play);
   if (tab < 0) {
     return;
   }
@@ -122,8 +196,7 @@ void updateMenuTabs() {
   guest::write(play, kPlayInputPressed2,
                guest::read<uint32_t>(play, kPlayInputPressed2) & ~(kButtonL | kButtonR));
   const int32_t next = tab + step;
-  if (next < 0 || next >= kTabHostCount ||
-      (kTabHosts[next].tab == MenuTab::Notebook && !notebookOwned())) {
+  if (!tabOpens(next)) {
     return;
   }
   screens::change(kTabHosts[next].screen);
@@ -186,6 +259,7 @@ void drawHeader(MenuTab selected) {
 
 void drawMenuHeader(void *manager, MenuTab selected, uint32_t after) {
   canvas.begin(manager, after);
+  shown.count = 0;
   canvas.piece(kAtlasHeader, 0.0F, 0.0F);
   drawHeader(selected);
 }
@@ -199,8 +273,10 @@ MenuCanvas &beginMenu(void *manager, MenuTab selected, bool slotsHint, const Men
     canvas.text(texts.hint, kMenuTextKeysHint, kHintLeft, kFooterMiddle, Align::Left, kHintSize,
                 Ink::Faded);
   }
+  shown.count = 0;
   for (size_t i = 0; i < count && i < kMenuPromptsMost; ++i) {
     drawPrompt(texts.prompts[i], prompts[i]);
+    shown.prompts[shown.count++] = prompts[i];
   }
   return canvas;
 }
