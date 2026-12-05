@@ -4,6 +4,7 @@
 
 #include "menu_canvas.hpp"
 #include "menu_text.hpp"
+#include "symbols.hpp"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -17,8 +18,13 @@ inline constexpr size_t kMenuTabCount = 5;
 // The player's choice (options.toml menu_layout): the single-screen design over the game's screens.
 bool singleScreenMenus();
 
-// The single-screen menus' tabs on L and R, before the screen's update reads them (hooks.s).
+// The single-screen menus' tabs on L and R and on a click, and a click on a footer prompt pressing
+// its button, before the screen's update reads them (hooks.s).
 void updateMenuTabs();
+
+// The stylus while a tab is up (top_touch_screen.cpp readTouch): whether a tab took it (the Map
+// tab leaves the game its map below the header).
+bool readMenuTouch(void *status);
 
 // Whether the save holds the Bombers' Notebook, which the Notebook tab opens (notebook.cpp).
 bool notebookOwned();
@@ -27,15 +33,17 @@ bool notebookOwned();
 // draws whole, in the orders after `after`.
 void drawMenuHeader(void *manager, MenuTab selected, uint32_t after);
 
-// A footer prompt: its button's pill, the pill's left and the words after it.
+// A footer prompt: its button's pill, the pill's left, the words after it and the button a click
+// on it presses (0: none, as for a slot's).
 struct MenuPrompt {
   const AtlasPiece *pill;
   float left;
   int32_t message;
+  uint32_t button;
 };
 inline constexpr size_t kMenuPromptsMost = 3;
 inline constexpr float kMenuCloseLeft = 338.0F;
-inline constexpr MenuPrompt kMenuClose{&kAtlasPillB, kMenuCloseLeft, kMenuTextClose};
+inline constexpr MenuPrompt kMenuClose{&kAtlasPillB, kMenuCloseLeft, kMenuTextClose, kButtonB};
 
 // Starts the frame's menu on the top screen: the panel, the tabs with `selected` lit, the day and
 // the clock, and the footer: the slots' keys hint where `slotsHint`, and `count` prompts. The

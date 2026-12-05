@@ -6,6 +6,7 @@
 #include "notebook_menu.hpp"
 
 #include "../common/guest.hpp"
+#include "menu_pointer.hpp"
 #include "menu_text.hpp"
 #include "notebook_data.hpp"
 #include "pause_menu.hpp"
@@ -126,6 +127,12 @@ float minuteX(uint32_t minutes) {
   return kDayWidth * static_cast<float>(minutes) / static_cast<float>(nb::kDayMinutes);
 }
 
+// A window's bar across its lane, never thinner than kBarMinWidth.
+float barWidth(const nb::Window &window) {
+  const float length = window.end > window.start ? minuteX(window.end - window.start) : 0.0F;
+  return length > kBarMinWidth ? length : kBarMinWidth;
+}
+
 uint32_t clockMinutes(uint32_t fromDayStart) {
   return (fromDayStart + nb::kDayStartMinutes) % nb::kDayMinutes;
 }
@@ -227,6 +234,15 @@ public:
     }
     const uint32_t pressed = guest::read<uint32_t>(play, kPlayInputPressed) |
                              guest::read<uint32_t>(play, kPlayInputPressed2);
+    MenuPoint at{};
+    if (menuPress(at)) {
+      takeMenuPress();
+      if (view_ == View::Events) {
+        clickEvents(screen, at);
+      } else {
+        clickSchedule(at);
+      }
+    }
     if ((pressed & kButtonY) != 0) {
       view_ = view_ == View::Events ? View::Schedule : View::Events;
     } else if (view_ == View::Events) {
@@ -249,14 +265,14 @@ public:
       const AlarmChoice choice = alarmChoice(screen);
       if (choice.possible) {
         prompts[count++] = {&kAtlasPillA, kAlarmPromptLeft,
-                            choice.set ? kMenuTextClearAlarm : kMenuTextSetAlarm};
+                            choice.set ? kMenuTextClearAlarm : kMenuTextSetAlarm, kButtonA};
       }
-      prompts[count++] = {&kAtlasPillY, kSchedulePromptLeft, kMenuTextNotebookSchedule};
+      prompts[count++] = {&kAtlasPillY, kSchedulePromptLeft, kMenuTextNotebookSchedule, kButtonY};
     } else {
       if (barEvent(screen) >= 0) {
-        prompts[count++] = {&kAtlasPillA, kDetailsPromptLeft, kMenuTextEventDetails};
+        prompts[count++] = {&kAtlasPillA, kDetailsPromptLeft, kMenuTextEventDetails, kButtonA};
       }
-      prompts[count++] = {&kAtlasPillY, kEventsPromptLeft, kMenuTextNotebookEvents};
+      prompts[count++] = {&kAtlasPillY, kEventsPromptLeft, kMenuTextNotebookEvents, kButtonY};
     }
     prompts[count++] = kMenuClose;
     MenuCanvas &canvas = beginMenu(manager, MenuTab::Notebook, false, prompts, count);
@@ -335,6 +351,44 @@ private:
         nb::clearAlarm();
       } else if (choice.possible) {
         nb::setAlarm(choice.alarm);
+      }
+    }
+  }
+
+  // A click on a row of the list puts the cursor on its event.
+  void clickEvents(const uint8_t *screen, const MenuPoint &at) {
+    if (at.x < kRowLeft || at.x >= kRuleX || at.y < kListTop) {
+      return;
+    }
+    const auto row = static_cast<int32_t>((at.y - kListTop) / kRowPitch);
+    if (row < static_cast<int32_t>(kListRows) && isEvent(screen, listTop_ + row)) {
+      item_ = listTop_ + row;
+    }
+  }
+
+  // A click on a person's row puts the cursor on them, and on the bar under it if there is one.
+  void clickSchedule(const MenuPoint &at) {
+    const float top = kTableTop - 1.0F;
+    if (at.x < kRowLeft || at.x >= kTableRight || at.y < top) {
+      return;
+    }
+    const auto row = static_cast<uint32_t>((at.y - top) / kTablePitch);
+    uint32_t people[kSchedulePersonCount];
+    const uint32_t count = listedPeople(people);
+    if (row >= kTableRows || tableTop_ + row >= count) {
+      return;
+    }
+    if (person_ != tableTop_ + row) {
+      person_ = tableTop_ + row;
+      bar_ = 0;
+    }
+    Bar bars[kBarsMost];
+    const uint32_t barCount = barsOf(people[person_], bars);
+    for (uint32_t i = 0; i < barCount; ++i) {
+      const float left = dayLeft(bars[i].window.day) + minuteX(bars[i].window.start);
+      const float end = left + barWidth(bars[i].window);
+      if (at.x >= left - kBarCursorGrow && at.x < end + kBarCursorGrow) {
+        bar_ = i;
       }
     }
   }
@@ -573,8 +627,7 @@ private:
     for (uint32_t i = 0; i < count; ++i) {
       const nb::Window &window = bars[i].window;
       const float left = dayLeft(window.day) + minuteX(window.start);
-      const float length = window.end > window.start ? minuteX(window.end - window.start) : 0.0F;
-      const float width = length > kBarMinWidth ? length : kBarMinWidth;
+      const float width = barWidth(window);
       canvas.piece(kAtlasBar, left, barTop, width, kAtlasBar.height);
       if (cursor && i == (bar_ < count ? bar_ : count - 1)) {
         canvas.piece(kAtlasBarCursor, left - kBarCursorGrow, barTop - kBarCursorGrow,

@@ -136,7 +136,6 @@ list, a click on a row or a tab acts on it.
   Kafei, day 1, 16:00) and the prompt turning to Clear alarm, the clock on Kafei's row, long
   names whole, the lanes' edges clean.
 
-## Open
-- The Schedule's A on a bar whose event is not in the list (a step known before its event is
-  started) does nothing; the prompt is hidden then.
-- Mouse: the tab takes no clicks yet.
+- 2026-12-05, the mouse: a click on a row puts the cursor on its event, one on a person's row on
+  them and on the bar under it; the footer's prompts and the header's tabs take clicks as on every
+  tab (docs/plans/single-screen-menu-mockups.md). Seen (`nbc1`).

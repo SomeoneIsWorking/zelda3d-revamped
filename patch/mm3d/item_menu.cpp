@@ -28,7 +28,7 @@ inline constexpr float kNameSize = 14.0F;
 inline constexpr float kDescriptionTop = 86.0F;
 inline constexpr float kDescriptionSize = 10.0F;
 inline constexpr float kSlotsTop = 140.0F;
-inline constexpr MenuPrompt kPrompts[] = {{&kAtlasPillSlot, 262.0F, kMenuTextAssign}, kMenuClose};
+inline constexpr MenuPrompt kPrompts[] = {{&kAtlasPillSlot, 262.0F, kMenuTextAssign, 0}, kMenuClose};
 
 // The detail's texts.
 constinit MenuText name;

@@ -111,6 +111,13 @@ Mockups in `mockups/` (placeholder art and note sequences; the layout is the des
   side zones stay under it (`map_screen.cpp`, `drawMenuHeader`); the dungeon items' box
   (`item_set_base_g`) moved down under the top map's title scroll. The game's own Return, place
   name and A and X prompts stay at the bottom. Seen on the Ally (`map14`, `map15`).
+- 2026-12-05: the mouse on every tab (`menu_pointer.cpp`, `pause_menu.cpp`): the stylus, spread
+  over the top screen, is the tabs' own while one is up and never reaches the game's hidden pages;
+  a click on a header tab opens it, one on a footer prompt presses its button (Slot's has none),
+  and the Notebook takes clicks on its rows and on a person's bars. The Map tab leaves the game its
+  map below the header. Seen (`nbc1`, 3x): a row picked, Set alarm clicked (the alarm set), Schedule
+  clicked, Postman's Day 2 bar picked, the Items tab opened. Next: clicks on the Items, Masks and
+  Songs tabs' cells and rows.
 
 ## Work
 1. One pause-menu owner in the patch: the header (tabs, day, clock), the footer's prompts and the

@@ -10,6 +10,7 @@
 
 #include "../common/guest.hpp"
 #include "file_start_page.hpp"
+#include "pause_menu.hpp"
 #include "notebook_screen.hpp"
 #include "symbols.hpp"
 #include "ui_widget.hpp"
@@ -161,7 +162,9 @@ bool readTouch(void *reader, void *status) {
     guest::write(status, kTouchStatusX,
                  static_cast<uint16_t>(static_cast<float>(x) * kTopWidth / kTouchWidth + 0.5F));
   }
-  readNotebookTouch(status);
+  if (!readMenuTouch(status)) {
+    readNotebookTouch(status);
+  }
   return read;
 }
 

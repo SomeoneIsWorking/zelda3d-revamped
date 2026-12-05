@@ -367,14 +367,8 @@ void updateScheduleScreen(void *self, void *context) {
 }
 
 void readNotebookTouch(void *status) {
-  if (!notebookUp()) {
-    return;
-  }
-  if (pagesChosen()) {
+  if (notebookUp() && pagesChosen()) {
     pages.readTouch(status);
-  } else {
-    // The tab's pages are not the game's: nothing there takes a touch.
-    guest::write<uint8_t>(status, kTouchStatusTouched, 0);
   }
 }
 
