@@ -148,6 +148,7 @@ All MIT, written from scratch on each game's decomp (`decomp/oot3d`, our fork of
 Each ships as the `code.ips` that rides on the set's baked `code.bin`.
 
 - Press-Start cutscene skip, both games: [plans/cutscene-skip.md](plans/cutscene-skip.md).
+- Press-Start chest opening skip, OoT3D: [plans/oot3d-chest-skip.md](plans/oot3d-chest-skip.md).
 - Quick Text and optional autosave for OoT3D: [plans/oot3d-qol.md](plans/oot3d-qol.md).
 - Right-stick free camera: [plans/pad-features.md](plans/pad-features.md). Controls, item slots and the HUD: [plans/pc-controls-hud.md](plans/pc-controls-hud.md).
 - Options: each patch lists its switches in `patch/<game>/options.toml` and keeps them, one byte
