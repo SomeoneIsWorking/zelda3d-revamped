@@ -122,6 +122,12 @@ void clickItemMenu(MenuTab tab, uintptr_t screen) {
   guest::write(itemScreen, kItemScreenCursorRow, static_cast<int8_t>(row));
 }
 
+void stepItemColumn(void *screen, void *input, int32_t step, int32_t first, int32_t last) {
+  const int32_t grid = static_cast<int32_t>(kItemColumns) - 1;
+  guest::function<void (*)(void *, void *, int32_t, int32_t, int32_t)>(kItemScreenStepColumn)(
+      screen, input, step, first, singleScreenMenus() ? grid : last);
+}
+
 void drawItemMenu(void *manager, MenuTab tab, uintptr_t screen) {
   MenuCanvas &canvas =
       beginMenu(manager, tab, true, kPrompts, sizeof(kPrompts) / sizeof(kPrompts[0]));
