@@ -118,7 +118,9 @@ Mockups in `mockups/` (placeholder art and note sequences; the layout is the des
   map below the header. Seen (`nbc1`, 3x): a row picked, Set alarm clicked (the alarm set), Schedule
   clicked, Postman's Day 2 bar picked, the Items tab opened. A click on an Items or Masks cell puts
   the game's cursor there (`ItemScreen` cursorColumn and cursorRow), one on a song's row the Songs
-  cursor; seen (`nbc2`). Next: a click on a slot assigning the cursor's thing to it.
+  cursor; seen (`nbc2`). A click on a slot presses that slot's button, so it takes the cursor's
+  item, mask or song as the button does (`clickedMenuSlots`, read by `slot_items.cpp`); seen
+  (`nbc3`: the Hero's Bow onto the D-pad's up).
 
 ## Work
 1. One pause-menu owner in the patch: the header (tabs, day, clock), the footer's prompts and the
