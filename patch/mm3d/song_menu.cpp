@@ -44,7 +44,7 @@ inline constexpr float kDoesTop = 104.0F;
 inline constexpr float kDoesSize = 9.0F;
 inline constexpr float kSlotsTop = 150.0F;
 inline constexpr MenuPrompt kPrompts[] = {
-    {&kAtlasPillSlot, 222.0F, kMenuTextAssign}, {&kAtlasPillA, 296.0F, kMenuTextPlay}, kMenuClose};
+    {&kAtlasPillSlot, 222.0F, kMenuTextAssign, 0}, {&kAtlasPillA, 296.0F, kMenuTextPlay, kButtonA}, kMenuClose};
 
 struct SongTexts {
   MenuText names[kRowCount];
