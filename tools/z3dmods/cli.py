@@ -14,6 +14,7 @@ from z3dmods import (
     ctr,
     games,
     harness,
+    harness_host,
     host_install,
     input_test,
     install,
@@ -48,6 +49,9 @@ def rominfo(args: argparse.Namespace) -> None:
 
 def install_set(args: argparse.Namespace) -> None:
     cfg = config.load()
+    if args.host:
+        harness_host.RemoteHost(cfg, args.host).install(cfg, args.games)
+        return
     for name in args.games:
         game = install.GameSet.named(cfg.repo, name)
         print(f"{name}: installed into {install.install(cfg, game)}")
@@ -128,6 +132,8 @@ def main() -> None:
     info.set_defaults(run=rominfo)
     inst = commands.add_parser("install", help="install a game's mod set into Azahar")
     inst.add_argument("games", nargs="+", choices=["oot3d", "mm3d"])
+    inst.add_argument("--host", help="build and install it on this ssh host instead, from this checkout as it is, "
+                      "for run --harness --host there")
     inst.set_defaults(run=install_set)
     made = commands.add_parser("setup", help="install the set of a dump's game into a z3d app user folder; the app's picker runs this")
     made.add_argument("--user", type=Path, required=True, help="the app's user folder (holds Azahar/)")
@@ -150,8 +156,8 @@ def main() -> None:
                      help="harness only: the system language the game boots in (default: the player's)")
     run.add_argument("--resolution", type=int, default=harness.RESOLUTION,
                      help="harness only: render scale, 1 is the 3DS's 400x240")
-    run.add_argument("--host", help="harness only: run the app on this ssh host (the build stays here); "
-                     "the run folder comes back here")
+    run.add_argument("--host", help="harness only: run the app on this ssh host, on the sets installed there "
+                     "(install --host); the run folder comes back here")
     run.set_defaults(run=run_steps)
     played = commands.add_parser("play", help="the z3d app's title picker, or one game directly, with the installed mods")
     played.add_argument("game", nargs="?", choices=["oot3d", "mm3d"])

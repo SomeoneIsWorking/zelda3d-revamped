@@ -1,15 +1,18 @@
-"""Where a harness run's app runs: this machine, or another over ssh (`--host`).
+"""Where a harness run's app runs and a set is built: this machine, or another over ssh (`--host`).
 
 A remote host gets a mirror under agents/z3d-mods/remote of its home folder: the app in bin/, the
-libraries it lacks in lib/, port-assets, the installed sets in data/load, and the checkout's run
-folders at their paths relative to the repo. The game's dump is the host's own ROM/3DS file of the
-same name, copied there when missing. The app talks the harness protocol over ssh's stdin and
-stdout; one run at a time holds the host's agents/.heavy.lock. The run folder comes back when the
-session ends.
+libraries it lacks in lib/, port-assets, the checkout's sources in src/ with its mod downloads, the
+sets it installs from them in data/load, and the checkout's run folders at their paths relative to
+the repo. The game's dump is the host's own ROM/3DS file of the same name, copied there when
+missing. A set is installed there by this program run in src/, inside the host's distrobox where
+local.json's build_boxes names one, with its data and settings in the mirror. The app talks the
+harness protocol over ssh's stdin and stdout; one run or build at a time holds the host's
+agents/.heavy.lock. The run folder comes back when the session ends.
 """
 
 from __future__ import annotations
 
+import json
 import shlex
 import subprocess
 from pathlib import Path
@@ -20,6 +23,11 @@ from z3dmods.config import Config
 from z3dmods.install import GameSet
 
 ROOT = "agents/z3d-mods/remote"
+# The mirror's checkout, and the data and settings folders its installs write in place of the player's.
+SOURCES = "src"
+DATA_HOME = "xdg-data"
+CONFIG_HOME = "xdg-config"
+APP_DATA = "app-data"
 LOCK = "agents/.heavy.lock"
 ROMS = "ROM/3DS"
 # Libraries the host's system has: the ones ldd finds there are not copied.
@@ -92,17 +100,51 @@ class RemoteHost:
         self._libraries(binary)
         self._send(cfg.port_assets, self.place(cfg.port_assets), "--delete", "--exclude=.git")
         load = cfg.azahar_data / "load"
-        kinds = ("mods", "textures") if app.uses_textures(game, textures) else ("mods",)
-        for kind in kinds:
-            source = load / kind / game.title_id
-            self._send(source, self.place(source), "-L", "--delete")
-        rom = cfg.rom(game.title_id)
-        if self._ssh(f"test -f {shlex.quote(str(self.place(rom)))} && echo yes || true") != "yes":
-            self._send(rom, self.place(rom))
+        mods = self.place(load / "mods" / game.title_id)
+        if self._ssh(f"test -d {shlex.quote(str(mods))} && echo yes || true") != "yes":
+            raise RuntimeError(f"{self._name} has no {game.title_id} set: install it there first "
+                               f"(z3dmods install <game> --host {self._name})")
+        self._send_rom(cfg.rom(game.title_id))
         # The user folder as seeded here, its load/ a link to the mirror's.
         target = self.place(user)
         self._send(user, target, "--delete", "--exclude=/Azahar/load")
         self._ssh(f"ln -sfn {shlex.quote(str(self.place(load)))} {shlex.quote(str(target / 'Azahar' / 'load'))}")
+
+    def _send_rom(self, rom: Path) -> None:
+        if self._ssh(f"test -f {shlex.quote(str(self.place(rom)))} && echo yes || true") != "yes":
+            self._send(rom, self.place(rom))
+
+    def install(self, cfg: Config, games: list[str]) -> None:
+        """Builds and installs the sets there from this checkout as it is, uncommitted changes too."""
+        sources = self._root / SOURCES
+        self._send(cfg.repo, sources, "--delete", "--filter=:- .gitignore")
+        self._send(cfg.mod_sources, sources / "env-assets" / "downloads", "--delete")
+        self._send(cfg.port_assets, self.place(cfg.port_assets), "--delete", "--exclude=.git")
+        # The install asks the app for its keys.
+        binary = app.binary(cfg)
+        self._send(binary, self.place(binary))
+        self._libraries(binary)
+        roms = {}
+        for title_id, rom in cfg.roms.items():
+            self._send_rom(rom)
+            roms[title_id] = str(self.place(rom))
+        local = json.dumps({"roms": roms})
+        self._ssh(f"printf %s {shlex.quote(local)} > {shlex.quote(str(sources / 'env-assets' / 'local.json'))}")
+        data = self._root / DATA_HOME
+        self._ssh(f"mkdir -p {shlex.quote(str(data))} && "
+                  f"ln -sfn {shlex.quote(str(self.place(cfg.azahar_data)))} {shlex.quote(str(data / 'azahar-emu'))}")
+        variables = {"XDG_DATA_HOME": str(data), "XDG_CONFIG_HOME": str(self._root / CONFIG_HOME),
+                     config.APP_DATA_ENV: str(self._root / APP_DATA),
+                     "PORT_ASSETS_DIR": str(self.place(cfg.port_assets)),
+                     config.APP_BINARY_ENV: str(self.place(binary)), "LD_LIBRARY_PATH": str(self._root / "lib")}
+        command = ["env", *(f"{key}={value}" for key, value in variables.items()),
+                   "uv", "run", "--frozen", "z3dmods", "install", *games]
+        box = cfg.build_boxes.get(self._name)
+        if box is not None:
+            command = ["distrobox", "enter", box, "--", *command]
+        script = (f"cd {shlex.quote(str(sources))} && exec 9>{shlex.quote(str(self._home / LOCK))} && flock 9 && "
+                  f"{shlex.join(command)}")
+        subprocess.run(["ssh", "-T", "-o", "BatchMode=yes", self._name, script], check=True)
 
     def _libraries(self, binary: Path) -> None:
         """Copies the app's libraries that the host lacks or that come from a build prefix here."""
