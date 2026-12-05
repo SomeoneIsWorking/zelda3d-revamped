@@ -1,3 +1,11 @@
+---
+id: 0030
+title: Setup in the app
+status: planned
+created: 2026-11-25
+updated: 2026-12-05
+---
+
 # Setup in the app
 
 The player's set (the mods built from their own dump and downloads) is made by the app itself, in

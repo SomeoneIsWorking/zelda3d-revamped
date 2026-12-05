@@ -1,3 +1,11 @@
+---
+id: 0012
+title: Kokiri Forest's people appear too late
+status: open
+created: 2026-12-03
+updated: 2026-12-05
+---
+
 # Kokiri Forest's people appear too late
 
 User, 2026-12-03 (Fedora, 3840x2160, OoT3D, Kokiri Forest by the Know-It-All house): bug report

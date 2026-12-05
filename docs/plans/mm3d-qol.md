@@ -1,3 +1,11 @@
+---
+id: 0022
+title: MM3D QoL in our patch: Quick Text and optional autosave
+status: done
+created: 2026-11-14
+updated: 2026-12-05
+---
+
 # MM3D QoL in our patch: Quick Text and optional autosave
 
 The same two switches OoT3D has ([oot3d-qol.md](oot3d-qol.md)), written for Majora's Mask 3D's

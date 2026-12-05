@@ -1,3 +1,11 @@
+---
+id: 0024
+title: Real stairs (OoT3D)
+status: done
+created: 2026-11-13
+updated: 2026-12-05
+---
+
 # Real stairs (OoT3D)
 
 User: the stairs mod from SomeoneIsWorking/zelda3d is wanted again, though that repo is deleted

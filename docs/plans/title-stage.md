@@ -1,3 +1,11 @@
+---
+id: 0034
+title: The title stage
+status: in-progress
+created: 2026-11-17
+updated: 2026-12-05
+---
+
 # The title stage
 
 The format is the Slant Stage (the `slant-stage` skill holds it); this plan holds what is

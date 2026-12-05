@@ -1,3 +1,11 @@
+---
+id: 0002
+title: The app exits at start on a set an older package made
+status: resolved
+created: 2026-12-03
+updated: 2026-12-05
+---
+
 # The app exits at start on a set an older package made
 
 Painted Wall session for the user, 2026-12-03 (Ally, 12:50 UTC): z3d "closed before it showed a

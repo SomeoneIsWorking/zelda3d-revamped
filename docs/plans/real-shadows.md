@@ -1,3 +1,11 @@
+---
+id: 0029
+title: Real shadows
+status: planned
+created: 2026-12-02
+updated: 2026-12-05
+---
+
 # Real shadows
 
 User, 2026-12-02 (Fedora): the line should be fixed, with 3D vines and real shadows as well (said of the grass
