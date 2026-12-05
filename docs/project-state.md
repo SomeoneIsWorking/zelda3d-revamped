@@ -20,14 +20,14 @@ issues in this project are". The rest is not active until the user raises it.
 | S004 | "More skips like chest opening" | missing | docs/plans/oot3d-chest-skip.md |
 | S005 | "More misaligned chest textures to fix" | partial | docs/issues/chest-textures.md |
 | S006 | "Faster climbing and faster pushing mods" | missing | docs/plans/oot3d-faster-push-climb.md |
-| S007 | Lawn bending underfoot too strong ("looks like a tank rolling over the grass") | partial | docs/issues/0001-lawn-bend-too-strong.md |
+| S007 | Lawn bending underfoot too strong ("looks like a tank rolling over the grass") | verified | docs/issues/0001-lawn-bend-too-strong.md |
 | S008 | Both games in one app, title picker, setup from the player's files | verified | README, docs/plans/title-stage.md, docs/plans/setup-in-app.md (in-app setup planned) |
 | S009 | 60 fps replay interpolation (G002) | partial | S002, docs/plans/replay-interpolation.md |
 | S010 | Press-Start cutscene skip, both games | verified | docs/plans/cutscene-skip.md |
 | S011 | Stepped stairs | verified | docs/plans/oot3d-stairs.md |
 | S012 | PC controls, Xbox glyphs, mouse camera and aim, free camera | verified | docs/plans/pc-controls-hud.md, docs/plans/xbox-glyphs.md, docs/plans/pad-features.md (gyro toggles left) |
 | S013 | Quick Text and autosave | verified | docs/plans/oot3d-qol.md, docs/plans/mm3d-qol.md |
-| S014 | 3D grass (host lawn, sway, bending) | partial | S007, docs/plans/3d-vegetation.md |
+| S014 | 3D grass (host lawn, sway, bending) | verified | S007, docs/plans/3d-vegetation.md |
 | S015 | High-resolution HUD | partial | docs/plans/hires-hud.md (MM3D's uncovered sheets) |
 | S016 | Linux and macOS releases | verified | docs/releases, docs/plans/packed-app.md |
 | S017 | Windows release | partial | docs/plans/all-platforms.md |

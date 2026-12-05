@@ -1,3 +1,10 @@
+---
+id: 3d-vegetation
+title: Real 3D grass and vines
+status: in-progress
+created: 2026-11-27
+---
+
 # Real 3D grass and vines
 
 User, 2026-11-27 (Fedora): "Two mod plans for much later:
@@ -138,8 +145,8 @@ emulated PICA200 into a native pass of the fork's renderer; the patch's tuft mod
 - Look: the ground's colour as now (vertex colour × texture mean × 2 under the rooms' lights) and
   the game's fog; blades get a per-blade lean and taper.
 - Sway: a wind phase in the vertex shader, per blade, travelling across the lawn.
-- Underfoot: the patch hands the host Link's and other actors' feet each tick; blades within reach
-  bend away from them and ease back up over about a second after they leave.
+- Underfoot: the patch hands the host Link's and other actors' planted feet each tick; blades
+  within a foot's reach bend partway away from it and spring back within about half a second.
 - Reach and density: blades to the edge of the visible lawn with distance LOD (fewer blades, wider
   far away), counted in draws and blades per present against the lawn off (perf-units).
 - Only the z3d app draws it; stock Azahar and a real 3DS get no lawn. The user, the same day: "I
@@ -161,11 +168,16 @@ Built the same day (fork `video_core: a lawn drawn at its marker's draw`, `app/s
   vertex colour's clamp at 1; white blades drew the lawn a quarter darker at the tips.
 - Sway: two waves across the lawn per blade, in ticks, so in-betweens move with the draw fraction.
 - Underfoot: the player's, NPCs' and enemies' feet (`ActorShape.feetPos`, else `Actor.world`)
-  press a 16-point trail; a point lets go over 45 ticks. Blades within 24 units lean away and down.
+  press a 16-point trail while on their floor (`Actor.floorHeight`): fully up to 4 units over it
+  (a planted child foot is 3 up), none from 8 (a lifted one reaches 15). A point keeps 0.8 of its
+  press a tick once its foot lifts. Blades within 9 units of a point lean away by half their height
+  and sink by 0.3 of it, by the strongest point, not the sum
+  ([issue 0001](../issues/0001-lawn-bend-too-strong.md): 24 units, summed, near flat and 45 ticks
+  read as a tank rolling over the grass).
 
 Proof, Kokiri Forest through `warp:0xEE` (`scratch/runs/hostlawn`, `hosttrail`, `hostsway`): the
-lawn covers the clearing to its far edge in the ground's colour; blades lie flat around Link's
-feet and the strip he walked stands back up within about 2.5 s; tips move between frames half a
+lawn covers the clearing to its far edge in the ground's colour; the blades at Link's planted
+feet part and stand back up within half a second (`bend3`, `bend7on` against `bend7off`); tips move between frames half a
 second apart while he stands. Cost, the baseline's recipe: `z3d` 71.93 G instructions against
 71.38 G with no lawn (+0.8 %, spread under 0.1 %) and 88.3 G for the PICA lawn; Vulkan worker
 0.905 G against 0.875 G and 1.72 G. GPU work, the core's `[perf] lawn` lines (2026-12-03, a
