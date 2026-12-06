@@ -34,12 +34,10 @@ Ocarina of Time 3D (USA, 0004000000033500) and Majora's Mask 3D (USA, 0004000000
   `--no-textures` turns the set's textures off; `--host ally` runs the app on the Ally, where every
   game run goes (user, 2026-12-05, Fedora desktop: "[quote removed]"), and
   where the sets are built too (user, 2026-12-05, Fedora desktop: "[quote removed]"; Fedora is
-  short on RAM). The app, sets and run folders are mirrored to `~/agents/z3d-mods/remote` there and
-  the run folder comes back. `... z3dmods install <game> --host ally` builds the set there, in the
-  `z3d-build` distrobox (`"build_boxes"` in `env-assets/local.json`); builds and runs there hold
-  `~/agents/.heavy.lock`. The Ally is astrobot's by default: while astrobot runs there, build and run
-  here (user, 2026-12-05, Fedora desktop: "[quote removed]"
-). The app builds against the pinned Azahar fork's
+  short on RAM). Each checkout's app, sets and run folders are mirrored to
+  `~/agents/z3d-mods/remote/<checkout folder>` there and the run folder comes back.
+  `... z3dmods install <game> --host ally` builds the set there, in the Ally's one shared
+  container (`"build_boxes"` in `env-assets/local.json`; re-harness `machines`). The app builds against the pinned Azahar fork's
   core (`"azahar_source"` in `env-assets/local.json`), installed once per revision under
   `azahar-core/` in the shared dependency prefix (`Config.dependencies`); see [docs/app.md](docs/app.md). Rebuild the app: `ninja -C build/app`.
 - `... z3dmods play [game]`: the z3d app in a window with the installed sets: its title picker, or

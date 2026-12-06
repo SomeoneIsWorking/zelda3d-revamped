@@ -608,10 +608,11 @@ runs, plus `savestate:<name>`, `loadstate:<name>`, `watch:<addr>,<size>`, `hits`
 (waits for that cutscene script, pressing the button meanwhile to advance text).
 `--host <ssh host>` runs the app there (`tools/z3dmods/harness_host.py`): the binary, the libraries
 the host lacks or that come from a build prefix, port-assets and the game's installed set go to
-`agents/z3d-mods/remote` in its home folder, the dump is its own `ROM/3DS` file of the same name,
-and the user folder is seeded here and sent. Paths in commands are the mirror's; the run folder
-(shots, recordings, the log) comes back when the session ends. One run at a time holds the
-host's `agents/.heavy.lock`.
+`agents/z3d-mods/remote/<checkout folder>` in its home folder, one mirror per checkout so worktrees
+working at once never run each other's build (the mod downloads are one shared copy beside them).
+The dump is its own `ROM/3DS` file of the same name, and the user folder is seeded here and sent.
+Paths in commands are the mirror's; the run folder (shots, recordings, the log) comes back when
+the session ends.
 Standalone runs (no `--harness`) also take `type:<text>`, which types into Azahar's software
 keyboard dialog and presses Return.
 
