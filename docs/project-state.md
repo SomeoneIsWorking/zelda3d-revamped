@@ -20,7 +20,7 @@ S001 to S007, the user's active list, 2026-12-05 (Fedora): "[quote removed]"
 | S004 | "[quote removed]" | partial: OoT3D chest skip verified; MM3D chests and other scenes missing | docs/plans/oot3d-chest-skip.md |
 | S005 | "[quote removed]" | partial | docs/issues/chest-textures.md |
 | S006 | "[quote removed]" | missing | docs/plans/oot3d-faster-push-climb.md |
-| S007 | Lawn bending underfoot too strong ("[quote removed]") | verified | docs/issues/0001-lawn-bend-too-strong.md |
+| S007 | Lawn bending underfoot too strong ("[quote removed]"); the first fix overshot to no visible bend | verified: separate footprints, run lb-final against lb-base2 | docs/issues/0001-lawn-bend-too-strong.md |
 | S008 | Both games in one app, title picker, setup from the player's files | verified | README, docs/plans/title-stage.md, docs/plans/setup-in-app.md (in-app setup planned) |
 | S009 | 60 fps replay interpolation (G002) | partial | S002, docs/plans/replay-interpolation.md |
 | S010 | Press-Start cutscene skip, both games | verified | docs/plans/cutscene-skip.md |

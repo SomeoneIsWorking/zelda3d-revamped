@@ -34,12 +34,16 @@ inline constexpr int32_t kMatrixFloats = 12;
 inline constexpr float kIdentity[kMatrixFloats] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0};
 // The actors whose feet bend the lawn.
 inline constexpr uint32_t kWalkers[] = {kActorCatPlayer, kActorCatNpc, kActorCatEnemy};
-// A trail point keeps this much of its press each tick once its foot lifts.
-inline constexpr float kLetGo = 0.8F;
-inline constexpr float kLetGone = 0.02F;
-// A foot this high over its floor presses fully, and none from kLifted up; a planted foot is 3 up.
-inline constexpr float kPlanted = 4.0F;
-inline constexpr float kLifted = 8.0F;
+// A trail point keeps this much of its press each tick once its foot lifts: half in a fifth of a
+// second, gone within a second.
+inline constexpr float kLetGo = 0.9F;
+inline constexpr float kLetGone = 0.04F;
+// A foot this high over its floor presses fully, and none from kLifted up: a standing child's foot
+// is 3 up, a running one lands 3.5 to 5 up and swings to 14.
+inline constexpr float kPlanted = 5.0F;
+inline constexpr float kLifted = 9.0F;
+// Feet farther than this from the eye press nothing: the trail's points go to the feet in view.
+inline constexpr float kSeen = 450.0F;
 // A foot this close to a trail point, in world units, presses it again rather than a new one.
 inline constexpr float kSameStep = 4.0F;
 inline constexpr int32_t kTrailPoints = sizeof(SlotLink::lawn_trail) / (4 * sizeof(float));
@@ -62,11 +66,15 @@ public:
     for (Point &point : trail_) {
       point.press = point.press * kLetGo > kLetGone ? point.press * kLetGo : 0.0F;
     }
+    float eye[3];
+    for (int32_t i = 0; i < 3; i++) {
+      eye[i] = guest::read<float>(play, kPlayView + kViewEye + i * sizeof(float));
+    }
     for (const uint32_t category : kWalkers) {
       for (auto actor = guest::read<uintptr_t>(play, kPlayActorCtx + kActorCtxLists +
                                                          category * kActorListEntrySize + kActorListHead);
            actor != 0; actor = guest::read<uintptr_t>(actor + kActorNext)) {
-        step(actor);
+        step(actor, eye);
       }
     }
     if (marker_ != nullptr) {
@@ -134,8 +142,17 @@ private:
     slotLink().lawn_marker = guest::read<uint32_t>(manager, kCmbManagerVertices);
   }
 
-  // An actor's feet on its floor, or where it stands when its draw keeps none, press the trail.
-  void step(uintptr_t actor) {
+  // An actor's feet on its floor near the eye, or where it stands when its draw keeps none, press the trail.
+  void step(uintptr_t actor, const float *eye) {
+    const uintptr_t world = actor + kActorWorld;
+    float far = 0.0F;
+    for (int32_t i = 0; i < 3; i++) {
+      const float d = guest::read<float>(world + i * sizeof(float)) - eye[i];
+      far += d * d;
+    }
+    if (far > kSeen * kSeen) {
+      return;
+    }
     const auto floor = guest::read<float>(actor + kActorFloorHeight);
     const uintptr_t feet = actor + kActorShape + kActorShapeFeetPos;
     bool kept = false;
@@ -150,9 +167,8 @@ private:
       }
     }
     if (!kept) {
-      const uintptr_t at = actor + kActorWorld;
-      press(guest::read<float>(at), guest::read<float>(at + sizeof(float)),
-            guest::read<float>(at + 2 * sizeof(float)), floor);
+      press(guest::read<float>(world), guest::read<float>(world + sizeof(float)),
+            guest::read<float>(world + 2 * sizeof(float)), floor);
     }
   }
 
