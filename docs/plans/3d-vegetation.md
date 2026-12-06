@@ -146,7 +146,7 @@ emulated PICA200 into a native pass of the fork's renderer; the patch's tuft mod
   the game's fog; blades get a per-blade lean and taper.
 - Sway: a wind phase in the vertex shader, per blade, travelling across the lawn.
 - Underfoot: the patch hands the host Link's and other actors' planted feet each tick; blades
-  within a foot's reach bend partway away from it and spring back within about half a second.
+  within a foot's reach part away from it and stand back up within about a second.
 - Reach and density: blades to the edge of the visible lawn with distance LOD (fewer blades, wider
   far away), counted in draws and blades per present against the lawn off (perf-units).
 - Only the z3d app draws it; stock Azahar and a real 3DS get no lawn. The user, the same day: "I
@@ -168,12 +168,13 @@ Built the same day (fork `video_core: a lawn drawn at its marker's draw`, `app/s
   vertex colour's clamp at 1; white blades drew the lawn a quarter darker at the tips.
 - Sway: two waves across the lawn per blade, in ticks, so in-betweens move with the draw fraction.
 - Underfoot: the player's, NPCs' and enemies' feet (`ActorShape.feetPos`, else `Actor.world`)
-  press a 16-point trail while on their floor (`Actor.floorHeight`): fully up to 4 units over it
-  (a planted child foot is 3 up), none from 8 (a lifted one reaches 15). A point keeps 0.8 of its
-  press a tick once its foot lifts. Blades within 9 units of a point lean away by half their height
-  and sink by 0.3 of it, by the strongest point, not the sum
+  press a 16-point trail while on their floor (`Actor.floorHeight`): fully up to 5 units over it
+  (a running child foot lands 3.5 to 5 up), none from 9; feet more than 450 units from the eye
+  press nothing. A point keeps 0.9 of its press a tick once its foot lifts, gone within about a
+  second. Blades within 4 units of a point lean away by their full height and sink by half,
+  fading out to 11 units, by the strongest point, not the sum
   ([issue 0001](../issues/0001-lawn-bend-too-strong.md): 24 units, summed, near flat and 45 ticks
-  read as a tank rolling over the grass).
+  read as a tank rolling over the grass; 9 units at half lean and 0.8 a tick showed nothing).
 
 Proof, Kokiri Forest through `warp:0xEE` (`scratch/runs/hostlawn`, `hosttrail`, `hostsway`): the
 lawn covers the clearing to its far edge in the ground's colour; the blades at Link's planted
