@@ -1,5 +1,5 @@
 ---
-id: 37
+id: 0037
 title: A new worktree's first Ally run fails
 status: open
 symptom: z3dmods install/run --host ally from a fresh worktree stops on env-assets, xdg-data and decomp git paths
@@ -19,3 +19,5 @@ Found 2026-12-06 by the lawn lane, its first `--host ally` run from a worktree (
 - a run needs `PORT_ASSETS_DIR` set by hand, because the default path assumes the main checkout.
 
 Expected: any checkout installs and runs on the Ally with no hand steps.
+- `tools/z3dmods/config.py`: `port_assets` defaults to a path under the main checkout, wrong for a
+  worktree (found again by the skips lane, 2026-12-06, which also hit the three above).
