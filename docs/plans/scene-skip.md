@@ -1,0 +1,76 @@
+---
+id: scene-skip
+title: Press-Start scene skip (chests, doors, camera looks; OoT3D and MM3D)
+status: in-progress
+state_items: S004
+created: 2026-12-03
+updated: 2026-12-06
+---
+
+# Press-Start scene skip
+
+User, 2026-12-03 (Fedora, OoT3D), in bug report 20261203-121224: "[quote removed]"
+. User, 2026-12-05 (Fedora), active list: "[quote removed]"
+.
+
+Start skips the long fixed scenes the game holds the player in and plays over and over (a chest's
+opening, a door, a switch's or an actor's camera look), as the cutscene skip
+([cutscene-skip.md](cutscene-skip.md)) skips a scripted cutscene, in both games.
+
+## Which scenes
+Found by RE (what the game itself treats as "[quote removed]") and by play:
+- What holds the player is one test in each game, the one the game uses to ignore the player's
+  input and Start's pause: OoT3D's `Player_InBlockingCsMode` (0x35DB20), MM3D's `Player_Update`
+  (0x204A04): `stateFlags1 & PLAYER_STATE1_IN_CUTSCENE` (0x20000000) or the player's `csMode` /
+  `csAction` not 0, not dead (decomp/oot3d `docs/camera.md`, decomp/mm3d `docs/camera.md`).
+- Scenes under it, timed by watching (ticks from A or the step to the player free or the text):
+  - a chest's opening, both games: OoT3D's Kokiri Sword about 246, MM3D's South Clock Town red
+    rupee about 200;
+  - a small-key door: OoT3D's Bottom of the Well, 327 (unlock, chains, the door, the walk through);
+  - a switch's look at what it opens: OoT3D's Dodongo's Cavern floor switch, 206;
+  - by the same test, not timed one by one: every door between rooms, boss doors (the same door
+    hold), an actor's look (a boss's entrance, a block or a chest appearing) and MM3D's mask
+    transformations.
+- Not under it, and not this skip's: scripted cutscenes (the cutscene skip), a text box (an
+  NPC's item, the item's text after a chest; Quick Text), the ocarina, a scene change.
+
+## Design
+- Start, under the cutscene skip's switch ("Cutscene skip (Start)", `cutscene_skip`): one Start
+  skip for every scene the game plays at the player. The chest's own switch (`chest_skip`) is gone.
+- Skip entirely, not fast forward: in the frame Start is pressed the game's own `Play_Update`
+  runs again, tick after tick, until the player is free, a text is up, a scripted cutscene starts
+  or a scene change is asked; only then does the frame draw. The extra ticks see no presses.
+- Between two such ticks the patch runs what the draw does to the game's state:
+  `Gameplay_Draw`'s / `Play_Draw`'s second update of the active camera while
+  `View.updateCamera` is set, `View_Apply`, and on OoT3D `Camera_Finish`, which ends a camera look
+  and frees the player. Without them a look never ends inside the skip.
+- When: Start pressed (its edge in the pad's held word: OoT3D leaves Start out of
+  `buttonsPressed` during a camera look) while the player was already held when the frame's
+  first tick began, so the game had ignored it. A bound of 600 ticks.
+- `patch/common/scene_skip.hpp` is the skip; `patch/<game>/scene_skip.cpp` supplies the game's
+  layout and the draw's camera step; `play_update.cpp` overrides `Play_Update` in both games and
+  runs the ticks (MM3D's was a hook at its start; now an override as OoT3D's).
+
+## Status
+Proof (harness on the Ally, each run booted fresh: a savestate holds the patch's code as it was
+saved). Shots in `scratch/lanes/more-skips/proof/`:
+- OoT3D chest (`p-chest`, slot 1 booted, the Kokiri Sword chest by the void-respawn pokes of
+  `chest.md`): A, Start in the slow opening; 0.1 s later Link holds the sword up, then the text,
+  then Link free by the open chest.
+- OoT3D small-key door (`p-door`, `scene.py entrance=0x0098 poke=0x587A34:05
+  door=-410,0,-900,0,30`): A, Start 20 ticks in with the lock on the door; free 6 ticks later in
+  the next room with the Skulltula ahead, keys 5 -> 4. Watched (`skip-door-watch`) the same door
+  holds 327 ticks and ends in the same room.
+- OoT3D switch (`p-switch`, `entrance=0x0004 stand=955,95,-919`): Start 30 ticks into the look
+  at the shutter; free 2 ticks later standing on the pressed switch, the doorway open, as watching
+  ends (`skip-switch-watch`).
+- MM3D chest (`p-mchest`, a new file in South Clock Town, the chest at (426, 220, 566)): Start 20
+  ticks after A; 20 ticks later the rupee is up and the text opening; after the text Link is free
+  with 20 rupees in the same place as watching (`p-mchest-watch`).
+
+## Left
+- MM3D: after a skipped chest the item-get camera stands behind Link instead of in front; the
+  rupees, flags and Link's place match watching. Part of that camera follows a value only the draw
+  updates (decomp/mm3d `docs/camera.md`, not found).
+- MM3D doors, switches and masks, OoT3D boss doors and actor looks: covered by the same test, not
+  shown frame by frame yet.

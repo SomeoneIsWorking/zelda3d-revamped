@@ -1,4 +1,4 @@
-// What runs once per play frame before the game's own update (play_update.cpp).
+// Play_Update overridden (play_update.cpp): what runs once per play frame before the game's own.
 #pragma once
 
 #include <stdint.h>
@@ -17,5 +17,9 @@ void updateNotebook(void *play);
 void holdCommonOptions();
 // The mouse's turn the camera did not take is dropped (mouse_camera.cpp).
 void dropUntakenLook();
+// After a tick: whether the scene skip runs another in this frame.
+bool sceneSkipTick(void *play);
+// Between two of the scene skip's ticks: the camera update the frame's draw would have run.
+void sceneSkipCamera(void *play);
 
 } // namespace z3dmods::mm3d

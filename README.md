@@ -33,8 +33,9 @@ Captured from the app with each game's 4K texture pack.
   blended across. "Frame interpolation" in each game's options, on by default.
 - **Cutscene skip.** Start ends a skippable cutscene in the frame it is pressed, landing where
   watching it to the end would: the same flags, items, time and music.
-- **Chest opening skip** (Ocarina of Time 3D). Start during a chest's opening goes straight to
-  the item held up with its text.
+- **Scene skip.** Start in a scene the game holds Link in (a chest's opening, a door, a switch's
+  look at what it opens) runs the rest of it inside one frame: the item held up with its text,
+  or Link through the door, free.
 - **Stepped stairs.** Painted ramps become stone steps with curb walls, or painted 3D steps where
   the texture is themed, in three sizes; the collision follows the steps.
 - **One screen.** The game on a single screen with its touch-screen items and map in the HUD.

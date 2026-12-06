@@ -17,7 +17,7 @@ S001 to S007, the user's active list, 2026-12-05 (Fedora): "[quote removed]"
 | S001 | "[quote removed]" | verified | docs/plans/single-screen-menu-mockups.md, docs/plans/mm3d-notebook-quest-ui.md, docs/plans/mm3d-single-screen.md |
 | S002 | "[quote removed]" (crawlspace fixed; gaps in the plan's last entry) | partial | docs/plans/replay-interpolation.md, docs/issues/oot3d-crawl-camera-not-interpolated.md |
 | S003 | "3D vines" | missing | docs/plans/3d-vegetation.md, docs/issues/deku-vines.md |
-| S004 | "[quote removed]" | partial: OoT3D chest skip verified; MM3D chests and other scenes missing | docs/plans/oot3d-chest-skip.md |
+| S004 | "[quote removed]" | partial: Start scene skip verified for chests (both games), a small-key door and a switch's look (OoT3D); MM3D's item-get camera ends behind Link; MM3D doors and looks, boss doors not shown yet | docs/plans/scene-skip.md |
 | S005 | "[quote removed]" | partial | docs/issues/chest-textures.md |
 | S006 | "[quote removed]" | missing | docs/plans/oot3d-faster-push-climb.md |
 | S007 | Lawn bending underfoot too strong ("[quote removed]"); the first fix overshot to no visible bend | verified: separate footprints, run lb-final against lb-base2 | docs/issues/0001-lawn-bend-too-strong.md |

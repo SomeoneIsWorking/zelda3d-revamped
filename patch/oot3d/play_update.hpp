@@ -8,8 +8,10 @@ void updateSlotItems(void *play);
 void updateAutosave(void *play);
 void updateLawnGrass(void *play);
 void leaveLawnGrass();
-// After a tick: whether a chest skip runs another in this frame.
-bool chestSkipTick(void *play);
+// After a tick: whether the scene skip runs another in this frame.
+bool sceneSkipTick(void *play);
+// Between two of the scene skip's ticks: the camera update the frame's draw would have run.
+void sceneSkipCamera(void *play);
 // Inside the game's Play_Update.
 bool playUpdating();
 

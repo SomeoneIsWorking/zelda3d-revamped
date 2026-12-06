@@ -18,7 +18,10 @@ public:
     updateLawnGrass(play);
     updating_ = true;
     playGame(play);
-    while (chestSkipTick(play)) {
+    while (sceneSkipTick(play)) {
+      updating_ = false;
+      sceneSkipCamera(play);
+      updating_ = true;
       playGame(play);
     }
     updating_ = false;
