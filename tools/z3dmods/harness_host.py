@@ -1,13 +1,14 @@
 """Where a harness run's app runs and a set is built: this machine, or another over ssh (`--host`).
 
-A remote host gets a mirror under agents/z3d-mods/remote of its home folder: the app in bin/, the
-libraries it lacks in lib/, port-assets, the checkout's sources in src/ with its mod downloads, the
+Each checkout (the main one or a worktree) gets its own mirror under agents/z3d-mods/remote/<checkout
+folder name> of the host's home folder, so checkouts working at once never run each other's build:
+the app in bin/, the libraries it lacks in lib/, port-assets, the checkout's sources in src/ with
+the mod downloads (one copy in agents/z3d-mods/remote/downloads, linked into each), the
 sets it installs from them in data/load, and the checkout's run folders at their paths relative to
 the repo. The game's dump is the host's own ROM/3DS file of the same name, copied there when
 missing. A set is installed there by this program run in src/, inside the host's distrobox where
 local.json's build_boxes names one, with its data and settings in the mirror. The app talks the
-harness protocol over ssh's stdin and stdout; one run or build at a time holds the host's
-agents/.heavy.lock. The run folder comes back when the session ends.
+harness protocol over ssh's stdin and stdout. The run folder comes back when the session ends.
 """
 
 from __future__ import annotations
@@ -23,12 +24,13 @@ from z3dmods.config import Config
 from z3dmods.install import GameSet
 
 ROOT = "agents/z3d-mods/remote"
+# The mod downloads, the same for every checkout, sent once.
+DOWNLOADS = "downloads"
 # The mirror's checkout, and the data and settings folders its installs write in place of the player's.
 SOURCES = "src"
 DATA_HOME = "xdg-data"
 CONFIG_HOME = "xdg-config"
 APP_DATA = "app-data"
-LOCK = "agents/.heavy.lock"
 ROMS = "ROM/3DS"
 # Libraries the host's system has: the ones ldd finds there are not copied.
 SYSTEM_LIBRARIES = ("/lib64/", "/usr/lib64/", "/lib/", "/usr/lib/")
@@ -63,7 +65,8 @@ class RemoteHost:
         self._cfg = cfg
         self._name = name
         self._home = Path(self._ssh("echo $HOME"))
-        self._root = self._home / ROOT
+        self._root = self._home / ROOT / cfg.repo.name
+        self._downloads = self._home / ROOT / DOWNLOADS
         self._pid: int | None = None
 
     def _ssh(self, command: str) -> str:
@@ -118,7 +121,9 @@ class RemoteHost:
         """Builds and installs the sets there from this checkout as it is, uncommitted changes too."""
         sources = self._root / SOURCES
         self._send(cfg.repo, sources, "--delete", "--filter=:- .gitignore")
-        self._send(cfg.mod_sources, sources / "env-assets" / "downloads", "--delete")
+        self._send(cfg.mod_sources, self._downloads, "--delete")
+        self._ssh(f"mkdir -p {shlex.quote(str(sources / 'env-assets'))} && "
+                  f"ln -sfn {shlex.quote(str(self._downloads))} {shlex.quote(str(sources / 'env-assets' / 'downloads'))}")
         self._send(cfg.port_assets, self.place(cfg.port_assets), "--delete", "--exclude=.git")
         # The install asks the app for its keys.
         binary = app.binary(cfg)
@@ -142,8 +147,7 @@ class RemoteHost:
         box = cfg.build_boxes.get(self._name)
         if box is not None:
             command = ["distrobox", "enter", box, "--", *command]
-        script = (f"cd {shlex.quote(str(sources))} && exec 9>{shlex.quote(str(self._home / LOCK))} && flock 9 && "
-                  f"{shlex.join(command)}")
+        script = f"cd {shlex.quote(str(sources))} && {shlex.join(command)}"
         subprocess.run(["ssh", "-T", "-o", "BatchMode=yes", self._name, script], check=True)
 
     def _libraries(self, binary: Path) -> None:
@@ -169,9 +173,8 @@ class RemoteHost:
         session = self._session_env()
         variables = " ".join(shlex.quote(f"{key}={value}") for key, value in
                              {**session, "LD_LIBRARY_PATH": str(self._root / "lib")}.items())
-        # The shell takes the lock, says its PID and becomes the app.
-        command = (f"exec 9>{shlex.quote(str(self._home / LOCK))} && flock 9 && echo $$ && "
-                   f"exec env {variables} {shlex.join(args)}")
+        # The shell says its PID and becomes the app.
+        command = f"echo $$ && exec env {variables} {shlex.join(args)}"
         process = subprocess.Popen(["ssh", "-T", "-o", "BatchMode=yes", self._name, command],
                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, text=True, bufsize=1)
         assert process.stdout
