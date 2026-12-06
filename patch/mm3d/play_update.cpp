@@ -1,4 +1,4 @@
-// Play_Update's entry, with our per-frame features in front of the game's own update.
+// Play_Update overridden: our per-frame features in front of the game's own update.
 #include "play_update.hpp"
 
 #include "../common/guest.hpp"
@@ -8,6 +8,9 @@
 #include <stdint.h>
 
 namespace z3dmods::mm3d {
+
+// The game's Play_Update, from hooks.s.
+void playGame(void *play);
 
 using MessageStateFn = int32_t (*)(void *messages);
 
@@ -19,13 +22,18 @@ bool inPlainPlay(void *play) {
              static_cast<uint8_t *>(play) + kPlayMessageContext) == kMessageStateNone;
 }
 
-// Called at the start of Play_Update (hooks.s).
+// Play_Update, overridden (hooks.s).
 void updatePlay(void *play) {
   holdCommonOptions();
   updateSlotItems(play);
   updateAutosave(play);
   updateNotebook(play);
   dropUntakenLook();
+  playGame(play);
+  while (sceneSkipTick(play)) {
+    sceneSkipCamera(play);
+    playGame(play);
+  }
 }
 
 } // namespace z3dmods::mm3d

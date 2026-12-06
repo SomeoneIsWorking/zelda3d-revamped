@@ -26,11 +26,11 @@
     b save_entry
 .section .expect.save_entry, "", %progbits
     .word 0xE92D41F0 @ push {r4-r8, lr}
-@ Play_Update's first instruction, every frame of a play state, a touch screen up or not; r0 is
-@ the play state.
-.section .patch.play_entry, "ax", %progbits
-    b play_entry
-.section .expect.play_entry, "", %progbits
+@ Play_Update overridden, every frame of a play state, a touch screen up or not: our per-frame
+@ features, then the game's (play_update.cpp).
+.section .patch.play_update, "ax", %progbits
+    b _ZN7z3dmods4mm3d10updatePlayEPv
+.section .expect.play_update, "", %progbits
     .word 0xE92D4FF0 @ push {r4-r11, lr}
 @ Game_Loop's load of the active screen before its update, after the pad is filled; r4 is the
 @ screen context.
@@ -101,10 +101,9 @@ camera_follow:
     pop {r0-r3, r12, lr}
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     b kCameraFollow + 4
-play_entry:
-    push {r0-r3, r12, lr}
-    bl _ZN7z3dmods4mm3d10updatePlayEPv
-    pop {r0-r3, r12, lr}
+@ The game's Play_Update.
+.global _ZN7z3dmods4mm3d8playGameEPv
+_ZN7z3dmods4mm3d8playGameEPv:
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     b kPlayUpdate + 4
 screen_update:

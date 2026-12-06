@@ -85,6 +85,9 @@ kAnimPlayerSetFrame = "AnimPlayer_SetFrame"
 kScheduleDataSetAlarm = "ScheduleData_SetAlarm"
 kScheduleDataClearAlarm = "ScheduleData_ClearAlarm"
 
+kCameraUpdate = "Camera_Update"
+kViewApply = "View_Apply"
+
 [globals]
 kLayoutDrawManager = "gLayoutDrawManager"
 kLayoutManager = "gLayoutManager"
@@ -114,6 +117,8 @@ kMapUiScreen = "gMapUiScreen"
 kOcarinaUiScreen = "gOcarinaUiScreen"
 kScheduleUiScreen = "gScheduleUiScreen"
 kScheduleData = "gScheduleData"
+
+kPlayDrawCameraHold = "gPlayDrawCameraHold"
 
 [offsets]
 kDrawQueueCounts = "LayoutDrawManager.queueCounts"
@@ -271,6 +276,13 @@ kSaveScheduleAlarm = "SaveData.scheduleAlarm"
 kScheduleAlarmPerson = "ScheduleAlarm.person"
 kScheduleAlarmDay = "ScheduleAlarm.day"
 kScheduleAlarmTime = "ScheduleAlarm.time"
+kPlayActorCtx = "PlayState.actorCtx"
+kActorCtxLists = "ActorContext.actorLists"
+kActorListHead = "ActorListEntry.head"
+kPlayView = "PlayState.view"
+kPlayViewUpdateCamera = "PlayState.viewUpdateCamera"
+kPlayCameras = "PlayState.cameraPtrs"
+kPlayActiveCamera = "PlayState.activeCamera"
 
 [sizes]
 kScriptHeaderSize = "CutsceneScript"
@@ -284,6 +296,7 @@ kSchedulePersonSize = "SchedulePerson"
 kSchedulePersonStepSize = "SchedulePersonStep"
 kScheduleStepLinksSize = "ScheduleStepLinks"
 kScheduleEventStateSize = "ScheduleEventState"
+kActorListEntrySize = "ActorListEntry"
 
 [defines]
 kArrowTurnMove = "TARGET_DRAW_ARROW_TURN_MOVE"
@@ -506,3 +519,8 @@ kItemDekuNut = "ITEM_DEKU_NUT"
 kItemMagicBeans = "ITEM_MAGIC_BEANS"
 kItemMaskDeku = "ITEM_MASK_DEKU"
 kItemMaskFierceDeity = "ITEM_MASK_FIERCE_DEITY"
+kActorCatPlayer = "ACTORCAT_PLAYER"
+kPlayerStateFlags1 = "PLAYER_STATE_FLAGS_1"
+kPlayerStateDead = "PLAYER_STATE1_DEAD"
+kPlayerStateInCutscene = "PLAYER_STATE1_IN_CUTSCENE"
+kPlayerCsAction = "PLAYER_CS_ACTION"
