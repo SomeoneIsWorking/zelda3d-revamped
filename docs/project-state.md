@@ -20,7 +20,7 @@ user listed them. The rest is not active until the user raises it.
 | S004 | More skips, chest opening among them | partial: OoT3D chest skip verified; MM3D chests and other scenes missing | docs/plans/oot3d-chest-skip.md |
 | S005 | More misaligned chest textures fixed | partial | docs/issues/chest-textures.md |
 | S006 | Faster climbing and faster pushing mods | missing | docs/plans/oot3d-faster-push-climb.md |
-| S007 | Lawn bending underfoot too strong (the grass flattened far too much under a child's steps) | verified | docs/issues/0001-lawn-bend-too-strong.md |
+| S007 | Lawn bending underfoot too strong (the grass flattened far too much under a child's steps); the first fix overshot to no visible bend | verified: separate footprints, run lb-final against lb-base2 | docs/issues/0001-lawn-bend-too-strong.md |
 | S008 | Both games in one app, title picker, setup from the player's files | verified | README, docs/plans/title-stage.md, docs/plans/setup-in-app.md (in-app setup planned) |
 | S009 | 60 fps replay interpolation (G002) | partial | S002, docs/plans/replay-interpolation.md |
 | S010 | Press-Start cutscene skip, both games | verified | docs/plans/cutscene-skip.md |
