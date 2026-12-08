@@ -19,6 +19,8 @@ cameras = ["PlayState.cameraPtrs"]
 active_camera = ["PlayState.activeCamera"]
 camera_eye = ["Camera.eye"]
 camera_at = ["Camera.at"]
+# Set: the draw runs the active camera again (decomp/mm3d docs/camera.md "Held scenes").
+view_update_camera = ["PlayState.viewUpdateCamera"]
 # The door cut: the active camera's function as Camera_Update picks it, and Camera_Special9's step
 # that puts the eye beyond the door (decomp/mm3d docs/camera.md "The door camera").
 camera_setting = ["Camera.setting"]

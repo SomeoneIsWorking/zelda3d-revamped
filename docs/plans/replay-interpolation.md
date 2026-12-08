@@ -495,6 +495,12 @@ cuts.
   changes on every second (`scratch/lanes/interp/crawl-on-vs-off-40-46.png`,
   `fp-turn-on-vs-off-20-26.png`, off above); `interp leakcheck` crawling then turning in first
   person: 100 replays, 0 refused, 0 leaking.
+- MM3D's draw camera: the same. `Play_Draw` runs the active camera again while
+  `PlayState.viewUpdateCamera` (+0x404) is set (decomp/mm3d `docs/camera.md`), so the table
+  names it as `view_update_camera`. First person (ZL) at South Clock Town's owl statue, turning
+  (scratch/runs/mfp-on, mfp-off, on the Ally): every present changes where off changes on every
+  second (`scratch/lanes/interp/mm-fp-turn-on-vs-off-30-36.png`, off above); `interp leakcheck`
+  walking then turning in first person (mfp-leak): 107 replays, 0 refused, 0 leaking.
 - Gaps left (2026-12-05). The other OoT3D camera functions that set `View.updateCamera` from the
   update, by decompilation: functions 14 (0x23708C, the talking camera), 15 (0x237970) and the
   one at 0x2580B8 defer to the draw only on a step's first run (`animState` 0, 10 or 20), one
