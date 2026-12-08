@@ -183,6 +183,7 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
       if (event.key.repeat) {
         break;
       }
+      pad_.wentDown(event.key.scancode);
       if (event.key.scancode == kFullscreenKey ||
           (event.key.scancode == SDL_SCANCODE_RETURN && (event.key.mod & SDL_KMOD_ALT) != 0)) {
         setFullscreen(!mode_.fullscreen());
@@ -199,6 +200,7 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
       }
       break;
     case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+      pad_.wentDown(static_cast<SDL_GamepadButton>(event.gbutton.button));
       if (event.gbutton.button == kMenuButton) {
         menuRequested_ = true;
       } else if (event.gbutton.button == kSettingsButton &&

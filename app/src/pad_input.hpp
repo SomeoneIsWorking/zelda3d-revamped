@@ -10,6 +10,7 @@
 #include <SDL3/SDL_scancode.h>
 
 #include <array>
+#include <bitset>
 #include <cstdint>
 #include <iosfwd>
 #include <memory>
@@ -118,6 +119,10 @@ public:
 
   // Opens and closes gamepads as they come and go.
   void handle(const SDL_Event &event);
+  // A key or pad button went down (no repeat): the menus read it as pressed even when it was let
+  // go before the next readHost, as on a slow frame.
+  void wentDown(SDL_Scancode key);
+  void wentDown(SDL_GamepadButton button);
   // The player's keyboard, mouse buttons and gamepads, as they are held now.
   void readHost();
   // NativeButton bits.
@@ -198,6 +203,10 @@ public:
   }
 
 private:
+  // What the menus read: `held` now, with each press that went `down` and up between reads held
+  // once, and a press that `shown` (the last read) already held kept in `pending` for the next.
+  static MenuPad shownMenu(const MenuPad &held, const MenuPad &down, const MenuPad &shown,
+                           MenuPad &pending);
   // The 3DS buttons a game's mod set reads for each verb: NativeButton bits by Verb.
   struct GameVerbs {
     std::string_view titleId;
@@ -210,6 +219,12 @@ private:
   std::shared_ptr<PadState> state_;
   MenuPad menu_;
   MenuPad padMenu_;
+  // What went down since the last readHost.
+  std::bitset<SDL_SCANCODE_COUNT> keysDown_;
+  std::bitset<SDL_GAMEPAD_BUTTON_COUNT> buttonsDown_;
+  // Menu presses held back a read, so the menus see the release before them.
+  MenuPad menuPending_;
+  MenuPad padMenuPending_;
   std::vector<SDL_Gamepad *> pads_;
   const GameVerbs *game_ = nullptr;
   PadMode mode_ = PadMode::ByName;

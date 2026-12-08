@@ -350,6 +350,40 @@ void PadInput::handle(const SDL_Event &event) {
   }
 }
 
+void PadInput::wentDown(SDL_Scancode key) {
+  if (key >= 0 && key < SDL_SCANCODE_COUNT) {
+    keysDown_.set(key);
+  }
+}
+
+void PadInput::wentDown(SDL_GamepadButton button) {
+  if (button >= 0 && button < SDL_GAMEPAD_BUTTON_COUNT) {
+    buttonsDown_.set(button);
+  }
+}
+
+MenuPad PadInput::shownMenu(const MenuPad &held, const MenuPad &down, const MenuPad &shown,
+                           MenuPad &pending) {
+  static constexpr std::array kButtons{&MenuPad::up,   &MenuPad::down, &MenuPad::left,
+                                       &MenuPad::right, &MenuPad::a,    &MenuPad::b,
+                                       &MenuPad::x,    &MenuPad::y,    &MenuPad::start};
+  MenuPad out;
+  for (bool MenuPad::*button : kButtons) {
+    const bool pressed = pending.*button || down.*button;
+    if (pressed && shown.*button) {
+      // Pressed again since the read that showed it held: the menus see it let go first.
+      out.*button = false;
+      pending.*button = true;
+      lucent::info("pad", "a menu press waits a read: the last one was not let go yet");
+    } else {
+      // Held now, or pressed and let go since the last read.
+      out.*button = held.*button || pressed;
+      pending.*button = false;
+    }
+  }
+  return out;
+}
+
 void PadInput::readHost() {
   PadState state;
   state.gyro = state_->gyro;
@@ -410,10 +444,13 @@ void PadInput::readHost() {
     }
   }
   MenuPad menu;
+  MenuPad menuDown;
   for (const MenuKey &binding : kMenuKeys) {
     menu.*binding.held = menu.*binding.held || keys[binding.key];
+    menuDown.*binding.held = menuDown.*binding.held || keysDown_.test(binding.key);
     keyHeld = keyHeld || keys[binding.key];
   }
+  keysDown_.reset();
   auto &circle = state.sticks[Settings::NativeAnalog::CirclePad];
   for (const StickKey &binding : kStickKeys) {
     if (keys[binding.key]) {
@@ -422,6 +459,7 @@ void PadInput::readHost() {
     }
   }
   MenuPad padMenu;
+  MenuPad padMenuDown;
   bool padHeld = false;
   bool chord = false;
   auto &cStick = state.sticks[Settings::NativeAnalog::CStick];
@@ -486,6 +524,7 @@ void PadInput::readHost() {
               std::abs(axis(pad, SDL_GAMEPAD_AXIS_LEFTY)) > kStickMoved;
     for (const MenuButton &binding : kMenuButtons) {
       padMenu.*binding.held = padMenu.*binding.held || SDL_GetGamepadButton(pad, binding.pad);
+      padMenuDown.*binding.held = padMenuDown.*binding.held || buttonsDown_.test(binding.pad);
     }
     padMenu.left = padMenu.left || axis(pad, SDL_GAMEPAD_AXIS_LEFTX) < -kStickMoved;
     padMenu.right = padMenu.right || axis(pad, SDL_GAMEPAD_AXIS_LEFTX) > kStickMoved;
@@ -494,6 +533,7 @@ void PadInput::readHost() {
   }
   for (const MenuButton &binding : kMenuButtons) {
     menu.*binding.held = menu.*binding.held || padMenu.*binding.held;
+    menuDown.*binding.held = menuDown.*binding.held || padMenuDown.*binding.held;
   }
   for (bool MenuPad::*held : {&MenuPad::left, &MenuPad::right, &MenuPad::up, &MenuPad::down}) {
     menu.*held = menu.*held || padMenu.*held;
@@ -516,8 +556,9 @@ void PadInput::readHost() {
     slots = 0;
     chord = false;
   }
-  menu_ = menu;
-  padMenu_ = padMenu;
+  buttonsDown_.reset();
+  menu_ = shownMenu(menu, menuDown, menu_, menuPending_);
+  padMenu_ = shownMenu(padMenu, padMenuDown, padMenu_, padMenuPending_);
   slots_ = slots;
   chord_ = chord;
   // The keyboard wins a frame both are held in: it is the one in the player's hands last.
