@@ -72,10 +72,11 @@ cuts.
    so the presents run k - 1, in-between, k at 60 Hz. Higher refresh is not built.
 6. **Motion tracks.** Camera from the inputs `View_LookAt` (0x2D77DC) takes (eye, at, up) and the
    fov, blended unshaken with the new tick's quake added, and the active camera's eye and at; actors
-   by world position, rotation and focus keyed by their address and the actor list's liveness. In
-   first person and with an aimed item the draw updates the camera again (`View.updateCamera`,
-   decomp/oot3d `docs/camera.md`) from Link's focus and the camera's eye and at, so those are the
-   look's inputs there (`z3dmods inputtest aim-smooth`: the aim turns on every present); skeletons by joint matrices after the
+   by world position, rotation and focus keyed by their address and the actor list's liveness. Where
+   the draw updates the camera again (`View.updateCamera` set: first person, aimed items, the
+   crawlspace, a talk's first tick; decomp/oot3d and decomp/mm3d `docs/camera.md`), the tick's
+   camera sample is the view and camera that real draw left, and the replay clears the flag, so
+   it draws the blend of the two shown views and runs no camera function a second time; skeletons by joint matrices after the
    animation; then effects, particles and texture scroll as frames show them unblended.
 7. **Cuts.** From the game's own camera resets, scene changes, warps and cutscene shot changes,
    found per game; the N64 ports' call sites are where to look first.
@@ -483,16 +484,24 @@ cuts.
   stepping (zora-step3, kf-step3, kakcs-step2), Lake Hylia one pixel of an outline (lake-step2).
   `interp leakcheck` in Zora's Domain: 119 replays, 0 refused, 0 leaking.
 - OoT3D's crawlspace camera: blended (docs/issues/oot3d-crawl-camera-not-interpolated.md).
-  `Camera_Subj4` runs only in the draw and steps its sway phase there, so the camera track blends
-  a named function's draw phase (`camera_draw_phase`) and the replay's draw steps it once. Kokiri
-  Forest's crawlspace: every present changes where off changes on every second
-  (scratch/runs/crawl-fix, crawl-off).
+  `Camera_Subj4` runs only in the draw and steps its sway phase there. First built as a blended
+  draw phase for that one function; replaced 2026-12-08 by the draw's camera in general: where a
+  tick starts with `View.updateCamera` set (`view_update_camera`), `camera_track` samples the
+  view and active camera the real section left, and the replay clears the flag, so it shows the
+  blend of the two drawn views and runs no camera function again. That covers every function
+  that works in the draw (the crawlspace, first person and aimed items, functions 14, 15 and
+  0x2580B8 on a step's first run, 77 at 0x299A24), seen or not. Crawling and first person on
+  the Ally (scratch/runs/crawl-on2, crawl-off2, fp-on2, fp-off2): every present changes where off
+  changes on every second (`scratch/lanes/interp/crawl-on-vs-off-40-46.png`,
+  `fp-turn-on-vs-off-20-26.png`, off above); `interp leakcheck` crawling then turning in first
+  person: 100 replays, 0 refused, 0 leaking.
 - Gaps left (2026-12-05). The other OoT3D camera functions that set `View.updateCamera` from the
   update, by decompilation: functions 14 (0x23708C, the talking camera), 15 (0x237970) and the
   one at 0x2580B8 defer to the draw only on a step's first run (`animState` 0, 10 or 20), one
-  tick; 19 (0x25C728, first person) is covered by the focus; 0x299A24 (function 77) runs wholly
-  in the draw and steps `animState` and a scripted path there on each run, not yet seen live nor
-  blended. MM3D's effect pools are not found. Neither game has a scan of every scene's step map: the ones above are Kokiri Forest,
+  tick; 19 (0x25C728, first person); 0x299A24 (function 77, setting 0x44's mode 0) runs wholly
+  in the draw and steps `animState` and a scripted path there on each run. All are blended
+  since 2026-12-08 by the draw's camera above; 77 is not seen live (its setting is asked for at
+  0x21E724 in an unnamed actor function). MM3D's effect pools are not found. Neither game has a scan of every scene's step map: the ones above are Kokiri Forest,
   Kakariko, Hyrule Field, the Deku Tree, Zora's Domain, Lake Hylia and the crawlspace (OoT3D), and
   South Clock Town by day and night, the Southern Swamp, Woodfall Temple and the Laundry Pool
   (MM3D).

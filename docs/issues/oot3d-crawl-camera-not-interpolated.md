@@ -6,7 +6,7 @@ symptom: crawlspace view sways at 30 Hz with frame interpolation on
 state_items: S002
 tags: interpolation,camera,oot3d
 created: 2026-12-03
-updated: 2026-12-05
+updated: 2026-12-08
 ---
 # The camera while crawling runs at the logic rate
 
@@ -36,3 +36,16 @@ input): every present changes, by 769, 685, 536, 321, 37, 297, 528, 705, 768, wh
 every second (866, 0, 822, 0, 336, 0, ...); `crawl-fix/crawl-zoom-off-vs-on-2-8.png`, the
 crawlspace's exit, off above. `interp leakcheck` crawling (crawl-leak): 58 replays, 0 refused,
 0 leaking. The Fire Temple door run still gives 2 cuts and 2 refusals (door-cut, 163 replays).
+
+Replaced 2026-12-08 by the general fix: every camera function that works in the draw's second
+update (`View.updateCamera` set, decomp/oot3d `docs/camera.md` "The per-frame update"), not
+only `Camera_Subj4`, is blended from what the two real draws showed. `camera_track` samples
+such a tick's view and active camera from the memory the real section left
+(`section_memory`'s `readEnd`), and the replay writes the flag clear, so its draw shows the
+blend and runs no camera function again (`view_update_camera` in the table; the draw phase and
+its table keys are gone). Crawling (scratch/runs/crawl-on2 against crawl-off2, the same input,
+on the Ally): every present changes while Link crawls (8.79, 9.48, 8.76, 9.52, 8.88, 9.30 in the
+crop) where off changes on every second (12.26, 0, 11.76, 0, ...),
+`scratch/lanes/interp/crawl-on-vs-off-40-46.png`, off above; one hold where the camera turns from
+the tunnel to behind Link as he enters (`crawl-cut-20-26.png`). `interp leakcheck` crawling
+then turning in first person (cam-leak): 100 replays, 0 refused, 0 leaking.

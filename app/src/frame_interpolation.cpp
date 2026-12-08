@@ -103,8 +103,10 @@ FrameInterpolation::FrameInterpolation(Emulator &emulator, const std::filesystem
         .cameraEye = field(*table, "camera_eye"),
         .cameraAt = field(*table, "camera_at"),
     };
-    // The door cut and the draw phase go by the camera's function.
-    if (has(*table, "door_camera_function") || has(*table, "camera_draw_phase_function")) {
+    if (has(*table, "view_update_camera")) {
+      camera.viewUpdateCamera = field(*table, "view_update_camera");
+    }
+    if (has(*table, "door_camera_function")) {
       camera.function = CameraFunctionAddresses{
           .cameraSetting = field(*table, "camera_setting"),
           .cameraMode = field(*table, "camera_mode"),
@@ -114,18 +116,10 @@ FrameInterpolation::FrameInterpolation(Emulator &emulator, const std::filesystem
           .modeSize = field(*table, "camera_mode_size"),
           .modeFunction = field(*table, "camera_mode_function"),
       };
-    }
-    if (has(*table, "door_camera_function")) {
       camera.door = DoorCutAddresses{
           .cameraAnimState = field(*table, "camera_anim_state"),
           .doorFunction = field(*table, "door_camera_function"),
           .doorFarSide = field(*table, "door_camera_far_side"),
-      };
-    }
-    if (has(*table, "camera_draw_phase_function")) {
-      camera.drawPhase = DrawPhaseAddresses{
-          .function = field(*table, "camera_draw_phase_function"),
-          .phase = field(*table, "camera_draw_phase"),
       };
     }
     if (has(*table, "cutscene_shot")) {
@@ -324,7 +318,7 @@ std::vector<Core::SectionReplay::Input> FrameInterpolation::startInputs(Core::Se
 
 void FrameInterpolation::interpolate(Core::SectionReplay &replay, Section &section) {
   if (section.camera) {
-    section.camera->sample(replay);
+    section.camera->sample(replay, emulator_);
   }
   if (section.actors) {
     section.actors->sample(replay);
