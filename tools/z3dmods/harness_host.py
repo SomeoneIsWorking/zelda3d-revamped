@@ -120,7 +120,8 @@ class RemoteHost:
     def install(self, cfg: Config, games: list[str]) -> None:
         """Builds and installs the sets there from this checkout as it is, uncommitted changes too."""
         sources = self._root / SOURCES
-        self._send(cfg.repo, sources, "--delete", "--filter=:- .gitignore")
+        # env-assets is a link in a worktree, which the .gitignore's folder rule does not match.
+        self._send(cfg.repo, sources, "--delete", "--exclude=/env-assets", "--filter=:- .gitignore")
         self._send(cfg.mod_sources, self._downloads, "--delete")
         self._ssh(f"mkdir -p {shlex.quote(str(sources / 'env-assets'))} && "
                   f"ln -sfn {shlex.quote(str(self._downloads))} {shlex.quote(str(sources / 'env-assets' / 'downloads'))}")
@@ -136,7 +137,7 @@ class RemoteHost:
         local = json.dumps({"roms": roms})
         self._ssh(f"printf %s {shlex.quote(local)} > {shlex.quote(str(sources / 'env-assets' / 'local.json'))}")
         data = self._root / DATA_HOME
-        self._ssh(f"mkdir -p {shlex.quote(str(data))} && "
+        self._ssh(f"mkdir -p {shlex.quote(str(data))} {shlex.quote(str(self.place(cfg.azahar_data)))} && "
                   f"ln -sfn {shlex.quote(str(self.place(cfg.azahar_data)))} {shlex.quote(str(data / 'azahar-emu'))}")
         variables = {"XDG_DATA_HOME": str(data), "XDG_CONFIG_HOME": str(self._root / CONFIG_HOME),
                      config.APP_DATA_ENV: str(self._root / APP_DATA),
