@@ -12,17 +12,16 @@ expects it.
 from __future__ import annotations
 
 import io
-import struct
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-from z3dmods import pica_texture
+from z3dmods import ctxb, pica_texture
 
 # The games whose patch draws these menus.
-GAMES = ("mm3d",)
+GAMES = ("mm3d", "oot3d")
 # The atlas in points; the guest's copy at GUEST_SCALE pixels a point, the pack's at PACK_SCALE.
 ATLAS = 512
 GUEST_SCALE = 0.25
@@ -308,15 +307,7 @@ def _bled(piece: Image.Image, edge: int) -> Image.Image:
 def _guest() -> tuple[Image.Image, bytes]:
     """The guest's copy and its `ctxb` file: one RGBA4 texture."""
     small = image(PACK_SCALE).resize((round(ATLAS * GUEST_SCALE),) * 2, Image.LANCZOS)
-    pixels = pica_texture.encode_rgba4(small)
-    header = bytearray(0x48)
-    header[0:4] = b"ctxb"
-    struct.pack_into("<IIIII", header, 4, len(header) + len(pixels), 1, 0, 0x18, len(header))
-    header[0x18:0x1C] = b"tex "
-    struct.pack_into("<II", header, 0x1C, 0x30, 1)
-    struct.pack_into("<IIHHII", header, 0x24, len(pixels), 0x00010001, small.width, small.height,
-                     pica_texture.RGBA4, 0)
-    return small, bytes(header) + pixels
+    return small, ctxb.single(pica_texture.encode_rgba4(small), small.width, small.height, pica_texture.RGBA4)
 
 
 def pack_images(game: str, new_hash: bool) -> dict[str, bytes]:

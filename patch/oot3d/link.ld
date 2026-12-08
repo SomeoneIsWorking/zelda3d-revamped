@@ -25,6 +25,11 @@ SECTIONS {
   .patch.base_b_ring kTopHudUpdateButtons + 0x40 : { KEEP(*(.patch.base_b_ring)) }
   .patch.base_b_item kTopHudDraw + 0x458 : { KEEP(*(.patch.base_b_item)) }
   .patch.item_menu_draw kItemMenuDraw : { KEEP(*(.patch.item_menu_draw)) }
+  .patch.item_menu_update kItemMenuUpdate : { KEEP(*(.patch.item_menu_update)) }
+  .patch.gear_menu_update kGearMenuUpdate : { KEEP(*(.patch.gear_menu_update)) }
+  .patch.map_menu_update kMapMenuUpdate : { KEEP(*(.patch.map_menu_update)) }
+  .patch.gear_menu_draw kGearMenuDraw : { KEEP(*(.patch.gear_menu_draw)) }
+  .patch.map_menu_draw kMapMenuDraw : { KEEP(*(.patch.map_menu_draw)) }
   .patch.item_place_cursor kItemMenuPlaceCursor : { KEEP(*(.patch.item_place_cursor)) }
   .patch.play_destroy kGameplayDestroy : { KEEP(*(.patch.play_destroy)) }
   .patch.draw_actors kGameplayDraw + kGameplayDrawActorsCall : { KEEP(*(.patch.draw_actors)) }

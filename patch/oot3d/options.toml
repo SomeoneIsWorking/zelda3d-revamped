@@ -69,6 +69,16 @@ label = "Climbing vines"
 choices = ["Seam fix only", "Inflated", "Custom", "Ivy"]
 default = "Inflated"
 
+# The pause menus on the one screen (pause_menu.cpp, docs/plans/oot3d-single-screen.md): the
+# game's screens one at a time, widened, or the single-screen design with its tabs.
+[[option]]
+id = "menu_layout"
+category = "Display"
+field = "menuLayout"
+label = "Pause menus"
+choices = ["Game screens", "Single screen"]
+default = "Game screens"
+
 # A 60 Hz in-between of each two 30 Hz ticks, the game's draw run again (docs/plans/replay-interpolation.md).
 [[option]]
 id = "frame_interpolation"

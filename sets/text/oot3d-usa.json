@@ -6,6 +6,7 @@
     "weight": 500,
     "scale": 8
   },
+  "menu_sheet": "menu/z3d_font.ctxb",
   "outlined_fonts": [
     {
       "file": "message/sys8.qbf",
@@ -18,16 +19,19 @@
     {
       "file": "message/us/us.qm",
       "language": 0,
+      "menu_language": "en",
       "edits": "oot3d-usa.en.json"
     },
     {
       "file": "message/us/us.qm",
       "language": 4,
+      "menu_language": "fr",
       "edits": "oot3d-usa.fr.json"
     },
     {
       "file": "message/us/us.qm",
       "language": 6,
+      "menu_language": "es",
       "edits": "oot3d-usa.es.json"
     }
   ]

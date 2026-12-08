@@ -1,5 +1,7 @@
 // The text font as one fixed texture: every text renderer keeps its font whole in the game's
 // static glyph texture, so a texture pack can replace it (decomp docs/message.md).
+#include "font_atlas.hpp"
+
 #include "../common/guest.hpp"
 #include "symbols.hpp"
 
@@ -22,6 +24,25 @@ inline constexpr uint32_t kSpareCells = 0x20;
 
 uint32_t glyphCode(const void *header, uint32_t index) {
   return guest::read<uint16_t>(header, kQbfHeaderSize + index * kQbfGlyphSize + kQbfGlyphCode);
+}
+
+// The glyph table's entry for `character`, a binary search as QbfFont_FindGlyph's; -1 for none.
+int32_t glyphIndex(const void *header, uint32_t character) {
+  int32_t low = 0;
+  int32_t high = static_cast<int32_t>(guest::read<uint16_t>(header, kQbfGlyphCount)) - 1;
+  while (low <= high) {
+    const int32_t middle = (low + high) / 2;
+    const uint32_t code = glyphCode(header, static_cast<uint32_t>(middle));
+    if (code == character) {
+      return middle;
+    }
+    if (character < code) {
+      high = middle - 1;
+    } else {
+      low = middle + 1;
+    }
+  }
+  return -1;
 }
 
 // The character in a cell of the static texture; 0 where the cell is free.
@@ -47,21 +68,11 @@ uint32_t cellCharacter(const void *font, uint32_t cell) {
   return 0;
 }
 
-} // namespace
-
-// TextRenderer_Init, overridden: the game's, with the static glyph texture for every renderer.
-// NOLINTNEXTLINE(bugprone-easily-swappable-parameters): TextRenderer_Init's own arguments.
-void initTextRenderer(void *renderer, void *a1, void *a2, uint32_t a3, uint32_t /*mode*/,
-                      uint32_t a5, uint32_t a6, uint32_t a7) {
-  textRendererGame(renderer, a1, a2, a3, kGlyphTextureStatic, a5, a6, a7);
-}
-
-// TextRenderer_AddGlyph's static branch (hooks.s): the cell a character is drawn from.
-uint32_t staticGlyphCell(void *renderer, uint32_t character) {
+// The cell a character is drawn from in the static texture.
+uint32_t staticCell(const void *font, uint32_t character) {
   if (character < kGlyphTextureChars) {
     return character;
   }
-  void *font = guest::read<void *>(renderer, kTextRendererFont);
   for (uint32_t cell = 0; cell < kSpareCells; cell++) {
     const uint32_t held = cellCharacter(font, cell);
     if (held == character) {
@@ -73,6 +84,38 @@ uint32_t staticGlyphCell(void *renderer, uint32_t character) {
   }
   const auto *header = guest::read<const void *>(font, kQbfFontData);
   return header == nullptr ? 0 : guest::read<uint16_t>(header, kQbfDefaultChar);
+}
+
+} // namespace
+
+// TextRenderer_Init, overridden: the game's, with the static glyph texture for every renderer.
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters): TextRenderer_Init's own arguments.
+void initTextRenderer(void *renderer, void *a1, void *a2, uint32_t a3, uint32_t /*mode*/,
+                      uint32_t a5, uint32_t a6, uint32_t a7) {
+  textRendererGame(renderer, a1, a2, a3, kGlyphTextureStatic, a5, a6, a7);
+}
+
+FontGlyph fontGlyph(const void *font, uint32_t character) {
+  const auto *header = guest::read<const void *>(font, kQbfFontData);
+  if (header == nullptr) {
+    return {};
+  }
+  int32_t index = glyphIndex(header, character);
+  if (index < 0) {
+    character = guest::read<uint16_t>(header, kQbfDefaultChar);
+    index = glyphIndex(header, character);
+  }
+  if (index < 0) {
+    return {};
+  }
+  const uint32_t entry = kQbfHeaderSize + static_cast<uint32_t>(index) * kQbfGlyphSize;
+  return {staticCell(font, character), guest::read<uint8_t>(header, entry + kQbfGlyphLeft),
+          guest::read<uint8_t>(header, entry + kQbfGlyphAdvance)};
+}
+
+// TextRenderer_AddGlyph's static branch (hooks.s): the cell a character is drawn from.
+uint32_t staticGlyphCell(void *renderer, uint32_t character) {
+  return staticCell(guest::read<void *>(renderer, kTextRendererFont), character);
 }
 
 // TextRenderer_FillStaticGlyphTexture's lookup (hooks.s): the glyph that fills a cell.

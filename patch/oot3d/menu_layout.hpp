@@ -42,6 +42,43 @@ public:
         reinterpret_cast<void *>(layout_), static_cast<int32_t>(quad), x, y, width, height);
   }
 
+  // Quad `quad`'s square in the screen's pixels, to the fraction of a pixel.
+  void place(uint32_t quad, float x, float y, float width, float height) const {
+    const float corner[2] = {x, y};
+    const float size[2] = {width, height};
+    guest::function<SetRectsFn>(kQuadBatchSetRects)(reinterpret_cast<void *>(quads()), corner, size,
+                                                    1, static_cast<int32_t>(quad), 0.0F);
+  }
+
+  // HudItemButtons_SetRect2D sizes a count for a 42 pixel icon; node `node`'s goes at its icon's
+  // corner, the ones rightmost, with `right` and `bottom` the icon's edges and `icon` its side.
+  void placeCount(uint32_t node, float right, float bottom, float icon) const {
+    const auto count =
+        guest::read<uintptr_t>(layout_ + kHudItemButtonsCounts + node * sizeof(uint32_t));
+    if (count == 0) {
+      return;
+    }
+    const float height = icon * kDigitShare;
+    const float size[2] = {height * kDigitAspect, height};
+    const auto digits = guest::read<int32_t>(count + kHudCountDigits);
+    for (int32_t digit = 0; digit < digits; ++digit) {
+      const float corner[2] = {right - static_cast<float>(digit + 1) * size[0],
+                               bottom - height + height * kDigitHang};
+      guest::function<SetRectsFn>(kQuadBatchSetRects)(guest::read<void *>(count + kHudCountQuads),
+                                                      corner, size, 1, digit, 0.0F);
+    }
+  }
+
+  // Quad `quad`'s colour, RGB from 0 to 1 at its four corners; fade sets the alpha.
+  void tint(uint32_t quad, float red, float green, float blue) const {
+    auto *colors = guest::read<volatile float *>(quads() + kQuadBatchColors) + quad * kQuadFloats;
+    for (uint32_t corner = 0; corner < kCorners; ++corner) {
+      colors[corner * 4] = red;
+      colors[corner * 4 + 1] = green;
+      colors[corner * 4 + 2] = blue;
+    }
+  }
+
   // Every quad at `alpha`, uploaded with its counts.
   void fade(float alpha) const {
     auto *at = reinterpret_cast<void *>(layout_);
@@ -78,6 +115,18 @@ private:
   typedef void (*SetAlphaFn)(void *layout, int32_t node, float alpha)
       __attribute__((pcs("aapcs-vfp")));
 
+  // NOLINTNEXTLINE(modernize-use-using): only a typedef takes the calling convention.
+  typedef void (*SetRectsFn)(void *batch, const float *corner, const float *size, int32_t count,
+                             int32_t first, float z) __attribute__((pcs("aapcs-vfp")));
+
+  // A count's digit, the game's 11 by 12 cell, drawn half an icon tall at the icon's bottom right
+  // and hanging a third of a digit below it.
+  static constexpr float kDigitAspect = 11.0F / 12.0F;
+  static constexpr float kDigitShare = 0.5F;
+  static constexpr float kDigitHang = 1.0F / 3.0F;
+  // A quad's colours in QuadBatch.colors: four corners' RGBA.
+  static constexpr uint32_t kCorners = 4;
+  static constexpr uint32_t kQuadFloats = kCorners * 4;
   // HudItemButtons_Init's kind for a layout of items.
   static constexpr int32_t kItemsKind = 0;
   // GL_LINEAR and GL_CLAMP_TO_EDGE, as ItemMenu_Init binds the screen's sheet.
@@ -87,5 +136,14 @@ private:
   uintptr_t layout_ = 0;
   uint32_t count_ = 0;
 };
+
+// A quad's alpha in a batch of the game's: a screen's fade, read from a quad it always draws.
+inline float quadAlpha(uintptr_t batch, uint32_t quad) {
+  // Four corners' RGBA a quad; the first corner's alpha.
+  constexpr uint32_t kQuadBytes = 16 * sizeof(float);
+  constexpr uint32_t kAlpha = 3 * sizeof(float);
+  return guest::read<float>(guest::read<uintptr_t>(batch + kQuadBatchColors) + quad * kQuadBytes +
+                            kAlpha);
+}
 
 } // namespace z3dmods::oot3d
