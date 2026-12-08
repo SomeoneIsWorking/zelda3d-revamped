@@ -1,10 +1,11 @@
 // Climbing vine walls in 3D (docs/plans/3d-vegetation.md, "[quote removed]"), drawn in the
-// player's choice of style (options.toml's climbing_vines): each style but the card alone has its
-// own marker model in the install's romfs (tools/z3dmods/vine_walls.py, vine_tubes.py), drawn once
-// a frame after the actors, lit as the rooms are. The z3d app's renderer draws that draw once an
-// instance of the scene's vines in that style; the link block tells the app the style, the
-// marker's vertices and the scene, and where the player stands, which the relief clears. A style without its marker (ivy, until its install writes one)
-// leaves the card as it is.
+// player's choice of style (options.toml's climbing_vines): the relief and the tubes each have
+// their own marker model in the install's romfs (tools/z3dmods/vine_walls.py, vine_tubes.py), drawn
+// once a frame after the actors, lit as the rooms are. The z3d app's renderer draws that draw once
+// an instance of the scene's vines in that style; the link block tells the app the style, the
+// marker's vertices and the scene, and where the player stands, which the relief clears. The card
+// alone and ivy draw no marker here: ivy is drawn over the card by the lawn's pass
+// (lawn_grass.cpp).
 #include "options.hpp"
 #include "play_update.hpp"
 
@@ -23,12 +24,12 @@ namespace {
 // The option's choices, in options.toml's order; the app's VineStyle matches.
 enum Style : uint8_t { kCard = 0, kRelief = 1, kTubes = 2, kIvy = 3, kStyles = 4 };
 
-// Each style's marker; the card alone has none.
+// Each style's marker; the card alone has none, nor has ivy, which lawn_grass.cpp draws.
 inline constexpr const char *kMarkerPaths[kStyles] = {
     nullptr,
     "rom:/vines/relief/marker.cmb",
     "rom:/vines/tubes/marker.cmb",
-    "rom:/vines/ivy/marker.cmb",
+    nullptr,
 };
 
 class VineWalls {

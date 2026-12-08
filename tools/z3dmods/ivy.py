@@ -1,0 +1,631 @@
+"""Ivy the z3d app's renderer draws over the climbable vine cards (docs/plans/3d-vegetation.md, "Ivy").
+
+Thin stems are grown over each climbable card's faces in world space at install: from seeds spread
+over the card they climb, wander and branch, and where a stem runs off a top edge it hangs down
+from it. Leaves stand along the stems, alternately, drooping and turned out of the wall. Each stem
+step and each leaf is one instance of the marker, `ivy/marker.cmb`, which the renderer draws once an
+instance at the marker's draw, as it draws the lawn's tufts (lawn.py), in the card's own material:
+the card's vertex colour where the ivy stands tints it, so it is lit as the card is. The card stays
+under the ivy and the collision is the card's.
+
+Files, in the romfs:
+- `ivy/<scene id>.bin`, a scene's ivy: u32 count, u16 columns, u16 rows, f32 x and z of the grid's
+  corner, f32 cell side; a u32 a cell, rows of columns, its first instance, and one past the last;
+  then the instances sorted by cell, INSTANCE.size bytes each (`Instance`).
+- `ivy/marker.cmb`: a leaf and a stem piece in the card's material, with the ivy's texture.
+"""
+
+from __future__ import annotations
+
+import math
+import random
+import re
+import struct
+from collections import defaultdict
+from dataclasses import dataclass
+
+from z3dmods import cmb, etc1, ground_blend, ground_uv, pica_texture, stairs, zsi
+from z3dmods.stairs import _cross, _dot, _sub, _unit
+
+# --- Growth ------------------------------------------------------------------------------------
+
+# World units a stem grows a step.
+STEP = 2.5
+# Card area (square world units) to a seed.
+SEED_AREA = 700.0
+# Steps a seed's stem grows at most, and a branch.
+MAIN_STEPS = (30, 90)
+BRANCH_STEPS = (10, 40)
+# A stem's chance a step to branch, by how deep a branch it is; branches go no deeper.
+BRANCHING = (0.07, 0.035, 0.0)
+# How much a step keeps its heading, leans up, and wanders.
+KEEP = 0.8
+CLIMB = (0.35, 0.12, 0.05)
+WANDER = 0.45
+# A seed's share whose stem trails down, so the cards' feet are covered too.
+TRAIL_DOWN = 0.3
+# A stem that runs off an edge while climbing hangs from it with this chance, this many steps.
+HANG_CHANCE = 0.55
+HANG_STEPS = (4, 16)
+# Otherwise it runs on past the edge in the card's plane with this chance, this many steps.
+OVERRUN_CHANCE = 0.5
+OVERRUN_STEPS = (1, 3)
+# A step that lands farther than this share of a step from the card has left it.
+OFF_CARD = 0.5
+# A leaf every this many steps, sides alternating; its length in world units, and its width
+# against its length.
+LEAF_EVERY = 1
+LEAF_LENGTH = (4.0, 7.5)
+LEAF_WIDTH = (0.85, 1.05)
+# A leaf's brightness against the card's light where it stands.
+LEAF_BRIGHTNESS = (0.6, 1.0)
+# A stem's tip has smaller leaves over its last steps.
+TIP_STEPS = 6
+# How far a leaf droops (its tip toward the ground) and stands out of the wall.
+DROOP = 0.75
+STAND_OUT = 0.55
+# A stem's width in world units, at its root and tip.
+STEM_WIDTH = (0.7, 0.35)
+# The grid's cell for finding a card's faces near a point, in world units.
+FIND_CELL = 24.0
+_EPS = 1e-9
+
+
+@dataclass(frozen=True)
+class Face:
+    corners: tuple[tuple[float, float, float], ...]
+    # Out of the wall, the side the card's normals face.
+    normal: tuple[float, float, float]
+    colors: tuple[tuple[float, float, float], ...]
+
+
+@dataclass
+class Instance:
+    """A stem step from `origin`, `length` along `axis` and `stem_width` wide, lying on a wall
+    facing `normal`, and the leaf on its stalk at the step's end: `leaf_length` long toward `tip`
+    (0 for none), `leaf_width` of its length across, its blade facing `facing`. `tint` is the
+    card's colour where it stands, which multiplies the marker's; `light` the leaf's brightness on
+    it and `hue` its turn from yellower (0) to bluer (1). `hang` is how freely the step swings at
+    its start and end, 0 on the wall to 1; the leaf flutters by `flutter` with its `phase`."""
+
+    origin: tuple[float, float, float]
+    length: float
+    axis: tuple[float, float, float]
+    stem_width: float
+    normal: tuple[float, float, float]
+    leaf_length: float
+    tip: tuple[float, float, float]
+    leaf_width: float
+    facing: tuple[float, float, float]
+    flutter: float
+    tint: tuple[float, float, float]
+    phase: float
+    hang: tuple[float, float]
+    light: float
+    hue: float
+
+
+# An instance as the core reads it (VideoCore::IvyInstance): origin and length in floats, then
+# bytes: axis and stem width, normal and leaf length, tip and leaf width, facing and flutter (each
+# signed, of 127), tint and phase, hang, light and hue (each of 255), each scaled as SCALES.
+INSTANCE = struct.Struct("<4f16b8B")
+# What each scaled byte's 1 stands for: stem width, leaf length, leaf width, light.
+STEM_WIDTH_SCALE = 2.0
+LEAF_LENGTH_SCALE = 16.0
+LEAF_WIDTH_SCALE = 2.0
+LIGHT_SCALE = 2.0
+TINT_SCALE = 2.0
+
+
+def _signed(v: float) -> int:
+    return max(-127, min(127, round(v * 127)))
+
+
+def _unsigned(v: float) -> int:
+    return max(0, min(255, round(v * 255)))
+
+
+def pack(i: Instance) -> bytes:
+    return INSTANCE.pack(*i.origin, i.length,
+                         *map(_signed, i.axis), _signed(i.stem_width / STEM_WIDTH_SCALE),
+                         *map(_signed, i.normal), _signed(i.leaf_length / LEAF_LENGTH_SCALE),
+                         *map(_signed, i.tip), _signed(i.leaf_width / LEAF_WIDTH_SCALE),
+                         *map(_signed, i.facing), _signed(i.flutter),
+                         *(_unsigned(c / TINT_SCALE) for c in i.tint), _unsigned(i.phase / (2 * math.pi)),
+                         *map(_unsigned, i.hang), _unsigned(i.light / LIGHT_SCALE), _unsigned(i.hue))
+
+
+def _add(a, b):
+    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
+
+
+def _scale(a, k: float):
+    return (a[0] * k, a[1] * k, a[2] * k)
+
+
+def _length(a) -> float:
+    return math.sqrt(_dot(a, a))
+
+
+def _tangent(v, normal):
+    """v in the plane across `normal`, unit; None when v is along the normal."""
+    t = _sub(v, _scale(normal, _dot(v, normal)))
+    size = _length(t)
+    return _scale(t, 1.0 / size) if size > _EPS else None
+
+
+def _closest(p, a, b, c):
+    """The point of triangle abc nearest p and its weights (Ericson, Real-Time Collision Detection 5.1.5)."""
+    ab, ac, ap = _sub(b, a), _sub(c, a), _sub(p, a)
+    d1, d2 = _dot(ab, ap), _dot(ac, ap)
+    if d1 <= 0 and d2 <= 0:
+        return a, (1.0, 0.0, 0.0)
+    bp = _sub(p, b)
+    d3, d4 = _dot(ab, bp), _dot(ac, bp)
+    if d3 >= 0 and d4 <= d3:
+        return b, (0.0, 1.0, 0.0)
+    vc = d1 * d4 - d3 * d2
+    if vc <= 0 and d1 >= 0 and d3 <= 0:
+        v = d1 / (d1 - d3)
+        return _add(a, _scale(ab, v)), (1 - v, v, 0.0)
+    cp = _sub(p, c)
+    d5, d6 = _dot(ab, cp), _dot(ac, cp)
+    if d6 >= 0 and d5 <= d6:
+        return c, (0.0, 0.0, 1.0)
+    vb = d5 * d2 - d1 * d6
+    if vb <= 0 and d2 >= 0 and d6 <= 0:
+        w = d2 / (d2 - d6)
+        return _add(a, _scale(ac, w)), (1 - w, 0.0, w)
+    va = d3 * d6 - d5 * d4
+    if va <= 0 and (d4 - d3) >= 0 and (d5 - d6) >= 0:
+        w = (d4 - d3) / ((d4 - d3) + (d5 - d6))
+        return _add(b, _scale(_sub(c, b), w)), (0.0, 1 - w, w)
+    denom = 1.0 / (va + vb + vc)
+    v, w = vb * denom, vc * denom
+    return _add(a, _add(_scale(ab, v), _scale(ac, w))), (1 - v - w, v, w)
+
+
+class Surface:
+    """A card's faces, found by a grid."""
+
+    def __init__(self, faces: list[Face]) -> None:
+        self.faces = faces
+        self._cells: dict[tuple[int, int, int], list[int]] = defaultdict(list)
+        reach = STEP * 2
+        for number, face in enumerate(faces):
+            low = [min(c[k] for c in face.corners) - reach for k in range(3)]
+            high = [max(c[k] for c in face.corners) + reach for k in range(3)]
+            for x in range(math.floor(low[0] / FIND_CELL), math.floor(high[0] / FIND_CELL) + 1):
+                for y in range(math.floor(low[1] / FIND_CELL), math.floor(high[1] / FIND_CELL) + 1):
+                    for z in range(math.floor(low[2] / FIND_CELL), math.floor(high[2] / FIND_CELL) + 1):
+                        self._cells[x, y, z].append(number)
+
+    def nearest(self, p):
+        """The card's point nearest p within a cell's reach: (point, face, weights), or None."""
+        key = tuple(math.floor(v / FIND_CELL) for v in p)
+        best, found = math.inf, None
+        for number in self._cells.get(key, ()):
+            face = self.faces[number]
+            q, weights = _closest(p, *face.corners)
+            d = _dot(_sub(p, q), _sub(p, q))
+            if d < best:
+                best, found = d, (q, number, weights)
+        return found
+
+    def area(self, number: int) -> float:
+        a, b, c = self.faces[number].corners
+        return _length(_cross(_sub(b, a), _sub(c, a))) / 2
+
+    def color(self, number: int, weights) -> tuple[float, float, float]:
+        colors = self.faces[number].colors
+        return tuple(sum(w * c[k] for w, c in zip(weights, colors, strict=True)) for k in range(3))
+
+
+@dataclass
+class _Node:
+    point: tuple[float, float, float]
+    normal: tuple[float, float, float]
+    color: tuple[float, float, float]
+    # 0 on the wall, rising to 1 along a hanging run.
+    hang: float
+
+
+def _turned(v, normal, angle: float):
+    """v turned by angle about normal (v across the normal)."""
+    other = _cross(normal, v)
+    return _add(_scale(v, math.cos(angle)), _scale(other, math.sin(angle)))
+
+
+class _Grower:
+    def __init__(self, surface: Surface, pick: random.Random) -> None:
+        self.surface = surface
+        self.pick = pick
+        self.stems: list[list[_Node]] = []
+
+    def _random_tangent(self, normal):
+        while True:
+            v = (self.pick.uniform(-1, 1), self.pick.uniform(-1, 1), self.pick.uniform(-1, 1))
+            if 0.05 < _dot(v, v) <= 1:
+                t = _tangent(v, normal)
+                if t:
+                    return t
+
+    def grow(self, start: _Node, heading, depth: int, steps: int) -> None:
+        stem = [start]
+        node = start
+        for step in range(steps):
+            up = _tangent((0.0, 1.0, 0.0), node.normal) or (0.0, 0.0, 0.0)
+            want = _add(_add(_scale(heading, KEEP), _scale(up, CLIMB[depth])),
+                        _scale(self._random_tangent(node.normal), WANDER))
+            want = _tangent(want, node.normal) or heading
+            target = _add(node.point, _scale(want, STEP))
+            found = self.surface.nearest(target)
+            if found is None or _length(_sub(found[0], target)) > OFF_CARD * STEP:
+                if want[1] > 0.3 and self.pick.random() < HANG_CHANCE:
+                    self._hang(stem, node, want)
+                elif self.pick.random() < OVERRUN_CHANCE:
+                    self._overrun(stem, node, want)
+                break
+            point, number, weights = found
+            normal = self.surface.faces[number].normal
+            heading = _tangent(_sub(point, node.point), normal) or _tangent(want, normal) or want
+            node = _Node(point, normal, self.surface.color(number, weights), 0.0)
+            stem.append(node)
+            if depth + 1 < len(BRANCHING) and step > 2 and self.pick.random() < BRANCHING[depth]:
+                side = self.pick.choice((-1, 1)) * self.pick.uniform(math.radians(45), math.radians(95))
+                self.grow(node, _turned(heading, normal, side), depth + 1, self.pick.randint(*BRANCH_STEPS))
+        if len(stem) > 1:
+            self.stems.append(stem)
+
+    def _overrun(self, stem: list[_Node], node: _Node, heading) -> None:
+        """A few steps on past the card's edge, in its plane, so the edge is ragged."""
+        point = node.point
+        for _ in range(self.pick.randint(*OVERRUN_STEPS)):
+            heading = _tangent(_add(heading, _scale(self._random_tangent(node.normal), WANDER)), node.normal) or heading
+            point = _add(point, _scale(heading, STEP))
+            stem.append(_Node(point, node.normal, node.color, 0.0))
+
+    def _hang(self, stem: list[_Node], node: _Node, heading) -> None:
+        """Over the edge and down, swinging freer the longer it hangs."""
+        count = self.pick.randint(*HANG_STEPS)
+        way = _unit(_add(_scale(heading, 0.5), _scale(node.normal, 1.0)))
+        point = node.point
+        for k in range(count):
+            way = _unit(_add(_scale(way, 0.7), (self.pick.uniform(-0.2, 0.2), -0.6, self.pick.uniform(-0.2, 0.2))))
+            point = _add(point, _scale(way, STEP))
+            stem.append(_Node(point, node.normal, node.color, (k + 1) / count))
+
+
+def _instances(stems: list[list[_Node]], pick: random.Random) -> list[Instance]:
+    out: list[Instance] = []
+    for stem in stems:
+        side = pick.choice((-1, 1))
+        count = len(stem)
+        for k, (a, b) in enumerate(zip(stem, stem[1:])):
+            along = _sub(b.point, a.point)
+            length = _length(along)
+            if length < _EPS:
+                continue
+            axis = _scale(along, 1 / length)
+            width = STEM_WIDTH[0] + (STEM_WIDTH[1] - STEM_WIDTH[0]) * k / (count - 1)
+            side = -side
+            normal = b.normal
+            across = _unit(_cross(normal, axis))
+            down = _tangent((0.0, -1.0, 0.0), normal) or axis
+            tip = _add(_add(_scale(across, side * pick.uniform(0.3, 1.0)), _scale(down, pick.uniform(0.2, 1.0) * DROOP)),
+                       _add(_scale(normal, pick.uniform(0.3, 1.0) * STAND_OUT),
+                            (pick.uniform(-0.45, 0.45), pick.uniform(-0.45, 0.45), pick.uniform(-0.45, 0.45))))
+            tip = _unit(tip)
+            # The blade faces out of the wall, turned about its own midrib a little.
+            facing = _tangent(_add(normal, _scale(across, pick.uniform(-0.4, 0.4))), tip) or normal
+            young = min(1.0, (count - 1 - k) / TIP_STEPS)
+            leaf = pick.uniform(*LEAF_LENGTH) * (0.45 + 0.55 * young) if (k + 1) % LEAF_EVERY == 0 else 0.0
+            out.append(Instance(a.point, length, axis, width, a.normal, leaf, tip, pick.uniform(*LEAF_WIDTH),
+                                facing, pick.uniform(0.5, 1.0), b.color, pick.uniform(0, 2 * math.pi),
+                                (a.hang, b.hang), pick.uniform(*LEAF_BRIGHTNESS), pick.random()))
+    return out
+
+
+def grow(faces: list[Face], seed: str) -> list[Instance]:
+    """The ivy over a card's faces."""
+    surface = Surface(faces)
+    pick = random.Random(seed)
+    grower = _Grower(surface, pick)
+    areas = [surface.area(n) for n in range(len(faces))]
+    seeds = round(sum(areas) / SEED_AREA)
+    for number in pick.choices(range(len(faces)), weights=areas, k=seeds):
+        b1, b2 = pick.random(), pick.random()
+        if b1 + b2 > 1:
+            b1, b2 = 1 - b1, 1 - b2
+        weights = (1 - b1 - b2, b1, b2)
+        face = faces[number]
+        point = tuple(sum(w * c[k] for w, c in zip(weights, face.corners, strict=True)) for k in range(3))
+        start = _Node(point, face.normal, surface.color(number, weights), 0.0)
+        up = _tangent((0.0, 1.0, 0.0), face.normal) or (1.0, 0.0, 0.0)
+        heading = _turned(up, face.normal, pick.uniform(-0.6, 0.6) + (math.pi if pick.random() < TRAIL_DOWN else 0.0))
+        grower.grow(start, heading, 0, pick.randint(*MAIN_STEPS))
+    return _instances(grower.stems, pick)
+
+
+# --- The cards ---------------------------------------------------------------------------------
+
+# A card's group of faces whose texture coordinates span less than this of the texture both ways is
+# a sprite beside the vine art (a floor plant): no ivy.
+SPRITE_SPAN = 0.5
+_SAME_POINT = 0.05
+
+
+def _key(point) -> tuple[int, ...]:
+    return tuple(round(v / _SAME_POINT) for v in point)
+
+
+def _groups(positions, triangles) -> list[list[int]]:
+    """The triangles in groups joined by shared corners."""
+    parent = list(range(len(triangles)))
+
+    def root(x: int) -> int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    by_point: dict[tuple[int, ...], list[int]] = defaultdict(list)
+    for number, corners in enumerate(triangles):
+        for i in corners:
+            by_point[_key(positions[i])].append(number)
+    for numbers in by_point.values():
+        for number in numbers[1:]:
+            parent[root(number)] = root(numbers[0])
+    groups: dict[int, list[int]] = defaultdict(list)
+    for number in range(len(triangles)):
+        groups[root(number)].append(number)
+    return list(groups.values())
+
+
+def cards(data: bytes, pattern: str) -> list[list[Face]]:
+    """A room's climbable cards: the faces of the meshes whose texture matches `pattern`, each
+    group of joined faces one card, sprites left out."""
+    models = zsi.Room.parse(data).models()
+    if not models:
+        return []
+    model = cmb.Cmb.parse(data[models[0]:])
+    out = []
+    for mesh in model.meshes:
+        slot = model.materials[mesh.material][0]
+        if slot < 0 or not re.search(pattern, model.textures[slot].name):
+            continue
+        shape = model.shapes[mesh.shape]
+        positions = model.vertices(shape, "position")
+        normals = model.vertices(shape, "normal")
+        colors = ground_blend._per_vertex(model, shape, "color", 4)
+        coordinates = model.vertices(shape, "tex0")
+        triangles = ground_uv.triangles(model, shape)
+        for group in _groups(positions, triangles):
+            uv = [coordinates[i] for number in group for i in triangles[number]]
+            if all(max(t[k] for t in uv) - min(t[k] for t in uv) < SPRITE_SPAN for k in range(2)):
+                continue
+            faces = []
+            for number in group:
+                a, b, c = triangles[number]
+                corners = (tuple(positions[a]), tuple(positions[b]), tuple(positions[c]))
+                face = _cross(_sub(corners[1], corners[0]), _sub(corners[2], corners[0]))
+                if _length(face) < _EPS:
+                    continue
+                face = _unit(face)
+                if normals is not None:
+                    given = _add(_add(normals[a], normals[b]), normals[c])
+                    if _dot(face, given) < 0:
+                        face = _scale(face, -1)
+                faces.append(Face(corners, face, tuple(tuple(colors[i][:3]) for i in (a, b, c))))
+            if faces:
+                out.append(faces)
+    return out
+
+
+# --- The art -----------------------------------------------------------------------------------
+
+# The ivy's texture: a leaf with its stalk at the top's middle and its tip at the bottom, in the
+# image's left LEAF_SHARE; a stem's bark down the strip from STEM_STRIP[0] to [1] of the width.
+LEAF_SHARE = 0.75
+STEM_STRIP = (0.8, 0.95)
+# One side of the leaf's outline from its stalk to its tip: (across, along), both of the leaf's length.
+_OUTLINE = ((0.0, 0.08), (0.06, 0.03), (0.14, 0.015), (0.23, 0.04), (0.31, 0.11), (0.355, 0.21), (0.37, 0.33),
+            (0.36, 0.45), (0.32, 0.58), (0.26, 0.7), (0.18, 0.81), (0.09, 0.9), (0.03, 0.96), (0.0, 1.0))
+# Side veins: where each leaves the midrib (along) and where it ends (across, along).
+_VEINS = ((0.14, 0.27, 0.24), (0.26, 0.31, 0.42), (0.4, 0.29, 0.58), (0.55, 0.22, 0.72), (0.7, 0.13, 0.85))
+_LEAF_DARK = (36, 60, 24)
+_LEAF_LIGHT = (70, 96, 40)
+_VEIN = (104, 124, 68)
+_RIM = (32, 58, 18)
+_STEM = (92, 74, 44)
+_STEM_LIGHT = (128, 108, 66)
+
+
+def _smooth(points, rounds: int = 3):
+    """Chaikin's corner cutting, the ends kept."""
+    for _ in range(rounds):
+        out = [points[0]]
+        for a, b in zip(points, points[1:]):
+            out += [(0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]),
+                    (0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1])]
+        out.append(points[-1])
+        points = out
+    return points
+
+
+def texture(size: int):
+    """The ivy's texture, size by size, RGBA (PIL)."""
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+    big = size * 4
+    width = big * LEAF_SHARE
+    half = _smooth(list(_OUTLINE))
+    outline = [(width / 2 + x * big, y * big) for x, y in half] + \
+              [(width / 2 - x * big, y * big) for x, y in reversed(half)]
+    shape = Image.new("L", (big, big), 0)
+    ImageDraw.Draw(shape).polygon(outline, fill=255)
+    # Darker at the stalk and the rim, lighter toward the middle of each half.
+    shade = Image.new("L", (big, big), 0)
+    draw = ImageDraw.Draw(shade)
+    for k in range(24, 0, -1):
+        grow = k / 24
+        draw.polygon([(width / 2 + (px - width / 2) * grow, big * (0.45 + (py / big - 0.45) * grow)) for px, py in outline],
+                     fill=round(255 * (1 - grow) ** 0.6))
+    shade = shade.filter(ImageFilter.GaussianBlur(big / 40))
+    color = Image.composite(Image.new("RGB", (big, big), _LEAF_LIGHT), Image.new("RGB", (big, big), _LEAF_DARK), shade)
+    # Mottling.
+    pick = random.Random(7)
+    noise = Image.new("L", (size // 4, size // 4))
+    noise.putdata([pick.randrange(256) for _ in range((size // 4) ** 2)])
+    noise = noise.resize((big, big), Image.Resampling.BICUBIC).filter(ImageFilter.GaussianBlur(big / 64))
+    color = Image.blend(color, ImageChops.multiply(color, Image.merge("RGB", [noise.point(lambda v: 150 + v * 2 // 5)] * 3)), 0.6)
+    veins = Image.new("L", (big, big), 0)
+    draw = ImageDraw.Draw(veins)
+    line = max(2, big // 90)
+    draw.line([(width / 2, big * 0.07), (width / 2, big * 0.96)], fill=255, width=line * 2)
+    for start, across, along in _VEINS:
+        for sign in (-1, 1):
+            points = _smooth([(width / 2, start * big),
+                              (width / 2 + sign * across * 0.55 * big, (start + along) / 2 * big + 0.02 * big),
+                              (width / 2 + sign * across * big, along * big)], 2)
+            draw.line(points, fill=200, width=line)
+    veins = veins.filter(ImageFilter.GaussianBlur(line * 0.6))
+    color = Image.composite(Image.new("RGB", (big, big), _VEIN), color, veins.point(lambda v: v * 9 // 20))
+    rim = ImageChops.subtract(shape, shape.filter(ImageFilter.MinFilter(line * 2 + 1)))
+    color = Image.composite(Image.new("RGB", (big, big), _RIM), color, rim.filter(ImageFilter.GaussianBlur(line)))
+    out = color.convert("RGBA")
+    out.putalpha(shape)
+    # The stem's bark.
+    left, right = round(STEM_STRIP[0] * big), round(STEM_STRIP[1] * big)
+    bark = Image.new("L", (right - left, big))
+    bark.putdata([round(255 * math.sin(math.pi * (x + 0.5) / (right - left)) ** 0.7)
+                  for _ in range(big) for x in range(right - left)])
+    stem = Image.composite(Image.new("RGB", bark.size, _STEM_LIGHT), Image.new("RGB", bark.size, _STEM), bark)
+    out.paste(stem.convert("RGBA"), (left, 0))
+    return out.resize((size, size), Image.Resampling.LANCZOS)
+
+
+# --- The files ---------------------------------------------------------------------------------
+
+MARKER_PATH = "ivy/marker.cmb"
+# The marker's texture in the guest, and the pack's copy of it.
+GUEST_SIZE = 128
+PACK_SIZE = 512
+# The marker's leaf: rows from stalk to tip and columns across; its stem step: two crossed strips
+# (z 1 across the wall, z 2 out of it).
+LEAF_ROWS = (0.0, 0.45, 1.0)
+LEAF_COLUMNS = (-0.5, 0.0, 0.5)
+# A table's cell side, in world units (lawn.CELL's grid).
+CELL = 128.0
+_HEAD = struct.Struct("<IHHfff")
+
+
+def _template(rooms: dict[str, bytes], pattern: str) -> tuple[cmb.Cmb, int] | None:
+    """The first room's model with a climbable card and that card's mesh."""
+    for _, data in sorted(rooms.items()):
+        models = zsi.Room.parse(data).models()
+        if not models:
+            continue
+        model = cmb.Cmb.parse(data[models[0]:])
+        for number, mesh in enumerate(model.meshes):
+            slot = model.materials[mesh.material][0]
+            if slot >= 0 and re.search(pattern, model.textures[slot].name) and \
+                    model.textures[slot].format == etc1.ETC1A4:
+                return model, number
+    return None
+
+
+def _guest_texture() -> bytes:
+    image = texture(GUEST_SIZE)
+    return etc1.encode(list(image.getdata()), GUEST_SIZE, GUEST_SIZE, True)
+
+
+def marker(model: cmb.Cmb, number: int) -> bytes:
+    """The marker in the card's material, both sides drawn, wearing the ivy's texture."""
+    mesh = model.meshes[number]
+    record = bytearray(model.material_entry(mesh.material))
+    record[cmb.MATERIAL_CULL] = cmb.CULL_NONE
+    arrays = set(model.arrays(model.shapes[mesh.shape]))
+    vertices: dict[str, list[tuple[float, ...]]] = {name: [] for name in arrays}
+    indices: list[int] = []
+
+    def vertex(x: float, y: float, part: float, u: float) -> None:
+        vertices["position"].append((x, y, part))
+        if "normal" in vertices:
+            vertices["normal"].append((0.0, 0.0, 1.0))
+        if "color" in vertices:
+            vertices["color"].append((1.0, 1.0, 1.0, 1.0))
+        vertices["tex0"].append((u, 1.0 - y))
+
+    for y in LEAF_ROWS:
+        for x in LEAF_COLUMNS:
+            vertex(x, y, 0.0, (x + 0.5) * LEAF_SHARE)
+    for row in range(len(LEAF_ROWS) - 1):
+        for column in range(len(LEAF_COLUMNS) - 1):
+            a = row * len(LEAF_COLUMNS) + column
+            b = a + len(LEAF_COLUMNS)
+            indices += [a, b, b + 1, a, b + 1, a + 1]
+    for part in (1.0, 2.0):
+        first = len(vertices["position"])
+        for y in (0.0, 1.0):
+            for x in (-0.5, 0.5):
+                vertex(x, y, part, STEM_STRIP[0] + (x + 0.5) * (STEM_STRIP[1] - STEM_STRIP[0]))
+        indices += [first, first + 2, first + 3, first, first + 3, first + 1]
+    alone = cmb.Cmb.parse(model.alone([(number, bytes(record), vertices, indices)]))
+    return alone.with_image(0, GUEST_SIZE, GUEST_SIZE, 1, _guest_texture())
+
+
+def pack_images(new_hash: bool) -> dict[str, bytes]:
+    """The pack's copy of the marker's texture, by its file name."""
+    import io
+
+    data = _guest_texture()
+    out = io.BytesIO()
+    texture(PACK_SIZE).save(out, "PNG")
+    image = pica_texture.decode(data, GUEST_SIZE, GUEST_SIZE, pica_texture.ETC1A4)
+    return {pica_texture.pack_name(image, data, pica_texture.ETC1A4, new_hash): out.getvalue()}
+
+
+def table(found: list[Instance]) -> bytes:
+    """A scene's table of its ivy, by the cells of a grid on x and z."""
+    low_x = min(i.origin[0] for i in found)
+    low_z = min(i.origin[2] for i in found)
+    columns = int((max(i.origin[0] for i in found) - low_x) // CELL) + 1
+    rows = int((max(i.origin[2] for i in found) - low_z) // CELL) + 1
+
+    def cell(i: Instance) -> int:
+        return int((i.origin[2] - low_z) // CELL) * columns + int((i.origin[0] - low_x) // CELL)
+
+    ordered = sorted(found, key=cell)
+    starts = [0] * (columns * rows + 1)
+    for i in ordered:
+        starts[cell(i) + 1] += 1
+    for k in range(1, len(starts)):
+        starts[k] += starts[k - 1]
+    out = bytearray(_HEAD.pack(len(ordered), columns, rows, low_x, low_z, CELL))
+    out += struct.pack(f"<{len(starts)}I", *starts)
+    for i in ordered:
+        out += pack(i)
+    return bytes(out)
+
+
+def files(rooms: dict[str, bytes], pattern: str, ids: dict[str, int]) -> tuple[dict[str, bytes], list[str]]:
+    """The romfs files of the ivy over the rooms' climbable cards (textures named by `pattern`), by
+    path, and a line for each scene with ivy; `ids` are the scene ids by scene file."""
+    by_scene: dict[str, list[Instance]] = {}
+    for path, data in sorted(rooms.items()):
+        for number, faces in enumerate(cards(data, pattern)):
+            by_scene.setdefault(stairs.scene_of(path), []).extend(grow(faces, f"{path}:{number}"))
+    template = _template(rooms, pattern)
+    if not by_scene or template is None:
+        return {}, []
+    out = {MARKER_PATH: marker(*template)}
+    lines = []
+    for scene, found in sorted(by_scene.items()):
+        if scene not in ids:
+            raise RuntimeError(f"{scene}: not in the game's scene table")
+        data = table(found)
+        out[f"ivy/{ids[scene]}.bin"] = data
+        leaves = sum(i.leaf_length > 0 for i in found)
+        lines.append(f"{scene} (scene {ids[scene]}): {len(found)} stem steps, {leaves} leaves, {len(data)} bytes")
+    return out, lines

@@ -2,10 +2,14 @@
 // in the lawn's material (tools/z3dmods/lawn.py), drawn once a frame after the actors, lit as the
 // rooms are. The z3d app's renderer draws that draw once a tuft of the scene's lawn; the link
 // block tells the app the marker's vertices, the scene, and what each draw's blades bend from.
+// Ivy's marker (tools/z3dmods/ivy.py), a leaf and a stem step in the climbable cards' material, is
+// drawn the same way right after it while the climbing_vines choice is Ivy, once a leaf or step of
+// the scene's ivy.
 #include "play_update.hpp"
 
 #include "../common/guest.hpp"
 #include "marker_model.hpp"
+#include "options.hpp"
 #include "slot_link.hpp"
 #include "symbols.hpp"
 
@@ -18,6 +22,9 @@ namespace {
 using DrawAllFn = void (*)(void *play, void *actorCtx);
 
 inline constexpr char kMarkerPath[] = "rom:/grass/marker.cmb";
+inline constexpr char kIvyMarkerPath[] = "rom:/ivy/marker.cmb";
+// The climbing_vines choice that draws ivy over the card (options.toml; vine_walls.cpp's kIvy).
+inline constexpr uint8_t kIvyStyle = 3;
 // The actors whose feet bend the lawn.
 inline constexpr uint32_t kWalkers[] = {kActorCatPlayer, kActorCatNpc, kActorCatEnemy};
 // A trail point keeps this much of its press each tick once its foot lifts: half in a fifth of a
@@ -48,6 +55,11 @@ public:
       loaded_ = true;
       marker_.load(kMarkerPath);
       slotLink().lawn_marker = marker_.vertices();
+      // No ivy marker is made without a lawn's: its draws read the lawn's ticks, eye and at.
+      if (marker_.made()) {
+        ivy_.load(kIvyMarkerPath);
+        slotLink().ivy_marker = ivy_.vertices();
+      }
     }
     ticks_++;
     for (Point &point : trail_) {
@@ -95,6 +107,9 @@ public:
       link.lawn_trail[4 * i + 3] = trail_[i].press;
     }
     marker_.draw(play);
+    if (ivy_.made() && options().climbingVines == kIvyStyle) {
+      ivy_.draw(play);
+    }
   }
 
 private:
@@ -166,6 +181,7 @@ private:
 
   bool loaded_ = false;
   MarkerModel marker_;
+  MarkerModel ivy_;
   uint32_t ticks_ = 0;
   Point trail_[kTrailPoints] = {};
 };

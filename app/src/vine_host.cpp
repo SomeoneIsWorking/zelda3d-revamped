@@ -47,7 +47,7 @@ constexpr std::array<StyleFiles, 4> kStyles = {{
     {nullptr, VideoCore::VineStyle::Relief},
     {"relief", VideoCore::VineStyle::Relief},
     {"tubes", VideoCore::VineStyle::Tubes},
-    {"ivy", VideoCore::VineStyle::Ivy},
+    {nullptr, VideoCore::VineStyle::Relief},
 }};
 
 std::vector<uint8_t> readFile(const std::filesystem::path &path) {

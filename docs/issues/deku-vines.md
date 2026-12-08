@@ -55,8 +55,8 @@ where the faces meet, rather than a texture drawn off the game's layout.
 ## 3D vines (2026-12-08)
 
 The climbing walls (`dg01_tuta_01*`) are the player's choice since 2026-12-08 (the options menu's
-"Climbing vines": the card with its joins fixed, the relief, the designed bark vines, or ivy once
-built), in relief by default: the card's painting, its
+"Climbing vines": the card with its joins fixed, the relief, the designed bark vines, or ivy grown
+over the card), in relief by default: the card's painting, its
 joins fixed, inflated by a round profile of its distance to its edge and drawn by the host GPU
 over the card in the card's own texture and colour, shaded from a normal map of the relief, the
 tree's wall showing through the gaps (`docs/plans/3d-vegetation.md`, "[quote removed]"

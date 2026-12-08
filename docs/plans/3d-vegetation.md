@@ -305,11 +305,14 @@ What is built:
     and -1, the same path).
   - `relief2-graze.png`, `relief2-graze-crop.png` (2x, card left): the grazing still, frame 110:
     the vines stand off the wall with round sides, dark feet and undersides, the wall between them.
-  - `relief2-climb.mp4` (sheet `relief2-climb-sheet.png`): Link climbing it, the camera close.
-- Proof of the option (`scratch/lanes/vines/proof/`, run styles-2,
+  - `relief2-climb.mp4` (sheet `relief2-climb-sheet.png`, still `relief2-climb-close.png`): Link
+    climbing it, the camera close, after the merge with ivy (run relief2-climb2): the relief lies
+    flat round him, so his limbs stay in front of the vines.
+- Proof of the option (`scratch/lanes/vines/proof/`, run styles-3, after the merge with ivy,
   `respawn:0x0,0,118,0,-150,0x8000`): `style-card.png`, `style-relief.png`, `style-tubes.png`,
-  `style-ivy.png` (the slot, the card) and all four in `styles-grid.png`; `styles-switch.mp4`,
-  2.8 s at 60 fps: Inflated, Seam fix only, Custom, Inflated, each switched live by the harness's
+  `style-ivy.png` and all four in `styles-grid.png`; `styles-switch.mp4` (sheet
+  `styles-switch-sheet.png`), 3.7 s at 60 fps: Inflated, Seam fix only, Custom, Ivy, Inflated,
+  each switched live by the harness's
   `option:climbing_vines,<n>`, which sets the byte as the menu does (`GameOptions::set` and
   `apply`).
 
@@ -318,7 +321,8 @@ What is built:
 The user, through the coordinator: the climbing vines are a choice in the options menu, not one
 style. `patch/oot3d/options.toml`'s `climbing_vines` (Display, a patch byte with choices):
 "[quote removed]" (0, the pack's card with its joins fixed), "Inflated" (1, the default, the relief),
-"Custom"[quote removed]"Ivy" (3, empty until the ivy lane fills it).
+"Custom"[quote removed]"Ivy"[quote removed]"## Ivy", over the
+seam-fixed card).
 
 - Every style's files are installed side by side: `romfs/vines/relief/` (vine_walls.py) and
   `romfs/vines/tubes/` (vine_tubes.py, the designed vines' generator as it was), each with its own
@@ -335,22 +339,17 @@ style. `patch/oot3d/options.toml`'s `climbing_vines` (Display, a patch byte with
   prologues and picks one by the style kept above the marker's input register in the vertex
   layout (`VINE_STYLE_SHIFT`); the tubes keep their own bark fragment shader
   (`UseTubeFragmentShader`).
-- "Ivy" is an empty slot: the patch finds no `rom:/vines/ivy/marker.cmb` and draws nothing, so the
-  card shows as with "[quote removed]". To fill it the ivy lane adds: its install writing
-  `vines/ivy/marker.cmb` and `vines/ivy/<scene id>.bin` (MAGIC `VIN1`, u32 instance count, u32 the
-  byte distance from the marker's positions to its normals, then 128-byte instances); in the core,
-  a prologue for `VideoCore::VineStyle::Ivy` in `GenerateVertexShader` (and a fragment path if it
-  wants one, as the tubes have); and, if its card must change, a pack variant selected in
-  `VineHost::update` as the tubes' is.
+- "Ivy" is the ivy lane's work, merged 2026-12-08 ("## Ivy" below): the patch's `lawn_grass.cpp`
+  draws the ivy marker after the lawn's while the byte is 3, and the core's second lawn pass draws
+  it once a leaf over the seam-fixed card; `vine_walls.cpp` draws no vine marker for it. The app
+  loads the scene's ivy whenever the patch made the marker, so the switch is as live as the
+  others'. The ivy lane's own on/off option is gone; the choice replaces it.
 
-#### The alternative if the relief does not satisfy: leafy climbing vines (not built)
+#### The alternative if the relief does not satisfy: leafy climbing vines (built, "## Ivy")
 
 The user shared a reference for a second option, 2026-12-08: custom leafy climbing vines like ivy
 draped over a structure, with thin stems running over the wall, dense small leaves on them, and
-some hanging off the edges. Built, it would be procedural stems laid over the climbable card (as
-the designed vines' runs were, thinner), with the leaves drawn as instanced alpha-tested cards
-through the host lawn's instanced pass (the grass blades' technique), swaying with the lawn's
-wind. Recorded only, for the case where the relief is not taken.
+some hanging off the edges. The ivy lane built it ("## Ivy"[quote removed]"Ivy".
 
 #### Designed vines (built and replaced, 2026-12-08)
 
@@ -401,3 +400,43 @@ Built and taken out again the same day, because in play they looked worse than t
 
 Measured in room 0 with it grown by 984 KB: the system arena keeps 0x3BB3E0 free, its largest free
 block 0x385740 (`arena:0x565500`, run vines-after1).
+
+## Ivy
+
+The user's second option for the 3D vines (S003), 2026-12-08: custom leafy climbable vines, like
+ivy draped over a structure (reference: thin stems, dense small leaves, some hanging off edges),
+on the Deku Tree's climbing vine walls (`dg01_tuta_01*`). It is one style beside the others (the
+card, the seam fix, the relief, the bark): the card stays as it is under the ivy, its gaps show the
+wall, and the collision is the card's.
+
+Built (`tools/z3dmods/ivy.py`, the set's `"ivy"`; fork `video_core: ivy drawn at its marker's
+draw`; `patch/oot3d/lawn_grass.cpp`; `app/src/lawn_host.cpp`):
+
+- Growth, at install, in world space over each card (a mesh whose texture matches, each group of
+  joined faces one card, the floor sprites beside the vine art left out): a seed every 700 square
+  units of card, 30 % trailing down so the feet are covered; a stem steps 2.5 units, keeping its
+  heading, leaning up and wandering, snapped to the card's nearest face; it branches sideways
+  (45 to 95°), two deep. A stem that runs off a top edge while climbing hangs from it (55 %, 4 to
+  16 steps, out and down); otherwise it runs on 1 to 3 steps past the edge in the card's plane
+  (50 %), so the edges are ragged.
+- Each stem step is one instance of the marker with the leaf at its end: the leaf on a 0.3-unit
+  stalk, 4 to 7.5 units long (smaller at a stem's tip), alternating sides, drooping and standing
+  out of the wall, its blade turned about its midrib. An instance is 40 bytes (`ivy.INSTANCE`,
+  the core's `VideoCore::IvyInstance`); a scene's table is by the lawn's 128-unit cells.
+- Drawn like the lawn: the patch queues `ivy/marker.cmb` (a 3 by 3 leaf and two crossed stem
+  strips, in the card's material, both sides, wearing our leaf texture, 128 square in the guest
+  and 512 in the pack) right after the lawn's marker; the fork's second `LawnPass` draws it once an
+  instance within 1500 units, never thinned. The card's vertex colour where the ivy stands tints
+  it, so it takes the room's light as the card does; the prologue cups and curls the leaf, shades
+  its halves, flutters it, and swings hanging stems and their leaves in the lawn's wind.
+- Deku Tree: 346069 instances in scene 0 (13.8 MB), 56227 in the boss room (2.2 MB); the install
+  grows them in about 40 s.
+- Switch: the "Climbing vines" choice's "Ivy" (3) gates the ivy marker's draw (the ivy lane's
+  own `ivy` option, on by default, was replaced by it at the merge); any other choice draws no ivy.
+
+Proof, Deku Tree room 0's first-floor wall, harness on Fedora (`scratch/lanes/ivy/proof/`): the
+game camera and 45° with the option off and on (`game-before-after.png`, `side-before-after.png`),
+the leaves in the room's light and fog as the card is; a 10 s camera move round Link
+(`camera-move.mp4`) and a climb up through the ivy to the ledge, where the ivy ends over its lip
+(`climb.mp4`). Pacing at the wall, render scale 3: 59.8 presents and 29.9 ticks a second with the
+ivy on and off alike.

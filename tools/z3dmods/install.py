@@ -20,6 +20,7 @@ from z3dmods import (
     ctr,
     games,
     grass,
+    ivy,
     ground_blend,
     ground_uv,
     hud,
@@ -90,6 +91,8 @@ class GameSet:
     # player's style (the climbing_vines option), each style's files installed side by side: in
     # relief over their cards (vine_walls.py) or as designed bark vines (vine_tubes.py).
     vines: dict[str, str] | None = None
+    # Grow ivy the z3d app draws over the climbable cards drawn with a texture whose name matches this.
+    ivy: str | None = None
 
 
     @classmethod
@@ -99,7 +102,7 @@ class GameSet:
         return cls(raw["title_id"], raw["dump"], raw["code_sha256"], raw["base"], raw.get("textures"),
                    raw.get("azahar_global", {}), raw.get("patch"),
                    int(raw["payload"], 16) if "payload" in raw else None,
-                   raw.get("stairs"), raw.get("grass"), raw.get("hud"), raw.get("text"), raw.get("vines"))
+                   raw.get("stairs"), raw.get("grass"), raw.get("hud"), raw.get("text"), raw.get("vines"), raw.get("ivy"))
 
 
 def _sources(cfg: Config, game: GameSet) -> tuple[Path, Path | None]:
@@ -293,6 +296,16 @@ def _lawns(rooms: dict[str, bytes], rules: bgcheck.Rules | None) -> dict[str, by
     return out
 
 
+def _ivy(rooms: dict[str, bytes], pattern: str | None, rules: bgcheck.Rules | None) -> dict[str, bytes]:
+    """The files of the ivy the z3d app draws over the climbable cards (ivy)."""
+    if pattern is None or rules is None:
+        return {}
+    out, lines = ivy.files(rooms, pattern, rules.scene_ids())
+    for line in lines:
+        print(f"Ivy, {line}")
+    return out
+
+
 def _faded_rooms(rooms: dict[str, bytes], only: set[str] | None = None, label: str = "") -> dict[str, bytes]:
     """The rooms whose ground ground_blend faded over the floors it meets, each scene's rooms
     read together; with `only`, just the scenes of those rooms, and just those rooms."""
@@ -381,6 +394,7 @@ def _made_rooms(game: GameSet, rom: ctr.Ncch, base_romfs: Path | None, pack: Tex
     grounds = {**grounds, **_lawns(game_rooms, rules if game.grass else None)}
     walls, wall_maps, variants = _vine_walls(game_rooms, game.vines, rules, pack, fixes)
     grounds = {**grounds, **walls}
+    grounds = {**grounds, **_ivy(game_rooms, game.ivy, rules)}
     for name, steps in sorted(stone.chosen.items()):
         print(f"Stone layers, {name}: {'stone' if stairs_stone.reads_as_stone(steps) else 'painted'}"
               f" (hue {steps.hue:.0f}, saturation {steps.saturation:.2f})")
@@ -409,7 +423,7 @@ def install(cfg: Config, game: GameSet) -> Path:
         raise RuntimeError(f"{game.title_id}: stairs want the patch whose options.toml switches them")
     stairs_layers = options.layers(cfg.repo, game.patch, STAIRS_OPTION) if game.stairs else ()
     code = _apply(game.base["code_patch"], code_patch.read_bytes(), vanilla) if game.patch else vanilla
-    decomp = symbols.load(cfg.repo, game.patch) if game.stairs or game.grass else None
+    decomp = symbols.load(cfg.repo, game.patch) if game.stairs or game.grass or game.ivy else None
     key = room_cache.digest(cfg.repo, game, stairs_layers, decomp)
     made = room_cache.load(cfg.app_data, game.title_id, key)
     if made is None:
@@ -423,6 +437,8 @@ def install(cfg: Config, game: GameSet) -> Path:
                                  cfg.glyph_set(), cfg.hud_set(), AppKeys(cfg))
                        if game.hud else ({}, {}))
     menus = {**menus, **menu_atlas.pack_images(game.patch or "", pack.new_hash if pack else False)}
+    if game.ivy:
+        menus = {**menus, **ivy.pack_images(pack.new_hash if pack else False)}
 
     words, letters = _text(cfg, game, rom, base_romfs, pack, code)
     fixes = (pack_fixes.build(texture_root, cfg.repo / "sets" / game.textures["fixes"])
