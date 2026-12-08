@@ -39,8 +39,24 @@ before) or "Single screen". Everything is drawn by the modded game in its own lo
   icons over a staff, what it does, and the slots (number keys assign the song).
 - Map: the game's map, our header over its top.
 
+## Done since landing (2026-12-08)
+- The mouse: clicking a tab steps the game's own L/R to it; clicking a cell selects it, a second
+  click presses A; clicking a prompt presses its button. Every clickable thing sits within top x
+  40..360, the part of the screen the app maps onto the touch panel. A click acts as the stylus
+  lifts: GearMenu_Update (0x424300) runs its cursor update, which holds the gear screen's B close
+  (0x438720), only while the stylus is up.
+- A song's slot shows the ocarina, as MM3D's does; the HUD's icons have none for songs.
+- A on the Songs tab plays the song when one of the 11 slots holds it: the menus close and that
+  slot is pressed once play is back, so the game takes the ocarina out on that slot's lane and
+  plays the notes. Without such a slot there is no safe path: the song player needs the ocarina
+  on a button the game reads, so the prompt is hidden. A song's slot new on its lane is pressed a
+  frame after the lane has it (slot_items.cpp): pressed in the same frame, the ocarina did not
+  come out, from the keys as from the menu (runs mouse2, mouse3; fixed in mouse4, mouse5).
+- Ammo and capacity as words for sticks, nuts, bombs, arrows and seeds (the capacity from the
+  game's upgrade tables), the count alone for bombchus and beans.
+- The item being moved is drawn lifted over the cursor with its old cell empty; the Gear tab
+  draws the equip flight from the cell to the big cell.
+- The keys hint says the truth in both games: keys 1-8 are slots 1-8, slots 9-11 are pad only.
+
 ## Left
-- The mouse (MM3D's menu_pointer.cpp): clicking tabs, cells and prompts.
-- A on the Songs tab playing the song.
-- Each item's ammo and capacity as words (the icons' counts show the ammo).
-- The item screen's held item while moving one, and its equip flight on the Gear tab.
+- Nothing from the first list.

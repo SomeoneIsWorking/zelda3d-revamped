@@ -45,9 +45,9 @@ es = "BOTONES"
 
 [[message]]
 name = "KeysHint"
-en = "Keys 1-8 are slots 1-8"
-fr = "Touches 1-8 : emplacements 1-8"
-es = "Teclas 1-8: ranuras 1-8"
+en = "Keys 1-8: slots 1-8; 9-11: pad only"
+fr = "Touches 1-8 : emplacements 1-8 ; 9-11 : manette"
+es = "Teclas 1-8: ranuras 1-8; 9-11: solo mando"
 
 [[message]]
 name = "Assign"
@@ -66,6 +66,12 @@ name = "Move"
 en = "Move"
 fr = "Déplacer"
 es = "Mover"
+
+[[message]]
+name = "Play"
+en = "Play"
+fr = "Jouer"
+es = "Tocar"
 
 [[message]]
 name = "Close"

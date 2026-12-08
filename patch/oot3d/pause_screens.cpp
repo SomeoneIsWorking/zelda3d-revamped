@@ -200,6 +200,9 @@ void initSaveMenu() {
 
 // NOLINTNEXTLINE(bugprone-easily-swappable-parameters): Touch_InRect's own arguments.
 int touchInRect(int x, int y, int width, int height, int phase) {
+  if (menuTakesTouch()) {
+    return 0;
+  }
   if (phase >= 0 && phase < static_cast<int>(sizeof(kPhaseFlags) / sizeof(kPhaseFlags[0])) &&
       guest::read<uint16_t>(kTouch + kPhaseFlags[phase]) == 0) {
     return 0;

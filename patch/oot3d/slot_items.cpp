@@ -81,16 +81,18 @@ public:
     }
     Slots table(store->table);
     const uint32_t first = child ? 0 : kSlotCount;
+    // The single-screen menus' clicks on their slots assign as the keys do (pause_menu.cpp).
+    const uint32_t assigning = pressed | takeMenuSlotClicks();
     if (guest::read<int32_t>(kItemMenuState) != kMenuScreenClosed) {
       mode = PadMode::Assign;
-      table.assign(first, kSlotCount, pressed, itemUnderCursor(child));
+      table.assign(first, kSlotCount, assigning, itemUnderCursor(child));
     } else if (guest::read<int32_t>(kOcarinaScreenState) == kOcarinaScreenSongList) {
       mode = PadMode::Assign;
       table.assign(first, kSlotCount, pressed, songOnShow());
     } else if (const int32_t song = menuSongShown(); song >= 0) {
       // The single-screen menus' Songs tab (pause_menu.cpp).
       mode = PadMode::Assign;
-      table.assign(first, kSlotCount, pressed, static_cast<uint8_t>(kFirstSong + song));
+      table.assign(first, kSlotCount, assigning, static_cast<uint8_t>(kFirstSong + song));
     } else if (const uint32_t hud = guest::read<uint32_t>(kHud + kHudState);
                hud == kHudStateGameplay || hud == kHudStateView) {
       // Looking through View is still play: the held key that opened it keeps its meaning. Link
@@ -101,7 +103,9 @@ public:
           // A cutscene can change Link's age.
           restore(kSaveEquips, child);
         } else if (guest::read<int8_t>(play, kPlayTransitionTrigger) == 0) {
-          use(play, table, first, held, pressed, child);
+          // A song the Songs tab played: its slot pressed once play is back.
+          use(play, table, first, held, static_cast<uint16_t>(pressed | takeMenuSlotPresses()),
+              child);
         }
       }
     }
@@ -199,16 +203,25 @@ private:
       if (((pressed >> slot) & 1U) == 0 || itemOf(table, first + slot) == kItemNone) {
         continue;
       }
+      bool fresh = true;
+      for (uint32_t lane = 0; lane < kLaneCount; ++lane) {
+        fresh = fresh && lanes_.slot(lane) != slot;
+      }
       const uint32_t lane = lanes_.take(static_cast<uint8_t>(slot), busy);
       if (lane != kLaneCount) {
         busy |= 1U << lane;
+        const uint8_t value = table.get(first + slot);
         if (inHandFrom(play, lane, itemOf(table, first + slot))) {
           // The game puts the lane's last item away first and drops a press until it has.
+          waiting_ |= kLanes[lane].button;
+        } else if (fresh && value >= kFirstSong) {
+          // A song's ocarina new on its lane comes out only on the press a frame after the lane
+          // has it (runs mouse2 and mouse3: the first press of a song's slot took nothing out).
           waiting_ |= kLanes[lane].button;
         } else {
           buttonsPressed |= kLanes[lane].button;
         }
-        if (const uint8_t value = table.get(first + slot); value >= kFirstSong) {
+        if (value >= kFirstSong) {
           playSong(static_cast<uint8_t>(value - kFirstSong));
         }
       }

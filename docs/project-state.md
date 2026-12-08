@@ -14,7 +14,7 @@ S001 to S007, the user's active list, 2026-12-05 (Fedora): "[quote removed]"
 
 | ID | Capability or outcome | State | Record |
 |---|---|---|---|
-| S001 | "[quote removed]" | verified | docs/plans/single-screen-menu-mockups.md, docs/plans/mm3d-notebook-quest-ui.md, docs/plans/mm3d-single-screen.md |
+| S001 | "[quote removed]" | verified: MM3D's notebook UI; OoT3D's single-screen pause menus (option "Pause menus"), tabs drawn by the game with mouse clicks, ammo in words, the moved item and equip flight, A on Songs plays through the slot holding the song (2026-12-08) | docs/plans/single-screen-menu-mockups.md, docs/plans/mm3d-notebook-quest-ui.md, docs/plans/mm3d-single-screen.md, docs/plans/oot3d-single-screen.md |
 | S002 | "[quote removed]" (crawlspace and every camera the draw runs blended; gaps in the plan's last entry) | partial | docs/plans/replay-interpolation.md, docs/issues/oot3d-crawl-camera-not-interpolated.md |
 | S003 | "3D vines"[quote removed]"Climbing vines": the card with its joins fixed, the card's painting in relief by default, designed bark vines, ivy grown over the card), drawn by the host GPU, switched live (2026-12-08); its hanging stems and other scenes' vines are still cards | docs/plans/3d-vegetation.md, docs/issues/deku-vines.md |
 | S004 | "[quote removed]" | partial: Start scene skip verified for chests (both games, MM3D's item camera ending as watching), doors (an MM3D door between rooms, OoT3D's small-key door and Forest Temple boss door), switches' looks (both games; Ikana Castle's runs into a scripted cutscene, a second Start) and MM3D's mask transformation (loads now finish inside the skip), 2026-12-08; actor looks not shown yet | docs/plans/scene-skip.md |
