@@ -126,10 +126,7 @@ to 75; its end caps at x 73 to 108 from row 96; the body's inner floor at x 73 t
   one plank (rows 39 to 88, clear of its edges) sized to put one wood texel on 104 units both ways
   on every face, recoloured by its light to the game rims' colour (`tone`), with the hinge plates
   (rows 0 to 4 and 10 to 13.5) laid back over it as metal (`[[image.copy]]` boxes, read before any
-  copy is painted). The front strip, which the lid and body share and which is seen most
-  edge-on, read smeared beside the side strip: it takes the plank's most detailed column without a
-  dark streak (x 96 to 99.6), sharpened by 60 percent over a texel (`sharpen`). The dark line
-  under the lid's top rim is the lid inside's own top bar (rows 47 to 50), dark in the game's too.
+  copy is painted).
 - The plank seam under the lid's top bar (row 60.5) is a black line in the pack and a faint dip in the
   game: the wood just below is laid over it at 0.75.
 - The red speckle in the rebuilt wood came from `pack_fixes.py:_fixed`: PIL warps RGBA
