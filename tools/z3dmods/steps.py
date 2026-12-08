@@ -3,7 +3,7 @@
 Steps: wait:<s>, shot:<name>, <button>, hold:<button>,<s>, peek:<addr>,<size>,
 poke:<addr>,<hex bytes> (<addr> may be play+<offset>, from the play state, or player+<offset>, from the player actor,
 and <addr>-><offset>[-><offset>...] follows the pointer kept there), warp:<entrance>, teleport:<x>,<y>,<z> (the player), where (print the player's position),
-respawn:<entrance>,<room>,<x>,<y>,<z>,<yaw> (MM3D: warp into a room of the entrance's scene, the player there facing yaw, through no door),
+respawn:<entrance>,<room>,<x>,<y>,<z>,<yaw> (warp into a room of the entrance's scene, the player there facing yaw, through no door),
 walk:<x>,<z>[,<s>] (harness: the circle pad steered until the player stands at x, z, printing the way), waitcs:<s>[,<button>] (wait for a cutscene to start, then end,
 pressing <button> meanwhile), csframe:<n> (wait until a running cutscene
 reaches frame n), save:<name> (dump the save context),

@@ -1,6 +1,7 @@
 // OoT3D USA guest layout (code.bin md5 20c7ec62...): addresses and offsets come from decomp/oot3d.
 #pragma once
 
+#include "../common/guest.hpp"
 #include "symbols.hpp"
 
 #include <stdint.h>
@@ -33,5 +34,11 @@ inline constexpr uintptr_t kBaseOcarinaDraw = 0x610D88;
 
 // TEXT_STATE_CHOICE
 inline constexpr int32_t kMessageStateChoice = 4;
+
+// The player actor, the first of its category's list.
+inline uintptr_t playerOf(const void *play) {
+  return guest::read<uintptr_t>(play, kPlayActorCtx + kActorCtxLists +
+                                          kActorCatPlayer * kActorListEntrySize + kActorListHead);
+}
 
 } // namespace z3dmods::oot3d

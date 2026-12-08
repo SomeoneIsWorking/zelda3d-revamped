@@ -43,6 +43,20 @@ field = "autosave"
 label = "Autosave after each scene change"
 default = false
 
+[[option]]
+id = "faster_push"
+category = "Gameplay"
+field = "fasterPush"
+label = "Faster block pushing"
+default = true
+
+[[option]]
+id = "faster_climb"
+category = "Gameplay"
+field = "fasterClimb"
+label = "Faster climbing"
+default = true
+
 # A 60 Hz in-between of each two 30 Hz ticks, the game's draw run again (docs/plans/replay-interpolation.md).
 [[option]]
 id = "frame_interpolation"
