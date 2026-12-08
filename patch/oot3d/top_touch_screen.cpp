@@ -33,6 +33,9 @@ using FadeFn = void (*)(void *queue, uint32_t lane, const float *rgba, uint32_t 
 // The projection's row for clip y, of a 4x4 row-major matrix; x is the touch screen's across.
 inline constexpr int kClipYScale = 4;
 inline constexpr int kClipYOffset = 7;
+inline constexpr int kMatrixFloats = 16;
+// The touch screen's projection's clip y scale: clip y = 1 - x / 160.
+inline constexpr float kTouchClipYScale = -2.0F / kTouchWidth;
 // The top screen's rows The One Screen gives a touch screen it draws there.
 inline constexpr int kTouchFirstRow = 40;
 inline constexpr int kTouchRows = 320;
@@ -59,14 +62,25 @@ bool widened() {
 
 } // namespace
 
-// Camera2D_SetMatrices, overridden: the touch screen's camera widened.
+// Camera2D_SetMatrices, overridden: the touch screen's projection widened. Its camera is the
+// renderer's one 2D camera, which the top screen's draws pass too (0x2FC258 and 0x2FC300, with
+// matrices kept from frame to frame), so the touch screen's own projection is told by its rows,
+// x 0 to 320 across, and a copy is widened: the caller's matrix stays as it was (decomp
+// docs/file_select.md).
 void touchProjection(void *camera, float *projection, const float *view) {
-  if (camera == reinterpret_cast<void *>(kTouchCamera2D) && widened()) {
+  if (camera == reinterpret_cast<void *>(kTouchCamera2D) && widened() &&
+      projection[kClipYScale] == kTouchClipYScale && projection[kClipYOffset] == 1.0F) {
+    float widenedProjection[kMatrixFloats];
+    for (int i = 0; i < kMatrixFloats; ++i) {
+      widenedProjection[i] = projection[i];
+    }
     // Clip y of x is the game's of x' = (x + margin) * 320 / 400, so x -40 to 360 spans what
     // 0 to 320 did.
     constexpr float squeeze = kTouchWidth / kTopWidth;
-    projection[kClipYOffset] += projection[kClipYScale] * kWideMargin * squeeze;
-    projection[kClipYScale] *= squeeze;
+    widenedProjection[kClipYOffset] += widenedProjection[kClipYScale] * kWideMargin * squeeze;
+    widenedProjection[kClipYScale] *= squeeze;
+    setMatricesGame(camera, widenedProjection, view);
+    return;
   }
   setMatricesGame(camera, projection, view);
 }
