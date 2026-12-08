@@ -456,28 +456,39 @@ def _mm3d_reload(session: Session, pad: Gamepad) -> None:
     session.shot("loaded")
 
 
+# The boot to File 1 gives up after this long, in seconds of the clock.
+FILE_1_WITHIN = 120
+
+
+def _to_file_1(session: Session, keys: list[str]) -> None:
+    """From the boot to File 1 in play, on the keyboard: `keys` (Start, then the A presses that
+    choose File 1) again and again until the app says play has started (`mouse captured`: the
+    patch's pad mode is Play), so a run with the frame limiter off waits on the game, not on the
+    clock (docs/issues/unpaced-input-tests-wait-on-time.md). Presses the game is not ready for are
+    lost; pressed early on a screen that takes them, they only bring File 1 on sooner."""
+    deadline = time.monotonic() + FILE_1_WITHIN
+    while time.monotonic() < deadline:
+        for key in keys:
+            session.key("name", key)
+            session.wait(1)
+        try:
+            session.expect("mouse captured", 3)
+        except RuntimeError:
+            continue
+        # The scene's first frames: the room's fade and Navi's line.
+        session.wait(3)
+        return
+    raise RuntimeError(f"File 1 did not start within {FILE_1_WITHIN}s")
+
+
 def _oot3d_file_1(session: Session) -> None:
     """From the boot to File 1 in play, on the keyboard."""
-    session.wait(20)
-    session.key("name", "start")
-    session.wait(3)
-    session.key("name", "a")
-    session.wait(2)
-    session.key("name", "a")
-    session.wait(10)
+    _to_file_1(session, ["start", "a", "a"])
 
 
 def _mm3d_file_1(session: Session) -> None:
     """From the boot to File 1 in play, on the keyboard."""
-    session.wait(30)
-    session.key("name", "start")
-    session.wait(12)
-    session.key("name", "a")
-    session.wait(5)
-    session.key("name", "a")
-    session.wait(4)
-    session.key("name", "a")
-    session.wait(15)
+    _to_file_1(session, ["start", "a", "a", "a"])
 
 
 def _chorded(pad: Gamepad, button: str, seconds: float = 0.15) -> None:
