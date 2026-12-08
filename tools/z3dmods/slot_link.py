@@ -40,6 +40,7 @@ FIELDS = (
     Field("lawn_eye", "float", 4, 3, "patch: View.eye at the marker's draw"),
     Field("lawn_at", "float", 4, 3, "patch: View.lookAt at the marker's draw"),
     Field("lawn_trail", "float", 4, 4 * TRAIL, "patch: at the marker's draw, the points the lawn bends from: x, y, z, how hard 0 to 1"),
+    Field("ivy_marker", "uint32_t", 4, 1, "patch: the GPU address of the ivy marker's positions; 0 when there is none; its draws read the lawn's ticks, eye and at"),
     Field("slots_drawn", "uint8_t", 1, 1, "patch: 1 while the screen that assigns slots draws them itself, so the app draws none over it"),
 )
 
