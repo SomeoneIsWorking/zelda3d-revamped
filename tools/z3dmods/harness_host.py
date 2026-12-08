@@ -8,7 +8,8 @@ sets it installs from them in data/load, and the checkout's run folders at their
 the repo. The game's dump is the host's own ROM/3DS file of the same name, copied there when
 missing. A set is installed there by this program run in src/, inside the host's distrobox where
 local.json's build_boxes names one, with its data and settings in the mirror. The app talks the
-harness protocol over ssh's stdin and stdout. The run folder comes back when the session ends.
+harness protocol over ssh's stdin and stdout. The run folder comes back when the session ends and is
+deleted there.
 """
 
 from __future__ import annotations
@@ -201,7 +202,10 @@ class RemoteHost:
 
     def fetch(self, path: Path) -> None:
         path.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["rsync", "-a", f"{self._name}:{shlex.quote(str(self.place(path)))}/", f"{path}/"], check=True)
+        remote = shlex.quote(str(self.place(path)))
+        subprocess.run(["rsync", "-a", f"{self._name}:{remote}/", f"{path}/"], check=True)
+        # The run lives here now; the host's copy would only fill its disk.
+        self._ssh(f"rm -rf {remote}")
 
     def stop(self, process: subprocess.Popen) -> None:
         if self._pid is not None:
