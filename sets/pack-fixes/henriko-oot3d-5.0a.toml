@@ -46,14 +46,10 @@ to = [0, 6.75, 72, 13.5]
 turn = 1
 tone = [144, 128, 88]
 
-# The front strip, which the lid and body share, is seen most edge-on of the four: it takes the
-# plank's most detailed column without a dark streak, sharpened so its grain holds there as the
-# side strip's does.
 [[image.copy]]
-from = [96, 39, 99.6, 88]
+from = [80.5, 39, 84.1, 88]
 to = [114.5, 72.5, 120.5, 128]
 tone = [144, 128, 88]
-sharpen = 60
 
 [[image.copy]]
 from = [96.5, 44, 99.75, 83]
