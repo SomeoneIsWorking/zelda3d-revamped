@@ -36,6 +36,7 @@ add_executable(z3d
   src/game_library.cpp
   src/game_options.cpp
   src/options_menu.cpp
+  src/debug_tools.cpp
   src/bug_report_screen.cpp
   src/rml_host.cpp
   ${Z3D_RMLUI_BACKENDS}/RmlUi_Renderer_SDL.cpp

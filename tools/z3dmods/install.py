@@ -18,6 +18,7 @@ from z3dmods import (
     bgcheck,
     bps,
     ctr,
+    debug_places,
     games,
     grass,
     ivy,
@@ -204,7 +205,8 @@ def _layer(cfg: Config, game: GameSet, code: bytes, base_exheader: bytes, mods: 
     (mods / "exheader.bin").write_bytes(bytes(grown))
     inputs = set_inputs.digest(cfg.repo, game.patch, AppKeys(cfg).listing)
     (mods / options.MANIFEST).write_text(options.manifest(cfg.repo, game.patch, ours.payload_start, layers,
-                                                              ours.link, inputs))
+                                                              ours.link, inputs,
+                                                              debug_places.manifest(cfg.repo, game.patch, code)))
 
 
 def _read_romfs(files: ctr.Romfs, base_romfs: Path | None, path: str) -> bytes:

@@ -248,6 +248,10 @@ class HarnessSession:
         """Runs frames in real time (on) or as fast as they run (off, the default)."""
         return self._send(f"pace {what}")
 
+    def debug(self, *args: str) -> str:
+        """The Debug menu's asks (app/src/repl.hpp): state, warp <entrance>, refill, time <clock> <day>."""
+        return self._send("debug " + " ".join(f"{int(a, 0):x}" if a[:1].isdigit() else a for a in args))
+
     def pacing(self) -> str:
         """Vblanks and game ticks per second of real time since the last call."""
         return self._send("pacing")

@@ -5,6 +5,9 @@
 namespace z3dmods::oot3d {
 
 void updateSlotItems(void *play);
+// The Debug menu's requests: first, so a warp asks before the game's update (debug_tools.cpp).
+void updateDebugTools(void *play);
+void leaveDebugTools();
 void updateAutosave(void *play);
 void updateLawnGrass(void *play);
 void leaveLawnGrass();

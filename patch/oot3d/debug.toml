@@ -1,0 +1,97 @@
+# The options menu's Debug category (app/src/debug_tools.hpp, docs/app.md "Debug"). Each place is
+# an entrance of the game's own table (gEntranceTable, decomp/oot3d) and the scene it leads to
+# there, which the install checks in the game's code (tools/z3dmods/debug_places.py): the first
+# of the entrance's four (child day, child night, adult day, adult night), so the game picks the
+# scene's version for Link's age and the time as its own doors do. The patch warps there through
+# the game's scene change (patch/oot3d/debug_tools.cpp).
+
+# The clock (SaveContext.dayTime, 0x10000 a day: 0x4000 is 6:00) the Time row sets; the scene
+# loads again through its entrance, so the game lays it out for the new time.
+times = [
+  { label = "6:00", clock = 0x4000 },
+  { label = "12:00", clock = 0x8000 },
+  { label = "18:00", clock = 0xC000 },
+  { label = "0:00", clock = 0x0000 },
+]
+
+[[area]]
+name = "Overworld"
+places = [
+  { name = "Hyrule Field", entrance = 0x0CD, scene = "SCENE_SPOT00" },
+  { name = "Kokiri Forest", entrance = 0x0EE, scene = "SCENE_SPOT04" },
+  { name = "Lost Woods", entrance = 0x11E, scene = "SCENE_SPOT10" },
+  { name = "Sacred Forest Meadow", entrance = 0x0FC, scene = "SCENE_SPOT05" },
+  { name = "Lon Lon Ranch", entrance = 0x157, scene = "SCENE_SPOT20" },
+  { name = "Hyrule Castle", entrance = 0x138, scene = "SCENE_SPOT15" },
+  { name = "Graveyard", entrance = 0x0E4, scene = "SCENE_SPOT02" },
+  { name = "Death Mountain Trail", entrance = 0x13D, scene = "SCENE_SPOT16" },
+  { name = "Death Mountain Crater", entrance = 0x147, scene = "SCENE_SPOT17" },
+  { name = "Zora's River", entrance = 0x0EA, scene = "SCENE_SPOT03" },
+  { name = "Zora's Fountain", entrance = 0x10E, scene = "SCENE_SPOT08" },
+  { name = "Lake Hylia", entrance = 0x102, scene = "SCENE_SPOT06" },
+  { name = "Gerudo Valley", entrance = 0x117, scene = "SCENE_SPOT09" },
+  { name = "Gerudo's Fortress", entrance = 0x129, scene = "SCENE_SPOT12" },
+  { name = "Haunted Wasteland", entrance = 0x130, scene = "SCENE_SPOT13" },
+  { name = "Desert Colossus", entrance = 0x123, scene = "SCENE_SPOT11" },
+]
+
+[[area]]
+name = "Towns"
+places = [
+  { name = "Market Entrance", entrance = 0x033, scene = "SCENE_ENTRA" },
+  { name = "Market", entrance = 0x0B1, scene = "SCENE_MARKET_DAY" },
+  { name = "Temple of Time (outside)", entrance = 0x171, scene = "SCENE_SHRINE" },
+  { name = "Kakariko Village", entrance = 0x0DB, scene = "SCENE_SPOT01" },
+  { name = "Goron City", entrance = 0x14D, scene = "SCENE_SPOT18" },
+  { name = "Zora's Domain", entrance = 0x108, scene = "SCENE_SPOT07" },
+]
+
+[[area]]
+name = "Dungeons"
+places = [
+  { name = "Inside the Deku Tree", entrance = 0x000, scene = "SCENE_YDAN" },
+  { name = "Dodongo's Cavern", entrance = 0x004, scene = "SCENE_DDAN" },
+  { name = "Inside Jabu-Jabu's Belly", entrance = 0x028, scene = "SCENE_BDAN" },
+  { name = "Forest Temple", entrance = 0x169, scene = "SCENE_BMORI1" },
+  { name = "Fire Temple", entrance = 0x165, scene = "SCENE_HIDAN" },
+  { name = "Water Temple", entrance = 0x010, scene = "SCENE_MIZUSIN" },
+  { name = "Shadow Temple", entrance = 0x037, scene = "SCENE_HAKADAN" },
+  { name = "Spirit Temple", entrance = 0x082, scene = "SCENE_JYASINZOU" },
+  { name = "Bottom of the Well", entrance = 0x098, scene = "SCENE_HAKADANCH" },
+  { name = "Ice Cavern", entrance = 0x088, scene = "SCENE_ICE_DOUKUTO" },
+  { name = "Gerudo Training Ground", entrance = 0x008, scene = "SCENE_MEN" },
+  { name = "Inside Ganon's Castle", entrance = 0x467, scene = "SCENE_GANONTIKA" },
+  { name = "Ganon's Tower", entrance = 0x41B, scene = "SCENE_GANON" },
+]
+
+[[area]]
+name = "Boss rooms"
+places = [
+  { name = "Gohma", entrance = 0x40F, scene = "SCENE_YDAN_BOSS" },
+  { name = "King Dodongo", entrance = 0x40B, scene = "SCENE_DDAN_BOSS" },
+  { name = "Barinade", entrance = 0x301, scene = "SCENE_BDAN_BOSS" },
+  { name = "Phantom Ganon", entrance = 0x00C, scene = "SCENE_MORIBOSSROOM" },
+  { name = "Volvagia", entrance = 0x305, scene = "SCENE_FIRE_BS" },
+  { name = "Morpha", entrance = 0x417, scene = "SCENE_MIZUSIN_BS" },
+  { name = "Bongo Bongo", entrance = 0x413, scene = "SCENE_HAKADAN_BS" },
+  { name = "Twinrova", entrance = 0x08D, scene = "SCENE_JYASINBOSS" },
+  { name = "Ganondorf", entrance = 0x41F, scene = "SCENE_GANON_BOSS" },
+]
+
+[[area]]
+name = "Interiors"
+places = [
+  { name = "Link's House", entrance = 0x0BB, scene = "SCENE_LINK_HOME" },
+  { name = "Kokiri Shop", entrance = 0x0C1, scene = "SCENE_KOKIRI_SHOP" },
+  { name = "Temple of Time", entrance = 0x053, scene = "SCENE_TOKINOMA" },
+  { name = "Castle Courtyard", entrance = 0x400, scene = "SCENE_NAKANIWA" },
+  { name = "Happy Mask Shop", entrance = 0x530, scene = "SCENE_FACE_SHOP" },
+  { name = "Bombchu Bowling Alley", entrance = 0x507, scene = "SCENE_BOWLING" },
+  { name = "Treasure Chest Shop", entrance = 0x063, scene = "SCENE_TAKARAYA" },
+  { name = "House of Skulltula", entrance = 0x550, scene = "SCENE_KINSUTA" },
+  { name = "Lon Lon Ranch Stable", entrance = 0x2F9, scene = "SCENE_MALON_STABLE" },
+  { name = "Royal Family's Tomb", entrance = 0x02D, scene = "SCENE_HAKAANA_OUKE" },
+  { name = "Dampé's Grave", entrance = 0x44F, scene = "SCENE_HAKASITARELAY" },
+  { name = "Lakeside Laboratory", entrance = 0x043, scene = "SCENE_HYLIA_LABO" },
+  { name = "Fishing Pond", entrance = 0x45F, scene = "SCENE_TURIBORI" },
+]

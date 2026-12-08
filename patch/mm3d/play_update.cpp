@@ -25,6 +25,7 @@ bool inPlainPlay(void *play) {
 // Play_Update, overridden (hooks.s).
 void updatePlay(void *play) {
   holdCommonOptions();
+  updateDebugTools(play);
   updateSlotItems(play);
   updateAutosave(play);
   updateNotebook(play);

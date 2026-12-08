@@ -5,6 +5,7 @@
 #include "bug_report_screen.hpp"
 #include "core_log.hpp"
 #include "core_settings.hpp"
+#include "debug_tools.hpp"
 #include "emulator.hpp"
 #include "folder_setup.hpp"
 #include "frame_interpolation.hpp"
@@ -71,6 +72,11 @@ bool screensChanged(const GameSetup &before, const GameSetup &after) {
          before.customTextures != after.customTextures;
 }
 
+// The Debug menu's saved state for a game, kept in the user folder under the dump's name.
+std::filesystem::path debugState(const AppConfig &config, const GameSetup &game) {
+  return config.userDir / "states" / game.rom.stem().concat(".state");
+}
+
 // Plays a running game until the window closes or the menu is asked for. The game's options and
 // a bug report hold it for their screen on the menu canvas, then the same game plays on; options
 // that change its screens make them again around it.
@@ -80,6 +86,7 @@ void play(const AppConfig &config, GameWindow &window, PadInput &pad, Emulator &
   ModSwap mods(emulator, manifest.parent_path(), options.blockAddress());
   const LawnHost lawn(emulator, manifest);
   const VineHost vines(emulator, manifest);
+  DebugTools debug(emulator, manifest, debugState(config, game));
   while (!window.closeRequested()) {
     const GameScreens screens(window, emulator, manifest);
     SlotLink link(emulator, pad, manifest);
@@ -105,7 +112,8 @@ void play(const AppConfig &config, GameWindow &window, PadInput &pad, Emulator &
         (void)BugReportScreen(canvas, window, pad, emulator, config, run).run();
       } else {
         const GameSetup before = options.setup();
-        (void)OptionsMenu(canvas, window, pad, options, title, false).run();
+        (void)OptionsMenu(canvas, window, pad, options, title, false, &debug).run();
+        // After a loaded state too: a state carries the options block of the run that made it.
         options.apply(emulator, pad);
         remake = screensChanged(before, options.setup());
         if (remake) {
@@ -150,7 +158,8 @@ int direct(const AppConfig &config, const GameSetup &game, PadInput &pad) {
   FrameInterpolation interpolation(emulator, config.userDir / game.options);
   const LawnHost lawn(emulator, config.userDir / game.options);
   const VineHost vines(emulator, config.userDir / game.options);
-  Repl repl(emulator, window, pad, options, mods, aim, interpolation);
+  DebugTools debug(emulator, config.userDir / game.options, debugState(config, game));
+  Repl repl(emulator, window, pad, options, mods, aim, interpolation, debug);
   std::cout << "ready\n" << std::flush;
   repl.serve(std::cin, std::cout);
   return 0;

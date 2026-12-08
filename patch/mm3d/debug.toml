@@ -1,0 +1,100 @@
+# The options menu's Debug category (app/src/debug_tools.hpp, docs/app.md "Debug"). Each place is
+# an entrance, scene << 9 | spawn << 4 (spawn 0, layer 0 unless named), and the name of its scene
+# in the game's own table (gSceneEntranceTable, decomp/mm3d docs/save.md "Entrances"), which the
+# install checks in the game's code (tools/z3dmods/debug_places.py). The patch warps there through
+# the game's scene change (patch/mm3d/debug_tools.cpp).
+
+# The clock the Time row sets: the day (SaveData.day, 1 to 3) and the time (SaveData.time,
+# 0x10000 a day: 0x4000 is 6:00). A day runs from 6:00 to 6:00, so 0:00 is still its night. The
+# scene loads again through its entrance, so the game lays it out for the new time.
+times = [
+  { label = "Day 1, 6:00", day = 1, clock = 0x4000 },
+  { label = "Day 1, 12:00", day = 1, clock = 0x8000 },
+  { label = "Day 1, 18:00", day = 1, clock = 0xC000 },
+  { label = "Night 1, 0:00", day = 1, clock = 0x0000 },
+  { label = "Day 2, 6:00", day = 2, clock = 0x4000 },
+  { label = "Day 2, 12:00", day = 2, clock = 0x8000 },
+  { label = "Day 2, 18:00", day = 2, clock = 0xC000 },
+  { label = "Night 2, 0:00", day = 2, clock = 0x0000 },
+  { label = "Day 3, 6:00", day = 3, clock = 0x4000 },
+  { label = "Day 3, 12:00", day = 3, clock = 0x8000 },
+  { label = "Day 3, 18:00", day = 3, clock = 0xC000 },
+  { label = "Night 3, 0:00", day = 3, clock = 0x0000 },
+]
+
+[[area]]
+name = "Overworld"
+places = [
+  { name = "Termina Field", entrance = 0x5400, scene = "Z2_00KEIKOKU" },
+  { name = "Road to Southern Swamp", entrance = 0x7A00, scene = "Z2_24KEMONOMITI" },
+  { name = "Southern Swamp", entrance = 0x8400, scene = "Z2_20SICHITAI" },
+  { name = "Woods of Mystery", entrance = 0xC200, scene = "Z2_26SARUNOMORI" },
+  { name = "Woodfall", entrance = 0x8600, scene = "Z2_21MITURINMAE" },
+  { name = "Path to Mountain Village", entrance = 0x3200, scene = "Z2_13HUBUKINOMITI" },
+  { name = "Mountain Village", entrance = 0x9A00, scene = "Z2_10YUKIYAMANOMURA" },
+  { name = "Snowhead", entrance = 0xB200, scene = "Z2_12HAKUGINMAE" },
+  { name = "Milk Road", entrance = 0x3E00, scene = "Z2_ROMANYMAE" },
+  { name = "Romani Ranch", entrance = 0x6400, scene = "Z2_F01" },
+  { name = "Great Bay Coast", entrance = 0x6800, scene = "Z2_30GYOSON" },
+  { name = "Zora Cape", entrance = 0x6A00, scene = "Z2_31MISAKI" },
+  { name = "Road to Ikana", entrance = 0xA000, scene = "Z2_IKANAMAE" },
+  { name = "Ikana Graveyard", entrance = 0x8000, scene = "Z2_BOTI" },
+  { name = "Ikana Canyon", entrance = 0x2000, scene = "Z2_IKANA" },
+  { name = "Stone Tower", entrance = 0xAA00, scene = "Z2_F40" },
+]
+
+[[area]]
+name = "Towns"
+places = [
+  { name = "South Clock Town", entrance = 0xD800, scene = "Z2_CLOCKTOWER" },
+  { name = "North Clock Town", entrance = 0xD600, scene = "Z2_BACKTOWN" },
+  { name = "East Clock Town", entrance = 0xD200, scene = "Z2_TOWN" },
+  { name = "West Clock Town", entrance = 0xD400, scene = "Z2_ICHIBA" },
+  { name = "Laundry Pool", entrance = 0xDA00, scene = "Z2_ALLEY" },
+  { name = "Deku Palace", entrance = 0x5000, scene = "Z2_22DEKUCITY" },
+  { name = "Goron Village", entrance = 0x9400, scene = "Z2_11GORONNOSATO" },
+  { name = "Zora Hall", entrance = 0x6000, scene = "Z2_33ZORACITY" },
+]
+
+[[area]]
+name = "Dungeons"
+places = [
+  { name = "Woodfall Temple", entrance = 0x3000, scene = "Z2_MITURIN" },
+  { name = "Snowhead Temple", entrance = 0x3C00, scene = "Z2_HAKUGIN" },
+  { name = "Great Bay Temple", entrance = 0x8C00, scene = "Z2_SEA" },
+  { name = "Stone Tower Temple", entrance = 0x2600, scene = "Z2_INISIE_N" },
+  { name = "Stone Tower Temple (inverted)", entrance = 0x2A00, scene = "Z2_INISIE_R" },
+  { name = "Pirates' Fortress", entrance = 0x2200, scene = "Z2_KAIZOKU" },
+  { name = "Beneath the Well", entrance = 0x9000, scene = "Z2_REDEAD" },
+  { name = "Ancient Castle of Ikana", entrance = 0x3400, scene = "Z2_CASTLE" },
+  { name = "Swamp Spider House", entrance = 0x4800, scene = "Z2_KINSTA1" },
+  { name = "Oceanside Spider House", entrance = 0x4A00, scene = "Z2_KINDAN2" },
+]
+
+[[area]]
+name = "Boss rooms"
+places = [
+  { name = "Odolwa", entrance = 0x3800, scene = "Z2_MITURIN_BS" },
+  { name = "Goht", entrance = 0x8200, scene = "Z2_HAKUGIN_BS" },
+  { name = "Gyorg", entrance = 0xB800, scene = "Z2_SEA_BS" },
+  { name = "Twinmold", entrance = 0x6600, scene = "Z2_INISIE_BS" },
+]
+
+[[area]]
+name = "Interiors"
+places = [
+  { name = "Clock Tower", entrance = 0xC000, scene = "Z2_INSIDETOWER" },
+  { name = "Stock Pot Inn", entrance = 0xBC00, scene = "Z2_YADOYA" },
+  { name = "Milk Bar", entrance = 0x2400, scene = "Z2_MILK_BAR" },
+  { name = "Mayor's Residence", entrance = 0x0000, scene = "Z2_SONCHONOIE" },
+  { name = "Astral Observatory", entrance = 0x4C00, scene = "Z2_TENMON_DAI" },
+  { name = "Curiosity Shop", entrance = 0x0E00, scene = "Z2_AYASHIISHOP" },
+  { name = "Trading Post", entrance = 0x6200, scene = "Z2_8ITEMSHOP" },
+  { name = "Bomb Shop", entrance = 0xCA00, scene = "Z2_BOMYA" },
+  { name = "Swordsman's School", entrance = 0xA200, scene = "Z2_DOUJOU" },
+  { name = "Town Shooting Gallery", entrance = 0x3A00, scene = "Z2_SYATEKI_MIZU" },
+  { name = "Magic Hags' Potion Shop", entrance = 0x0400, scene = "Z2_WITCH_SHOP" },
+  { name = "Mountain Smithy", entrance = 0x5200, scene = "Z2_KAJIYA" },
+  { name = "Marine Research Lab", entrance = 0x5800, scene = "Z2_LABO" },
+  { name = "Fairy's Fountain", entrance = 0x4600, scene = "Z2_YOUSEI_IZUMI" },
+]
