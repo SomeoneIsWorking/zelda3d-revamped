@@ -1,9 +1,11 @@
 ---
 id: 0006
 title: The bug report screen is not Lucent's RmlUi one, and Backspace closes it
-status: open
+status: resolved
+symptom: the in-game bug report is the app's own screen, and Backspace closes it
+tags: app,bug-report,rmlui
 created: 2026-11-27
-updated: 2026-12-05
+updated: 2026-12-08
 ---
 
 # The bug report screen is not Lucent's RmlUi one, and Backspace closes it
@@ -33,3 +35,11 @@ attached at save. The key to the form is now 0.23 s. In the form, Return's newli
 only when no element took the key (`RmlHost::feed`), so Ctrl+Enter saves without one. The form's
 pictures are 36% of the window's height (bug-report 9ccbdb7), so Save shows on a 16:9 window.
 The input test `report` types a letter and takes it back with Backspace.
+
+## Verified (2026-12-08)
+The windowed `inputtest report` (Fedora) shows the shared RmlUi form (`Feedback`, the screens, one
+field "[quote removed]", Clear marks / Cancel / Save:
+`scratch/lanes/openissues/proof/bug-report/01-form.png`, `02-typed.png`). Backspace takes back the
+typed letter and the form stays; Ctrl+Enter saves "[quote removed]" with both screens, the
+state and the core's log. The test had typed a second field after Tab; the form has had one field
+since the shared library dropped the description, so the test types the one.
