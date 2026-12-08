@@ -8,6 +8,22 @@
 file = "ENVIRONMENT/tex1_128x128_648826B7F68E056C_13_mip0.png"
 columns = [[0, 0], [72, 72], [79, 78], [103, 106], [109, 114], [128, 128]]
 
+# The front panel sits a texel high and its lid seam three: the big chest's lid takes the body's
+# frame and the body the lid's. The riveted bar the lid's inside starts with ends 1.5 texels low.
+[[image.band]]
+from = 0
+to = 72
+rows = [[0, 0], [7.5, 8], [41.75, 42], [45.5, 46], [53.6, 53.1], [58, 59], [70, 71], [79.25, 81],
+        [85.25, 88], [93.5, 96.5], [120, 121], [128, 128]]
+
+# The latch plate is drawn 25 rows tall against the game's 31.
+[[image.band]]
+from = 19.5
+to = 52
+feather = 1
+rows = [[0, 0], [7.5, 8], [41.75, 42], [45.5, 46], [53.6, 53.1], [58, 59], [70, 71], [75.75, 76.5],
+        [81.75, 84.5], [88, 92], [99.5, 106], [101.75, 108], [120, 121], [128, 128]]
+
 [[image.band]]
 from = 114
 rows = [[0, 0], [57.5, 62], [67, 72], [128, 128]]
