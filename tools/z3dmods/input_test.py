@@ -1670,10 +1670,10 @@ def _settings(session: Session, pad: Gamepad) -> None:
 
 def _report(session: Session, pad: Gamepad) -> None:
     """OoT3D in play: the report key holds the game for the bug report form and frees the mouse
-    from the camera, so its cursor shows over the pictures (mouse released); Escape cancels and
-    leaves nothing and gives the mouse back to the camera; a second report typed (Backspace taking back a letter, not leaving) and saved
-    with Ctrl+Enter is a folder with the report, both screens, the state and the core's log, and
-    the game plays on."""
+    from the camera, so its cursor shows over the pictures; Escape cancels and leaves nothing; a
+    second report typed (Backspace taking back a letter, not leaving) and saved with Ctrl+Enter is a
+    folder with the report, both screens, the state and the core's log, and the game plays on with
+    the mouse the camera's again."""
     _oot3d_file_1(session)
     session.key("window", "report")
     session.expect("[report] open", 10)
@@ -1687,8 +1687,6 @@ def _report(session: Session, pad: Gamepad) -> None:
     session.expect("[report] open", 10)
     session.type("Link walks into the wallx")
     session.press(["BackSpace"])
-    session.press(["Tab"])
-    session.type("Pressed B to test")
     session.wait(0.5)
     session.shot("typed")
     session.press(["Control_L", "Return"])
@@ -1699,8 +1697,9 @@ def _report(session: Session, pad: Gamepad) -> None:
     if names != ["README.md", "report.json", "screens.png", "state.state", "z3d_core.log"]:
         raise RuntimeError(f"the report holds {names}")
     report = json.loads((folder / "report.json").read_text())
-    if report["summary"] != "Link walks into the wall" or report["description"] != "Pressed B to test":
-        raise RuntimeError(f"the report says {report['summary']!r} / {report['description']!r}")
+    # The form has one field, what happened; it is the report's summary.
+    if report["summary"] != "Link walks into the wall":
+        raise RuntimeError(f"the report says {report['summary']!r}")
     if any(p.name.endswith(".draft") for p in folder.parent.iterdir()):
         raise RuntimeError("a draft was left behind")
     session.wait(2)
