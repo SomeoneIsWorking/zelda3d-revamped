@@ -27,3 +27,59 @@ rows = [[0, 0], [7.5, 8], [41.75, 42], [45.5, 46], [53.6, 53.1], [58, 59], [70, 
 [[image.band]]
 from = 114
 rows = [[0, 0], [57.5, 62], [67, 72], [128, 128]]
+
+# The rims round the lid's opening and the body's top (tr_box.cmb: x 115 to 127 from row 73, and
+# rows 1 to 13 left of 72) are drawn as cracked stone; the game's are a plain grey that reads as
+# metal. They take the riveted bar under the lid's top (rows 46 to 53.5) instead.
+[[image.copy]]
+from = [0, 46, 72, 53.5]
+to = [0, 0, 72, 6.75]
+
+[[image.copy]]
+from = [0, 46, 72, 53.5]
+to = [0, 6.75, 72, 13.5]
+
+[[image.copy]]
+from = [0, 46, 55.5, 53.5]
+to = [114.5, 72.5, 120.5, 128]
+turn = 1
+
+[[image.copy]]
+from = [16.5, 46, 72, 53.5]
+to = [120.5, 72.5, 128, 128]
+turn = 1
+
+# The plank seam under the lid inside's top bar (row 60.5) is a black line where the game's is
+# faint: the wood below is laid over most of it.
+[[image.copy]]
+from = [7, 61.25, 20.5, 62.25]
+to = [7, 60, 20.5, 61]
+blend = 0.75
+
+[[image.copy]]
+from = [28, 61.25, 43.5, 62.25]
+to = [28, 60, 43.5, 61]
+blend = 0.75
+
+[[image.copy]]
+from = [52, 61.25, 65.5, 62.25]
+to = [52, 60, 65.5, 61]
+blend = 0.75
+
+# The hinge plates on the rims at the hinge (the body's rows 0 to 4, the lid's from row 10) are put
+# back over the bar.
+[[image.copy]]
+from = [9, 0, 29.25, 4.25]
+to = [9, 0, 29.25, 4.25]
+
+[[image.copy]]
+from = [43.5, 0, 63.5, 4.25]
+to = [43.5, 0, 63.5, 4.25]
+
+[[image.copy]]
+from = [8.75, 10.25, 29.5, 13.5]
+to = [8.75, 10.25, 29.5, 13.5]
+
+[[image.copy]]
+from = [43.25, 10.25, 63.75, 13.5]
+to = [43.25, 10.25, 63.75, 13.5]
