@@ -113,11 +113,13 @@ The user's report was clearest with the chest open. Read from `tr_box.cmb` (mate
 `cmn_tr_tbox`), the faces the open chest shows sample: the rims round the lid's opening and the
 body's top at x 115 to 127 from row 73 and rows 1 to 13 left of x 72; the lid's inside at rows 47
 to 75; its end caps at x 73 to 108 from row 96; the body's inner floor at x 73 to 96, rows 34 to 93.
-- The rims are where the pack paints cracked grey stone; the game's are a plain grey that reads as
-  metal. They now take the riveted bar under the lid's top (rows 46 to 53.5), turned a quarter for
-  the upright strips, with the hinge plates (rows 0 to 4 and 10 to 13.5) laid back over it
-  (`[[image.copy]]` boxes, read before any copy is painted).
-- The plank seam under that bar (row 60.5) is a black line in the pack and a faint dip in the
+- The rims are where the pack paints cracked grey stone; the game's are pale wood (mean colour
+  144, 128, 88). Painted first as the riveted iron bar, which the user said should be wood: they
+  now take planks of the floor's wood (x 80 to 101, rows 39 to 88), turned so the grain runs along
+  each strip and moved to the game rims' mean colour (`tone`), with the hinge plates (rows 0 to 4
+  and 10 to 13.5) laid back over them as metal (`[[image.copy]]` boxes, read before any copy is
+  painted).
+- The plank seam under the lid's top bar (row 60.5) is a black line in the pack and a faint dip in the
   game: the wood just below is laid over it at 0.75.
 - The red speckle in the rebuilt wood came from `pack_fixes.py:_fixed`: PIL warps RGBA
   premultiplied, and with the pack's alpha near 9 on the wood colour kept about ten levels. Colour
@@ -126,7 +128,7 @@ to 75; its end caps at x 73 to 108 from row 96; the body's inner floor at x 73 t
   point (rows 94 to 104.5), and the lid's end-cap arch sits 1.5 to 3 texels further out than the
   game's; neither reads as misplaced.
 Shown in the same Deku Tree views, open: from the front left into the lid, from above, the
-report's view and from the side; the rims read as the body's dark iron frame.
+report's view and from the side; the rims read as pale wood edges, as the game's do.
 
 ## The other chests (2026-12-08)
 - OoT3D: `tr_box.cmb`'s other atlas, `cmn_fr_bbox` (the boss key chest), and both chests' 32x32
