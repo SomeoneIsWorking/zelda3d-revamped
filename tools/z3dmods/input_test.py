@@ -1669,16 +1669,19 @@ def _settings(session: Session, pad: Gamepad) -> None:
 
 
 def _report(session: Session, pad: Gamepad) -> None:
-    """OoT3D in play: the report key holds the game for the bug report form; Escape cancels and
-    leaves nothing; a second report typed (Backspace taking back a letter, not leaving) and saved
+    """OoT3D in play: the report key holds the game for the bug report form and frees the mouse
+    from the camera, so its cursor shows over the pictures (mouse released); Escape cancels and
+    leaves nothing and gives the mouse back to the camera; a second report typed (Backspace taking back a letter, not leaving) and saved
     with Ctrl+Enter is a folder with the report, both screens, the state and the core's log, and
     the game plays on."""
     _oot3d_file_1(session)
     session.key("window", "report")
     session.expect("[report] open", 10)
+    session.expect("mouse released", 5)
     session.shot("form")
     session.press(["Escape"])
     session.expect("[report] cancelled", 10)
+    session.expect("mouse captured", 5)
     session.wait(1)
     session.key("window", "report")
     session.expect("[report] open", 10)
