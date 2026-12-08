@@ -112,6 +112,7 @@
   - `skeleton_track`: the skeletons' motion track: the joint tables of the skeletons the section drew (calls the core observed), blended joint by joint.
   - `effect_pool_track`: an actor's own effect array blended slot by slot (ObjectKankyo's fairies), in actors the actor track paired.
   - `fade_track`: the fades' motion track: the colour of the transition's fill while it is a fade, and of the fade flash, blended.
+  - `interp_layout_track`: the UI layouts' motion track (header only): each widget of the layouts the draw queued, its screen transform and alpha blended; a layout with a jumping widget drawn as it is.
   - `material_track`: the material animations' track (texture scroll): each animation the draw steps, or the update steps before it (made again as the replay's lead call), started part of its step on, paired by address, animation and step.
   - `held_lock`: a lock another thread holds as the draw section starts (MM3D's GSP interrupt lock), written free for each replay.
   - `motion_blend`: the tracks' blends (floats, vectors, binary angles the short way, rigid 3x4 matrices); `section_memory`: typed reads of the section's start state and replay inputs.
