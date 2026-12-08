@@ -39,4 +39,4 @@ recorded: `scratch/lanes/pauseframe/after-interp-on-title.png` and `after-interp
 no column steps across the width.
 
 A separate flash of the file select sky, undimmed, for one tick after a file's fade to black, is on
-main too: docs/issues/0048-file-start-sky-flash.md.
+main too: docs/issues/0050-file-start-sky-flash.md.

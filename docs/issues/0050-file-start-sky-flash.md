@@ -1,5 +1,5 @@
 ---
-id: 0048
+id: 0050
 title: File select's sky flashes after a file's fade
 status: open
 symptom: starting a file fades to black, then one tick shows the file select sky at full brightness, then black again before play
