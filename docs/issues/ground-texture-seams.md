@@ -1,9 +1,11 @@
 ---
 id: 0009
 title: Visible seams in the ground's texture
-status: open
+status: resolved
+symptom: hard lines in the ground where its triangles or two ground textures meet
+tags: install,ground,textures
 created: 2026-11-27
-updated: 2026-12-05
+updated: 2026-12-08
 ---
 
 # Visible seams in the ground's texture
@@ -110,3 +112,21 @@ Proof: fresh boots to the report's spot, before and after (`scratch/runs/boot-bl
 the diagonal line at the road's edge is gone, the grass running into the road without a break. With
 the road's pack image magenta (`probe-road2`), the grass visibly fades over the road's edge.
 
+
+## The remaining boundaries (2026-12-08)
+
+The install still left six fades undrawn: Hyrule Field's grass over its second grass (261 edges)
+and its copy `spot99`, Lon Lon Ranch's grass over its roads (59, 7 and 2 edges) and one edge in
+`spot13_1`, each "not drawn, index buffer outgrows 16-bit primitive offsets": the floor's model has
+no 16-bit room for one more mesh. Such a strip is now a model of its own (`Cmb.alone`) in a culled
+mesh entry after the room's, centred at 0 (the game moves an entry's model to its centre, issue
+0013), halved over more entries until each fits (`ground_blend._alone`; Hyrule Field's takes two).
+For that, grass now takes the room's own model from the mesh header's first entry
+(`Room.first_entry`) instead of refusing every room with more than one model, so Lon Lon Ranch
+keeps its blades beside the strips. The install now draws every fade it finds
+(`scratch/lanes/openissues/proof/seams/install-lines.txt`).
+
+Proof, fresh boots (`warp:0x157`, `warp:0xCD`, runs `openissues-llr-*`, `openissues-hf-*`):
+`lon-lon-road-edge-before-after.png`, the ranch's road edge, hard before and faded into the grass
+after; `hyrule-field-before-after.png`, the field loading and drawing with its two strip entries
+(this view, at night with Stalchildren, does not frame the two grasses' boundary).
