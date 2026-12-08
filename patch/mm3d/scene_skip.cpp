@@ -17,6 +17,12 @@ using CameraFn = void (*)(int16_t *out, void *camera);
 using ViewApplyFn = void (*)(void *view);
 using CutsceneManagerUpdateFn = int32_t (*)(void *play);
 using CutsceneManagerClearWaitingFn = void (*)();
+using ObjectFn = int32_t (*)(void *objectCtx);
+using SleepThreadFn = void (*)(int64_t nanoseconds);
+
+// The longest the skip waits for an object between two ticks.
+constexpr int kLoadWaitSteps = 1000;
+constexpr int64_t kLoadWaitStep = 1000000; // 1 ms
 
 struct Game {
   static bool enabled() {
@@ -60,6 +66,19 @@ struct Game {
 
 constinit SceneSkip<Game> skip;
 
+// An object of the play state is still loading: its entry's id is negative until
+// Object_UpdateEntries sees its file read done. The game's Object_AllLoaded (0x177B9C) counts
+// only some objects and passes over a transformation's form.
+bool objectLoading(const uint8_t *objects) {
+  const uint8_t count = guest::read<uint8_t>(objects, kObjectCount);
+  for (uint32_t i = 0; i < count; i++) {
+    if (guest::read<int16_t>(objects, kObjectSlots + i * kObjectEntrySize + kObjectEntryId) < 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
 } // namespace
 
 bool sceneSkipTick(void *play) {
@@ -71,7 +90,11 @@ bool sceneSkipTick(void *play) {
 //   work to the draw sets PlayState.viewUpdateCamera in Play_Update; the draw runs the camera,
 //   applies the view and clears the byte;
 // - CutsceneManager_Update and CutsceneManager_ClearWaiting (0x14F814, after the draw): an actor's
-//   queued camera scene starts only there (a chest's item-get camera, which Link turns to face).
+//   queued camera scene starts only there (a chest's item-get camera, which Link turns to face);
+// - the wait a frame gives the file thread: an object asked for in a tick (a transformation's
+//   form) loads only while the game thread sleeps, as it does between frames. The skip sleeps until
+//   no object is loading, as Play_Main waits for the scene's objects (0x14F6C8), for at most a
+//   second; without it a mask transformation waited out the skip's 600 ticks for Deku Link.
 void sceneSkipBetweenTicks(void *play) {
   if (guest::read<int8_t>(play, kPlayViewUpdateCamera) != 0 &&
       guest::read<uint8_t>(kPlayDrawCameraHold) == 0) {
@@ -84,6 +107,11 @@ void sceneSkipBetweenTicks(void *play) {
   }
   guest::function<CutsceneManagerUpdateFn>(kCutsceneManagerUpdate)(play);
   guest::function<CutsceneManagerClearWaitingFn>(kCutsceneManagerClearWaiting)();
+  auto *objects = static_cast<uint8_t *>(play) + kPlayObjectCtx;
+  for (int step = 0; step < kLoadWaitSteps && objectLoading(objects); step++) {
+    guest::function<SleepThreadFn>(kSvcSleepThread)(kLoadWaitStep);
+    guest::function<ObjectFn>(kObjectUpdateEntries)(objects);
+  }
 }
 
 } // namespace z3dmods::mm3d
