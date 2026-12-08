@@ -10,6 +10,7 @@
 #include "../common/guest.hpp"
 #include "inventory_screen.hpp"
 #include "menu_quads.hpp"
+#include "pause_menu.hpp"
 #include "pause_quads.hpp"
 #include "slot_column.hpp"
 #include "symbols.hpp"
@@ -109,7 +110,7 @@ void drawModel(uintptr_t model) {
 } // namespace
 
 void drawItemMenu() {
-  if (guest::read<int32_t>(kItemMenuState) == kMenuScreenClosed) {
+  if (guest::read<int32_t>(kItemMenuState) == kMenuScreenClosed || drawItemsTab()) {
     return;
   }
   drawInventoryScreen();
@@ -154,6 +155,7 @@ void initItemMenu() {
   shiftQuads(batch, tables, {kItemMenuQuadColumn, kColumnQuads}, kOffScreen);
   buildInventoryScreen();
   buildSlotColumn();
+  buildPauseMenu();
 }
 
 void initGearMenu() {

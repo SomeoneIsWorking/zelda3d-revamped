@@ -1,0 +1,79 @@
+// The pause menus' single-screen design (docs/plans/oot3d-single-screen.md, after MM3D's): the
+// option that picks it, the tabs over the game's three screens and the frame every tab shares,
+// drawn with our canvas (menu_canvas.hpp). The tabs' own parts are menu_tabs.cpp's.
+#pragma once
+
+#include "menu_canvas.hpp"
+#include "menu_text.hpp"
+#include "symbols.hpp"
+
+#include <stddef.h>
+#include <stdint.h>
+
+namespace z3dmods::oot3d {
+
+// The header's tabs, in its order. The item screen shows Items, the gear screen Gear, Quest and
+// Songs, the map screen Map.
+enum class MenuTab : uint8_t { Items, Gear, Quest, Songs, Map };
+inline constexpr size_t kMenuTabCount = 5;
+
+// The player's choice (options.toml menu_layout): the single-screen design over the game's screens.
+bool singleScreenMenus();
+
+// With the pause screens (pause_screens.cpp initItemMenu): the canvas's layouts are to be made
+// again.
+void buildPauseMenu();
+
+// ItemMenu_Update, GearMenu_Update and MapMenu_Update, overridden (hooks.s): in the single-screen
+// design L and R step through the header's tabs, and the gear screen's tabs take the pad; then the
+// game's update.
+void updateItemMenu(void *menus);
+void updateGearMenu();
+void updateMapMenu(void *menus);
+
+// GearMenu_Draw and MapMenu_Draw, overridden (hooks.s): the game's, or in the single-screen design
+// the gear screen's tab ours and the map under our header.
+void drawGearMenu();
+void drawMapMenu();
+// From ItemMenu_Draw (pause_screens.cpp): whether the Items tab was drawn in place of the screen.
+bool drawItemsTab();
+
+// The song the Songs tab shows, as slot_items.cpp numbers songs (Minuet first), while it is up and
+// the song is learned; -1 otherwise.
+int32_t menuSongShown();
+
+// A footer prompt: its button's pill, the pill's left and the words after it.
+struct MenuPrompt {
+  const AtlasPiece *pill;
+  float left;
+  int32_t message;
+};
+inline constexpr size_t kMenuPromptsMost = 3;
+inline constexpr float kMenuCloseLeft = 338.0F;
+inline constexpr MenuPrompt kMenuClose{&kAtlasPillB, kMenuCloseLeft, kMenuTextClose};
+
+// Starts the frame's menu at `alpha`: the panel, the tabs with `selected` lit, and the footer: the
+// slots' keys hint where `slotsHint`, and `count` prompts. The tab's own parts go on the canvas
+// returned, over the frame; the frame ends with endMenu.
+MenuCanvas &beginMenu(float alpha, MenuTab selected, bool slotsHint, const MenuPrompt *prompts,
+                      size_t count);
+void endMenu();
+
+// "20" or "20 / 30" in the atlas's digits at `scale`, from x with its middle on `middle`; the x it
+// ends at.
+float drawMenuCount(MenuCanvas &canvas, uint32_t count, uint32_t capacity, float x, float middle,
+                    float scale);
+
+// The eleven slots with their items, the label above them, their top left at (x, y); the slots
+// holding `item`, or song `song` (menuSongShown's numbering), ringed.
+void drawMenuSlots(MenuCanvas &canvas, float x, float y, uint8_t item, int32_t song);
+
+// The tabs (menu_tabs.cpp): each frame's pad on the gear screen's tab `tab`, and each one's draw.
+void updateGearTab(MenuTab tab, uint32_t pressed, uint32_t repeated);
+void drawItemsTabParts();
+void drawGearTabParts(MenuCanvas &canvas, MenuTab tab);
+// The A prompt the gear screen's tab shows, or none.
+bool gearTabPrompt(MenuTab tab, MenuPrompt &prompt);
+int32_t songsTabShown();
+
+} // namespace z3dmods::oot3d

@@ -9,6 +9,7 @@
 #include "game.hpp"
 #include "item_menu_nodes.hpp"
 #include "play_update.hpp"
+#include "pause_menu.hpp"
 #include "song_player.hpp"
 #include "symbols.hpp"
 
@@ -86,6 +87,10 @@ public:
     } else if (guest::read<int32_t>(kOcarinaScreenState) == kOcarinaScreenSongList) {
       mode = PadMode::Assign;
       table.assign(first, kSlotCount, pressed, songOnShow());
+    } else if (const int32_t song = menuSongShown(); song >= 0) {
+      // The single-screen menus' Songs tab (pause_menu.cpp).
+      mode = PadMode::Assign;
+      table.assign(first, kSlotCount, pressed, static_cast<uint8_t>(kFirstSong + song));
     } else if (const uint32_t hud = guest::read<uint32_t>(kHud + kHudState);
                hud == kHudStateGameplay || hud == kHudStateView) {
       // Looking through View is still play: the held key that opened it keeps its meaning. Link

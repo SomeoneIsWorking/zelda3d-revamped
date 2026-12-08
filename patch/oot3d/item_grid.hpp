@@ -11,6 +11,8 @@ namespace z3dmods::oot3d {
 // The grid's columns; ItemMenu's last column is the buttons', which the slot column replaces.
 inline constexpr int32_t kGridColumns = kItemMenuColumns - 1;
 
+// A menu sound (SFX_MENU_*), played as the game's menus play theirs.
+void playMenuSound(uint32_t sfx);
 // ItemMenu_NodePosition, overridden: node's place, its icon's top left.
 void itemNodePosition(int node, float *x, float *y);
 // ItemMenu_PlaceCursor, overridden: the cursor's corners aimed at its node.

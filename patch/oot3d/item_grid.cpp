@@ -14,6 +14,16 @@
 #include <stdint.h>
 
 namespace z3dmods::oot3d {
+
+void playMenuSound(uint32_t sfx) {
+  using SoundFn = void (*)(uint32_t sfx, const void *position, uint8_t token,
+                           const float *frequency, const float *volume, const int8_t *reverb);
+  const auto *scale =
+      reinterpret_cast<const float *>(static_cast<uintptr_t>(kSfxDefaultFreqAndVolScale));
+  const auto *reverb = reinterpret_cast<const int8_t *>(static_cast<uintptr_t>(kSfxDefaultReverb));
+  guest::function<SoundFn>(kAudioPlaySoundGeneral)(sfx, nullptr, 4, scale, scale, reverb);
+}
+
 namespace {
 
 // The game passes floats in VFP registers; the patch is built softfp.
@@ -24,8 +34,6 @@ typedef void (*SetAlphaFn)(void *layout, int32_t node, float alpha)
     __attribute__((pcs("aapcs-vfp")));
 // NOLINTEND(modernize-use-using)
 using PadFn = uint32_t (*)();
-using SoundFn = void (*)(uint32_t sfx, const void *position, uint8_t token, const float *frequency,
-                         const float *volume, const int8_t *reverb);
 using SetIconFn = void (*)(void *layout, int32_t node, int32_t item);
 using SetRectFn = void (*)(void *layout, int32_t node, int32_t x, int32_t y, int32_t width,
                            int32_t height);
@@ -133,13 +141,6 @@ uint8_t nodeSlot(int32_t node) {
   return itemMenuNodes(linkIsChild())[node];
 }
 
-void play(uint32_t sfx) {
-  const auto *scale =
-      reinterpret_cast<const float *>(static_cast<uintptr_t>(kSfxDefaultFreqAndVolScale));
-  const auto *reverb = reinterpret_cast<const int8_t *>(static_cast<uintptr_t>(kSfxDefaultReverb));
-  guest::function<SoundFn>(kAudioPlaySoundGeneral)(sfx, nullptr, 4, scale, scale, reverb);
-}
-
 void aim(uint32_t cursorOffset, float x, float y) {
   guest::function<AimFn>(kMenuCursorAim)(layoutAt(cursorOffset), x, y);
 }
@@ -216,7 +217,7 @@ void dropBack(bool announce) {
       field<uint16_t>(kItemMenuFromY), kIconSide, kIconSide);
   hideTarget();
   setState(kStateSelecting);
-  play(kSfxMenuCancel);
+  playMenuSound(kSfxMenuCancel);
   aimCorners(announce);
   heldAlpha(kHidden);
   fadeCursor();
@@ -239,7 +240,7 @@ void moveCursor(bool sounds, bool fromLeft) {
       return false;
     }
     if (sounds) {
-      play(kSfxMenuCursor);
+      playMenuSound(kSfxMenuCursor);
     }
     ++moves;
     return true;
@@ -261,7 +262,7 @@ void moveCursor(bool sounds, bool fromLeft) {
   if (moves == 0) {
     return;
   }
-  play(kSfxMenuCursor);
+  playMenuSound(kSfxMenuCursor);
   aimCorners(true);
   setField(kItemMenuCursorTimer, 0);
 }
@@ -290,7 +291,7 @@ void select() {
     if (nodeSlot(node) != kSlotNone) {
       holdFromItem();
     }
-    play(kSfxMenuDecide);
+    playMenuSound(kSfxMenuDecide);
     setField(kItemMenuChosenNode, node);
     setState(kStateMoved);
     moveCursor(true, true);
@@ -307,7 +308,7 @@ void select() {
     if (nodeSlot(node) == kSlotNone) {
       return;
     }
-    play(kSfxMenuDecide);
+    playMenuSound(kSfxMenuDecide);
     setFrom(node);
     setField(kItemMenuSavedRow, field<int32_t>(kItemMenuCursorRow));
     setField(kItemMenuSavedColumn, field<int32_t>(kItemMenuCursorColumn));
@@ -345,7 +346,7 @@ void move() {
       return;
     }
     setState(kStateMoved);
-    play(kSfxMenuDecide);
+    playMenuSound(kSfxMenuDecide);
     return;
   }
   if ((pressed & (kButtonX | kButtonY)) != 0) {
@@ -359,7 +360,7 @@ void move() {
       if (nodeSlot(field<int32_t>(kItemMenuFromNode)) != kSlotNone) {
         holdFromItem();
       }
-      play(kSfxMenuDecide);
+      playMenuSound(kSfxMenuDecide);
       setField(kItemMenuChosenNode, field<int32_t>(kItemMenuFromNode));
     }
     setField(kItemMenuCursorColumn, field<int32_t>(kItemMenuSavedColumn));
@@ -403,7 +404,7 @@ void press(const Target &target, int phase) {
   setField(kItemMenuCornersRow, target.row);
   if (empty) {
     if (guest::read<uint16_t>(kTouch + kTouchPhase1) != 0) {
-      play(kSfxMenuCursor);
+      playMenuSound(kSfxMenuCursor);
     }
     show(target.node, 0);
   }

@@ -31,12 +31,6 @@ namespace {
 using SetIconFn = void (*)(void *layout, int32_t node, int32_t item);
 using TextureGetFn = void *(*)(int32_t slot);
 using ResetFn = void (*)();
-using TextureInitFn = void *(*)(void *texture, void *data, int32_t, int32_t);
-using AllocFn = void *(*)(void *allocator, uint32_t size);
-// The game passes floats in VFP registers; the patch is built softfp.
-// NOLINTNEXTLINE(modernize-use-using): only a typedef takes the calling convention.
-typedef void (*SetRectsFn)(void *batch, const float *corner, const float *size, int32_t count,
-                           int32_t first, float z) __attribute__((pcs("aapcs-vfp")));
 
 // Past the top screen's right edge.
 inline constexpr float kOffScreen = 1000.0F;
@@ -48,37 +42,15 @@ inline constexpr int32_t kButtonNodes[] = {kItemMenuNodeI, kItemMenuNodeX, kItem
 inline constexpr float kColumnInset = 0.5F;
 // A slot's icon in its ring, as the play HUD draws it: this percent of the ring, centred.
 inline constexpr int32_t kIconPercent = 68;
-// A count's digit, the game's 11 by 12 cell, drawn half an icon tall at the icon's bottom right
-// and hanging a third of a digit below it.
-inline constexpr float kDigitAspect = 11.0F / 12.0F;
-inline constexpr float kDigitShare = 0.5F;
-inline constexpr float kDigitHang = 1.0F / 3.0F;
-// A quad's first corner's alpha in QuadBatch.colors: RGBA.
-inline constexpr uint32_t kAlpha = 3 * sizeof(float);
-// A quad's colours in QuadBatch.colors: four corners' RGBA.
-inline constexpr uint32_t kQuadColorBytes = 16 * sizeof(float);
 // A slot's label, as wide as this percent of its ring, hangs a quarter of its side off the
 // ring's top left corner.
 inline constexpr int32_t kLabelPercent = 46;
 inline constexpr uint32_t kLoneLabels = sizeof(kSlotLabels) / sizeof(SlotLabel);
 inline constexpr uint32_t kLabelQuads = kSlotCount + kLoneLabels;
-// gGfxAllocator's vtable entry that allocates.
-inline constexpr uint32_t kAllocEntry = 2 * sizeof(uint32_t);
 
 // `percent` of `size`, rounded.
 int32_t share(int32_t size, int32_t percent) {
   return (size * percent + 50) / 100;
-}
-
-// A texture loaded from the romfs as MenuTextures_Load loads the menu's.
-void *loadTexture(const char *path) {
-  const auto allocator = guest::read<uintptr_t>(kGfxAllocator);
-  const auto alloc = guest::read<AllocFn>(guest::read<uintptr_t>(allocator) + kAllocEntry);
-  void *data = readRomFile(path);
-  void *texture = guest::function<TextureInitFn>(kTextureInit)(
-      alloc(reinterpret_cast<void *>(allocator), kTextureSize), data, 0, 0);
-  freeRomFile(data);
-  return texture;
 }
 
 uintptr_t quadsOf(uintptr_t layout) {
@@ -120,7 +92,7 @@ public:
     columnWidth_ = static_cast<int32_t>(sizes[2 * kItemMenuQuadColumn]);
     columnHeight_ = static_cast<int32_t>(sizes[2 * kItemMenuQuadColumn + 1]);
     // Each ring is the ring's cell; the labels are slot n's cell, then each lone label's.
-    void *slotSheet = loadTexture(kSlotSheet);
+    void *slotSheet = loadRomTexture(kSlotSheet);
     rings_.sheet(slotSheet, kSlotSheetSize[0], kSlotSheetSize[1]);
     labels_.sheet(slotSheet, kSlotSheetSize[0], kSlotSheetSize[1]);
     const float cell[2] = {kSlotSheetCell, kSlotSheetCell};
@@ -165,8 +137,8 @@ public:
           reinterpret_cast<void *>(items_.address()), static_cast<int32_t>(node),
           song != 0 ? kItemSongMinuet + song - 1 : link.items[node]);
       items_.place(node, x + inset, y + inset, icon, icon);
-      placeCount(node, static_cast<float>(x + inset + icon), static_cast<float>(y + inset + icon),
-                 static_cast<float>(icon));
+      items_.placeCount(node, static_cast<float>(x + inset + icon),
+                        static_cast<float>(y + inset + icon), static_cast<float>(icon));
       const bool labelled = place != nullptr && place->labelled;
       const int32_t label = share(size, kLabelPercent);
       labels_.place(node, labelled ? x - label / 4 : static_cast<int32_t>(kOffScreen),
@@ -198,25 +170,6 @@ public:
   }
 
 private:
-  // HudItemButtons_SetRect2D sizes a count for a 42 pixel icon; a slot's goes at its icon's
-  // corner, the ones rightmost, with `right` and `bottom` the icon's edges.
-  void placeCount(uint32_t node, float right, float bottom, float icon) const {
-    const auto count =
-        guest::read<uintptr_t>(items_.address() + kHudItemButtonsCounts + node * sizeof(uint32_t));
-    if (count == 0) {
-      return;
-    }
-    const float height = icon * kDigitShare;
-    const float size[2] = {height * kDigitAspect, height};
-    const auto digits = guest::read<int32_t>(count + kHudCountDigits);
-    for (int32_t digit = 0; digit < digits; ++digit) {
-      const float corner[2] = {right - static_cast<float>(digit + 1) * size[0],
-                               bottom - height + height * kDigitHang};
-      guest::function<SetRectsFn>(kQuadBatchSetRects)(guest::read<void *>(count + kHudCountQuads),
-                                                      corner, size, 1, digit, 0.0F);
-    }
-  }
-
   MenuLayout column_;
   MenuLayout rings_;
   MenuLayout items_;
@@ -257,8 +210,7 @@ void updateItemButtons(void *buttons) {
   }
   // The inventory and the column fade with the screen: its Gear tab's alpha, a quad always drawn.
   const auto screen = guest::read<uintptr_t>(kItemMenu + kItemMenuQuads);
-  const auto alpha = guest::read<float>(guest::read<uintptr_t>(screen + kQuadBatchColors) +
-                                        kItemMenuQuadTabs * kQuadColorBytes + kAlpha);
+  const float alpha = quadAlpha(screen, kItemMenuQuadTabs);
   updateInventoryScreen(alpha);
   slotColumn.update(alpha, -kWideMargin);
 }

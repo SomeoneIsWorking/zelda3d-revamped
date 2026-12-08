@@ -1,0 +1,353 @@
+// The single-screen menus' canvas: layouts of the game's own kind in four pools, the menu atlas's
+// pieces (tools/z3dmods/menu_atlas.py, shared with MM3D's menus), the game's item icons, the
+// glyphs of the game's text font from a white copy of its static glyph texture
+// (tools/z3dmods/text.py, menu_sheet) and the message text's prompt icons from its own sheet.
+// The text is the game's message file's (patch/oot3d/menu_text.toml adds ours), laid out with the
+// font's own advances (font_atlas.hpp). Decomp docs/pause.md and docs/message.md.
+#include "menu_canvas.hpp"
+
+#include "../common/guest.hpp"
+#include "font_atlas.hpp"
+#include "game.hpp"
+#include "romfs_file.hpp"
+#include "symbols.hpp"
+
+namespace z3dmods::oot3d {
+namespace {
+
+using SetIconFn = void (*)(void *layout, int32_t node, int32_t item);
+using QmFindFn = const uint8_t *(*)(const void *file, uint32_t number);
+using QmAtFn = const uint8_t *(*)(const void *file, uint32_t offset);
+
+// The white copy of the static glyph texture (text.py's menu_sheet): sixteen cells a row.
+inline constexpr char kFontSheet[] = "rom:/menu/z3d_font.ctxb";
+inline constexpr float kFontSheetSide = 256.0F;
+inline constexpr float kGlyphCell = 16.0F;
+inline constexpr uint32_t kGlyphColumns = 16;
+// The message text's prompt icons' sheet (decomp z3Dmessage.hpp MESSAGE_ICON_*).
+inline constexpr char kIconSheet[] = "rom:/message/parts.ctxb";
+inline constexpr float kIconSheetSize[2] = {256.0F, 128.0F};
+// A message's codes: a prefix, the code, its argument bytes (tools/z3dmods/qm.py, from the game's
+// table at 0x4D6708); a line break, the end and a prompt icon.
+inline constexpr uint8_t kPrefix = 0x7F;
+inline constexpr uint8_t kCodeEnd = 0x00;
+inline constexpr uint8_t kCodeNewLine = 0x1C;
+inline constexpr uint8_t kCodeIcon = 0x24;
+inline constexpr uint8_t kArgumentBytes[0x27] = {0, 0, 1, 2, 0, 0, 1, 0, 1, 0, 1, 0, 0,
+                                                 5, 5, 1, 1, 3, 0, 0, 0, 0, 0, 0, 1, 0,
+                                                 4, 6, 0, 1, 0, 0, 0, 0, 0, 1, 1, 3, 1};
+inline constexpr uint8_t kSpace = 0x20;
+// Past the screen's right edge.
+inline constexpr float kOffScreen = 1000.0F;
+// The inks' colours, as the menu atlas's (menu_atlas.py INK, DIM, PAPER and GOLD).
+struct Rgb {
+  float red;
+  float green;
+  float blue;
+};
+inline constexpr Rgb kInks[] = {{58.0F / 255.0F, 40.0F / 255.0F, 28.0F / 255.0F},
+                                {150.0F / 255.0F, 130.0F / 255.0F, 105.0F / 255.0F},
+                                {236.0F / 255.0F, 224.0F / 255.0F, 196.0F / 255.0F},
+                                {214.0F / 255.0F, 170.0F / 255.0F, 70.0F / 255.0F}};
+inline constexpr Rgb kWhite = {1.0F, 1.0F, 1.0F};
+
+void *messageFont() {
+  return reinterpret_cast<void *>(kMessageManager + kMessageManagerFont);
+}
+
+// A message's text as characters and icons, a line at a time.
+class TextWalk {
+public:
+  TextWalk(const uint8_t *text, uint32_t length) : at_(text), end_(text + length) {
+  }
+
+  enum class Step : uint8_t { Character, Icon, NewLine, End };
+
+  // The next character (its code point) or icon (its code), or a line's or the text's end.
+  Step next(uint32_t &value) {
+    while (at_ < end_) {
+      const uint8_t byte = *at_++;
+      if (byte == kPrefix) {
+        if (at_ >= end_) {
+          return Step::End;
+        }
+        const uint8_t code = *at_++;
+        const uint8_t *arguments = at_;
+        at_ += code < sizeof(kArgumentBytes) ? kArgumentBytes[code] : 0;
+        if (code == kCodeEnd) {
+          return Step::End;
+        }
+        if (code == kCodeNewLine) {
+          return Step::NewLine;
+        }
+        if (code == kCodeIcon && arguments < end_) {
+          value = *arguments;
+          return Step::Icon;
+        }
+        continue;
+      }
+      if (byte == 0) {
+        return Step::End;
+      }
+      value = decode(byte);
+      return Step::Character;
+    }
+    return Step::End;
+  }
+
+private:
+  // UTF-8: the lead byte's bits, then six from each continuation byte.
+  uint32_t decode(uint8_t lead) {
+    uint32_t extra = 0;
+    uint32_t value = lead;
+    if ((lead & 0xE0) == 0xC0) {
+      extra = 1;
+      value = lead & 0x1F;
+    } else if ((lead & 0xF0) == 0xE0) {
+      extra = 2;
+      value = lead & 0x0F;
+    } else if ((lead & 0xF8) == 0xF0) {
+      extra = 3;
+      value = lead & 0x07;
+    }
+    for (; extra > 0 && at_ < end_; --extra) {
+      value = (value << 6) | (*at_++ & 0x3F);
+    }
+    return value;
+  }
+
+  const uint8_t *at_;
+  const uint8_t *end_;
+};
+
+// Whether a prompt icon's code is one the canvas draws: A, B, X, Y, L and R.
+bool drawnIcon(uint32_t code) {
+  return code >= kMessageIconA && code <= kMessageIconR;
+}
+
+// The width of the line from `walk` on, at `scale`; the walk left past it.
+float lineWidth(TextWalk &walk, float scale, bool &more) {
+  float width = 0.0F;
+  uint32_t value = 0;
+  for (;;) {
+    const TextWalk::Step step = walk.next(value);
+    if (step == TextWalk::Step::Character) {
+      width += static_cast<float>(fontGlyph(messageFont(), value).advance) * scale;
+    } else if (step == TextWalk::Step::Icon) {
+      width += drawnIcon(value) ? kGlyphCell * scale : 0.0F;
+    } else {
+      more = step == TextWalk::Step::NewLine;
+      return width;
+    }
+  }
+}
+
+} // namespace
+
+const uint8_t *menuMessage(int32_t number, uint32_t &length) {
+  const void *file = reinterpret_cast<const void *>(kMessageManager + kMessageManagerMessages);
+  const uint8_t *entry =
+      guest::function<QmFindFn>(kQmFileFind)(file, static_cast<uint32_t>(number));
+  if (entry == nullptr) {
+    return nullptr;
+  }
+  const auto language =
+      static_cast<uint32_t>(guest::read<int32_t>(kMessageManager + kMessageManagerLanguage));
+  const uint32_t pair = kQmEntryTexts + language * kQmEntryTextSize;
+  const auto offset = guest::read<uint32_t>(entry, pair);
+  length = guest::read<uint32_t>(entry, pair + sizeof(uint32_t));
+  return offset == 0 ? nullptr : guest::function<QmAtFn>(kQmFileAt)(file, offset);
+}
+
+bool MenuCanvas::ready() {
+  if (!built_ && wanted_) {
+    wanted_ = false;
+    build();
+  }
+  return built_;
+}
+
+void MenuCanvas::build() {
+  void *atlas = makeTexture(kMenuAtlasCtxb);
+  void *font = loadRomTexture(kFontSheet);
+  void *icons = loadRomTexture(kIconSheet);
+  size_t next = 0;
+  for (const Pool &pool : kPools) {
+    for (size_t i = 0; i < pool.layouts && next < kLayouts; ++i, ++next) {
+      MenuLayout &layout = layouts_[next];
+      layout.create(pool.quads);
+      kinds_[next] = pool.kind;
+      counts_[next] = pool.quads;
+      used_[next] = 0;
+      taken_[next] = false;
+      // The atlas's rects are in texture units: a 1 by 1 sheet.
+      if (pool.kind == Kind::Atlas) {
+        layout.sheet(atlas, 1.0F, 1.0F);
+      } else if (pool.kind == Kind::Glyphs) {
+        layout.sheet(font, kFontSheetSide, kFontSheetSide);
+      } else if (pool.kind == Kind::Icons) {
+        layout.sheet(icons, kIconSheetSize[0], kIconSheetSize[1]);
+      }
+    }
+  }
+  ordered_ = 0;
+  built_ = true;
+}
+
+void MenuCanvas::begin(float alpha) {
+  for (size_t i = 0; i < kLayouts; ++i) {
+    used_[i] = 0;
+    taken_[i] = false;
+  }
+  ordered_ = 0;
+  alpha_ = alpha;
+}
+
+bool MenuCanvas::take(Kind kind, size_t &layout, uint32_t &quad) {
+  if (ordered_ > 0) {
+    const size_t last = order_[ordered_ - 1];
+    if (kinds_[last] == kind && used_[last] < counts_[last]) {
+      layout = last;
+      quad = used_[last]++;
+      return true;
+    }
+  }
+  for (size_t i = 0; i < kLayouts; ++i) {
+    if (built_ && kinds_[i] == kind && !taken_[i]) {
+      taken_[i] = true;
+      order_[ordered_++] = i;
+      layout = i;
+      quad = used_[i]++;
+      return true;
+    }
+  }
+  return false;
+}
+
+void MenuCanvas::piece(const AtlasPiece &piece, float x, float y) {
+  this->piece(piece, x, y, piece.width, piece.height);
+}
+
+void MenuCanvas::piece(const AtlasPiece &piece, float x, float y, float width, float height) {
+  size_t layout = 0;
+  uint32_t quad = 0;
+  if (!take(Kind::Atlas, layout, quad)) {
+    return;
+  }
+  const MenuLayout &at = layouts_[layout];
+  at.cell(quad, {piece.u, piece.v}, {piece.uWidth, piece.vHeight});
+  at.place(quad, x - kWideMargin, y, width, height);
+  at.tint(quad, kWhite.red, kWhite.green, kWhite.blue);
+}
+
+void MenuCanvas::item(uint8_t item, float x, float y, float size, bool count) {
+  size_t layout = 0;
+  uint32_t quad = 0;
+  if (!take(Kind::Items, layout, quad)) {
+    return;
+  }
+  const MenuLayout &at = layouts_[layout];
+  guest::function<SetIconFn>(kHudItemButtonsSetIcon)(reinterpret_cast<void *>(at.address()),
+                                                     static_cast<int32_t>(quad), item);
+  const float left = x - size / 2.0F - kWideMargin;
+  const float top = y - size / 2.0F;
+  at.place(quad, static_cast<int32_t>(left), static_cast<int32_t>(top), static_cast<int32_t>(size),
+           static_cast<int32_t>(size));
+  at.placeCount(quad, left + size, top + size, count ? size : 0.0F);
+}
+
+void MenuCanvas::cell(Kind kind, float u, float v, float cellSide, float x, float y, float size,
+                      Ink ink) {
+  size_t layout = 0;
+  uint32_t quad = 0;
+  if (!take(kind, layout, quad)) {
+    return;
+  }
+  const MenuLayout &at = layouts_[layout];
+  at.cell(quad, {u, v}, {cellSide, cellSide});
+  at.place(quad, x - kWideMargin, y, size, size);
+  const Rgb &rgb = kind == Kind::Glyphs ? kInks[static_cast<size_t>(ink)] : kWhite;
+  at.tint(quad, rgb.red, rgb.green, rgb.blue);
+}
+
+float MenuCanvas::width(int32_t message, float size) const {
+  uint32_t length = 0;
+  const uint8_t *text = menuMessage(message, length);
+  if (text == nullptr) {
+    return 0.0F;
+  }
+  TextWalk walk(text, length);
+  float widest = 0.0F;
+  bool more = true;
+  while (more) {
+    const float line = lineWidth(walk, size / kGlyphCell, more);
+    widest = line > widest ? line : widest;
+  }
+  return widest;
+}
+
+float MenuCanvas::text(int32_t message, float x, float y, Align align, float size, Ink ink) {
+  uint32_t length = 0;
+  const uint8_t *text = menuMessage(message, length);
+  if (text == nullptr) {
+    return 0.0F;
+  }
+  const float scale = size / kGlyphCell;
+  void *font = messageFont();
+  TextWalk measure(text, length);
+  TextWalk walk(text, length);
+  float widest = 0.0F;
+  bool more = true;
+  for (float middle = y; more; middle += size) {
+    const float line = lineWidth(measure, scale, more);
+    widest = line > widest ? line : widest;
+    float pen = align == Align::Left ? x : align == Align::Right ? x - line : x - line / 2.0F;
+    uint32_t value = 0;
+    for (TextWalk::Step step = walk.next(value);
+         step == TextWalk::Step::Character || step == TextWalk::Step::Icon;
+         step = walk.next(value)) {
+      if (step == TextWalk::Step::Icon) {
+        if (drawnIcon(value)) {
+          cell(Kind::Icons,
+               static_cast<float>(kMessageIconButtonsX) +
+                   static_cast<float>((value - kMessageIconA) * kMessageIconCell),
+               static_cast<float>(kMessageIconButtonsY), kGlyphCell, pen, middle - size / 2.0F,
+               size, ink);
+          pen += size;
+        }
+        continue;
+      }
+      const FontGlyph glyph = fontGlyph(font, value);
+      if (value != kSpace) {
+        cell(Kind::Glyphs, static_cast<float>(glyph.cell % kGlyphColumns) * kGlyphCell,
+             static_cast<float>(glyph.cell / kGlyphColumns) * kGlyphCell, kGlyphCell,
+             pen - static_cast<float>(glyph.left) * scale, middle - size / 2.0F, size, ink);
+      }
+      pen += static_cast<float>(glyph.advance) * scale;
+    }
+  }
+  return widest;
+}
+
+void MenuCanvas::end() {
+  for (size_t i = 0; i < kLayouts; ++i) {
+    if (!taken_[i]) {
+      continue;
+    }
+    const MenuLayout &layout = layouts_[i];
+    for (uint32_t quad = used_[i]; quad < counts_[i]; ++quad) {
+      if (kinds_[i] == Kind::Items) {
+        guest::function<SetIconFn>(kHudItemButtonsSetIcon)(
+            reinterpret_cast<void *>(layout.address()), static_cast<int32_t>(quad), kItemNone);
+        layout.placeCount(quad, kOffScreen, 0.0F, 0.0F);
+      }
+      layout.place(quad, kOffScreen, 0.0F, 0.0F, 0.0F);
+    }
+    layout.fade(alpha_);
+  }
+  for (size_t i = 0; i < ordered_; ++i) {
+    layouts_[order_[i]].draw();
+  }
+}
+
+} // namespace z3dmods::oot3d

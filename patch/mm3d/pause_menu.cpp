@@ -4,6 +4,7 @@
 #include "pause_menu.hpp"
 
 #include "../common/guest.hpp"
+#include "../common/menu_frame.hpp"
 #include "item_menu.hpp"
 #include "menu_pointer.hpp"
 #include "menu_text.hpp"
@@ -40,7 +41,6 @@ inline constexpr float kSlotsTop = 12.0F;
 inline constexpr float kSlotItemX = 10.0F;
 inline constexpr float kSlotItemY = 8.0F;
 inline constexpr float kSlotItemSize = 13.0F;
-inline constexpr uint32_t kFirstRowSlots = 7;
 // The clock: SaveData.time's turn of the day from midnight, as hours and minutes.
 inline constexpr uint32_t kDayTicks = 0x10000;
 inline constexpr uint32_t kDayMinutes = 24 * 60;
@@ -72,18 +72,9 @@ struct ShownSlots {
 };
 constinit ShownSlots shownSlots;
 
-struct Place {
-  float left;
-  float top;
-};
-
-// A slot's cell, from the slots' label at (x, y): seven in the first row, the rest after the
-// badge in the second.
-Place slotPlace(float x, float y, uint32_t slot) {
-  const uint32_t row = slot < kFirstRowSlots ? 0 : 1;
-  const uint32_t column = row == 0 ? slot : slot - kFirstRowSlots;
-  return {x + (row == 0 ? 0.0F : kMenuSlotBadge) + kMenuSlotPitch * static_cast<float>(column),
-          y + kSlotsTop + kMenuSlotRowPitch * static_cast<float>(row)};
+// A slot's cell, from the slots' label at (x, y).
+MenuSlotPlace slotPlace(float x, float y, uint32_t slot) {
+  return menuSlotPlace(x, y + kSlotsTop, slot, kMenuSlotPitch, kMenuSlotRowPitch, kMenuSlotBadge);
 }
 
 void drawPrompt(MenuText &text, const MenuPrompt &prompt) {
@@ -269,20 +260,6 @@ float drawGlyphs(MenuCanvas &canvas, const AtlasPiece *const *glyphs, size_t cou
   return x;
 }
 
-// A number's digits up to three, most significant first; how many. Constant divisors: the CPU
-// has no divide.
-size_t numberGlyphs(uint32_t value, const AtlasPiece **glyphs) {
-  size_t count = 0;
-  if (value >= 100) {
-    glyphs[count++] = &kAtlasDigits[value / 100 % 10];
-  }
-  if (value >= 10) {
-    glyphs[count++] = &kAtlasDigits[value / 10 % 10];
-  }
-  glyphs[count++] = &kAtlasDigits[value % 10];
-  return count;
-}
-
 } // namespace
 
 float drawMenuTime(MenuCanvas &canvas, uint32_t minutes, float x, float middle, float scale) {
@@ -293,13 +270,13 @@ float drawMenuTime(MenuCanvas &canvas, uint32_t minutes, float x, float middle, 
 float drawMenuCount(MenuCanvas &canvas, uint32_t count, uint32_t capacity, float x, float middle,
                     float scale) {
   const AtlasPiece *glyphs[7];
-  size_t used = numberGlyphs(count, glyphs);
+  size_t used = menuNumberGlyphs(count, kAtlasDigits, glyphs);
   if (capacity == 0) {
     return drawGlyphs(canvas, glyphs, used, x, middle, scale);
   }
   const size_t slash = used;
   glyphs[used++] = &kAtlasSlash;
-  used += numberGlyphs(capacity, glyphs + used);
+  used += menuNumberGlyphs(capacity, kAtlasDigits, glyphs + used);
   return drawGlyphs(canvas, glyphs, used, x, middle, scale, slash, 0.4F);
 }
 
@@ -356,7 +333,7 @@ void drawMenuSlots(MenuCanvas &canvas, float x, float y, uint8_t item, uint8_t s
   canvas.piece(kAtlasSlotBar, x, y + kSlotsTop);
   shownSlots = {x, y, true};
   for (uint32_t slot = 0; slot < kSlotCount; ++slot) {
-    const Place place = slotPlace(x, y, slot);
+    const MenuSlotPlace place = slotPlace(x, y, slot);
     const float left = place.left;
     const float slotTop = place.top;
     const uint8_t heldSong = slotLink().songs[slot];
@@ -380,7 +357,7 @@ uint32_t clickedMenuSlots() {
     return 0;
   }
   for (uint32_t slot = 0; slot < kSlotCount; ++slot) {
-    const Place place = slotPlace(shownSlots.x, shownSlots.y, slot);
+    const MenuSlotPlace place = slotPlace(shownSlots.x, shownSlots.y, slot);
     if (at.x >= place.left && at.x < place.left + kMenuSlotPitch && at.y >= place.top &&
         at.y < place.top + kMenuSlotRowPitch) {
       takeMenuPress();

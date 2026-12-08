@@ -14,6 +14,11 @@ using FileRequestNewFn = void *(*)(const uint16_t *path, int32_t, int32_t, uint8
 using FileRequestWaitFn = bool (*)(void *request, int32_t block);
 using FileRequestDataFn = void *(*)(void *request);
 using FreeFn = void (*)(void *memory);
+using TextureInitFn = void *(*)(void *texture, const void *data, int32_t, int32_t);
+using AllocFn = void *(*)(void *allocator, uint32_t size);
+
+// gGfxAllocator's vtable entry that allocates.
+inline constexpr uint32_t kAllocEntry = 2 * sizeof(uint32_t);
 
 } // namespace
 
@@ -29,6 +34,20 @@ void *readRomFile(const char *path) {
 
 void freeRomFile(void *data) {
   guest::function<FreeFn>(kSystemArenaFree)(data);
+}
+
+void *makeTexture(const void *ctxb) {
+  const auto allocator = guest::read<uintptr_t>(kGfxAllocator);
+  const auto alloc = guest::read<AllocFn>(guest::read<uintptr_t>(allocator) + kAllocEntry);
+  return guest::function<TextureInitFn>(kTextureInit)(
+      alloc(reinterpret_cast<void *>(allocator), kTextureSize), ctxb, 0, 0);
+}
+
+void *loadRomTexture(const char *path) {
+  void *data = readRomFile(path);
+  void *texture = makeTexture(data);
+  freeRomFile(data);
+  return texture;
 }
 
 } // namespace z3dmods::oot3d

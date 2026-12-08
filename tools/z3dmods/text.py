@@ -8,11 +8,14 @@ of its messages reworded for our inputs. One table per game, sets/text/<game>.js
 - "outlined_fonts": the game's outlined bitmap fonts (OoT3D's file-select date), each with the
   same keys; their files stay as they are and only their glyph texture is drawn again
   (outlined_font.py).
+- "menu_sheet": the RomFS path of the text font's glyphs as one white sheet the patch's menus draw
+  in any colour (OoT3D: menu_canvas.cpp), the static glyph texture's cells, and its pack image.
 - "messages": one table a language, applied in order: the message file, the language (QM:
   its index in the file; GMSG files hold one each) and "edits", a file beside the table with
   the language's own edits: each a regular expression over the message's markup (qm.py,
   gmsg.py) and what to put; "only" or "except" name messages by number. An edit that changes
-  nothing is an error."""
+  nothing is an error. "menu_language" (QM) names the language of our menu messages
+  (menu_text.py) added to that language's texts."""
 
 from __future__ import annotations
 
@@ -25,7 +28,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from z3dmods import gmsg, gzf, outlined_font, pica_texture, qbf, qm, text_font
+from z3dmods import ctxb, gmsg, gzf, outlined_font, pica_texture, qbf, qm, text_font
 
 FONTS = "fonts"
 
@@ -70,7 +73,23 @@ def _qbf_font(data: bytes, outline_path: Path, weight: int | None, scale: int, n
     blank = Image.new("L", (font.cell_width * scale, font.cell_height * scale))
     big = tuple(by_cell.get(i, blank) for i in range(len(font.cells)))
     texture = qbf.static_texture(redrawn)
-    return redrawn.build(), {_name(texture, new_hash): _png(qbf.static_texture(redrawn, big))}, outline.fit()
+    images = {_name(texture, new_hash): _png(qbf.static_texture(redrawn, big))}
+    return redrawn.build(), images, outline.fit(), (texture, qbf.static_texture(redrawn, big))
+
+
+def _white(alpha: Image.Image) -> Image.Image:
+    return Image.merge("RGBA", (*(Image.new("L", alpha.size, 255),) * 3, alpha))
+
+
+def _menu_sheet(small: Image.Image, large: Image.Image, new_hash: bool) -> tuple[bytes, dict[str, bytes]]:
+    """The static glyph texture's cells white over their coverage, RGBA4, as a ctxb; and the pack's
+    image of it from the large cells."""
+    pixels = pica_texture.encode_rgba4(_white(small))
+    decoded = pica_texture.decode(pixels, small.width, small.height, pica_texture.RGBA4)
+    buffer = io.BytesIO()
+    _white(large).save(buffer, "PNG")
+    return (ctxb.single(pixels, small.width, small.height, pica_texture.RGBA4),
+            {pica_texture.pack_name(decoded, pixels, pica_texture.RGBA4, new_hash): buffer.getvalue()})
 
 
 def _gzf_font(data: bytes, outline_path: Path, weight: int | None, scale: int, new_hash: bool):
@@ -83,7 +102,7 @@ def _gzf_font(data: bytes, outline_path: Path, weight: int | None, scale: int, n
     for glyph in font.glyphs:
         sheets[glyph.sheet].paste(large[glyph.code], font.box(glyph, scale)[:2])
     textures = {_name(sheet, new_hash): _png(big) for sheet, big in zip(redrawn.sheets, sheets)}
-    return redrawn.build(), textures, outline.fit()
+    return redrawn.build(), textures, outline.fit(), None
 
 
 def _edit(markup: str, number: int, edits: list[dict], used: list[int]) -> str:
@@ -102,8 +121,11 @@ def _check(edits: list[dict], used: list[int]) -> None:
             raise ValueError(f"the edit {edit['find']!r} changes no message")
 
 
-def _qm_messages(data: bytes, language: int, edits: list[dict]) -> tuple[bytes, int]:
+def _qm_messages(data: bytes, language: int, edits: list[dict], added: Added | None = None) -> tuple[bytes, int]:
     messages = qm.Messages.parse(data)
+    # Ours are read from the game's own messages before the edits, as the menus show them.
+    ours = added.all({number: qm.to_markup(texts[language]) for number, _, texts in messages.entries
+                      if language in texts}, _QM_DROPPED) if added is not None else []
     used = [0] * len(edits)
     changed = 0
     for number, _, texts in messages.entries:
@@ -118,7 +140,24 @@ def _qm_messages(data: bytes, language: int, edits: list[dict]) -> tuple[bytes, 
             texts[language] = qm.from_markup(edited)
             changed += 1
     _check(edits, used)
+    if ours:
+        _add_qm(messages, language, ours, added.like)
     return messages.build(), changed
+
+
+def _add_qm(messages: qm.Messages, language: int, ours: list[tuple[int, str]], like: int) -> None:
+    """Our messages in `language`, past the file's last: the game finds a message by a binary search
+    of the numbers (QmFile_Find), so they rise. A number another language added already gets this
+    language's text."""
+    held = {number: texts for number, _, texts in messages.entries}
+    words = next(entry_words for number, entry_words, _ in messages.entries if number == like)
+    for number, markup in ours:
+        if number not in held:
+            if any(other >= number for other, _, _ in messages.entries):
+                raise ValueError(f"the file already has a message from 0x{number:04X} on")
+            held[number] = {}
+            messages.entries.append((number, words, held[number]))
+        held[number][language] = qm.from_markup(markup + "{00}")
 
 
 def _reads(text: bytes) -> bool:
@@ -142,10 +181,14 @@ class Split:
 
 # Codes a split part leaves out: colour (3A), instant text (37) and the box's end (2C).
 _SPLIT_DROPPED = re.compile(r"\{(?:3A:[0-9A-F]+|37|2C|00)\}")
+# QM's (qm.py; decomp/oot3d docs/message.md): the end (00), its line indent (02), instant text on
+# and off (04, 05), the box's wait (06), the item's icon (0F), unskippable (19), colour (1D) and
+# the centred line (1E).
+_QM_DROPPED = re.compile(r"\{(?:00|02:[0-9a-fA-F]+|04|05|06:[0-9a-fA-F]+|0F:[0-9a-fA-F]+|19|1D:[0-9a-fA-F]+|1E)\}")
 
 
-def _split(markup: str) -> tuple[str, str]:
-    name, _, description = _SPLIT_DROPPED.sub("", markup).partition("\n")
+def _split(markup: str, dropped: re.Pattern = _SPLIT_DROPPED) -> tuple[str, str]:
+    name, _, description = dropped.sub("", markup).partition("\n")
     return name.strip(), description
 
 
@@ -186,11 +229,12 @@ def _page(markup: str) -> str:
     return pages[1].strip()
 
 
-def _resolve(text: str | PageOf | PlainOf | TitleOf, file: dict[int, str]) -> str:
+def _resolve(text: str | PageOf | PlainOf | TitleOf, file: dict[int, str],
+             dropped: re.Pattern = _SPLIT_DROPPED) -> str:
     if isinstance(text, PageOf):
         return _page(file[text.source])
     if isinstance(text, PlainOf):
-        return _SPLIT_DROPPED.sub("", file[text.source])
+        return dropped.sub("", file[text.source]).strip()
     if isinstance(text, TitleOf):
         return _COUNTER.sub("", _SPLIT_DROPPED.sub("", file[text.source]))
     return text
@@ -205,14 +249,14 @@ class Added:
     like: int
     splits: tuple[Split, ...] = ()
 
-    def all(self, file: dict[int, str]) -> list[tuple[int, str]]:
+    def all(self, file: dict[int, str], dropped: re.Pattern = _SPLIT_DROPPED) -> list[tuple[int, str]]:
         """Ours with the pages and the splits' parts of the file's messages (number -> markup), by
-        number."""
-        ours = [(number, _resolve(text, file)) for number, text in self.messages]
+        number; `dropped` are the file format's codes a part leaves out."""
+        ours = [(number, _resolve(text, file, dropped)) for number, text in self.messages]
         for split in self.splits:
             for n in range(split.count):
                 if split.source + n in file:
-                    name, description = _split(file[split.source + n])
+                    name, description = _split(file[split.source + n], dropped)
                     ours += [(split.name + n, name), (split.description + n, description)]
         return sorted(ours)
 
@@ -265,9 +309,14 @@ def build(read: Callable[[str], bytes], table: Path, new_hash: bool,
     font = document.get("font")
     if font:
         make = {".qbf": _qbf_font, ".gzf": _gzf_font}[Path(font["file"]).suffix]
-        files[font["file"]], textures, fit = make(read(font["file"]), table.parent.parent / FONTS / font["outline"],
-                                                  font.get("weight"), font["scale"], new_hash)
+        files[font["file"]], textures, fit, glyphs = make(read(font["file"]), table.parent.parent / FONTS / font["outline"],
+                                                          font.get("weight"), font["scale"], new_hash)
         print(f"{font['file']}: {font['outline']} at {fit}")
+        if "menu_sheet" in document:
+            if glyphs is None:
+                raise ValueError(f"{font['file']}: a menu sheet is made of a QBF font's static glyph texture")
+            files[document["menu_sheet"]], sheet_images = _menu_sheet(*glyphs, new_hash)
+            textures |= sheet_images
     for outlined in document.get("outlined_fonts", []):
         redrawn = outlined_font.Redrawn(qbf.Font.parse(read(outlined["file"])),
                                         table.parent.parent / FONTS / outlined["outline"], outlined.get("weight"),
@@ -280,7 +329,9 @@ def build(read: Callable[[str], bytes], table: Path, new_hash: bool,
         data = files[path] if path in files else read(path)
         try:
             if path.endswith(".qm"):
-                files[path], changed = _qm_messages(data, messages["language"], edits)
+                menu = messages.get("menu_language")
+                files[path], changed = _qm_messages(data, messages["language"], edits,
+                                                    added(menu) if added and menu else None)
             else:
                 language = messages.get("language")
                 files[path], changed = _gmsg_messages(data, edits,
