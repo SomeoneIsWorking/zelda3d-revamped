@@ -14,6 +14,16 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 
 
+def _main_checkout(repo: Path) -> Path:
+    """The main checkout: the repo itself, or for a worktree the one its .git file names."""
+    marker = repo / ".git"
+    if marker.is_dir():
+        return repo
+    gitdir = Path(marker.read_text().removeprefix("gitdir:").strip())
+    # <main>/.git/worktrees/<name>
+    return (repo / gitdir).resolve().parents[2]
+
+
 @dataclass(frozen=True)
 class Config:
     repo: Path
@@ -189,7 +199,7 @@ def load() -> Config:
         app_binary=Path(os.environ.get(APP_BINARY_ENV) or REPO / "build" / "app" / APP_FILE),
         app_data=Path(os.environ.get(APP_DATA_ENV) or data_home / "z3d-mods"),
         session_env=_session_env(),
-        port_assets=Path(os.environ.get("PORT_ASSETS_DIR") or REPO.parent.parent / "shared" / "port-assets"),
+        port_assets=Path(os.environ.get("PORT_ASSETS_DIR") or _main_checkout(REPO).parent.parent / "shared" / "port-assets"),
         tool_command=(uv, "--directory", str(REPO), "run", "--frozen", "z3dmods"),
         bundled_font=REPO / UI_FONT,
         build_boxes=local.get("build_boxes", {}),
