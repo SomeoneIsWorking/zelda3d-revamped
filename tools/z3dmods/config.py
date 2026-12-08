@@ -17,11 +17,16 @@ REPO = Path(__file__).resolve().parents[2]
 def _main_checkout(repo: Path) -> Path:
     """The main checkout: the repo itself, or for a worktree the one its .git file names."""
     marker = repo / ".git"
-    if marker.is_dir():
+    if not marker.is_file():
         return repo
     gitdir = Path(marker.read_text().removeprefix("gitdir:").strip())
     # <main>/.git/worktrees/<name>
     return (repo / gitdir).resolve().parents[2]
+
+
+# A worktree without its own env-assets uses the main checkout's.
+ENV_ASSETS = next((p for p in (REPO / "env-assets", _main_checkout(REPO) / "env-assets") if p.exists()),
+                  REPO / "env-assets")
 
 
 @dataclass(frozen=True)
@@ -184,7 +189,7 @@ def load() -> Config:
     uv = shutil.which("uv")
     if uv is None:
         raise RuntimeError("uv is not on PATH")
-    env_assets = REPO / "env-assets"
+    env_assets = ENV_ASSETS
     local = json.loads((env_assets / "local.json").read_text())
     installed = data_home / "opensu/emulators/azahar/installed.json"
     return Config(

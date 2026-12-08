@@ -94,7 +94,7 @@ def runtime(cfg: Config) -> Path:
 
 def _local() -> None:
     """A checkout's local settings for a machine that has none: no dumps, the core beside it."""
-    local = config.REPO / "env-assets" / "local.json"
+    local = config.ENV_ASSETS / "local.json"
     if not local.exists():
         local.parent.mkdir(exist_ok=True)
         local.write_text(json.dumps({"roms": {}, "azahar_source": str(config.REPO.parent / "azahar")}, indent=2) + "\n")
