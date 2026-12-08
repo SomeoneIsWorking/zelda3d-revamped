@@ -123,8 +123,8 @@
   - `interp_layout_track`: the UI layouts' motion track (header only): each widget of the layouts the draw queued, its screen transform and alpha blended; a layout with a jumping widget drawn as it is.
   - `material_track`: the material animations' track (texture scroll): each animation the draw steps, or the update steps before it (made again as the replay's lead call), started part of its step on, paired by address, animation and step.
   - `held_lock`: a lock another thread holds as the draw section starts (MM3D's GSP interrupt lock), written free for each replay.
-  - `motion_blend`: the tracks' blends (floats, vectors, binary angles the short way, rigid 3x4 matrices); `section_memory`: typed reads of the section's start state and replay inputs.
-  - `camera_track`: the camera's motion track for an in-between: `View_LookAt`'s eye, at, up and fovy blended unshaken between two ticks, with the newer tick's quake, the active camera's eye and at, the views two real draws made where the draw runs the camera, and the cuts.
+  - `motion_blend`: the tracks' blends (floats, vectors, an eye about its at on the orbit, binary angles the short way, rigid 3x4 matrices); `section_memory`: typed reads of the section's start state and replay inputs.
+  - `camera_track`: the camera's motion track for an in-between: `View_LookAt`'s eye, at, up and fovy blended unshaken between two ticks (the eye turned about the at), with the newer tick's quake, the active camera's eye and at, the views two real draws made where the draw runs the camera, and the cuts.
   - `replay_leak_check`: `interp leakcheck`: the rasterizer cache's state and physical memory captured before and after a replay and compared.
   - `gx_cmdlist`: the bound nn::gx command list's requests and PICA lists, the draw section's output, read and compared.
   - `mouse_aim`: the mouse as the 3DS's gyroscope while the game's first-person look follows it (`patch/<game>/aim.toml`), and as the camera's turn through the link block in the rest of play.

@@ -71,7 +71,8 @@ cuts.
    tick k - 1's frame and drops it when tick k's frame shows (`RasterizerVulkan::TakeInBetween`),
    so the presents run k - 1, in-between, k at 60 Hz. Higher refresh is not built.
 6. **Motion tracks.** Camera from the inputs `View_LookAt` (0x2D77DC) takes (eye, at, up) and the
-   fov, blended unshaken with the new tick's quake added, and the active camera's eye and at; actors
+   fov, blended unshaken with the new tick's quake added (the eye turned about the at on its orbit,
+   not straight across its chord), and the active camera's eye and at; actors
    by world position, rotation and focus keyed by their address and the actor list's liveness. Where
    the draw updates the camera again (`View.updateCamera` set: first person, aimed items, the
    crawlspace, a talk's first tick; decomp/oot3d and decomp/mm3d `docs/camera.md`), the tick's

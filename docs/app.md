@@ -177,7 +177,8 @@ Mouse camera (`mouse_aim`, plans/pc-controls-hud.md): in the rest of play (the p
 0.05 degrees a count times the sensitivity with the remainder carried, is added to the link block's `look` (right,
 down, binary angles; `SlotLink::look`, clamped to int16). The patch takes it once a frame and
 writes 0 (`patch/common/mouse_look.hpp`): OoT3D's free camera (`free_camera.cpp`) adds it to
-its orbit as a stick turn would start it, mirrored in Master Quest; MM3D turns the game's own
+its orbit's yaw and pitch in that tick, nothing eased, mirrored in Master Quest, wherever the game
+runs Link's follow camera (`Camera_Normal1`, `Normal2`, `Jump1`, `Unique1`), C-stick or not; MM3D turns the game's own
 C-stick camera (`mouse_camera.cpp`, the decomp's `docs/camera.md`). A turn no camera takes
 within a frame is dropped. The log names each change of the mouse's job, "mouse <job>: <old job>
 took <x> by <y> counts" (aim, camera or stylus). In the item screens and menus the mouse is the

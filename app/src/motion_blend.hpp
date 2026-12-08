@@ -2,6 +2,7 @@
 // (docs/plans/replay-interpolation.md).
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -54,6 +55,41 @@ using Vec3s = std::array<int16_t, 3>;
   Vec3s out{};
   for (std::size_t i = 0; i < out.size(); ++i) {
     out[i] = lerpAngle(from[i], to[i], t);
+  }
+  return out;
+}
+
+// An eye orbiting its at: the at straight, the eye's offset from it turned the short way with its
+// length blended, so a camera turned between two ticks stays on its orbit instead of cutting the
+// chord toward the at.
+[[nodiscard]] inline Vec3 blendOrbit(const Vec3 &fromAt, const Vec3 &fromEye, const Vec3 &toAt,
+                                     const Vec3 &toEye, float t) {
+  const Vec3 at = lerp(fromAt, toAt, t);
+  Vec3 a{};
+  Vec3 b{};
+  for (std::size_t i = 0; i < a.size(); ++i) {
+    a[i] = fromEye[i] - fromAt[i];
+    b[i] = toEye[i] - toAt[i];
+  }
+  const float lengthA = std::sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
+  const float lengthB = std::sqrt(b[0] * b[0] + b[1] * b[1] + b[2] * b[2]);
+  if (lengthA <= 0.0F || lengthB <= 0.0F) {
+    return lerp(fromEye, toEye, t);
+  }
+  const float dot = std::clamp((a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (lengthA * lengthB),
+                               -1.0F, 1.0F);
+  const float theta = std::acos(dot);
+  // Nearly the same way, or opposite ways with no short way round: straight.
+  if (theta < 1e-4F || theta > 3.1415F) {
+    return lerp(fromEye, toEye, t);
+  }
+  const float sinTheta = std::sin(theta);
+  const float wa = std::sin((1.0F - t) * theta) / (sinTheta * lengthA);
+  const float wb = std::sin(t * theta) / (sinTheta * lengthB);
+  const float length = lerp(lengthA, lengthB, t);
+  Vec3 out{};
+  for (std::size_t i = 0; i < out.size(); ++i) {
+    out[i] = at[i] + (wa * a[i] + wb * b[i]) * length;
   }
   return out;
 }

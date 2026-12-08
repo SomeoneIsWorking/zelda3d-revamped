@@ -103,20 +103,22 @@ std::optional<std::vector<Core::SectionReplay::Input>> CameraTrack::inputs(float
     return std::nullopt;
   }
   // The unshaken point between the ticks, shaken by the newer tick's quake offset.
-  const auto shaken = [&](const Vec3 &fromCamera, const Vec3 &toCamera, const Vec3 &toView) {
-    Vec3 out = lerp(fromCamera, toCamera, t);
+  const auto shaken = [](const Vec3 &unshaken, const Vec3 &toCamera, const Vec3 &toView) {
+    Vec3 out = unshaken;
     for (std::size_t i = 0; i < out.size(); ++i) {
       out[i] += toView[i] - toCamera[i];
     }
     return out;
   };
+  const Vec3 eye = blendOrbit(from.cameraAt, from.cameraEye, to.cameraAt, to.cameraEye, t);
+  const Vec3 at = lerp(from.cameraAt, to.cameraAt, t);
   std::vector<Core::SectionReplay::Input> out{
-      replayInput(to.play + addresses_.viewEye, shaken(from.cameraEye, to.cameraEye, to.viewEye)),
-      replayInput(to.play + addresses_.viewAt, shaken(from.cameraAt, to.cameraAt, to.viewAt)),
+      replayInput(to.play + addresses_.viewEye, shaken(eye, to.cameraEye, to.viewEye)),
+      replayInput(to.play + addresses_.viewAt, shaken(at, to.cameraAt, to.viewAt)),
       replayInput(to.play + addresses_.viewUp, normalized(lerp(from.viewUp, to.viewUp, t))),
       replayInput(to.play + addresses_.viewFovy, lerp(from.fovy, to.fovy, t)),
-      replayInput(to.camera + addresses_.cameraEye, lerp(from.cameraEye, to.cameraEye, t)),
-      replayInput(to.camera + addresses_.cameraAt, lerp(from.cameraAt, to.cameraAt, t)),
+      replayInput(to.camera + addresses_.cameraEye, eye),
+      replayInput(to.camera + addresses_.cameraAt, at),
   };
   if (addresses_.viewUpdateCamera) {
     // The in-between shows the blended view; the draw does not run the camera again.
