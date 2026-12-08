@@ -534,8 +534,12 @@ cuts.
   path, village and Goron Village (the Clock Tower's face changes on both parities: its turn, not a
   step). What steps, each still to do:
   - OoT3D, Dodongo's Cavern: the whole room's light flickers at the tick rate, each in-between the
-    same picture as a tick (`dodongo-steps-10-14.png`, 0.09 and 7.8 alternating). The flicker's
-    state (the environment's or a light's colour) is not found.
+    same picture as a tick (`dodongo-steps-10-14.png`, 0.09 and 7.8 alternating). In the play
+    state only the camera's words, two counters and a float at +0x3258 change from tick to tick
+    there (dd-env2, dd-env5): it climbs by 16/255 a tick from 0 to 1 and starts again, a 16-tick
+    pulse, the likely flicker. A watch puts its write in a call Environment_Update (0x45DD30) makes
+    at 0x45DE9C (the core reports the block's return, not the store); the light list is empty.
+    Still to do: name the writer and blend the pulse, skipping its wrap.
   - OoT3D, the Fire Temple's lobby: the three torch flames over the stairs step
     (`fire-flames-steps-20-26.png`: 2.8, 0.3, 4.5, 0.3).
   - OoT3D, the Water Temple: the ripples and bubbles round Link step
