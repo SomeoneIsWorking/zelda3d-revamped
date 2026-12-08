@@ -7,9 +7,14 @@ with knots in the game's texels, `[pack, game]`: the pack's column (`columns`) o
 `rows`) at the first lies at the second. Between knots the pack's art is stretched straight. A band
 moves the rows of the game's columns `from` to `to` (default: the right edge); a later band lies
 over the earlier ones there, blended into them across its `feather` texels at each side. The
-columns are moved before the rows. The game texture's size is the file name's
-(`tex1_<w>x<h>_...`). Each image is rebuilt from the pack's own file on every install, keeping its
-alpha; the install leaves the pack's copy out (Azahar keeps one texture per hash)."""
+columns are moved before the rows. A `copy` then paints a box of the moved image (`from`, `[left,
+top, right, bottom]` in the game's texels, read before any copy) over another (`to`), turned a
+quarter clockwise `turn` times first, and laid over it at `blend` (default 1): for faces whose art
+the pack drew as something else. The game texture's size is the file name's (`tex1_<w>x<h>_...`).
+Each image is rebuilt from the pack's own file on every install, keeping its alpha; colour and
+alpha are resampled apart, since the pack's alpha is low (under 10 on the chest's wood) and
+premultiplied colour would keep a tenth of its levels. The install leaves the pack's copy out
+(Azahar keeps one texture per hash)."""
 
 from __future__ import annotations
 
@@ -85,7 +90,29 @@ def _fixed(image: Image.Image, entry: dict, width: int, height: int) -> Image.Im
             for column, row in corners:
                 quad += [_pack_at(columns, column) * scale, _row_at(bands, column, row) * scale]
             mesh.append(((box_left, box_top, box_right, box_bottom), tuple(quad)))
-    return image.transform(image.size, Image.Transform.MESH, mesh, Image.Resampling.BICUBIC)
+    moved = _apart(image, lambda part: part.transform(part.size, Image.Transform.MESH, mesh,
+                                                       Image.Resampling.BICUBIC))
+    unpainted = moved.copy()
+    for copy in entry.get("copy", []):
+        source = [round(value * scale) for value in copy["from"]]
+        target = [round(value * scale) for value in copy["to"]]
+        size = (target[2] - target[0], target[3] - target[1])
+        turns = copy.get("turn", 0) % 4
+        piece = unpainted.crop(source)
+        if turns:
+            piece = piece.transpose((None, Image.Transpose.ROTATE_270, Image.Transpose.ROTATE_180,
+                                     Image.Transpose.ROTATE_90)[turns])
+        piece = _apart(piece, lambda part, size=size: part.resize(size, Image.Resampling.LANCZOS))
+        if "blend" in copy:
+            piece = Image.blend(moved.crop(target), piece, copy["blend"])
+        moved.paste(piece, target[:2])
+    return moved
+
+
+def _apart(image: Image.Image, change) -> Image.Image:
+    """`change` done to an RGBA image's colour and alpha each on its own, not premultiplied."""
+    colour = change(image.convert("RGB"))
+    return Image.merge("RGBA", (*colour.split(), change(image.getchannel("A"))))
 
 
 def build(texture_root: Path, table: Path) -> dict[str, bytes]:
