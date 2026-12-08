@@ -15,6 +15,8 @@ namespace {
 using MessageStateFn = int32_t (*)(void *messages);
 using CameraFn = void (*)(int16_t *out, void *camera);
 using ViewApplyFn = void (*)(void *view);
+using CutsceneManagerUpdateFn = int32_t (*)(void *play);
+using CutsceneManagerClearWaitingFn = void (*)();
 
 struct Game {
   static bool enabled() {
@@ -64,21 +66,24 @@ bool sceneSkipTick(void *play) {
   return skip.tick(play);
 }
 
-// What Play_Draw does to the game's state after a tick, for a tick no frame draws: its second
-// update of the active camera (0x15F5A8). A camera function that leaves its work to the draw sets
-// PlayState.viewUpdateCamera in Play_Update; the draw runs the camera, applies the view and
-// clears the byte.
-void sceneSkipCamera(void *play) {
-  if (guest::read<int8_t>(play, kPlayViewUpdateCamera) == 0 ||
-      guest::read<uint8_t>(kPlayDrawCameraHold) != 0) {
-    return;
+// What Play_Main runs after Play_Update, for a tick no frame draws:
+// - Play_Draw's second update of the active camera (0x15F5A8): a camera function that leaves its
+//   work to the draw sets PlayState.viewUpdateCamera in Play_Update; the draw runs the camera,
+//   applies the view and clears the byte;
+// - CutsceneManager_Update and CutsceneManager_ClearWaiting (0x14F814, after the draw): an actor's
+//   queued camera scene starts only there (a chest's item-get camera, which Link turns to face).
+void sceneSkipBetweenTicks(void *play) {
+  if (guest::read<int8_t>(play, kPlayViewUpdateCamera) != 0 &&
+      guest::read<uint8_t>(kPlayDrawCameraHold) == 0) {
+    const auto camera = guest::read<uintptr_t>(
+        play, kPlayCameras + guest::read<int16_t>(play, kPlayActiveCamera) * sizeof(uint32_t));
+    int16_t out[3];
+    guest::function<CameraFn>(kCameraUpdate)(out, reinterpret_cast<void *>(camera));
+    guest::function<ViewApplyFn>(kViewApply)(static_cast<uint8_t *>(play) + kPlayView);
+    guest::write<int8_t>(play, kPlayViewUpdateCamera, 0);
   }
-  const auto camera = guest::read<uintptr_t>(
-      play, kPlayCameras + guest::read<int16_t>(play, kPlayActiveCamera) * sizeof(uint32_t));
-  int16_t out[3];
-  guest::function<CameraFn>(kCameraUpdate)(out, reinterpret_cast<void *>(camera));
-  guest::function<ViewApplyFn>(kViewApply)(static_cast<uint8_t *>(play) + kPlayView);
-  guest::write<int8_t>(play, kPlayViewUpdateCamera, 0);
+  guest::function<CutsceneManagerUpdateFn>(kCutsceneManagerUpdate)(play);
+  guest::function<CutsceneManagerClearWaitingFn>(kCutsceneManagerClearWaiting)();
 }
 
 } // namespace z3dmods::mm3d
