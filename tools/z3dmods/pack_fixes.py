@@ -10,7 +10,12 @@ over the earlier ones there, blended into them across its `feather` texels at ea
 columns are moved before the rows. A `copy` then paints a box of the moved image (`from`, `[left,
 top, right, bottom]` in the game's texels, read before any copy) over another (`to`), turned a
 quarter clockwise `turn` times first, recoloured to `tone` (`[r, g, b]`, its mean) if given, and
-laid over it at `blend` (default 1): for faces whose art the pack drew as something else. The game
+laid over it at `blend` (default 1): for faces whose art the pack drew as something else. Last, a
+`join` makes two rows (`rows`, `[a, b]`, between the columns `from` and `to`) or two columns
+(`columns`, between the rows `from` and `to`) of the game's texels, where the game's faces meet a
+part of the texture away from each other, the same art: within `width` texels each side of the two
+lines each texel is crossfaded towards the texel as far from the other line, halfway at the lines,
+so a face ending at one continues into the face starting at the other. The game
 texture's size is the file name's (`tex1_<w>x<h>_...`). Each image is rebuilt from the pack's own
 file on every install, keeping its alpha; colour and alpha are resampled apart, since the pack's
 alpha is low (under 10 on the chest's wood) and premultiplied colour would keep a tenth of its
@@ -108,7 +113,33 @@ def _fixed(image: Image.Image, entry: dict, width: int, height: int) -> Image.Im
         if "blend" in copy:
             piece = Image.blend(moved.crop(target), piece, copy["blend"])
         moved.paste(piece, target[:2])
+    for join in entry.get("join", []):
+        moved = _joined(moved, join, scale, width, height)
     return moved
+
+
+def _joined(image: Image.Image, join: dict, scale: float, width: int, height: int) -> Image.Image:
+    """`image` with a join's two lines made the same art (the module's `join`)."""
+    across = "rows" in join
+    first, second = (round(line * scale) for line in join["rows" if across else "columns"])
+    low = round(join.get("from", 0) * scale)
+    high = round(join.get("to", width if across else height) * scale)
+    reach = round(join["width"] * scale)
+    # Premultiplied, so a clear texel's colour does not tint the art it is faded with.
+    source = image.convert("RGBa")
+    out = source.copy()
+    for offset in range(-reach, reach):
+        # Halfway at the lines, eased to nothing `reach` away.
+        x = 1 - (abs(offset + 0.5)) / reach
+        share = 0.5 * x * x * (3 - 2 * x)
+
+        def box(line, offset=offset):
+            return (low, line + offset, high, line + offset + 1) if across else (line + offset, low, line + offset + 1, high)
+
+        a, b = source.crop(box(first)), source.crop(box(second))
+        out.paste(Image.blend(a, b, share), box(first)[:2])
+        out.paste(Image.blend(b, a, share), box(second)[:2])
+    return out.convert("RGBA")
 
 
 def _toned(image: Image.Image, tone: list[float]) -> Image.Image:
@@ -125,17 +156,29 @@ def _apart(image: Image.Image, change) -> Image.Image:
     return Image.merge("RGBA", (*colour.split(), change(image.getchannel("A"))))
 
 
+def _rebuilt(texture_root: Path, entry: dict) -> Image.Image:
+    path = texture_root / entry["file"]
+    size = _SIZE.search(path.name)
+    if size is None:
+        raise RuntimeError(f"{entry['file']}: the name has no texture size")
+    with Image.open(path) as image:
+        return _fixed(image.convert("RGBA"), entry, int(size.group(1)), int(size.group(2)))
+
+
 def build(texture_root: Path, table: Path) -> dict[str, bytes]:
     """File name -> PNG: each image of `table`, rebuilt from the pack under `texture_root`."""
     out = {}
     for entry in tomllib.loads(table.read_text())["image"]:
-        path = texture_root / entry["file"]
-        size = _SIZE.search(path.name)
-        if size is None:
-            raise RuntimeError(f"{entry['file']}: the name has no texture size")
-        with Image.open(path) as image:
-            fixed = _fixed(image.convert("RGBA"), entry, int(size.group(1)), int(size.group(2)))
         buffer = io.BytesIO()
-        fixed.save(buffer, "PNG")
-        out[path.name] = buffer.getvalue()
+        _rebuilt(texture_root, entry).save(buffer, "PNG")
+        out[Path(entry["file"]).name] = buffer.getvalue()
     return out
+
+
+def image(texture_root: Path, table: Path, name: str) -> Image.Image | None:
+    """The image of `table` for the pack file `name`, rebuilt as `build` makes it; None when the
+    table has none."""
+    for entry in tomllib.loads(table.read_text())["image"]:
+        if Path(entry["file"]).name == name:
+            return _rebuilt(texture_root, entry)
+    return None

@@ -90,3 +90,20 @@ to = [8.75, 10.25, 29.5, 13.5]
 [[image.copy]]
 from = [43.25, 10.25, 63.75, 13.5]
 to = [43.25, 10.25, 63.75, 13.5]
+
+# The Deku Tree's climbing vine wall (docs/issues/deku-vines.md): the card's pieces meet a quarter
+# of the texture away from each other, row 64 against row 192 and column 64 against column 128,
+# and the game's art is drawn to join there; the pack's is not (7% of the alpha-tested texels
+# differ across a join, 0.1% between neighbouring rows), so the vines break at every join.
+[[image]]
+file = "ENVIRONMENT/tex1_256x256_8BC39A50612FF5DA_13_mip0.png"
+
+[[image.join]]
+rows = [64, 192]
+from = 0
+to = 192
+width = 3
+
+[[image.join]]
+columns = [64, 128]
+width = 3

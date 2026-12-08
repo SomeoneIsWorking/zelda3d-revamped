@@ -20,6 +20,10 @@ class TexturePack:
         # Azahar names a pack without a config by the decoded texture.
         self.new_hash = config.exists() and bool(json.loads(config.read_text())["options"]["use_new_hash"])
 
+    @property
+    def root(self) -> Path:
+        return self._root
+
     def _index(self) -> dict[str, Path]:
         if self._files is None:
             self._files = {path.name: path for path in self._root.rglob("tex1_*_mip0.png")}
