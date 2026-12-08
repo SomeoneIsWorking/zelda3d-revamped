@@ -1,3 +1,11 @@
+---
+id: chest-textures
+title: chest textures a bit messed up
+status: investigating
+created: 2026-11-27
+state_items: S005
+---
+
 # Chest textures a bit messed up
 
 User, 2026-11-27 (Fedora, 3840x2160, OoT3D, Link's house): bug report "[quote removed]"
@@ -67,3 +75,44 @@ User, 2026-12-03 (Fedora, 3840x2160, OoT3D, Inside the Deku Tree, a chest openin
 "[quote removed]"
 (`<user>/bug-reports/20261203-121224`). The large chest's
 textures need the same correction.
+
+## The big chest (2026-12-05)
+The 2026-12-03 report's state is not in the Deku Tree: Link stands at (-232, 178, 2245) in
+Kokiri Forest room 2 (`spot04_2`), opening the Kokiri Sword chest, which is a big chest. Every
+chest of `actor/zelda_box.zar` (`tr_box.cmb`) draws from two 128x128 atlases: `cmn_tr_tbox`,
+the treasure chest small and big (the pack's `648826B7F68E056C`), and `cmn_fr_bbox`, the boss
+key chest, which the pack does not replace. A probe atlas of labelled 8-texel cells on the report's
+state shows the big chest's body front sampling texels x 8 to 72, rows 88 to 128, its lid's inside
+rows 48 to 72 of the same columns, and its sides the strip at x 120 to 128.
+
+Cause: the pack draws the front panel (x 0 to 72) off the game's rows: its lines half a texel to a
+texel high, the lid seam (game row 88) at 85.25 with the frame below it from 93.5 against 96.5,
+and the latch plate 25 rows tall (75.75 to 99.5) against the game's 31 (76.5 to 106). The big
+chest's lid and body meet at row 88, so the lid's front ended in the body's frame and the body's
+top showed the lid's seam and the latch's lower half cut short.
+
+Fix: `pack_fixes.py` now builds each image as one mesh warp, and a band takes a column range
+(`from`, `to`) and a `feather`; `sets/pack-fixes/henriko-oot3d-5.0a.toml` moves the front panel's
+rows (x 0 to 72) and, over them, the latch's (x 19.5 to 52, feathered a texel) onto the game's.
+Row fits of the rebuilt image against the game's (8-texel windows, quarter-texel steps) read 0 to
+0.25 texels off from row 72 to 100 where they read 1 to 4 before.
+
+Shown (2026-12-08): the report's state no longer loads (the core refuses states of another core
+revision), so the frames are the Deku Tree's big chest in room 0 (333, 360, 253) from file 1,
+`respawn:0x0,0,285,360,185,0x2160` (closed) and `respawn:0x0,0,300,360,221,0x20B6` then A (the
+opening, which ends in the report's view of the lid's inside), render scale 9, each state shot with
+the game's texture, main's image and the rebuilt one. Before, the latch's slot stops at the lid
+seam with the body's frame under it; after, the latch runs across the seam as the game's does.
+The same frames showed the dark riveted bar the lid's inside starts with (game rows 47 to 53) ending
+1.5 texels low in the pack; a knot at the bar's end (`[53.6, 53.1]`, both front bands) puts it on
+the game's row, and row fits there read 0 to 0.25 where they read 1.5 to 1.75. The plank seam
+under it (row 60) is the pack's own art, drawn strong where the game's is faint.
+
+## The other chests (2026-12-08)
+- OoT3D: `tr_box.cmb`'s other atlas, `cmn_fr_bbox` (the boss key chest), and both chests' 32x32
+  `_ev` textures have no file in the pack: the game draws its own.
+- MM3D (Henriko 3.0b-1): `actors/zelda2_box.gar.lzs` has three 128x128 atlases; the pack replaces
+  only `t_box_01` (the brown chest, `4C0E42A14D3C49CD`), not `t_box_02` or `t_box_03` (the gold
+  and boss ones). Its edges sit on the game's within half a texel (rows 18.8, 37.9, 57.9, 71,
+  72.1, 81, 92.8, 108.9, 121.9 and columns 11.9, 21.9, 46.9, 54.9, 76.8, 103.9, 110.9 in both):
+  it needs no fix.
