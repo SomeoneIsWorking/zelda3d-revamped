@@ -1,7 +1,7 @@
 // Right-stick free camera: after the game's own camera update, the C-stick, and the mouse through
 // the slot link, orbit the eye around the game's look-at point. The game keeps its at, quake,
 // water and setting changes; the orbit holds only while the game runs Link's follow camera (a
-// ledge's pull-up included), so Z-targeting, first person, talking, climbing, horses, cutscenes
+// ledge's pull-up and the scene-directed Normal2 included), so Z-targeting, first person, talking, climbing, horses, cutscenes
 // and fixed or scripted settings hand control back.
 // It replaces The One Screen's orbit camera, whose hook hooks.s takes back.
 #include "../common/cstick.hpp"
@@ -100,8 +100,10 @@ public:
     cameraGame(out, camera);
     // Taken every frame, so a turn made while the orbit cannot follow it is dropped.
     const LookTurn look = step ? takeLook() : LookTurn{};
+    // Centred where ir:rst cannot be opened: the mouse still turns the camera.
     StickPosition stick;
-    if (!options().freeCamera || !eligible(camera) || !cstick_.read(&stick)) {
+    (void)cstick_.read(&stick);
+    if (!options().freeCamera || !eligible(camera)) {
       engaged_ = false;
       return;
     }
@@ -181,10 +183,11 @@ private:
                                 mode * kCameraModeSize + kCameraModeFunction);
   }
 
-  // Link's own follow camera, on the ground, in a jump or pulling up onto a ledge; every other
-  // function frames something.
+  // Link's own follow camera, on the ground (Normal2 where the scene's camera data sets its
+  // direction), in a jump or pulling up onto a ledge; every other function frames something.
   static bool follows(int16_t function) {
-    return function == kCamFuncNorm1 || function == kCamFuncJump1 || function == kCamFuncUniq1;
+    return function == kCamFuncNorm1 || function == kCamFuncNorm2 || function == kCamFuncJump1 ||
+           function == kCamFuncUniq1;
   }
 
   static bool eligible(void *camera) {
