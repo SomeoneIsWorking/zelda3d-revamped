@@ -47,6 +47,10 @@ Found by RE (what the game itself treats as "[quote removed]") and by play:
   `Play_Main`'s `CutsceneManager_Update` and `CutsceneManager_ClearWaiting`, which start an
   actor's queued camera scene (a chest's item-get camera, which Link turns to face): without them
   Link turned to the main camera behind him and the item camera ended at his back
+  (decomp/mm3d `docs/camera.md` "[quote removed]"). And while any object of the play state
+  is still loading, a sleep of 1 ms at a time (at most a second) with `Object_UpdateEntries`: a
+  file read finishes only while the game thread sleeps, as between frames, so a mask
+  transformation's form never loaded inside the skip and the skip spent its 600 ticks waiting
   (decomp/mm3d `docs/camera.md` "[quote removed]").
 - When: Start pressed (its edge in the pad's held word: OoT3D leaves Start out of
   `buttonsPressed` during a camera look) while the player was already held when the frame's
@@ -76,7 +80,26 @@ saved). Shots in `scratch/lanes/more-skips/proof/`:
   is active in front of Link; at tick 300 (the text) and after the text both runs show the same
   frame, eye (451.4, 284.7, 514.0) and Link's yaw 24803 in both
   (`scratch/lanes/skips/proof/mm3d-chest-sheet.png`, watched left, skipped right).
+- MM3D door between rooms (`sk-mdoor`, Woodfall Temple's first door, warp 0x3000, Link at
+  (0, -1185, 745), A): watched it holds Link to frame 89; Start at frame 30, free at 35 beyond the
+  door, place equal to 0.1 and the same frame after (`proof/mm3d-door-sheet.png`).
+- MM3D mask transformation (`sk-mmask2`, the Deku Mask poked onto Y in South Clock Town): watched
+  Link is held to frame 400; Start at frame 20, free as Deku Link at frame 30, in the same place
+  and facing (`proof/mm3d-mask-sheet.png`).
+- MM3D switch's look (`sk-mswitch2`, `sk-mswitch3`, Ikana Castle's floor switch at
+  (-543, 388, -1521)): the look at the hole runs inside the skip; the light on the pillar after it
+  is a scripted cutscene, where the skip stops. Start again there (the cutscene skip) frees Link at
+  frame 126 against 421 watched, standing on the switch with the same camera
+  (`proof/mm3d-switch-sheet.png`).
+- OoT3D boss door (`sk-oboss`, the Forest Temple's, boss key poked, Link in room 17 before it,
+  A): watched Link walks through to frame 75 and the door leads into Phantom Ganon's lair; Start
+  at frame 30 has him through at 50, the skip stops at the scene change, and from frame 375 on
+  both runs stand at (-474, -193, -3040) with the camera's eye at (-494.0, -164.9, -3028.3)
+  (`proof/oot3d-boss-sheet.png`).
 
 ## Left
-- MM3D doors, switches and masks, OoT3D boss doors and actor looks: covered by the same test, not
+- Actor looks (a boss's entrance, a block or a chest appearing): covered by the same test, not
   shown frame by frame yet.
+- A look that runs into a scripted cutscene (Ikana Castle's switch) takes two Starts: the scene
+  skip's, then the cutscene skip's once the script runs (`csCtx.state` 2; a press in state 1 is
+  not taken).
