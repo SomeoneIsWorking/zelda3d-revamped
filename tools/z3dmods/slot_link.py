@@ -46,12 +46,19 @@ FIELDS = (
     Field("slots_drawn", "uint8_t", 1, 1, "patch: 1 while the screen that assigns slots draws them itself, so the app draws none over it"),
     Field("vine_player", "float", 4, 4, "patch: at the vines' marker's draw, where the player stands (x, y, z) and 1, or 0s for none: the relief lies down round them"),
     Field("vine_style", "uint8_t", 1, 1, "patch: how the climbing vines are drawn, the player's choice (VineStyle, app/src/vine_host.hpp): 0 the card alone, 1 relief, 2 tubes, 3 ivy"),
+    Field("debug_state", "uint8_t", 1, 1, "patch: the DebugState of the last play update: whether the Debug menu's requests can be carried out now, or why not"),
+    Field("debug_ask", "uint8_t", 1, 1, "app: the DebugAsk the Debug menu wants carried out; the patch does it in its next update if it can and writes 0"),
+    Field("debug_value", "uint16_t", 2, 2, "app: the ask's values: a warp's entrance; a time's clock, then its day (0 keeps the day)"),
 )
 
 # PadMode, in the app's order (app/src/pad_input.hpp).
 MODES = ("ByName", "Play", "Assign")
 # HostDevice, in the app's order (app/src/pad_input.hpp).
 DEVICES = ("Pad", "Keyboard")
+# DebugState and DebugAsk, in the app's order (app/src/debug_tools.hpp). NotInPlay is 0, what the
+# block holds before any play update.
+DEBUG_STATES = ("NotInPlay", "Ready", "Cutscene", "SceneChange", "Busy", "Down")
+DEBUG_ASKS = ("None", "Warp", "Refill", "Time")
 
 
 def _offsets() -> dict[str, int]:
@@ -71,7 +78,9 @@ def generate(out: Path) -> Path:
              "inline constexpr uint8_t kSlotEmpty = 0xFF;",
              "inline constexpr uint8_t kSlotCharged = 0xFF;", "",
              "enum class PadMode : uint8_t { " + ", ".join(MODES) + " };",
-             "enum class HostDevice : uint8_t { " + ", ".join(DEVICES) + " };", "", "struct SlotLink {"]
+             "enum class HostDevice : uint8_t { " + ", ".join(DEVICES) + " };",
+             "enum class DebugState : uint8_t { " + ", ".join(DEBUG_STATES) + " };",
+             "enum class DebugAsk : uint8_t { " + ", ".join(DEBUG_ASKS) + " };", "", "struct SlotLink {"]
     for field in FIELDS:
         array = f"[{field.count}]" if field.count > 1 else ""
         lines.append(f"  {field.kind} {field.name}{array}; // {field.comment}")

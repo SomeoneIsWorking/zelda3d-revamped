@@ -6,6 +6,7 @@
 
 namespace z3d::app {
 
+class DebugTools;
 class Emulator;
 class FrameInterpolation;
 class GameWindow;
@@ -23,13 +24,15 @@ class PadInput;
 //   mouse <dx> <dy> (mouse counts for the aim, mouse_aim.hpp)
 //   patch on|off | textures on|off (mod_swap.hpp)
 //   interp off|census|probe | interp report (frame_interpolation.hpp)
+//   debug state | debug warp <entrance> | debug refill | debug time <clock> <day> (the Debug
+//   menu's asks, debug_tools.hpp; refused as the menu refuses them)
 class Repl {
 public:
   // `stick` values are signed 16-bit, y growing downward.
   Repl(Emulator &emulator, GameWindow &window, PadInput &pad, GameOptions &options, ModSwap &mods, MouseAim &aim,
-       FrameInterpolation &interpolation)
+       FrameInterpolation &interpolation, DebugTools &debug)
       : emulator_(emulator), window_(window), pad_(pad), options_(options), mods_(mods), aim_(aim),
-        interpolation_(interpolation) {
+        interpolation_(interpolation), debug_(debug) {
   }
 
   void serve(std::istream &in, std::ostream &out);
@@ -45,6 +48,7 @@ private:
   ModSwap &mods_;
   MouseAim &aim_;
   FrameInterpolation &interpolation_;
+  DebugTools &debug_;
   bool done_ = false;
 };
 

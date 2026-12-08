@@ -1,6 +1,7 @@
 #include "repl.hpp"
 
 #include "core_settings.hpp"
+#include "debug_tools.hpp"
 #include "emulator.hpp"
 #include "frame_interpolation.hpp"
 #include "game_options.hpp"
@@ -11,6 +12,7 @@
 
 #include <lucent/log.h>
 
+#include <array>
 #include <charconv>
 #include <cstdint>
 #include <fstream>
@@ -288,6 +290,35 @@ std::string Repl::execute(const std::string &line) {
       return "err interp off|census|probe|on|leakcheck|report";
     }
     return interpolation_.setMode(mode->second) ? "ok" : "err the game has no draw section to hook";
+  }
+  if (command == "debug") {
+    static constexpr std::array kStates{"not-in-play", "ready", "cutscene", "scene-change", "busy", "down"};
+    std::string what;
+    args >> what;
+    const DebugState state = debug_.state();
+    if (what == "state") {
+      return std::string("ok ") + kStates[static_cast<size_t>(state)];
+    }
+    bool asked = false;
+    if (what == "warp") {
+      unsigned entrance = 0;
+      if (!(args >> std::hex >> entrance) || entrance > UINT16_MAX) {
+        return "err debug warp <hex entrance>";
+      }
+      asked = debug_.warp({"entrance", static_cast<uint16_t>(entrance)});
+    } else if (what == "refill") {
+      asked = debug_.refill();
+    } else if (what == "time") {
+      unsigned clock = 0;
+      unsigned day = 0;
+      if (!(args >> std::hex >> clock >> day) || clock > UINT16_MAX || day > UINT16_MAX) {
+        return "err debug time <hex clock> <hex day>";
+      }
+      asked = debug_.setTime({"time", static_cast<uint16_t>(clock), static_cast<uint16_t>(day)});
+    } else {
+      return "err debug state|warp|refill|time";
+    }
+    return asked ? "ok" : "err refused: " + std::string(DebugTools::refusal(state));
   }
   if (command == "frames") {
     return "ok " + std::to_string(emulator_.framesRun());

@@ -1759,6 +1759,156 @@ def _interp_scenes(session: Session, pad: Gamepad, file_1: Callable[[Session], N
     session.wait(INTERP_TEXTURES_SECONDS)
 
 
+# The Debug scenarios' warps, (area, place) as the menu lists them: the first is filmed, the
+# second is asked while the scene still changes and refused, then asked again once it is up.
+DEBUG_WARPS = {"oot3d": (("Towns", "Kakariko Village"), ("Overworld", "Lake Hylia")),
+               "mm3d": (("Overworld", "Termina Field"), ("Towns", "West Clock Town"))}
+# The Time row's choice each Debug scenario sets: how many Rights from the first.
+DEBUG_TIMES = {"oot3d": 1, "mm3d": 2}
+# How long the arrival is filmed, in shots one after another.
+DEBUG_CLIP_SECONDS = 8
+
+
+def _debug_open(session: Session, row: str) -> None:
+    """Esc's options over the game, the Debug category's `row` selected."""
+    session.key("window", "settings")
+    session.expect("options: open for", 10)
+
+    def arrow(way: str) -> None:
+        session.press([way.capitalize()])
+        session.wait(0.2)
+
+    _option_category(session, row, arrow)
+
+
+def _debug_pick(session: Session, kind: str, name: str) -> None:
+    """Down through an open page's rows until the `kind`:`name` row is selected."""
+    line = session.expect("options: row ", 5)
+    while not line.endswith(f"options: row {kind}:{name}"):
+        session.press(["Down"])
+        line = session.expect("options: row ", 5)
+        session.wait(0.15)
+
+
+def _debug_warp(session: Session, area: str, place: str, shots: bool) -> None:
+    """From Debug's Warp row: the area's page, the place, A. Each A waits a moment after the
+    press before it: one right after a release would read as held."""
+    session.wait(0.25)
+    session.key("menu", "a")
+    session.expect("options: page Warp:", 5)
+    if shots:
+        session.wait(0.4)
+        session.shot("warp-areas")
+    _debug_pick(session, "area", area)
+    session.wait(0.25)
+    session.key("menu", "a")
+    session.expect(f"options: page {area}:", 5)
+    _debug_pick(session, "place", place)
+    if shots:
+        session.wait(0.4)
+        session.shot("warp-places")
+    session.wait(0.25)
+    session.key("menu", "a")
+
+
+def _debug_save_file(session: Session, game: str) -> str:
+    """File 1's save as the game last wrote it: when, and the entrance it holds (OoT3D's
+    SaveContext.entranceIndex at its start, MM3D's statue entrance, decomp docs/save.md)."""
+    low = GameSet.named(config.REPO, game).title_id[8:].lower()
+    folder = next((session.out / "user").rglob(f"title/*/{low}/data/00000001"))
+    path = folder / ("save00.bin" if game == "oot3d" else "save0.bin")
+    data = path.read_bytes()
+    entrance = int.from_bytes(data[0:4] if game == "oot3d" else data[0x351C:0x351E], "little")
+    return f"{path.name} written {time.ctime(path.stat().st_mtime)} entrance 0x{entrance:04X}"
+
+
+def _debug(session: Session, pad: Gamepad, game: str, file_1: Callable[[Session], None]) -> None:
+    """A game's File 1 in play, autosave on: Esc's options, Debug, Warp, an area, a place: the
+    menu closes and the game's own scene change takes Link there, filmed shot after shot
+    (clip-*). In the scene: the HUD, a walk, Refill and the Time row; the second warp asked
+    while the first's scene change still runs is refused with the reason under the rows, then
+    asked again; the state slot saves, Link walks off, and it loads back. save.txt is File 1's
+    save as autosave wrote it after each warp."""
+    (first_area, first_place), (second_area, second_place) = DEBUG_WARPS[game]
+    file_1(session)
+    session.shot("play")
+    _debug_open(session, "warp")
+    session.wait(0.4)
+    session.shot("debug")
+    _debug_warp(session, first_area, first_place, True)
+    session.expect(f"debug: warp to {first_place}", 5)
+    session.expect("options: closed", 5)
+    end = time.monotonic() + DEBUG_CLIP_SECONDS
+    while time.monotonic() < end:
+        session.shot("clip")
+    session.wait(4)
+    session.shot("arrived")
+    saves = [f"after {first_place}: {_debug_save_file(session, game)}"]
+    session.key("stick", "up", 1.0)
+    session.wait(1)
+    session.shot("walked")
+    _debug_open(session, "refill")
+    session.key("menu", "a")
+    session.expect("debug: refill", 5)
+    session.expect("options: closed", 5)
+    session.wait(1)
+    session.shot("refilled")
+    _debug_open(session, "time")
+    for _ in range(DEBUG_TIMES[game]):
+        session.press(["Right"])
+        session.expect("options: time = ", 5)
+        session.wait(0.2)
+    session.wait(0.4)
+    session.shot("time-row")
+    session.key("menu", "a")
+    session.expect("debug: time ", 5)
+    session.expect("options: closed", 5)
+    # A warp asked while the Time row's scene change runs: refused, the reason under the rows,
+    # then asked again once it is over. The menu's steps can outlast the scene change, and the
+    # warp then goes the first time; refused.txt says which.
+    _debug_open(session, "warp")
+    session.wait(0.4)
+    session.shot("refusing")
+    _debug_warp(session, second_area, second_place, False)
+    first = session.expect("debug: ", 5)
+    (session.out / "refused.txt").write_text(first.split("[menu", 1)[-1] + "\n")
+    if "refused: " in first:
+        session.wait(0.4)
+        session.shot("refused")
+        session.key("window", "settings")
+        session.expect("options: closed", 5)
+        # MM3D's new night shows the game's own day card, which holds Link (Busy) for a while.
+        session.wait(14)
+        session.shot("time-set")
+        _debug_open(session, "warp")
+        _debug_warp(session, second_area, second_place, False)
+        session.expect(f"debug: warp to {second_place}", 5)
+    session.expect("options: closed", 5)
+    session.wait(10)
+    session.shot("second-warp")
+    saves.append(f"after {second_place}: {_debug_save_file(session, game)}")
+    _debug_open(session, "save_state")
+    session.key("menu", "a")
+    session.expect("debug: state saved", 30)
+    session.expect("options: closed", 5)
+    session.key("stick", "down", 1.5)
+    session.wait(1)
+    session.shot("walked-off")
+    _debug_open(session, "load_state")
+    session.wait(0.4)
+    session.shot("load-row")
+    session.key("menu", "a")
+    loaded = session.expect("debug: ", 30)
+    # A core built without its revision (GIT_REV UNKNOWN) refuses every state it made.
+    saves.append(loaded.split("[menu", 1)[-1])
+    (session.out / "save.txt").write_text("\n".join(saves) + "\n")
+    if "state loaded" not in loaded:
+        session.key("window", "settings")
+    session.expect("options: closed", 5)
+    session.wait(2)
+    session.shot("state-loaded")
+
+
 DIRECT = {"oot3d": _oot3d, "mm3d": _mm3d, "verbs-mm3d": _verbs_mm3d, "gaps": _gaps, "notebook-mm3d": _notebook_mm3d, "map-zoom-mm3d": _map_zoom_mm3d, "masks-mm3d": _masks_mm3d, "autosave-mm3d": _mm3d_reload, "camera": _camera, "camera-mm3d": _camera_mm3d, "hotswap": _hotswap, "slots": _slots, "slots-small": _slots,
           "slots-mm3d": _slots_mm3d, "slots-mm3d-small": _slots_mm3d, "aim": _aim, "view-hold": _view_hold, "shield-key": _shield_key, "aim-mm3d": _aim_mm3d,
           "aim-fast": _aim_fast, "camera-fast": _camera_fast, "camera-mq": _camera, "fire": _fire,
@@ -1775,6 +1925,8 @@ DIRECT = {"oot3d": _oot3d, "mm3d": _mm3d, "verbs-mm3d": _verbs_mm3d, "gaps": _ga
           "pause-wide": _pause_wide,
           "files-mm3d": _files_mm3d,
           "interp-turn-mm3d": lambda session, pad: _interp_turn(session, _mm3d_file_1),
+          "debug": lambda session, pad: _debug(session, pad, "oot3d", _oot3d_file_1),
+          "debug-mm3d": lambda session, pad: _debug(session, pad, "mm3d", _mm3d_file_1),
           "interp-scenes": lambda session, pad: _interp_scenes(session, pad, _oot3d_file_1, "oot3d-kokiri.json"),
           "interp-scenes-mm3d": lambda session, pad: _interp_scenes(session, pad, _mm3d_file_1,
                                                                     "mm3d-clock-town.json")}
@@ -1785,7 +1937,7 @@ DIRECT_GAME = {"hotswap": "mm3d", "slots": "oot3d", "slots-small": "oot3d", "slo
                "camera-fast": "oot3d", "camera-mq": "oot3d", "fire": "oot3d", "fire-mm3d": "mm3d",
                "interp": "oot3d", "interp-off": "oot3d", "interp-mm3d": "mm3d", "interp-textures": "oot3d",
                "interp-textures-mm3d": "mm3d", "interp-turn": "oot3d", "interp-turn-mm3d": "mm3d", "aim-smooth": "oot3d", "report": "oot3d", "settings": "oot3d", "file-fade": "oot3d", "pause-wide": "oot3d", "files-mm3d": "mm3d",
-               "interp-scenes": "oot3d", "interp-scenes-mm3d": "mm3d"}
+               "interp-scenes": "oot3d", "interp-scenes-mm3d": "mm3d", "debug": "oot3d", "debug-mm3d": "mm3d"}
 # The direct scenarios that record every present into presents/ (app --record).
 # Scenarios that judge states by log lines and shots alone, not by how far the game ran in a time:
 # the app runs them as fast as it can.
@@ -1812,6 +1964,10 @@ PREPARE = {"slots": _oot3d_slots_file, "slots-small": _oot3d_slots_file, "slots-
            "interp-mm3d": _mm3d_slots_file, "interp-textures-mm3d": _mm3d_slots_file, "interp-turn-mm3d": _mm3d_slots_file,
            "aim-smooth": lambda cfg, user, out: _oot3d_slots_file(cfg, user, out, aimed_on_y=True),
            "interp-scenes-mm3d": _mm3d_slots_file,
+           "debug": lambda cfg, user, out: (_oot3d_slots_file(cfg, user, out),
+                                            _store_options(cfg, user, "oot3d", {"autosave": 1})),
+           "debug-mm3d": lambda cfg, user, out: (_mm3d_slots_file(cfg, user, out),
+                                                 _store_options(cfg, user, "mm3d", {"autosave": 1})),
            "setup": _without_set,
            "setup-wrong-dump": _without_set, "setup-missing-mod": _without_set, "setup-different-mod": _without_set,
            "setup-archive": _without_archive_set}

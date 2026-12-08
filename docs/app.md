@@ -252,6 +252,45 @@ row, A, Left or Right change it and B or X goes back to the categories, where B 
 Adding a switch: an `[[option]]` with its category in `patch/<game>/options.toml`, then read `options().<field>` from
 the generated `options.hpp` in the feature; the menu, the manifest and the stored file follow.
 
+## Debug
+The options' last category, Debug, is in every build (`debug_tools`, `options_menu`):
+
+- **Warp** opens a page of areas (Overworld, Towns, Dungeons, Boss rooms, Interiors) and each a
+  page of places; A on a place closes the menu and the game takes Link there by its own scene
+  change, as a door does: the patch writes the play state's next entrance and starts the
+  transition (OoT3D `nextEntranceIndex`, MM3D `nextEntrance`; the harness's `warp:` does the
+  same). The places are `patch/<game>/debug.toml`, each an entrance index named by the place;
+  the install checks every one against the game's own entrance table in the player's code.bin
+  (OoT3D `gEntranceTable`, the scene by its decomp `SCENE_` name; MM3D `gSceneEntranceTable`,
+  the scene by the game's own name, "Z2_00KEIKOKU", decomp docs/save.md "Entrances") and refuses
+  the install when one leads elsewhere (`tools/z3dmods/debug_places.py`). They go in the
+  manifest's "debug".
+- **Refill** fills the hearts, magic and wallet to what the file holds (the wallet's capacity from
+  the game's upgrade table).
+- **Time**, Left and Right among the times in `debug.toml` (OoT3D 6:00, 12:00, 18:00, 0:00; MM3D
+  those on each of the three days), A sets it: the patch writes the clock (and MM3D's day), the
+  night flag and, in OoT3D, `skyboxTime`, which the sky and the scene's lights follow and a scene
+  entered again keeps, then enters the scene again by the same scene change.
+- **Save state** and **Load state**: one emulator state a game, `<user>/states/<rom name>.state`,
+  with a sidecar saying when and the set's inputs digest (`set_inputs.py`); one made by another
+  install of the set is not loaded (see "Options" on what a state carries). The core refuses a
+  state made by a core of another revision, and a core built without its git revision
+  (`UNKNOWN`) refuses every state.
+- The patch asks nothing of the game but in plain play. Each play update it writes in the link
+  block (`debug_state`) whether it can: a loaded file, no cutscene, no scene change, no text box
+  or screen over the HUD, Link up and not held by a door, a chest or the game's own cutscene mode
+  (MM3D: the main touch screen up too). The menu reads it when A is pressed and, when not, says
+  why under the rows ("[quote removed]") and asks nothing; an ask that finds the
+  game out of plain play anyway is dropped by the patch, not kept (`patch/<game>/debug_tools.cpp`,
+  link fields `debug_ask`, `debug_value`). So no warp starts from the title, file select, a
+  cutscene, a fade, a text box, the pause screens, a door or a death, where writing the entrance
+  would race the game's own change or leave a cutscene's state behind.
+- Not offered: Child and adult. The game's own age change swaps the equipment, the C buttons'
+  items and Link's model with it (the N64's `Inventory_SwapAgeEquipment`, not yet named in our
+  decomp), which writing the age alone leaves wrong; the Temple of Time warp is the way there.
+- The tools reach the same through the REPL: `debug state`, `debug warp <entrance>`,
+  `debug refill`, `debug time <clock> <day>` (hex; the harness's `debug(...)`).
+
 ## Hotswap
 `ModSwap` changes a running game's mods without a reboot, between two frames:
 

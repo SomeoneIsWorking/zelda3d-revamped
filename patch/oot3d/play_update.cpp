@@ -13,6 +13,7 @@ namespace {
 class PlayUpdate {
 public:
   void update(void *play) {
+    updateDebugTools(play);
     updateSlotItems(play);
     updateAutosave(play);
     updateLawnGrass(play);
@@ -45,6 +46,7 @@ void updatePlay(void *play) {
 }
 
 void destroyPlay(void *play) {
+  leaveDebugTools();
   leaveLawnGrass();
   leaveVineWalls();
   destroyPlayGame(play);

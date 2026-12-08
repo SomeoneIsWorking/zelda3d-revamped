@@ -28,6 +28,8 @@ _STRUCT_CLOSE = re.compile(r"^\s*\}\s*(\w*)\s*;")
 _FIELD = re.compile(r"/\*\s*0x([0-9A-Fa-f]+)\s*\*/[^;]*?\b(\w+)\s*(?:\[[^\]]*\])*\s*;")
 _EXTERN = re.compile(r"^\s*extern\s+[^;]*?\b(\w+)\s*(?:\[[^\]]*\])*\s*;\s*//\s*0x([0-9A-Fa-f]+)")
 _DEFINE = re.compile(r"^\s*#define\s+(\w+)\s+([^/\n]+?)\s*(?://.*)?$")
+# `#define gEntranceTable ((EntranceInfo*)0x543BB8)`: a global at a fixed address.
+_POINTER_DEFINE = re.compile(r"^\(\(\s*\w+\s*\*\s*\)\s*0x([0-9A-Fa-f]+)\s*\)$")
 _ENUMERATOR = re.compile(r"^\s*/\*\s*0x([0-9A-Fa-f]+)\s*\*/\s*([A-Z][A-Z0-9_]*)\s*(?:=[^,]*)?,?\s*(?://.*)?$")
 _SIZE = re.compile(r"//\s*size\s*=\s*0x([0-9A-Fa-f]+)")
 _OPERATORS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
@@ -46,7 +48,7 @@ SOURCES = {
                     ("include/z3D.hpp", "include/z3Dactor.hpp", "include/z3Dcamera.hpp", "include/z3Dsave.hpp",
                      "include/variables.hpp", "include/regs.hpp", "include/z3Dcutscene.hpp",
                      "include/z3Dmessage.hpp", "include/z3Ditem.hpp", "include/z3Dbgcheck.hpp",
-                     "include/z3Danimation.hpp", "include/z3Dvec.hpp",
+                     "include/z3Danimation.hpp", "include/z3Dvec.hpp", "include/z3Dscene.hpp",
                      "src/game/actors/Obj_Oshihiki/z_obj_oshihiki.hpp")),
     "mm3d": Source("decomp/mm3d", ("symbols/functions.csv",), ("include/z3D.h",)),
 }
@@ -102,7 +104,10 @@ def _read_header(path: Path, decomp: Decomp) -> None:
                 decomp.globals[extern.group(1)] = int(extern.group(2), 16)
                 continue
             elif (define := _DEFINE.match(line)) is not None:
-                decomp.defines[define.group(1)] = define.group(2)
+                if (pointer := _POINTER_DEFINE.match(define.group(2))) is not None:
+                    decomp.globals[define.group(1)] = int(pointer.group(1), 16)
+                else:
+                    decomp.defines[define.group(1)] = define.group(2)
                 continue
             elif (enumerator := _ENUMERATOR.match(line)) is not None:
                 decomp.defines[enumerator.group(2)] = f"0x{enumerator.group(1)}"

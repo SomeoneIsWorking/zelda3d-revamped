@@ -107,12 +107,13 @@ def generate(repo: Path, game: str, out: Path) -> Path:
     return header
 
 
-def manifest(repo: Path, game: str, address: int, layers: set[str], link: int | None, inputs: str) -> str:
+def manifest(repo: Path, game: str, address: int, layers: set[str], link: int | None, inputs: str,
+             debug: dict[str, object] | None = None) -> str:
     """`address` is the block's guest address: the payload's start. `layers` are the layer folders
     this install wrote; a layer option without all of its folders is left out. "screens" tells the app
     (app/src/game_screens.hpp) which touch screen is up; "inputs" is `inputs`, what
     the set was made from (set_inputs.py). `link` is where the patch keeps the item slots' block
-    (slot_link.py)."""
+    (slot_link.py). "debug" is the Debug category's places and times (debug_places.py)."""
     # A layer option's choices are Off and its layers, in order.
     items = [{"id": o.id, "label": o.label, "category": o.category, "default": o.default}
              | ({"pad": o.pad} if o.pad else {})
@@ -138,4 +139,6 @@ def manifest(repo: Path, game: str, address: int, layers: set[str], link: int | 
         document["interpolation"] = layout.interpolation
     if link is not None:
         document["link"] = slot_link.manifest(link)
+    if debug is not None:
+        document["debug"] = debug
     return json.dumps(document, indent=2) + "\n"

@@ -35,3 +35,4 @@ S001 to S007, the user's active list, 2026-12-05 (Fedora): "[quote removed]"
 | S019 | Real shadows | missing | docs/plans/real-shadows.md |
 | S020 | Smooth ground where faces join | missing | docs/plans/smooth-ground.md |
 | S021 | Patches as function overrides | partial | docs/plans/overrides-not-patches.md, docs/plans/single-screen-overrides.md |
+| S022 | "[quote removed]" (after "[quote removed]") | verified: the options' Debug category in both games: Warp to 57 OoT3D and 52 MM3D places checked against the game's entrance tables, refused outside plain play with the reason; Refill; Time; one saved state a game (input tests debug, debug-mm3d, 2026-12-08); child/adult not offered | docs/app.md "Debug" |
