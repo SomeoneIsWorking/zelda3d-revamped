@@ -34,6 +34,7 @@
 - `tools/z3dmods/ground_blend.py`: ground faded over the floor meshes it meets, as a blended strip added to the neighbouring floor's model at install.
 - `tools/z3dmods/grass.py`: upright grass cards stood up as blades, in culled mesh entries of their own, at install.
 - `tools/z3dmods/lawn.py`: the lawn grass the z3d app's renderer draws: tufts over the rooms' green ground, each scene's table of them and the marker tuft, at install.
+- `tools/z3dmods/vines.py`: vine cards stood out as 3D vines (hanging stems as crossed ribbons; climbing walls as tubes, off in the set), in culled mesh entries of their own, at install.
 - `tools/z3dmods/model_render.py`: a room mesh drawn textured from above, from the model and an image alone, to check texture coordinates without the emulator.
 - `tools/z3dmods/install.py`: installs a `sets/<game>.json` set into Azahar's `load/`, with an install record.
 - `tools/z3dmods/room_cache.py`: the rooms an install makes, kept between installs by a digest of their inputs.

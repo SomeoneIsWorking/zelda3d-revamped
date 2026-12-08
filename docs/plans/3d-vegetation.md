@@ -185,3 +185,65 @@ second apart while he stands. Cost, the baseline's recipe: `z3d` 71.93 G instruc
 lawn draw a present): Kokiri Forest 151k blades at p50, 188k at p99, 195k at most, in 31 to 34
 draws; Hyrule Field at night (`warp:0xCD`) 148k, 174k, 177k, in 27 to 34 draws. A blade is one
 triangle of three vertices.
+
+## Vines in the Deku Tree (2026-12-08)
+
+The Deku Tree paints its vines on two alpha-tested textures, read from the rooms' models: the
+climbable walls of woody stems, `dg01_tuta_01*` (`dg01_tuta_01_k` is legacy hash
+`8BC39A50612FF5DA`), one mesh in rooms 0, 2, 3, 7, 9, 10 and `ydan_boss_0`; and the moss with leafy
+stems hanging under the ledges, `dg01_tuta_02*` (`D8AEAA8DA8F551D8`), in rooms 0 and 3. The right
+column of `dg01_tuta_01_k` also dresses the floor's small plant cards, which stay cards.
+
+### Built: the hanging stems
+
+`tools/z3dmods/vines.py`, at install, on the grass's path: the geometry is baked into culled mesh
+entries of the room (`Cmb.alone`, `Room.with_entries`), so it draws wherever the rooms do, in the
+card's own material, lights, fog and texture (the pack's art where it has one). The set names each
+kind's textures (`"vines": {"hang": ...}`). The scene's collision is not touched.
+
+- The card keeps its moss down to the row where the stems begin (the lowest texture row at least
+  half opaque); its triangles are cut there.
+- Below it the texture's alpha is thinned to centre lines (Zhang-Suen), each traced straight on
+  through a fork, with its painted half width from a distance transform. A stem is laid back onto
+  the card by walking its line from triangle to triangle through the edges that carry the texture
+  on: the card repeats one tile many times, so a texel alone does not say which triangle it is in.
+- Each stem is two crossed ribbons of its painted width, alpha-tested like the card, so its leaves
+  stand out from the side too, swinging in or out of the card's plane as it hangs.
+- Size: a room grows by at most `grass.ROOM_GROWTH`; models are grouped by material, so each
+  carries its texture once. Room 0 grows by 328 KB (6048 triangles), room 3 by 40 KB.
+- Each added entry carries the game's own whole-room sphere (`vines.EVERYWHERE`, centre 0 and
+  radius 10000, as every OoT3D room's one entry): the game does cull the entries by their sphere,
+  and skipped room 0's stems under a sphere just round them (centre 5, 482, 85, radius 619) while
+  the entrance camera looked at them (run vines-hang); with the room's sphere they draw (vines-v1).
+- Proof, the entrance after `warp:0x0`: `scratch/lanes/vines/proof/hang-before.png` and
+  `hang-after.png` (run vines-final), cropped side by side in `hang-crop-before-after.png`; moving
+  past them, `hang-moving-sheet.png`.
+
+### Not built: the climbing walls
+
+Built and taken out again the same day, because in play they looked worse than the card:
+
+- Tubes along strands thinned from the alpha (`vines.Kind("climb")`, kept in `vines.py`): each
+  strand a tube standing off the wall, wearing its own texels, the card's texture cleared under the
+  tubes (`vines.Cleared`, the game's copy re-encoded and the pack's copy cleared alike). The vine
+  wall's painted vines overlap so much that its opaque area is one web with holes, and thinning it
+  gives the middle of that web, not the painted vines: lines that run between the holes where the
+  vines run diagonally (`scratch/lanes/vines/proof/climb-alpha-skeleton-web.png`). The tubes
+  followed that web and read as a heap of fragments (`climb-wall-tubes-rejected.png` against
+  `climb-wall-before.png`, the same steps).
+- The painted vines are found by the art's shading instead: a vine is painted lighter along its
+  middle, and the luminance's ridge filter (the Hessian's most negative eigenvalue over a few
+  scales) draws each vine through the crossings, on the game's 256 texels and the pack's art alike
+  (`climb-ridge-response-game-vs-pack.png`). Thresholded and thinned on the game's art it still
+  broke into short pieces; the strands need tracing along the ridge's own direction across the
+  gaps (or curves drawn once per texture by hand) before tubes can follow them.
+- Room 0's wall covers its texture about ten times over (9.8 textures of area): tubes for every
+  strand come to about 1.4 MB of geometry, more than the room's 1 MB, so baked, room 0 keeps only
+  its widest strands. One tile of tubes drawn once per repeat is instancing: a host pass in the
+  fork's renderer like the lawn's, not the room file.
+- The card's quads meet with their texture rows misaligned (`climb-card-seams-offline.png`, the
+  card alone with the pack's art): likely the "misaligned segments" the user remembers
+  (`docs/issues/deku-vines.md`).
+
+Measured in room 0 with it grown by 984 KB: the system arena keeps 0x3BB3E0 free, its largest free
+block 0x385740 (`arena:0x565500`, run vines-after1).

@@ -21,7 +21,7 @@ class Rooms:
     grounds: dict[str, bytes]
     # Each stairs layer's folder, its stepped rooms by romfs path.
     layers: dict[str, dict[str, bytes]]
-    # The stone steps' images for the texture pack, by file name.
+    # The stone steps' images and the vine cards' cleared textures for the texture pack, by file name.
     stone_images: dict[str, bytes]
 
 
