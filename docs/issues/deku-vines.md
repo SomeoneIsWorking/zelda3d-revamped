@@ -60,6 +60,23 @@ The climbing walls (`dg01_tuta_01*`) are still cards: tubes made from the alpha 
 between the holes, not the painted vines, and were taken out; the same plan section has the
 evidence and what is next.
 
-Rendered alone with the pack's art, the wall card's quads meet with their texture rows misaligned
-(`scratch/lanes/vines/proof/climb-card-seams-offline.png`): likely the segments the user remembers.
-Not fixed here.
+## The misaligned segments: the pack's art (2026-12-08)
+
+The user confirmed (2026-12-08) that the row where the climbing wall card's pieces meet, as in
+`scratch/lanes/vines/proof/climb-card-seams-offline.png`, is the "misaligned segments" they saw.
+
+The card's own UVs jump at its piece edges by design: room 0's wall card (mesh 9, 337 triangles)
+has 74 shared edges whose two sides take different texels, a quarter of the texture across
+(u 0.25 beside 0.5) or half of it up (v 0.25 beside 0.75). The game's 256-texel art is painted to
+join at exactly those rows and columns: texture row 64 continues into row 191 and row 192 into
+row 63 as closely as two neighbouring rows do (2 to 5% of the alpha-tested texels differ), and
+column 64 into 127, column 128 into 63 likewise. The pack's 2048-texel redraw keeps the silhouette
+but not those joins: its row 512 against 1535 differs in 7% of texels where its neighbouring rows
+differ in 0.1%, and no sideways shift lines them up (best shift 0 to 2 texels), so it is not a row
+or column offset that `pack_fixes.py` could move. Drawn alone, the card in the game's texture
+flows across the join and in the pack's breaks there
+(`scratch/lanes/vines/proof/climb-seam-game-vs-pack-offline.png`, left game, right pack; the
+entrance column at x 115, y 152). Measured with `scratch/lanes/vines/py/seams.py`.
+
+So the segments are the pack's art, not the game's geometry. The user's call (2026-12-08): the
+pack's vine-wall image can be dropped once the walls are 3D.
