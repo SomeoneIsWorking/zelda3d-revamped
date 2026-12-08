@@ -71,6 +71,17 @@ class Room:
         offsets = (BASE + struct.unpack_from("<I", self.data, p)[0] for p in self.model_pointers)
         return [o for o in offsets if self.data[o:o + 4] == CMB_MAGIC]
 
+    def first_entry(self) -> tuple[int | None, int | None]:
+        """File offsets of the mesh header's first entry's opaque and translucent CMB (None where
+        absent): the room's own models, before any entry an install added."""
+        header = self._mesh_header()
+        entry = BASE + struct.unpack_from("<I", self.data, header + 4)[0]
+        out = []
+        for field in MESH_ENTRY_MODELS:
+            word = struct.unpack_from("<I", self.data, entry + field)[0]
+            out.append(BASE + word if word and self.data[BASE + word:BASE + word + 4] == CMB_MAGIC else None)
+        return out[0], out[1]
+
     def with_entries(self, entries: list[tuple[tuple[float, float, float], float, bytes]]) -> bytes:
         """The room with more culled mesh entries, each (centre, radius, CMB): the models are
         appended to the file and drawn opaque, moved to their centre."""

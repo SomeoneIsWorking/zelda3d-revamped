@@ -241,10 +241,10 @@ def room(data: bytes, pattern: str) -> tuple[bytes, list[str]]:
 def _grown(data: bytes, pattern: str, budget: int) -> tuple[bytes, list[str]]:
     """`room` with at most `budget` blades."""
     parsed = zsi.Room.parse(data)
-    models = parsed.models()
-    if len(models) != 1:
+    # The room's own model, alone in its entry; entries an install added (ground_blend) may follow.
+    base, translucent = parsed.first_entry()
+    if base is None or translucent is not None:
         return data, []
-    base = models[0]
     model = cmb.Cmb.parse(data[base:])
     found = []
     for number, mesh in enumerate(model.meshes):

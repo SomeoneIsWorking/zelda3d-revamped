@@ -353,13 +353,35 @@ def scene(rooms: dict[str, bytes]) -> tuple[dict[str, bytes], list[str]]:
             model = cmb.Cmb.parse(with_texture)
             vertices, indices = _strip(ground, edges, set(model.arrays(model.shapes[mesh.shape])))
             material = cmb.decal(cmb.bound(ground.parsed.material_entry(source.material), 0, slot))
-            grown = model.with_mesh(mesh.shape, material, vertices, indices)
+            try:
+                grown = model.with_mesh(mesh.shape, material, vertices, indices)
+            except cmb.ModelFull as full:
+                # The floor's model has no 16-bit room left (Hyrule Field, Lon Lon Ranch): the strip
+                # is a model of its own in a culled entry after the room's, drawn after its floors.
+                # Centred at 0, as the game moves an entry's model to its centre (issue 0013).
+                models = _alone(model, other.mesh, material, ground, edges)
+                out[other.room] = room.with_entries([((0.0, 0.0, 0.0), 10000.0, alone) for alone in models])
+                lines.append(f"{line}, in {len(models)} culled entries ({full})")
+                continue
         except (cmb.ModelFull, cmb.TexturesOutside, _Unfit) as refused:
             lines.append(f"{line}: not drawn, {refused}")
             continue
         out[other.room] = room.with_model(other.model, grown)
         lines.append(line)
     return {room: data for room, data in out.items() if data != rooms[room]}, lines
+
+
+def _alone(model: cmb.Cmb, mesh: int, material: bytes, ground: _Floor, edges: list[_Edge]) -> list[bytes]:
+    """The strip along `edges` as models of their own in `model`'s layout, halved until each fits
+    its 16-bit ranges."""
+    vertices, indices = _strip(ground, edges, set(model.arrays(model.shapes[model.meshes[mesh].shape])))
+    try:
+        return [model.alone([(mesh, material, vertices, indices)])]
+    except cmb.ModelFull:
+        if len(edges) < 2:
+            raise
+    half = len(edges) // 2
+    return _alone(model, mesh, material, ground, edges[:half]) + _alone(model, mesh, material, ground, edges[half:])
 
 
 def _texture_name(floor: _Floor) -> str:
