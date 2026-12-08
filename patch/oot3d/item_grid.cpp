@@ -450,6 +450,18 @@ int touch(const Target &target, int phase) {
 
 } // namespace
 
+void placeItemCursorAt(int32_t column, int32_t row) {
+  setField(kItemMenuCursorColumn, column);
+  setField(kItemMenuCursorRow, row);
+  playMenuSound(kSfxMenuCursor);
+  aimCorners(true);
+  setField(kItemMenuCursorTimer, 0);
+}
+
+int32_t itemMovedFrom() {
+  return state() == kStateMoving ? field<int32_t>(kItemMenuFromNode) : kNone;
+}
+
 // NOLINTNEXTLINE(bugprone-easily-swappable-parameters): ItemMenu_NodePosition's own arguments.
 void itemNodePosition(int node, float *x, float *y) {
   for (const ButtonNode &button : kButtonNodes) {

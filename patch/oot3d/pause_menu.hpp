@@ -42,15 +42,17 @@ bool drawItemsTab();
 // the song is learned; -1 otherwise.
 int32_t menuSongShown();
 
-// A footer prompt: its button's pill, the pill's left and the words after it.
+// A footer prompt: its button's pill, the pill's left, the words after it and the button a click
+// on it presses.
 struct MenuPrompt {
   const AtlasPiece *pill;
   float left;
   int32_t message;
+  uint32_t button;
 };
 inline constexpr size_t kMenuPromptsMost = 3;
 inline constexpr float kMenuCloseLeft = 338.0F;
-inline constexpr MenuPrompt kMenuClose{&kAtlasPillB, kMenuCloseLeft, kMenuTextClose};
+inline constexpr MenuPrompt kMenuClose{&kAtlasPillB, kMenuCloseLeft, kMenuTextClose, kButtonB};
 
 // Starts the frame's menu at `alpha`: the panel, the tabs with `selected` lit, and the footer: the
 // slots' keys hint where `slotsHint`, and `count` prompts. The tab's own parts go on the canvas
@@ -68,8 +70,22 @@ float drawMenuCount(MenuCanvas &canvas, uint32_t count, uint32_t capacity, float
 // holding `item`, or song `song` (menuSongShown's numbering), ringed.
 void drawMenuSlots(MenuCanvas &canvas, float x, float y, uint8_t item, int32_t song);
 
-// The tabs (menu_tabs.cpp): each frame's pad on the gear screen's tab `tab`, and each one's draw.
-void updateGearTab(MenuTab tab, uint32_t pressed, uint32_t repeated);
+// The mouse (the app's stylus, over the top screen's middle 320 columns): whether the game's own
+// hit tests are kept from this touch (pause_screens.cpp touchInRect). The tabs take every touch
+// but the Map tab's below its header.
+bool menuTakesTouch();
+// The slots clicked on the menus since the last call (a bit a slot), which assign as the slot's
+// key does (slot_items.cpp).
+uint32_t takeMenuSlotClicks();
+// The slots the menus asked to be pressed once play is back (a song played from the Songs tab).
+uint32_t takeMenuSlotPresses();
+void pressSlotInPlay(uint32_t slot);
+
+// The tabs (menu_tabs.cpp): each frame's pad on the gear screen's tab `tab`, and each one's draw;
+// the buttons the game's own update is then given.
+uint32_t updateGearTab(MenuTab tab, uint32_t pressed, uint32_t repeated);
+// A click at (x, y), top-screen pixels, on tab `tab`'s own parts: the buttons it presses.
+uint32_t clickTab(MenuTab tab, float x, float y);
 void drawItemsTabParts();
 void drawGearTabParts(MenuCanvas &canvas, MenuTab tab);
 // The A prompt the gear screen's tab shows, or none.

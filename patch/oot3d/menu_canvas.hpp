@@ -50,14 +50,14 @@ public:
 private:
   enum class Kind : uint8_t { Atlas, Items, Glyphs, Icons };
   static constexpr size_t kKinds = 4;
-  static constexpr size_t kLayouts = 14;
+  static constexpr size_t kLayouts = 15;
   struct Pool {
     Kind kind;
     uint32_t quads;
     size_t layouts;
   };
   static constexpr Pool kPools[kKinds] = {
-      {Kind::Atlas, 48, 3}, {Kind::Items, 40, 2}, {Kind::Glyphs, 64, 8}, {Kind::Icons, 16, 1}};
+      {Kind::Atlas, 48, 4}, {Kind::Items, 40, 2}, {Kind::Glyphs, 64, 8}, {Kind::Icons, 16, 1}};
 
   void build();
   // A quad from the kind's layout in use, or the kind's next free one; false when they are spent.
