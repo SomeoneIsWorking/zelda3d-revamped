@@ -4,7 +4,7 @@ title: Press-Start scene skip (chests, doors, camera looks; OoT3D and MM3D)
 status: in-progress
 state_items: S004
 created: 2026-12-03
-updated: 2026-12-06
+updated: 2026-12-08
 ---
 
 # Press-Start scene skip
@@ -40,15 +40,19 @@ Found by RE (what the game itself treats as "[quote removed]") and by play:
 - Skip entirely, not fast forward: in the frame Start is pressed the game's own `Play_Update`
   runs again, tick after tick, until the player is free, a text is up, a scripted cutscene starts
   or a scene change is asked; only then does the frame draw. The extra ticks see no presses.
-- Between two such ticks the patch runs what the draw does to the game's state:
+- Between two such ticks the patch runs what the frame runs besides `Play_Update`:
   `Gameplay_Draw`'s / `Play_Draw`'s second update of the active camera while
   `View.updateCamera` is set, `View_Apply`, and on OoT3D `Camera_Finish`, which ends a camera look
-  and frees the player. Without them a look never ends inside the skip.
+  and frees the player. Without them a look never ends inside the skip. On MM3D also
+  `Play_Main`'s `CutsceneManager_Update` and `CutsceneManager_ClearWaiting`, which start an
+  actor's queued camera scene (a chest's item-get camera, which Link turns to face): without them
+  Link turned to the main camera behind him and the item camera ended at his back
+  (decomp/mm3d `docs/camera.md` "[quote removed]").
 - When: Start pressed (its edge in the pad's held word: OoT3D leaves Start out of
   `buttonsPressed` during a camera look) while the player was already held when the frame's
   first tick began, so the game had ignored it. A bound of 600 ticks.
 - `patch/common/scene_skip.hpp` is the skip; `patch/<game>/scene_skip.cpp` supplies the game's
-  layout and the draw's camera step; `play_update.cpp` overrides `Play_Update` in both games and
+  layout and the steps between ticks (OoT3D `sceneSkipCamera`, MM3D `sceneSkipBetweenTicks`); `play_update.cpp` overrides `Play_Update` in both games and
   runs the ticks (MM3D's was a hook at its start; now an override as OoT3D's).
 
 ## Status
@@ -67,10 +71,12 @@ saved). Shots in `scratch/lanes/more-skips/proof/`:
 - MM3D chest (`p-mchest`, a new file in South Clock Town, the chest at (426, 220, 566)): Start 20
   ticks after A; 20 ticks later the rupee is up and the text opening; after the text Link is free
   with 20 rupees in the same place as watching (`p-mchest-watch`).
+- MM3D chest's camera (`sk-chest3`, `scratch/lanes/skips/chestcam.py`, one state watched and
+  skipped, Start 30 ticks after A): from the skip's frame on the item camera (camera 1, setting 18)
+  is active in front of Link; at tick 300 (the text) and after the text both runs show the same
+  frame, eye (451.4, 284.7, 514.0) and Link's yaw 24803 in both
+  (`scratch/lanes/skips/proof/mm3d-chest-sheet.png`, watched left, skipped right).
 
 ## Left
-- MM3D: after a skipped chest the item-get camera stands behind Link instead of in front; the
-  rupees, flags and Link's place match watching. Part of that camera follows a value only the draw
-  updates (decomp/mm3d `docs/camera.md`, not found).
 - MM3D doors, switches and masks, OoT3D boss doors and actor looks: covered by the same test, not
   shown frame by frame yet.

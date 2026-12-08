@@ -31,7 +31,7 @@ void updatePlay(void *play) {
   dropUntakenLook();
   playGame(play);
   while (sceneSkipTick(play)) {
-    sceneSkipCamera(play);
+    sceneSkipBetweenTicks(play);
     playGame(play);
   }
 }

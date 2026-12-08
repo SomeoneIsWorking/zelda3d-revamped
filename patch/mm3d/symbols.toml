@@ -87,6 +87,8 @@ kScheduleDataClearAlarm = "ScheduleData_ClearAlarm"
 
 kCameraUpdate = "Camera_Update"
 kViewApply = "View_Apply"
+kCutsceneManagerUpdate = "CutsceneManager_Update"
+kCutsceneManagerClearWaiting = "CutsceneManager_ClearWaiting"
 
 [globals]
 kLayoutDrawManager = "gLayoutDrawManager"

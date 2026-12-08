@@ -19,7 +19,7 @@ void holdCommonOptions();
 void dropUntakenLook();
 // After a tick: whether the scene skip runs another in this frame.
 bool sceneSkipTick(void *play);
-// Between two of the scene skip's ticks: the camera update the frame's draw would have run.
-void sceneSkipCamera(void *play);
+// Between two of the scene skip's ticks: what the frame runs besides Play_Update.
+void sceneSkipBetweenTicks(void *play);
 
 } // namespace z3dmods::mm3d
