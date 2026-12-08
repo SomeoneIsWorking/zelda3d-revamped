@@ -630,6 +630,10 @@ def _units(triangles: list[_Triangle]) -> float:
     return total / weight if weight else 1.0
 
 
+# The kinds baked into the rooms; the set's "walls" are drawn by the app (vine_walls.py).
+BAKED = ("climb", "hang")
+
+
 @dataclass(frozen=True)
 class Kind:
     """How a texture's cards stand out: "climb" (tubes on a wall) or "hang" (stems under moss),

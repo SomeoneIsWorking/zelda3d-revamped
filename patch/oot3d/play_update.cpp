@@ -16,6 +16,7 @@ public:
     updateSlotItems(play);
     updateAutosave(play);
     updateLawnGrass(play);
+    updateVineWalls(play);
     updating_ = true;
     playGame(play);
     while (sceneSkipTick(play)) {
@@ -45,6 +46,7 @@ void updatePlay(void *play) {
 
 void destroyPlay(void *play) {
   leaveLawnGrass();
+  leaveVineWalls();
   destroyPlayGame(play);
 }
 

@@ -8,6 +8,10 @@ void updateSlotItems(void *play);
 void updateAutosave(void *play);
 void updateLawnGrass(void *play);
 void leaveLawnGrass();
+void updateVineWalls(void *play);
+void leaveVineWalls();
+// After the actors and the lawn: the vines' marker (vine_walls.cpp).
+void drawVineWalls(void *play);
 // After a tick: whether the scene skip runs another in this frame.
 bool sceneSkipTick(void *play);
 // Between two of the scene skip's ticks: the camera update the frame's draw would have run.

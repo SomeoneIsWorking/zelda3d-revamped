@@ -39,6 +39,7 @@ from z3dmods import (
     stairs_stone,
     symbols,
     text,
+    vine_walls,
     vines,
     zsi,
 )
@@ -83,8 +84,9 @@ class GameSet:
     # The text table (sets/text/): the text font drawn from an outline font and the prompts'
     # words for our inputs.
     text: str | None
-    # The vine cards stood out as 3D vines: each kind ("climb", "hang") and the texture names it
-    # takes (vines.py).
+    # The vine cards stood out as 3D vines: each kind and the texture names it takes. "climb" and
+    # "hang"[quote removed]"walls" are drawn by the app's renderer
+    # (vine_walls.py), their cards' painted vines cleared to plain bark.
     vines: dict[str, str] | None = None
 
 
@@ -238,7 +240,7 @@ def _vined_rooms(rooms: dict[str, bytes], kinds: dict[str, str] | None, cleared:
                  label: str = "") -> dict[str, bytes]:
     """Every room with vine cards, its cards stood out as 3D vines (vines)."""
     out = {}
-    wanted = [vines.Kind(name, pattern) for name, pattern in (kinds or {}).items()]
+    wanted = [vines.Kind(name, pattern) for name, pattern in (kinds or {}).items() if name in vines.BAKED]
     for path, data in rooms.items() if wanted else ():
         grown, lines = vines.room(data, wanted, cleared)
         for line in lines:
@@ -246,6 +248,20 @@ def _vined_rooms(rooms: dict[str, bytes], kinds: dict[str, str] | None, cleared:
         if grown != data:
             out[path] = grown
     return out
+
+
+def _vine_walls(rooms: dict[str, bytes], kinds: dict[str, str] | None, rules: bgcheck.Rules | None,
+                pack: TexturePack | None) -> tuple[dict[str, bytes], dict[str, bytes]]:
+    """The files of the climbing vine walls the z3d app draws (vine_walls), and the pack images
+    that clear their cards' painted vines to plain bark."""
+    pattern = (kinds or {}).get("walls")
+    if rules is None or not pattern:
+        return {}, {}
+    out, lines = vine_walls.files(rooms, pattern, rules.scene_ids())
+    for line in lines:
+        print(f"Vine walls, {line}")
+    images = vine_walls.card_images(rooms, pattern, pack)
+    return out, images
 
 
 def _lawns(rooms: dict[str, bytes], rules: bgcheck.Rules | None) -> dict[str, bytes]:
@@ -343,10 +359,12 @@ def _made_rooms(game: GameSet, rom: ctr.Ncch, base_romfs: Path | None, pack: Tex
         for scene, use in uses.items():
             print(f"{layer.label} {scene}: {use}")
     grounds = {**grounds, **_lawns(game_rooms, rules if game.grass else None)}
+    walls, wall_cards = _vine_walls(game_rooms, game.vines, rules, pack)
+    grounds = {**grounds, **walls}
     for name, steps in sorted(stone.chosen.items()):
         print(f"Stone layers, {name}: {'stone' if stairs_stone.reads_as_stone(steps) else 'painted'}"
               f" (hue {steps.hue:.0f}, saturation {steps.saturation:.2f})")
-    return room_cache.Rooms(grounds, rooms, {**stone.pack_images, **cleared.pack_images})
+    return room_cache.Rooms(grounds, rooms, {**stone.pack_images, **cleared.pack_images, **wall_cards})
 
 
 def install(cfg: Config, game: GameSet) -> Path:
@@ -465,7 +483,7 @@ def _build_textures(game: GameSet, texture_root: Path | None, menus: dict[str, b
     `fixes` the pack's images moved onto the game's layout (pack_fixes)."""
     if texture_root:
         # Azahar keeps one texture per hash: ours stand in for the pack's copies of the same name.
-        _copy_tree(texture_root, textures, frozenset(menus) | frozenset(fixes))
+        _copy_tree(texture_root, textures, frozenset(menus) | frozenset(fixes) | frozenset(steps))
     for name, png in fixes.items():
         target = textures / PACK_FIXES_FOLDER / name
         target.parent.mkdir(parents=True, exist_ok=True)

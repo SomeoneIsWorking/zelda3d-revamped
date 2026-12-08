@@ -54,11 +54,14 @@ where the faces meet, rather than a texture drawn off the game's layout.
 
 ## 3D vines (2026-12-08)
 
-The hanging stems under the ledges (`dg01_tuta_02`) are 3D since 2026-12-08: crossed ribbons
-below the moss, the moss kept as a card (`docs/plans/3d-vegetation.md`, "Vines in the Deku Tree").
-The climbing walls (`dg01_tuta_01*`) are still cards: tubes made from the alpha followed the web
-between the holes, not the painted vines, and were taken out; the same plan section has the
-evidence and what is next.
+The climbing walls (`dg01_tuta_01*`) are 3D since 2026-12-08: vines designed on each face of the
+card (trunks, vines and tendrils that wander, twist, split and cross) drawn as round bark tubes by
+the host GPU with a shader of their own, over the card with its painted vines cleared to plain
+bark (`docs/plans/3d-vegetation.md`, "The climbing walls drawn by the host GPU"). Proof at room 0's
+wall, scene 0 (`scratch/lanes/vines/proof/woven-*`). Collision is the card's, untouched.
+
+The hanging stems under the ledges (`dg01_tuta_02`) stay cards: the crossed ribbons built for them
+read in play as the same flat stems, only dimmer, and were not taken.
 
 ## The misaligned segments: the pack's art (2026-12-08)
 
@@ -80,3 +83,6 @@ entrance column at x 115, y 152). Measured with `scratch/lanes/vines/py/seams.py
 
 So the segments are the pack's art, not the game's geometry. The user's call (2026-12-08): the
 pack's vine-wall image can be dropped once the walls are 3D.
+
+Gone with the 3D walls: the wall card's painted vines are cleared to plain bark, the pack's
+misjoined art with them.
