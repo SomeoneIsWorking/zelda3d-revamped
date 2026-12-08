@@ -185,3 +185,43 @@ second apart while he stands. Cost, the baseline's recipe: `z3d` 71.93 G instruc
 lawn draw a present): Kokiri Forest 151k blades at p50, 188k at p99, 195k at most, in 31 to 34
 draws; Hyrule Field at night (`warp:0xCD`) 148k, 174k, 177k, in 27 to 34 draws. A blade is one
 triangle of three vertices.
+
+## Ivy
+
+The user's second option for the 3D vines (S003), 2026-12-08: custom leafy climbable vines, like
+ivy draped over a structure (reference: thin stems, dense small leaves, some hanging off edges),
+on the Deku Tree's climbing vine walls (`dg01_tuta_01*`). It is one style beside the others (the
+card, the seam fix, the relief, the bark): the card stays as it is under the ivy, its gaps show the
+wall, and the collision is the card's.
+
+Built (`tools/z3dmods/ivy.py`, the set's `"ivy"`; fork `video_core: ivy drawn at its marker's
+draw`; `patch/oot3d/lawn_grass.cpp`; `app/src/lawn_host.cpp`):
+
+- Growth, at install, in world space over each card (a mesh whose texture matches, each group of
+  joined faces one card, the floor sprites beside the vine art left out): a seed every 700 square
+  units of card, 30 % trailing down so the feet are covered; a stem steps 2.5 units, keeping its
+  heading, leaning up and wandering, snapped to the card's nearest face; it branches sideways
+  (45 to 95°), two deep. A stem that runs off a top edge while climbing hangs from it (55 %, 4 to
+  16 steps, out and down); otherwise it runs on 1 to 3 steps past the edge in the card's plane
+  (50 %), so the edges are ragged.
+- Each stem step is one instance of the marker with the leaf at its end: the leaf on a 0.3-unit
+  stalk, 4 to 7.5 units long (smaller at a stem's tip), alternating sides, drooping and standing
+  out of the wall, its blade turned about its midrib. An instance is 40 bytes (`ivy.INSTANCE`,
+  the core's `VideoCore::IvyInstance`); a scene's table is by the lawn's 128-unit cells.
+- Drawn like the lawn: the patch queues `ivy/marker.cmb` (a 3 by 3 leaf and two crossed stem
+  strips, in the card's material, both sides, wearing our leaf texture, 128 square in the guest
+  and 512 in the pack) right after the lawn's marker; the fork's second `LawnPass` draws it once an
+  instance within 1500 units, never thinned. The card's vertex colour where the ivy stands tints
+  it, so it takes the room's light as the card does; the prologue cups and curls the leaf, shades
+  its halves, flutters it, and swings hanging stems and their leaves in the lawn's wind.
+- Deku Tree: 346069 instances in scene 0 (13.8 MB), 56227 in the boss room (2.2 MB); the install
+  grows them in about 40 s.
+- Switch: the patch's `ivy` option ("Ivy on the climbing vines", Display, on by default) gates the
+  ivy marker's draw; off, the wall is the card alone.
+
+Proof, Deku Tree room 0's first-floor wall, harness on Fedora (`scratch/lanes/ivy/proof/`): the
+game camera and 45° with the option off and on (`game-before-after.png`, `side-before-after.png`),
+the leaves in the room's light and fog as the card is; a 10 s camera move round Link
+(`camera-move.mp4`) and a climb up through the ivy to the ledge, where the ivy ends over its lip
+(`climb.mp4`). Pacing at the wall, render scale 3: 59.8 presents and 29.9 ticks a second with the
+ivy on and off alike.

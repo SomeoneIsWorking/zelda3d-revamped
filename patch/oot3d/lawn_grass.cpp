@@ -2,9 +2,12 @@
 // in the lawn's material (tools/z3dmods/lawn.py), drawn once a frame after the actors, lit as the
 // rooms are. The z3d app's renderer draws that draw once a tuft of the scene's lawn; the link
 // block tells the app the marker's vertices, the scene, and what each draw's blades bend from.
+// Ivy's marker (tools/z3dmods/ivy.py), a leaf and a stem step in the climbable cards' material, is
+// drawn the same way right after it, once a leaf or step of the scene's ivy.
 #include "play_update.hpp"
 
 #include "../common/guest.hpp"
+#include "options.hpp"
 #include "romfs_file.hpp"
 #include "slot_link.hpp"
 #include "symbols.hpp"
@@ -28,6 +31,7 @@ using BindAllFn = void (*)(void *lights, void *listHead, const float *position);
 using LightsDrawFn = void (*)(void *lights, void *modelLights);
 
 inline constexpr char kMarkerPath[] = "rom:/grass/marker.cmb";
+inline constexpr char kIvyMarkerPath[] = "rom:/ivy/marker.cmb";
 // gResourceAllocator's and gModelLightsAllocator's vtable entry that allocates.
 inline constexpr uint32_t kAllocEntry = 3 * sizeof(uint32_t);
 inline constexpr int32_t kMatrixFloats = 12;
@@ -108,9 +112,14 @@ public:
       link.lawn_trail[4 * i + 3] = trail_[i].press;
     }
     light(play);
-    guest::write<uint8_t>(marker_, kModelDrawn, 1);
-    guest::function<SetMatrixFn>(kModelSetMatrix)(marker_, kIdentity);
-    guest::function<QueueFn>(kModelQueue)(marker_, 0);
+    void *const models[] = {marker_, options().ivy != 0 ? ivy_ : nullptr};
+    for (void *model : models) {
+      if (model != nullptr) {
+        guest::write<uint8_t>(model, kModelDrawn, 1);
+        guest::function<SetMatrixFn>(kModelSetMatrix)(model, kIdentity);
+        guest::function<QueueFn>(kModelQueue)(model, 0);
+      }
+    }
   }
 
 private:
@@ -120,26 +129,42 @@ private:
     return alloc(reinterpret_cast<void *>(allocator), size, kMarkerPath, 0);
   }
 
-  // The marker, made as an actor's model is (decomp docs/frame.md "Models") with lights of its own
-  // that draw() lights; its CMB manager, uploaded as ZAR_GetCMBByIndex makes one.
+  // The markers, made as an actor's model is (decomp docs/frame.md "Models") with lights of their
+  // own that draw() lights. No ivy marker is made without a lawn's.
   void load() {
-    void *cmb = readRomFile(kMarkerPath);
-    if (cmb == nullptr) {
+    auto *factory = guest::read<uint8_t *>(kModelSystem + kModelSystemFactory);
+    lights_ = allocate(kModelLightsAllocator, kModelLightsSize);
+    guest::function<LightsInitFn>(kModelLightsInit)(lights_);
+    guest::write<uint32_t>(lights_, 0, guest::read<uint32_t>(factory, kModelFactoryLightsOwner));
+    uint32_t vertices = 0;
+    marker_ = make(kMarkerPath, factory, vertices);
+    if (marker_ == nullptr) {
       return;
+    }
+    slotLink().lawn_marker = vertices;
+    ivy_ = make(kIvyMarkerPath, factory, vertices);
+    if (ivy_ != nullptr) {
+      slotLink().ivy_marker = vertices;
+    }
+  }
+
+  // A marker's model lit by lights_, and the GPU address of its positions; its CMB manager,
+  // uploaded as ZAR_GetCMBByIndex makes one. None when the install made no such file.
+  void *make(const char *path, uint8_t *factory, uint32_t &vertices) {
+    void *cmb = readRomFile(path);
+    if (cmb == nullptr) {
+      return nullptr;
     }
     void *manager = allocate(kResourceAllocator, kCmbManagerSize);
     guest::function<CmbInitFn>(kCmbManagerInit)(manager, cmb);
     guest::write<uintptr_t>(manager, kCmbManagerOwner, kModelSystem + kModelSystemCmbOwner);
     guest::function<CmbUploadFn>(kCmbManagerUpload)(manager, 1);
-    auto *factory = guest::read<uint8_t *>(kModelSystem + kModelSystemFactory);
-    lights_ = allocate(kModelLightsAllocator, kModelLightsSize);
-    guest::function<LightsInitFn>(kModelLightsInit)(lights_);
-    guest::write<uint32_t>(lights_, 0, guest::read<uint32_t>(factory, kModelFactoryLightsOwner));
     void *shared = guest::read<void *>(factory, kModelFactorySharedContext);
     guest::write<void *>(factory, kModelFactorySharedContext, lights_);
-    marker_ = guest::function<CreateFn>(kModelFactoryCreate)(factory, manager, 1);
+    void *model = guest::function<CreateFn>(kModelFactoryCreate)(factory, manager, 1);
     guest::write<void *>(factory, kModelFactorySharedContext, shared);
-    slotLink().lawn_marker = guest::read<uint32_t>(manager, kCmbManagerVertices);
+    vertices = guest::read<uint32_t>(manager, kCmbManagerVertices);
+    return model;
   }
 
   // An actor's feet on its floor near the eye, or where it stands when its draw keeps none, press the trail.
@@ -218,6 +243,7 @@ private:
 
   bool loaded_ = false;
   void *marker_ = nullptr;
+  void *ivy_ = nullptr;
   void *lights_ = nullptr;
   uint32_t ticks_ = 0;
   Point trail_[kTrailPoints] = {};

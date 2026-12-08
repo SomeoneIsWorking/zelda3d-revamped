@@ -57,6 +57,15 @@ field = "fasterClimb"
 label = "Faster climbing"
 default = true
 
+# Leafy ivy over the Deku Tree's climbing vine walls, drawn by the app over the card
+# (docs/plans/3d-vegetation.md, "Ivy").
+[[option]]
+id = "ivy"
+category = "Display"
+field = "ivy"
+label = "Ivy on the climbing vines"
+default = true
+
 # A 60 Hz in-between of each two 30 Hz ticks, the game's draw run again (docs/plans/replay-interpolation.md).
 [[option]]
 id = "frame_interpolation"
