@@ -511,3 +511,37 @@ cuts.
   Kakariko, Hyrule Field, the Deku Tree, Zora's Domain, Lake Hylia and the crawlspace (OoT3D), and
   South Clock Town by day and night, the Southern Swamp, Woodfall Temple and the Laundry Pool
   (MM3D).
+- Step-map scans, 2026-12-08 (Ally, file 1 from a fresh boot, `warp` to each entrance, 2 s still
+  then 2 s walking, interpolation on; scratch/runs/scan-oot-*-*, scan-mm-*-*, maps by
+  `scratch/lanes/interp/stepmap.py` in `scratch/lanes/interp/maps/`). Nothing steps in OoT3D's
+  graveyard, Death Mountain Trail, Death Mountain Crater, Lake Hylia, Gerudo Valley and Fortress,
+  Desert Colossus, Lon Lon Ranch, Hyrule Castle, the Market, Zora's River and Fountain, the Lost
+  Woods, the Sacred Forest Meadow, the Temple of Time, the Deku Tree, Jabu-Jabu and the Forest
+  Temple, nor in MM3D's four Clock Town areas, Termina Field, the Laundry Pool, the swamp road and
+  swamp, Woodfall, Milk Road, the Great Bay Coast, Zora Cape, the pirates' fortress, the mountain
+  path, village and Goron Village (the Clock Tower's face changes on both parities: its turn, not a
+  step). What steps, each still to do:
+  - OoT3D, Dodongo's Cavern: the whole room's light flickers at the tick rate, each in-between the
+    same picture as a tick (`dodongo-steps-10-14.png`, 0.09 and 7.8 alternating). The flicker's
+    state (the environment's or a light's colour) is not found.
+  - OoT3D, the Fire Temple's lobby: the three torch flames over the stairs step
+    (`fire-flames-steps-20-26.png`: 2.8, 0.3, 4.5, 0.3).
+  - OoT3D, the Water Temple: the ripples and bubbles round Link step
+    (`water-ripples-steps-20-26.png`: 6.1, 0.9, 6.9, 0.9): an effect pool the track does not name.
+  - OoT3D, Hyrule Field: a spot of the host lawn by Link's feet. `patch/oot3d/lawn_grass.cpp`
+    keeps its trail of foot presses in the update and copies the tick's trail into the link in the
+    draw, so a replay draws the newer tick's presses; the draw would blend each point the replay's
+    fraction of the way from its previous tick's press while its place is unchanged.
+  - MM3D, every place-name card (Deku Palace, Romani Ranch, Woodfall Temple, Great Bay Coast,
+    Zora Hall): the card fades at the tick rate, each in-between the same as a tick
+    (`mm-card-steps-84-92.png`: 0, 2.9, 0, 8.0, 0, 3.0, 0, 10.9). It is a UI layout's animation
+    (decomp/mm3d `docs/ui.md`), not the N64 `TitleCardContext` OoT3D's fade track blends.
+  - Not covered: OoT3D's Goron City, the Shadow, Spirit and Ice temples, the Well; MM3D's Snowhead
+    and its temple, Great Bay Temple, Ikana and Stone Tower, the rooftop and the inn (the runs were
+    stopped for other sessions' use of the Ally, and the Goron City run crashed in a recording).
+  - A recording's GPU memory: the core's `RendererVulkan::TryRenderScreenshotWithHostMemory`
+    makes a frame image for each capture and frees its view and framebuffer but not the image, so
+    every recorded present keeps about 3.9 MiB of VRAM (OoT3D at 3x: 864 MiB to 3681 MiB over 720
+    recorded presents, the same with interpolation on and off; through seven scenes unrecorded it
+    stays at 865 MiB VRAM and 565 MiB GTT, on and off). Interpolation holds no GPU memory that grows.
+
