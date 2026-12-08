@@ -203,15 +203,27 @@ def _sphere(parts) -> tuple[tuple[float, float, float], float]:
     points = [point for _, _, vertices, _ in parts for point in vertices["position"]]
     low = [min(point[k] for point in points) for k in range(3)]
     high = [max(point[k] for point in points) for k in range(3)]
-    centre = tuple((lo + hi) / 2 for lo, hi in zip(low, high, strict=True))
-    return centre, math.dist(low, high) / 2
+    # Whole units: the entry stores its centre as three s16.
+    centre = tuple(float(round((lo + hi) / 2)) for lo, hi in zip(low, high, strict=True))
+    return centre, math.dist(low, high) / 2 + 1.0
+
+
+def _around(parts, centre: tuple[float, ...]):
+    """`parts` with every position taken from `centre`."""
+    return [(mesh, record, {**vertices, "position": [(x - centre[0], y - centre[1], z - centre[2], *rest)
+                                                     for x, y, z, *rest in vertices["position"]]}, indices)
+            for mesh, record, vertices, indices in parts]
 
 
 def _entries(model: cmb.Cmb, parts) -> list[tuple[tuple[float, float, float], float, bytes]]:
     """A culled entry for the blades of `parts`, halved until each fits one model's 16-bit ranges;
-    each model carries its own textures, so there are no more than that needs."""
+    each model carries its own textures, so there are no more than that needs. The game draws an
+    entry's model moved to the entry's centre (seen 2026-12-08: Kokiri Forest's blades, centre
+    548, 157, -102, drew that far off their cards), so the model's positions are the blades' less
+    the centre."""
     if sum(len(indices) for _, _, _, indices in parts) <= _MOST_BLADES * 3:
-        return [(*_sphere(parts), model.alone(parts))]
+        centre, radius = _sphere(parts)
+        return [(centre, radius, model.alone(_around(parts, centre)))]
     return [entry for half in _halves(parts) for entry in _entries(model, half)]
 
 

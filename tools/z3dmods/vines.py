@@ -76,9 +76,9 @@ SWING = 0.25
 _NEEDED = {"position", "tex0"}
 _ARRAYS = {"position", "normal", "color", "tex0"}
 # The culled entry's sphere: the game's own for a whole room (every OoT3D room's one entry). The
-# vines span their room, and the game skipped room 0's stems under a sphere just round them
-# (centre 5, 482, 85, radius 619) while the camera at the entrance looked at them (run vines-hang);
-# with this sphere they draw (vines-v1).
+# game draws an entry's model moved to the entry's centre (grass.py), so a centre of 0 keeps the
+# vines' room positions. Room 0's stems under a sphere just round them (centre 5, 482, 85, radius
+# 619) were missing at the entrance (run vines-hang) because they drew 482 units up.
 EVERYWHERE = ((0.0, 0.0, 0.0), 10000.0)
 # Vertices, and indices, one model may hold: its index buffer's offsets are 16-bit too.
 _MOST = 0xFF00

@@ -19,9 +19,9 @@ MULTI_SETUP = 0x18
 # Commands whose word is an offset into the file.
 POINTERS = {0x01, MESH, 0x0B, MULTI_SETUP}
 MESH_ENTRY_MODELS = (0x08, 0x0C)
-# A mesh header of this type lists entries the game culls one by one: a centre (three s16), a
-# radius (s16), then an opaque and a translucent model. The games ship one entry a room; the game
-# draws the entries whose sphere it finds in view (docs/plans/3d-vegetation.md, the hanging stems).
+# A mesh header of this type lists entries one by one: a centre (three s16), a radius (s16), then
+# an opaque and a translucent model. The games ship one entry a room, centred at 0; OoT3D draws an
+# entry's models moved to its centre, read when the room loads (docs/issues/0013).
 CULLED = 2
 CULLED_ENTRY = 0x10
 # Where an added model starts in the file: its texture and index data keep their alignment.
@@ -73,7 +73,7 @@ class Room:
 
     def with_entries(self, entries: list[tuple[tuple[float, float, float], float, bytes]]) -> bytes:
         """The room with more culled mesh entries, each (centre, radius, CMB): the models are
-        appended to the file and drawn opaque where the game finds the sphere in view."""
+        appended to the file and drawn opaque, moved to their centre."""
         header = self._mesh_header()
         if self.data[header] != CULLED:
             raise ValueError(f"mesh header type {self.data[header]}, not culled entries")
