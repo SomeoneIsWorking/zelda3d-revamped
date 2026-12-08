@@ -19,7 +19,7 @@ user listed them. The rest is not active until the user raises it.
 | S003 | "3D vines" | missing | docs/plans/3d-vegetation.md, docs/issues/deku-vines.md |
 | S004 | More skips, chest opening among them | partial: Start scene skip verified for chests (both games), a small-key door and a switch's look (OoT3D); MM3D's item-get camera ends behind Link; MM3D doors and looks, boss doors not shown yet | docs/plans/scene-skip.md |
 | S005 | More misaligned chest textures fixed | partial | docs/issues/chest-textures.md |
-| S006 | Faster climbing and faster pushing mods | missing | docs/plans/oot3d-faster-push-climb.md |
+| S006 | Faster climbing and faster pushing mods | verified: block push and ladder climb twice as fast, each an option (2026-12-08); vine wall and ledge pull-up not shown | docs/plans/oot3d-faster-push-climb.md |
 | S007 | Lawn bending underfoot too strong (the grass flattened far too much under a child's steps); the first fix overshot to no visible bend | verified: separate footprints, run lb-final against lb-base2 | docs/issues/0001-lawn-bend-too-strong.md |
 | S008 | Both games in one app, title picker, setup from the player's files | verified | README, docs/plans/title-stage.md, docs/plans/setup-in-app.md (in-app setup planned) |
 | S009 | 60 fps replay interpolation (G002) | partial | S002, docs/plans/replay-interpolation.md |

@@ -4,6 +4,7 @@ ENTRY(_ZN7z3dmods5oot3d12stepCutsceneEPvS1_PKv)
 INCLUDE symbols.ld
 SECTIONS {
   /* Fixed sites in address order. */
+  .patch.player_push_block kPlayerActionPushBlock : { KEEP(*(.patch.player_push_block)) }
   .patch.static_glyph_cell kTextRendererAddGlyph + 0x150 : { KEEP(*(.patch.static_glyph_cell)) }
   .patch.cutscene_interpreter kCutsceneInterpreter : { KEEP(*(.patch.cutscene_interpreter)) }
   .patch.camera_update kCameraUpdate : { KEEP(*(.patch.camera_update)) }
@@ -18,6 +19,8 @@ SECTIONS {
   .patch.save_entry kSramWriteSave : { KEEP(*(.patch.save_entry)) }
   .patch.camera2d_set_matrices kCamera2DSetMatrices : { KEEP(*(.patch.camera2d_set_matrices)) }
   .patch.touch_in_rect kTouchInRect : { KEEP(*(.patch.touch_in_rect)) }
+  .patch.skel_anime_update kSkelAnimeUpdate : { KEEP(*(.patch.skel_anime_update)) }
+  .patch.block_push kObjOshihikiPush : { KEEP(*(.patch.block_push)) }
   .patch.song_notes kPadRequestData + 0x98 : { KEEP(*(.patch.song_notes)) }
   .patch.base_b_ring kTopHudUpdateButtons + 0x40 : { KEEP(*(.patch.base_b_ring)) }
   .patch.base_b_item kTopHudDraw + 0x458 : { KEEP(*(.patch.base_b_item)) }

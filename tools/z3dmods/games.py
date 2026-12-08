@@ -30,8 +30,8 @@ class Layout:
     actor_home: int | None = None
     camera_at: int | None = None
     camera_eye: int | None = None
-    # MM3D only: the entry a scene load starts from in place of its entrance (decomp/mm3d
-    # docs/save.md, "Respawn"): the flag's address, the first entry's, and the entry's fields.
+    # The entry a scene load starts from in place of its entrance (decomp/mm3d docs/save.md,
+    # "Respawn"; OoT3D's is N64 OoT's): the flag's address, the first entry's, and its fields.
     respawn_flag: int | None = None
     respawn: int | None = None
     respawn_yaw: int | None = None
@@ -86,6 +86,11 @@ def _oot3d(repo: Path, d: symbols.Decomp) -> Layout:
         actor_home=symbols.offset(d, "Actor.home"),
         camera_at=symbols.offset(d, "PlayState.mainCamera") + symbols.offset(d, "Camera.at"),
         camera_eye=symbols.offset(d, "PlayState.mainCamera") + symbols.offset(d, "Camera.eye"),
+        respawn_flag=symbols.global_(d, "gSaveContext") + symbols.offset(d, "SaveContext.respawnFlag"),
+        respawn=symbols.global_(d, "gSaveContext") + symbols.offset(d, "SaveContext.respawn"),
+        respawn_yaw=symbols.offset(d, "RespawnData.yaw"),
+        respawn_entrance=symbols.offset(d, "RespawnData.entranceIndex"),
+        respawn_room=symbols.offset(d, "RespawnData.roomIndex"),
         hud=_hud(repo, "oot3d", d),
         aim=_aim(repo, "oot3d", d),
         interpolation=_interpolation(repo, "oot3d", d),

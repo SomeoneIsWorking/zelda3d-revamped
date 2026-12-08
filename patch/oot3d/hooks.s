@@ -110,6 +110,20 @@
     b _ZN7z3dmods5oot3d19initFileChooseQuadsEv
 .section .expect.file_choose_init_quads, "", %progbits
     .word 0xE92D5FF0 @ push {r4-r12, lr}
+@ ObjOshihiki_Push overridden, and Player_Action_PushBlock after the game's (block_push.cpp).
+.section .patch.block_push, "ax", %progbits
+    b _ZN7z3dmods5oot3d9pushBlockEPvS1_
+.section .expect.block_push, "", %progbits
+    .word 0xE92D47F0 @ push {r4-r10, lr}
+.section .patch.player_push_block, "ax", %progbits
+    b _ZN7z3dmods5oot3d15pushBlockPlayerEPvS1_
+.section .expect.player_push_block, "", %progbits
+    .word 0xE92D47F0 @ push {r4-r10, lr}
+@ SkelAnime_Update overridden: the climbs' animation steps scaled (climb_speed.cpp).
+.section .patch.skel_anime_update, "ax", %progbits
+    b _ZN7z3dmods5oot3d15updateSkelAnimeEPvS1_
+.section .expect.skel_anime_update, "", %progbits
+    .word 0xE92D4070 @ push {r4, r5, r6, lr}
 @ Touch_InRect overridden: BACK and the tabs where the pause screens draw them (pause_screens.cpp).
 .section .patch.touch_in_rect, "ax", %progbits
     b _ZN7z3dmods5oot3d11touchInRectEiiiii
@@ -292,6 +306,14 @@ _ZN7z3dmods5oot3d12cutsceneGameEPvS1_PKv:
 _ZN7z3dmods5oot3d8playGameEPv:
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     b kPlayUpdate + 4
+.global _ZN7z3dmods5oot3d13pushBlockGameEPvS1_
+_ZN7z3dmods5oot3d13pushBlockGameEPvS1_:
+    push {r4, r5, r6, r7, r8, r9, r10, lr}
+    b kPlayerActionPushBlock + 4
+.global _ZN7z3dmods5oot3d13skelAnimeGameEPvS1_
+_ZN7z3dmods5oot3d13skelAnimeGameEPvS1_:
+    push {r4, r5, r6, lr}
+    b kSkelAnimeUpdate + 4
 .global _ZN7z3dmods5oot3d15destroyPlayGameEPv
 _ZN7z3dmods5oot3d15destroyPlayGameEPv:
     push {r4, lr}

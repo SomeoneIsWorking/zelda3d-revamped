@@ -150,6 +150,8 @@ Each ships as the `code.ips` that rides on the set's baked `code.bin`.
 - Press-Start cutscene skip, both games: [plans/cutscene-skip.md](plans/cutscene-skip.md).
 - Press-Start scene skip (chests, doors, camera looks), both games: [plans/scene-skip.md](plans/scene-skip.md).
 - Quick Text and optional autosave for OoT3D: [plans/oot3d-qol.md](plans/oot3d-qol.md).
+- Faster block pushing and faster climbing (ladders, vine walls, ledges) for OoT3D, each an option:
+  [plans/oot3d-faster-push-climb.md](plans/oot3d-faster-push-climb.md).
 - Right-stick free camera: [plans/pad-features.md](plans/pad-features.md). Controls, item slots and the HUD: [plans/pc-controls-hud.md](plans/pc-controls-hud.md).
 - Options: each patch lists its switches in `patch/<game>/options.toml` and keeps them, one byte
   each, in one block at the start of its payload (0x64C000 on the installed OoT3D set, 0x8F7000 on

@@ -228,11 +228,6 @@ private:
                            guest::read<uint32_t>(play, kPlayInputPressed) | buttonsPressed);
   }
 
-  static uintptr_t playerOf(void *play) {
-    return guest::read<uintptr_t>(play, kPlayActorCtx + kActorCtxLists +
-                                            kActorCatPlayer * kActorListEntrySize + kActorListHead);
-  }
-
   // The item in Link's hand; none without one.
   static uint8_t itemInHand(void *play) {
     const uintptr_t player = playerOf(play);
