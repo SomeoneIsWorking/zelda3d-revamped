@@ -240,9 +240,13 @@ What is built:
   the alpha-tested texels differed; now 0.2 to 0.3%, as between neighbouring rows
   (`scratch/lanes/vines/py/seam_metric.py`; offline `scratch/lanes/vines/relief/join_cmp.png`).
 - Relief (`tools/z3dmods/vine_walls.py`): the seam-fixed painting is inflated as it is. Each
-  opaque texel stands out of the card by `r * sqrt(1 - (1 - d / r)^2)`, d its distance to the
-  painting's edge (erosions alternating square and cross, near round), r = 4 texels and capped
-  there, so a thin vine is a round tube and a mass of them a rounded cushion. The mesh is square
+  opaque texel stands out of the card by `LIFT * r * sqrt(1 - (1 - d / r)^2)`, d its distance to
+  the painting's edge (erosions alternating square and cross, near round), r = 5 texels and capped
+  there, LIFT 1.8: an ellipse taller than wide, so a stem (most are 6 to 10 texels wide, a texel
+  about a world unit) stands off the wall about as far as it is wide, its side steep enough to
+  show as a silhouette at a slant, and a mass of them is a rounded cushion up to 9 units high. The
+  first build (r = 4, LIFT 1, 4 units at most) did not read as 3D in the videos at the game's
+  distance (the user, 2026-12-08). The mesh is square
   cells of the texture, 2 texels a side, over the squares the painting covers (a clear square gets
   none, so the tree's wall shows between the vines), each in the card triangle holding its
   middle, merged up to 8 texels where the corners' heights give every height inside within 0.3
@@ -252,7 +256,7 @@ What is built:
 - Normal map: the same relief with the painting's own shading as a little grain (its fine
   luminance against its broad, 0.6 texels high), as normals across the texture's columns and rows
   and out of the card, and in alpha how open each texel is (darker where the relief lies below
-  its surroundings). The install writes it beside the pack's image as the card texture's pack
+  its surroundings, and towards the foot of each vine, its lowest 35%, where it meets the wall). The install writes it beside the pack's image as the card texture's pack
   normal map (`tex1_..._mip0.norm.png`), which Azahar loads with the texture.
 - Drawing (fork `video_core: the climbing vine walls in relief`): the marker is two unit squares
   and their shadows; VinePrologue places each corner on its cell, raised its height off the card,
@@ -261,15 +265,25 @@ What is built:
   draw (UserConfig `vine`, `FragmentModule::WriteVine`) then shades it from the normal map
   (bound by `BindVineNormals`, the Vulkan path never bound custom normal maps): relative to the
   flat card, so where the relief faces out it keeps the painting's own light, turned to the key
-  light (above, a little to one side, off the wall) brighter, away from it darker, creases darker.
-  The shadow squares lie on the wall behind, moved away from the light by how far the cell stands
-  off it, drawn dark at every other texel of an ordered dither.
+  light (above, a little to one side, off the wall) brighter, away from it darker, undersides
+  (facing the floor) darker still, creases and feet darkest. The shadow squares lie on the wall
+  behind, moved away from the light by how far the cell stands off it: the marker's draw is
+  recorded a second time (`RasterizerVulkan::RecordVineShadow`) with the shadow squares only,
+  blending their colour (0.5, after the fog) times what is drawn and writing no depth, so the
+  wall darkens under the vines in their shape; every cell's shadow slides as far (as from 5 units
+  off the card) so they tile without overlapping, 0.3 units off the wall so it does not fight the
+  wall for depth (an overlapping, wall-level first try read as a checkerboard in the gaps).
+- Link climbing: the relief stands further out than his hands and feet, so the vines crossed in
+  front of his limbs. The patch writes where the player stands at the marker's draw (`vine_player`
+  in the link block), the app hands it to the core each frame (`SetVinePlayer`), and the relief
+  lies down within 12 to 26 units of the axis up his body (50 units), so he climbs on the card
+  with the vines raised round him.
 - Offline preview: `scratch/lanes/vines/py/preview_relief.py` draws room 0 with its meshes in
   their game textures, the card and the relief and its shadow as the core does
   (`scratch/lanes/vines/preview/r2-*.png`: game camera, 45 degrees, close, close at an angle;
   `r2-dolly.mp4`, the camera moving along the wall).
-- The shadow was first an ordered 4x4 dither; in play it read as a screen of dots in the gaps, so
-  it is a scattered grain (a hash of the pixel), 40% of the texels.
+- The shadow was first an ordered 4x4 dither, then a scattered grain at 40% of the texels; both
+  read as speckle in the gaps, so it is the blended pass above.
 - Deku Tree: 193167 cells in scene 0 (12.4 MB), 26930 in the boss scene (1.7 MB).
 - Proof, room 0's wall after `warp:0x0` (`scratch/lanes/vines/proof/`; the app at 60 fps
   presents, 3x):
@@ -284,6 +298,50 @@ What is built:
   - `relief-climb.mp4` (sheet `relief-climb-sheet.png`): Link climbing it, the game's camera close,
     interpolation on. No flicker between the relief and the card under it: where the relief meets
     the card its height is 0 and its colour the card's.
+- Proof of the taller relief (`scratch/lanes/vines/proof/relief2-*`, Fedora, 3x, interpolation on):
+  - `relief2-graze-sidebyside.mp4` (sheet `relief2-graze-sheet.png`): `respawn:0x0,0,200,0,-200,
+    0x9C00` and `cstick:5000,0,5.5`, the camera swinging past the wall at 60 to 75 degrees off its
+    normal, the "[quote removed]" card on the left, the relief on the right (runs relief2-sweep-0
+    and -1, the same path).
+  - `relief2-graze.png`, `relief2-graze-crop.png` (2x, card left): the grazing still, frame 110:
+    the vines stand off the wall with round sides, dark feet and undersides, the wall between them.
+  - `relief2-climb.mp4` (sheet `relief2-climb-sheet.png`): Link climbing it, the camera close.
+- Proof of the option (`scratch/lanes/vines/proof/`, run styles-2,
+  `respawn:0x0,0,118,0,-150,0x8000`): `style-card.png`, `style-relief.png`, `style-tubes.png`,
+  `style-ivy.png` (the slot, the card) and all four in `styles-grid.png`; `styles-switch.mp4`,
+  2.8 s at 60 fps: Inflated, Seam fix only, Custom, Inflated, each switched live by the harness's
+  `option:climbing_vines,<n>`, which sets the byte as the menu does (`GameOptions::set` and
+  `apply`).
+
+#### The player's choice: "Climbing vines" (2026-12-08)
+
+The user, through the coordinator: the climbing vines are a choice in the options menu, not one
+style. `patch/oot3d/options.toml`'s `climbing_vines` (Display, a patch byte with choices):
+"[quote removed]" (0, the pack's card with its joins fixed), "Inflated" (1, the default, the relief),
+"Custom"[quote removed]"Ivy" (3, empty until the ivy lane fills it).
+
+- Every style's files are installed side by side: `romfs/vines/relief/` (vine_walls.py) and
+  `romfs/vines/tubes/` (vine_tubes.py, the designed vines' generator as it was), each with its own
+  `marker.cmb` and `<scene id>.bin`; the tubes' cleared card is the pack's variant
+  `variants/vines-tubes/` (installed by `install.py` from `room_cache.Rooms.variant_images`).
+- The switch is live, no reinstall and no restart: the patch (`vine_walls.cpp`) reads the byte
+  every play frame, loads the chosen style's marker the first time it is chosen and draws only
+  that one, and hands the style, the marker and the scene on in the link block (`vine_style`,
+  `vine_marker`, `vine_scene`). The app (`vine_host.cpp`) loads `romfs/vines/<style>/<scene>.bin`
+  when any of them changes and hands the core the scene with its `VideoCore::VineStyle`; it
+  selects the pack variant `vines-tubes` while the tubes are chosen (`texture_variants.hpp`
+  joins it with the HUD's `keyboard`; the core takes several variants joined by '+' and drops the
+  surfaces they replace, so the card changes on the next frame). The core keeps both styles' vertex
+  prologues and picks one by the style kept above the marker's input register in the vertex
+  layout (`VINE_STYLE_SHIFT`); the tubes keep their own bark fragment shader
+  (`UseTubeFragmentShader`).
+- "Ivy" is an empty slot: the patch finds no `rom:/vines/ivy/marker.cmb` and draws nothing, so the
+  card shows as with "[quote removed]". To fill it the ivy lane adds: its install writing
+  `vines/ivy/marker.cmb` and `vines/ivy/<scene id>.bin` (MAGIC `VIN1`, u32 instance count, u32 the
+  byte distance from the marker's positions to its normals, then 128-byte instances); in the core,
+  a prologue for `VideoCore::VineStyle::Ivy` in `GenerateVertexShader` (and a fragment path if it
+  wants one, as the tubes have); and, if its card must change, a pack variant selected in
+  `VineHost::update` as the tubes' is.
 
 #### The alternative if the relief does not satisfy: leafy climbing vines (not built)
 

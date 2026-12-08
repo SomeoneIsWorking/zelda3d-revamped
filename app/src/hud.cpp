@@ -3,6 +3,7 @@
 #include "emulator.hpp"
 #include "game_window.hpp"
 #include "prompt_art.hpp"
+#include "texture_variants.hpp"
 
 #include <SDL3/SDL_keyboard.h>
 #include <SDL3/SDL_mouse.h>
@@ -499,8 +500,8 @@ void Hud::update() {
   }
   Settings::values.overlay_image = atlas_->image();
   Settings::values.overlay_quads = quads_;
-  Settings::values.custom_texture_variant =
-      pad_.lastDevice() == HostDevice::Keyboard ? kKeyTextureVariant : "";
+  selectTextureVariant(TextureVariantOwner::Hud,
+                       pad_.lastDevice() == HostDevice::Keyboard ? kKeyTextureVariant : "");
 }
 
 // `sprite` drawn at `at` window pixels.

@@ -9,7 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import pickle
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 FOLDER = Path("cache") / "rooms"
@@ -23,6 +23,8 @@ class Rooms:
     layers: dict[str, dict[str, bytes]]
     # The stone steps' images and the vine cards' cleared textures for the texture pack, by file name.
     stone_images: dict[str, bytes]
+    # The pack's variants' images (variants/<name>/), by variant, then by file name.
+    variant_images: dict[str, dict[str, bytes]] = field(default_factory=dict)
 
 
 def digest(repo: Path, game: object, layers: tuple, decomp: object | None) -> str:

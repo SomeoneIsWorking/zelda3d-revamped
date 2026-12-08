@@ -39,6 +39,7 @@ from z3dmods import (
     stairs_stone,
     symbols,
     text,
+    vine_tubes,
     vine_walls,
     vines,
     zsi,
@@ -85,8 +86,9 @@ class GameSet:
     # words for our inputs.
     text: str | None
     # The vine cards stood out as 3D vines: each kind and the texture names it takes. "climb" and
-    # "hang"[quote removed]"walls" are drawn by the app's renderer in relief
-    # over their cards (vine_walls.py).
+    # "hang"[quote removed]"walls" are drawn by the app's renderer in the
+    # player's style (the climbing_vines option), each style's files installed side by side: in
+    # relief over their cards (vine_walls.py) or as designed bark vines (vine_tubes.py).
     vines: dict[str, str] | None = None
 
 
@@ -251,13 +253,15 @@ def _vined_rooms(rooms: dict[str, bytes], kinds: dict[str, str] | None, cleared:
 
 
 def _vine_walls(rooms: dict[str, bytes], kinds: dict[str, str] | None, rules: bgcheck.Rules | None,
-                pack: TexturePack | None, fixes: Path | None) -> tuple[dict[str, bytes], dict[str, bytes]]:
-    """The files of the climbing vine walls the z3d app draws in relief (vine_walls), and the
-    normal maps the pack gives their cards' textures: the pack's painting with its fixes
-    (pack_fixes) inflated, or the game's own without a pack."""
+                pack: TexturePack | None, fixes: Path | None
+                ) -> tuple[dict[str, bytes], dict[str, bytes], dict[str, dict[str, bytes]]]:
+    """The files of the climbing vine walls the z3d app draws, every style's: in relief
+    (vine_walls) and as designed bark vines (vine_tubes); the normal maps the pack gives their
+    cards' textures for the relief (the pack's painting with its fixes, pack_fixes, inflated, or
+    the game's own without a pack); and the pack's variants by name, the tubes' cleared cards."""
     pattern = (kinds or {}).get("walls")
     if rules is None or not pattern:
-        return {}, {}
+        return {}, {}, {}
     reliefs = {}
     normal_maps = {}
     for name, (texture, first, game) in vine_walls.textures(rooms, pattern).items():
@@ -272,7 +276,11 @@ def _vine_walls(rooms: dict[str, bytes], kinds: dict[str, str] | None, rules: bg
     out, lines = vine_walls.files(rooms, pattern, rules.scene_ids(), reliefs)
     for line in lines:
         print(f"Vine walls, {line}")
-    return out, normal_maps
+    tubes, lines = vine_tubes.files(rooms, pattern, rules.scene_ids())
+    for line in lines:
+        print(f"Vine walls (tubes), {line}")
+    variants = {vine_tubes.VARIANT: vine_tubes.card_images(rooms, pattern, pack)}
+    return {**out, **tubes}, normal_maps, variants
 
 
 def _lawns(rooms: dict[str, bytes], rules: bgcheck.Rules | None) -> dict[str, bytes]:
@@ -371,12 +379,13 @@ def _made_rooms(game: GameSet, rom: ctr.Ncch, base_romfs: Path | None, pack: Tex
         for scene, use in uses.items():
             print(f"{layer.label} {scene}: {use}")
     grounds = {**grounds, **_lawns(game_rooms, rules if game.grass else None)}
-    walls, wall_maps = _vine_walls(game_rooms, game.vines, rules, pack, fixes)
+    walls, wall_maps, variants = _vine_walls(game_rooms, game.vines, rules, pack, fixes)
     grounds = {**grounds, **walls}
     for name, steps in sorted(stone.chosen.items()):
         print(f"Stone layers, {name}: {'stone' if stairs_stone.reads_as_stone(steps) else 'painted'}"
               f" (hue {steps.hue:.0f}, saturation {steps.saturation:.2f})")
-    return room_cache.Rooms(grounds, rooms, {**stone.pack_images, **cleared.pack_images, **wall_maps})
+    return room_cache.Rooms(grounds, rooms, {**stone.pack_images, **cleared.pack_images, **wall_maps},
+                            {name: images for name, images in variants.items() if images})
 
 
 def install(cfg: Config, game: GameSet) -> Path:
@@ -425,7 +434,8 @@ def install(cfg: Config, game: GameSet) -> Path:
     try:
         _build_mods(cfg, game, rom, pack, code, root, base_romfs, staged[0][1], grounds, rooms, words)
         if textures is not None:
-            _build_textures(game, texture_root, menus, keyboard, letters, made.stone_images, fixes, staged[1][1])
+            _build_textures(game, texture_root, menus, keyboard, letters, made.stone_images, fixes, staged[1][1],
+                            made.variant_images)
         # Every refusal comes before the first file is taken out.
         recorded = [_recorded(folder) for folder, _ in staged]
         for (folder, staging), files in zip(staged, recorded):
@@ -491,9 +501,11 @@ def _build_mods(cfg: Config, game: GameSet, rom: ctr.Ncch, pack: TexturePack | N
 
 def _build_textures(game: GameSet, texture_root: Path | None, menus: dict[str, bytes],
                     keyboard: dict[str, bytes], letters: dict[str, bytes], steps: dict[str, bytes],
-                    fixes: dict[str, bytes], textures: Path) -> None:
+                    fixes: dict[str, bytes], textures: Path,
+                    variants: dict[str, dict[str, bytes]] | None = None) -> None:
     """The game's textures folder, whole, with its record. `steps` are the stone stairs' textures,
-    `fixes` the pack's images moved onto the game's layout (pack_fixes)."""
+    `fixes` the pack's images moved onto the game's layout (pack_fixes), `variants` the pack's
+    variants' images by variant (the core's variants/<name>/, which the app selects)."""
     if texture_root:
         # Azahar keeps one texture per hash: ours stand in for the pack's copies of the same name.
         _copy_tree(texture_root, textures, frozenset(menus) | frozenset(fixes) | frozenset(steps))
@@ -509,6 +521,11 @@ def _build_textures(game: GameSet, texture_root: Path | None, menus: dict[str, b
         target = textures / KEYBOARD_VARIANT / HUD_FOLDER / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(png)
+    for variant, images in (variants or {}).items():
+        for name, png in images.items():
+            target = textures / "variants" / variant / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(png)
     for name, png in letters.items():
         target = textures / TEXT_FOLDER / name
         target.parent.mkdir(parents=True, exist_ok=True)

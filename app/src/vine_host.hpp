@@ -1,6 +1,9 @@
 // Climbing vine walls drawn by the core's renderer (docs/plans/3d-vegetation.md, the core's
-// video_core/vines.h): when the patch's link block names a scene, its vines' segments from the
-// install's romfs go to the renderer, drawn at the vines' marker's draws.
+// video_core/vines.h) in the player's style (the patch's climbing_vines option, which the patch
+// hands on in the link block's vine_style): when the link block names a scene, that style's
+// instances from the install's romfs (romfs/vines/<style>/<scene>.bin) go to the renderer, drawn at
+// its marker's draws. The tubes draw over the card cleared to bark: the pack's variant
+// kTubeTextureVariant stands in for its painting while they are chosen.
 #pragma once
 
 #include "emulator.hpp"
@@ -15,6 +18,22 @@ struct VineScene;
 
 namespace z3d::app {
 
+// The patch's vine_style values, the option's choices in order.
+enum class VineStyle : uint8_t {
+  // The pack's card alone, its joins fixed by the install: nothing drawn.
+  Card = 0,
+  // The card's painting inflated (tools/z3dmods/vine_walls.py).
+  Relief = 1,
+  // Designed bark vines (tools/z3dmods/vine_tubes.py) over the card cleared to bark.
+  Tubes = 2,
+  // Leafy ivy: the card alone until the install writes romfs/vines/ivy/ (the patch then finds its
+  // marker) and the core draws VideoCore::VineStyle::Ivy.
+  Ivy = 3,
+};
+
+// The pack's variant that clears the climbing cards' painted vines to bark (variants/<name>/).
+inline constexpr const char *kTubeTextureVariant = "vines-tubes";
+
 class VineHost {
 public:
   // Without the vines' fields in the manifest's "link" there are no vines.
@@ -28,14 +47,17 @@ public:
 private:
   void update();
   // The scene's vines drawn at marker_'s draws; none when the install made it none.
-  [[nodiscard]] std::shared_ptr<const VideoCore::VineScene> load(uint16_t scene) const;
+  [[nodiscard]] std::shared_ptr<const VideoCore::VineScene> load(VineStyle style, uint16_t scene) const;
 
   Emulator &emulator_;
   std::filesystem::path folder_;
   uint32_t sceneField_ = 0;
   uint32_t markerField_ = 0;
+  uint32_t styleField_ = 0;
+  uint32_t playerField_ = 0;
   bool linked_ = false;
   uint16_t scene_ = 0;
+  VineStyle style_ = VineStyle::Card;
   uint32_t marker_ = 0;
   Emulator::Observation frameObservation_;
 };

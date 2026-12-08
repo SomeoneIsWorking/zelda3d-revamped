@@ -54,13 +54,17 @@ where the faces meet, rather than a texture drawn off the game's layout.
 
 ## 3D vines (2026-12-08)
 
-The climbing walls (`dg01_tuta_01*`) are in relief since 2026-12-08: the card's painting, its
+The climbing walls (`dg01_tuta_01*`) are the player's choice since 2026-12-08 (the options menu's
+"Climbing vines": the card with its joins fixed, the relief, the designed bark vines, or ivy once
+built), in relief by default: the card's painting, its
 joins fixed, inflated by a round profile of its distance to its edge and drawn by the host GPU
 over the card in the card's own texture and colour, shaded from a normal map of the relief, the
 tree's wall showing through the gaps (`docs/plans/3d-vegetation.md`, "[quote removed]"
 ). Proof at room 0's wall, scene 0 (`scratch/lanes/vines/proof/relief-*`). Collision is the
-card's, untouched. The designed bark vines before it (`woven-*`) were replaced: the user asked for
-the painting itself made 3D and the wall to show through.
+card's, untouched. The designed bark vines before it (`woven-*`) are the "Custom" choice. The first
+relief (4 units high at most) did not read as 3D in the videos; it stands about a vine's width off
+the wall now, with darker undersides and feet and a blended shadow
+(`scratch/lanes/vines/proof/relief2-*`).
 
 The hanging stems under the ledges (`dg01_tuta_02`) stay cards: the crossed ribbons built for them
 read in play as the same flat stems, only dimmer, and were not taken.

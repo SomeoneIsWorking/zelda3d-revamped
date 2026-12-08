@@ -57,6 +57,18 @@ field = "fasterClimb"
 label = "Faster climbing"
 default = true
 
+# The Deku Tree's climbing vine walls (docs/plans/3d-vegetation.md): the pack's card alone with its
+# joins fixed, its painting inflated into relief, designed bark vines, or leafy ivy (not built yet:
+# the card alone until its install writes its files). Every style's files are installed side by
+# side, so a change shows at once (patch/oot3d/vine_walls.cpp, app/src/vine_host.hpp).
+[[option]]
+id = "climbing_vines"
+category = "Display"
+field = "climbingVines"
+label = "Climbing vines"
+choices = ["Seam fix only", "Inflated", "Custom", "Ivy"]
+default = "Inflated"
+
 # A 60 Hz in-between of each two 30 Hz ticks, the game's draw run again (docs/plans/replay-interpolation.md).
 [[option]]
 id = "frame_interpolation"
