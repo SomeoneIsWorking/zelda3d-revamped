@@ -39,6 +39,7 @@ from z3dmods import (
     stairs_stone,
     symbols,
     text,
+    vines,
     zsi,
 )
 from z3dmods.app_keys import AppKeys
@@ -82,6 +83,9 @@ class GameSet:
     # The text table (sets/text/): the text font drawn from an outline font and the prompts'
     # words for our inputs.
     text: str | None
+    # The vine cards stood out as 3D vines: each kind ("climb", "hang") and the texture names it
+    # takes (vines.py).
+    vines: dict[str, str] | None = None
 
 
     @classmethod
@@ -91,7 +95,7 @@ class GameSet:
         return cls(raw["title_id"], raw["dump"], raw["code_sha256"], raw["base"], raw.get("textures"),
                    raw.get("azahar_global", {}), raw.get("patch"),
                    int(raw["payload"], 16) if "payload" in raw else None,
-                   raw.get("stairs"), raw.get("grass"), raw.get("hud"), raw.get("text"))
+                   raw.get("stairs"), raw.get("grass"), raw.get("hud"), raw.get("text"), raw.get("vines"))
 
 
 def _sources(cfg: Config, game: GameSet) -> tuple[Path, Path | None]:
@@ -230,6 +234,20 @@ def _grassed_rooms(rooms: dict[str, bytes], pattern: str | None, label: str = ""
     return out
 
 
+def _vined_rooms(rooms: dict[str, bytes], kinds: dict[str, str] | None, cleared: vines.Cleared,
+                 label: str = "") -> dict[str, bytes]:
+    """Every room with vine cards, its cards stood out as 3D vines (vines)."""
+    out = {}
+    wanted = [vines.Kind(name, pattern) for name, pattern in (kinds or {}).items()]
+    for path, data in rooms.items() if wanted else ():
+        grown, lines = vines.room(data, wanted, cleared)
+        for line in lines:
+            print(f"Vines{label}, {path}: {line}")
+        if grown != data:
+            out[path] = grown
+    return out
+
+
 def _lawns(rooms: dict[str, bytes], rules: bgcheck.Rules | None) -> dict[str, bytes]:
     """The files of the lawn grass the z3d app draws over the game's rooms (lawn)."""
     if rules is None:
@@ -304,6 +322,9 @@ def _made_rooms(game: GameSet, rom: ctr.Ncch, base_romfs: Path | None, pack: Tex
     grounds = {**floored, **_faded_rooms({**game_rooms, **floored})}
     grounds = {**grounds, **_grassed_rooms({path: grounds.get(path, data) for path, data in game_rooms.items()},
                                            game.grass)}
+    cleared = vines.Cleared(pack)
+    grounds = {**grounds, **_vined_rooms({path: grounds.get(path, data) for path, data in game_rooms.items()},
+                                         game.vines, cleared)}
     rules = bgcheck.Rules(game.patch, decomp, code) if decomp is not None else None
     # Each size of steps is a layer of its own.
     rooms: dict[str, dict[str, bytes]] = {}
@@ -317,13 +338,15 @@ def _made_rooms(game: GameSet, rom: ctr.Ncch, base_romfs: Path | None, pack: Tex
         layered = {**stepped, **_faded_rooms({**game_rooms, **floored, **stepped}, set(stepped), label)}
         rooms[layer.folder] = {**layered, **_grassed_rooms(
             {path: data for path, data in layered.items() if path in game_rooms}, game.grass, label)}
+        rooms[layer.folder] = {**rooms[layer.folder], **_vined_rooms(
+            {path: data for path, data in rooms[layer.folder].items() if path in game_rooms}, game.vines, cleared, label)}
         for scene, use in uses.items():
             print(f"{layer.label} {scene}: {use}")
     grounds = {**grounds, **_lawns(game_rooms, rules if game.grass else None)}
     for name, steps in sorted(stone.chosen.items()):
         print(f"Stone layers, {name}: {'stone' if stairs_stone.reads_as_stone(steps) else 'painted'}"
               f" (hue {steps.hue:.0f}, saturation {steps.saturation:.2f})")
-    return room_cache.Rooms(grounds, rooms, stone.pack_images)
+    return room_cache.Rooms(grounds, rooms, {**stone.pack_images, **cleared.pack_images})
 
 
 def install(cfg: Config, game: GameSet) -> Path:

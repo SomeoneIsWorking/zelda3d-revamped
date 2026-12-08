@@ -21,7 +21,7 @@ POINTERS = {0x01, MESH, 0x0B, MULTI_SETUP}
 MESH_ENTRY_MODELS = (0x08, 0x0C)
 # A mesh header of this type lists entries the game culls one by one: a centre (three s16), a
 # radius (s16), then an opaque and a translucent model. The games ship one entry a room; the game
-# draws every entry the header counts.
+# draws the entries whose sphere it finds in view (docs/plans/3d-vegetation.md, the hanging stems).
 CULLED = 2
 CULLED_ENTRY = 0x10
 # Where an added model starts in the file: its texture and index data keep their alignment.

@@ -1,3 +1,13 @@
+---
+id: 0045
+title: Deku Tree vines are flat cards
+status: open
+symptom: the Deku Tree's climbable vine walls and hanging vines are painted on flat cards
+state_items: S003
+tags: vines,render
+created: 2026-11-27
+updated: 2026-12-08
+---
 # Deku Tree vines in the OoT3D pack
 
 Reported 2026-11-27, Fedora, OoT3D with Henriko Magnifico 5.0a (1080p), after the chest fix:
@@ -41,3 +51,15 @@ User, 2026-11-27 (Fedora), after the shots above looked fine:
 
 So the vine defect is probably the same as `ground-texture-seams.md`: segments that don't line up
 where the faces meet, rather than a texture drawn off the game's layout.
+
+## 3D vines (2026-12-08)
+
+The hanging stems under the ledges (`dg01_tuta_02`) are 3D since 2026-12-08: crossed ribbons
+below the moss, the moss kept as a card (`docs/plans/3d-vegetation.md`, "Vines in the Deku Tree").
+The climbing walls (`dg01_tuta_01*`) are still cards: tubes made from the alpha followed the web
+between the holes, not the painted vines, and were taken out; the same plan section has the
+evidence and what is next.
+
+Rendered alone with the pack's art, the wall card's quads meet with their texture rows misaligned
+(`scratch/lanes/vines/proof/climb-card-seams-offline.png`): likely the segments the user remembers.
+Not fixed here.
