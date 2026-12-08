@@ -16,6 +16,7 @@ public:
     updateDebugTools(play);
     updateSlotItems(play);
     updateAutosave(play);
+    updateActorReach(play);
     updateLawnGrass(play);
     updateVineWalls(play);
     updating_ = true;

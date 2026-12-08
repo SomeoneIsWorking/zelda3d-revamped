@@ -9,6 +9,7 @@ void updateSlotItems(void *play);
 void updateDebugTools(void *play);
 void leaveDebugTools();
 void updateAutosave(void *play);
+void updateActorReach(void *play);
 void updateLawnGrass(void *play);
 void leaveLawnGrass();
 void updateVineWalls(void *play);
