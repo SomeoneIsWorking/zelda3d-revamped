@@ -9,12 +9,12 @@ moves the rows of the game's columns `from` to `to` (default: the right edge); a
 over the earlier ones there, blended into them across its `feather` texels at each side. The
 columns are moved before the rows. A `copy` then paints a box of the moved image (`from`, `[left,
 top, right, bottom]` in the game's texels, read before any copy) over another (`to`), turned a
-quarter clockwise `turn` times first, and laid over it at `blend` (default 1): for faces whose art
-the pack drew as something else. The game texture's size is the file name's (`tex1_<w>x<h>_...`).
-Each image is rebuilt from the pack's own file on every install, keeping its alpha; colour and
-alpha are resampled apart, since the pack's alpha is low (under 10 on the chest's wood) and
-premultiplied colour would keep a tenth of its levels. The install leaves the pack's copy out
-(Azahar keeps one texture per hash)."""
+quarter clockwise `turn` times first, its mean colour moved to `tone` (`[r, g, b]`) if given, and
+laid over it at `blend` (default 1): for faces whose art the pack drew as something else. The game
+texture's size is the file name's (`tex1_<w>x<h>_...`). Each image is rebuilt from the pack's own
+file on every install, keeping its alpha; colour and alpha are resampled apart, since the pack's
+alpha is low (under 10 on the chest's wood) and premultiplied colour would keep a tenth of its
+levels. The install leaves the pack's copy out (Azahar keeps one texture per hash)."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageStat
 
 _SIZE = re.compile(r"tex1_(\d+)x(\d+)_")
 
@@ -103,10 +103,21 @@ def _fixed(image: Image.Image, entry: dict, width: int, height: int) -> Image.Im
             piece = piece.transpose((None, Image.Transpose.ROTATE_270, Image.Transpose.ROTATE_180,
                                      Image.Transpose.ROTATE_90)[turns])
         piece = _apart(piece, lambda part, size=size: part.resize(size, Image.Resampling.LANCZOS))
+        if "tone" in copy:
+            piece = _toned(piece, copy["tone"])
         if "blend" in copy:
             piece = Image.blend(moved.crop(target), piece, copy["blend"])
         moved.paste(piece, target[:2])
     return moved
+
+
+def _toned(image: Image.Image, tone: list[float]) -> Image.Image:
+    """An RGBA image with its mean colour moved to `tone`, each texel by the same step."""
+    colour = image.convert("RGB")
+    means = ImageStat.Stat(colour).mean
+    channels = [channel.point(lambda value, step=target - mean: value + step)
+                for channel, target, mean in zip(colour.split(), tone, means, strict=True)]
+    return Image.merge("RGBA", (*channels, image.getchannel("A")))
 
 
 def _apart(image: Image.Image, change) -> Image.Image:
