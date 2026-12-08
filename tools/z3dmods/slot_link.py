@@ -43,6 +43,8 @@ FIELDS = (
     Field("vine_scene", "uint16_t", 2, 1, "patch: the scene whose vines the vines' marker draws, plus one; 0 for none"),
     Field("vine_marker", "uint32_t", 4, 1, "patch: the GPU address of the vines' marker's vertex arrays; 0 before it is made"),
     Field("slots_drawn", "uint8_t", 1, 1, "patch: 1 while the screen that assigns slots draws them itself, so the app draws none over it"),
+    Field("vine_player", "float", 4, 4, "patch: at the vines' marker's draw, where the player stands (x, y, z) and 1, or 0s for none: the relief lies down round them"),
+    Field("vine_style", "uint8_t", 1, 1, "patch: how the climbing vines are drawn, the player's choice (VineStyle, app/src/vine_host.hpp): 0 the card alone, 1 relief, 2 tubes, 3 ivy"),
 )
 
 # PadMode, in the app's order (app/src/pad_input.hpp).

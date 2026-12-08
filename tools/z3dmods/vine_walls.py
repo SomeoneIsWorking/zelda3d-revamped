@@ -1,25 +1,30 @@
-"""Climbing vine walls the z3d app's renderer draws in relief (the core's video_core/vines.h,
-patch/oot3d/vine_walls.cpp).
+"""Climbing vine walls the z3d app's renderer draws in relief: the "Inflated" choice of the
+climbing_vines option and its default (patch/oot3d/options.toml; the core's
+VideoCore::VineStyle::Relief, patch/oot3d/vine_walls.cpp). The designed bark vines, its "Custom"
+choice, are vine_tubes.py.
 
 A wall's card paints a web of vines on an alpha-tested texture over the tree's wall. Its painting is
-inflated as it is: each opaque texel stands out of the card by a round profile of its distance to
-the painting's edge, `RADIUS * sqrt(1 - (1 - d / RADIUS)^2)`, capped at RADIUS, so a thin vine is a
-round tube and a thick mass of them a rounded cushion. The relief is a mesh of square cells of the
+inflated as it is: each opaque texel stands out of the card by a round profile of its distance d to
+the painting's edge, `LIFT * RADIUS * sqrt(1 - (1 - d / RADIUS)^2)`, capped at d = RADIUS: an
+ellipse LIFT times as tall as it is wide, so a vine stands off the wall about as far as it is wide
+and its side is steep enough to show as a round silhouette when the wall is seen at a slant, and a
+thick mass of them is a rounded cushion. The relief is a mesh of square cells of the
 card's texture (CELL texels a side, merged up to MERGED where the whole cell stands at RADIUS) over
 the texels the painting covers; a clear texel has none, so the tree's wall shows between the vines
 as the card shows it. The renderer draws each cell with the card's own texture and colour, alpha
 tested as the card is, shaded from a normal map of the same relief (with the painting's shading as
-a little grain, and its creases darker) that the install gives the card's texture as a pack normal
-map (`maps`), and casts its shadow onto the wall behind the card (`WALL`, measured per triangle).
+a little grain, its creases darker and darkest where a vine meets the wall, CONTACT) that the install
+gives the card's texture as a pack normal map (`maps`), and casts its shadow onto the wall behind the
+card (`WALL`, measured per triangle), multiplied onto it.
 The card is drawn as the game draws it, under the relief. Collision is not touched.
 
 The painting inflated is the pack's image with its fixes (pack_fixes, the joins of the card's
 pieces), or the game's own texture without a pack.
 
 Files, in the romfs:
-- `vines/marker.cmb`: two cells, each the corners (x, y) of the unit square at z 0 (the relief)
+- `vines/relief/marker.cmb`: two cells, each the corners (x, y) of the unit square at z 0 (the relief)
   and 1 (its shadow), the second's at z 2 and 3, in the first climbing card's material.
-- `vines/<scene id>.bin`: MAGIC, u32 instance count, u32 the byte distance from the marker's
+- `vines/relief/<scene id>.bin`: MAGIC, u32 instance count, u32 the byte distance from the marker's
   positions to its normals in its vertex data; then each instance, two cells (VideoCore::
   VineInstance), each 16 f32: the card's point at the cell's first corner and the wall's distance
   behind it; the cell's edge along the texture's columns and the first corner's u; its edge along
@@ -42,12 +47,14 @@ from PIL import Image, ImageChops, ImageFilter, ImageMath
 from z3dmods import cmb, ground_uv, pica_texture, stairs, vines, zsi
 from z3dmods.stairs import _cross, _dot, _sub, _unit
 
-MARKER_PATH = "vines/marker.cmb"
+MARKER_PATH = "vines/relief/marker.cmb"
 MAGIC = b"VIN1"
 MARKER_GREY = 0.5
 CELL_FORMAT = struct.Struct("<16f")
-# The vines' round profile: its radius in texels of the card's texture, the most they stand out.
-RADIUS = 4.0
+# The vines' round profile: how far in from the painting's edge it rounds (texels of the card's
+# texture; most stems are 6 to 10 wide), and how much taller than wide it is.
+RADIUS = 5.0
+LIFT = 1.8
 # The relief's cells, texels a side: the finest, and the largest merged where all stands at RADIUS.
 CELL = 2
 MERGED = 8
@@ -59,6 +66,8 @@ HEIGHT_RANGE = 16.0
 GRAIN = 0.6
 # Creases: how much darker where the relief lies below its surroundings, per texel below.
 CREASE = 0.25
+# Contact: the relief's foot, up to this share of its full height, darkened towards the wall.
+CONTACT = 0.35
 # The wall behind a card: looked for this far (world units) behind each triangle, else this far.
 WALL_REACH = 8.0
 WALL = 1.5
@@ -82,7 +91,7 @@ def _game_image(model: cmb.Cmb, texture: cmb.Texture) -> tuple[bytes, Image.Imag
 @dataclass
 class Maps:
     """A climbing texture's relief, in its painting's pixels (`scale` to a texel): the round height
-    (0 to 255 for 0 to RADIUS texels), which CELL squares hold any of the painting, and the normal
+    (0 to 255 for 0 to LIFT * RADIUS texels), which CELL squares hold any of the painting, and the normal
     map the renderer shades it from."""
     scale: int
     size: tuple[int, int]
@@ -95,7 +104,7 @@ class Maps:
         width, height = self.height.size
         px = round(x * self.scale) % width
         py = round(y * self.scale) % height
-        return self.height.getpixel((px, py)) / 255 * RADIUS
+        return self.height.getpixel((px, py)) / 255 * LIFT * RADIUS
 
     def cell(self, column: int, row: int) -> bool:
         """Whether CELL square (column, row) holds any of the painting, the texture repeating."""
@@ -133,7 +142,7 @@ def maps(image: Image.Image, size: tuple[int, int]) -> Maps:
     light = image.convert("L")
     fine = light.filter(ImageFilter.GaussianBlur(scale * 0.15))
     broad = light.filter(ImageFilter.GaussianBlur(scale * 1.5))
-    unit = RADIUS * scale / 255
+    unit = LIFT * RADIUS * scale / 255
     surface = ImageMath.lambda_eval(
         lambda e: e["float"](e["h"]) * unit + (e["float"](e["f"]) - e["float"](e["b"])) * (GRAIN * scale / 64)
         * e["float"](e["m"]) / 255,
@@ -155,8 +164,10 @@ def maps(image: Image.Image, size: tuple[int, int]) -> Maps:
     blue = channel(lambda e: 127.5 + 127.5 / e["n"])
     # Creases: lower than the relief round them, darker.
     around = smooth.filter(ImageFilter.GaussianBlur(scale * 2))
-    below = ImageChops.subtract(around, smooth, scale=1 / (CREASE * RADIUS))
-    open_sky = ImageChops.invert(below)
+    below = ImageChops.subtract(around, smooth, scale=1 / (CREASE * LIFT * RADIUS))
+    # The foot of each vine, where it meets the wall, in its contact shadow.
+    foot = smooth.point(lambda h: round(255 * min(1.0, h / (CONTACT * 255)) ** 0.7))
+    open_sky = ImageChops.multiply(ImageChops.invert(below), foot)
     flat = Image.new("L", image.size, 128)
     normals = Image.merge("RGBA", (Image.composite(red, flat, mask), Image.composite(green, flat, mask),
                                    Image.composite(blue, Image.new("L", image.size, 255), mask), open_sky))
@@ -449,7 +460,7 @@ def files(rooms: dict[str, bytes], pattern: str | None, ids: dict[str, int],
         # Two cells an instance; an odd one out is drawn twice.
         pairs = (len(made) + 1) // 2
         body = b"".join(made) + (made[-1] if len(made) % 2 else b"")
-        out[f"vines/{ids[scene]}.bin"] = MAGIC + struct.pack("<II", pairs, distance) + body
+        out[f"vines/relief/{ids[scene]}.bin"] = MAGIC + struct.pack("<II", pairs, distance) + body
         lines.append(f"{scene} (scene {ids[scene]}): {len(made)} cells, {len(body) + 12} bytes")
     return out, lines
 
