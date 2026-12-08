@@ -114,11 +114,19 @@ The user's report was clearest with the chest open. Read from `tr_box.cmb` (mate
 body's top at x 115 to 127 from row 73 and rows 1 to 13 left of x 72; the lid's inside at rows 47
 to 75; its end caps at x 73 to 108 from row 96; the body's inner floor at x 73 to 96, rows 34 to 93.
 - The rims are where the pack paints cracked grey stone; the game's are pale wood (mean colour
-  144, 128, 88). Painted first as the riveted iron bar, which the user said should be wood: they
-  now take planks of the floor's wood (x 80 to 101, rows 39 to 88), turned so the grain runs along
-  each strip and moved to the game rims' mean colour (`tone`), with the hinge plates (rows 0 to 4
-  and 10 to 13.5) laid back over them as metal (`[[image.copy]]` boxes, read before any copy is
-  painted).
+  144, 128, 88). Painted first as the riveted iron bar, which the user said should be wood, then as
+  floor planks squeezed onto each strip, which the user disliked for how the wood lay on the faces.
+  A probe atlas drawn on the rim faces from the model (`scratch/lanes/chests/bin/rimflat.py`) shows
+  the game's own UVs are sound: every strip runs lengthwise, all eight corners are mitred, the
+  sides share one strip (one mirrored) and the body and lid share the front and side strips. What
+  differs is the texel's size on the faces, along by across in model units: front 92 by 62, sides
+  73 by 45, back 71 by 57, hinge 71 by 49; with the plank squeezed across, the grain lay 2.7 times
+  longer than wide. The model is not the owner: one density at the game's would need a 70-texel
+  front strip where the atlas has 55 rows and no free space. Each strip now takes a narrow piece of
+  one plank (rows 39 to 88, clear of its edges) sized to put one wood texel on 104 units both ways
+  on every face, recoloured by its light to the game rims' colour (`tone`), with the hinge plates
+  (rows 0 to 4 and 10 to 13.5) laid back over it as metal (`[[image.copy]]` boxes, read before any
+  copy is painted).
 - The plank seam under the lid's top bar (row 60.5) is a black line in the pack and a faint dip in the
   game: the wood just below is laid over it at 0.75.
 - The red speckle in the rebuilt wood came from `pack_fixes.py:_fixed`: PIL warps RGBA

@@ -9,7 +9,7 @@ moves the rows of the game's columns `from` to `to` (default: the right edge); a
 over the earlier ones there, blended into them across its `feather` texels at each side. The
 columns are moved before the rows. A `copy` then paints a box of the moved image (`from`, `[left,
 top, right, bottom]` in the game's texels, read before any copy) over another (`to`), turned a
-quarter clockwise `turn` times first, its mean colour moved to `tone` (`[r, g, b]`) if given, and
+quarter clockwise `turn` times first, recoloured to `tone` (`[r, g, b]`, its mean) if given, and
 laid over it at `blend` (default 1): for faces whose art the pack drew as something else. The game
 texture's size is the file name's (`tex1_<w>x<h>_...`). Each image is rebuilt from the pack's own
 file on every install, keeping its alpha; colour and alpha are resampled apart, since the pack's
@@ -112,11 +112,10 @@ def _fixed(image: Image.Image, entry: dict, width: int, height: int) -> Image.Im
 
 
 def _toned(image: Image.Image, tone: list[float]) -> Image.Image:
-    """An RGBA image with its mean colour moved to `tone`, each texel by the same step."""
-    colour = image.convert("RGB")
-    means = ImageStat.Stat(colour).mean
-    channels = [channel.point(lambda value, step=target - mean: value + step)
-                for channel, target, mean in zip(colour.split(), tone, means, strict=True)]
+    """An RGBA image recoloured to `tone` at its mean, each texel as light against it as before."""
+    light = image.convert("L")
+    mean = ImageStat.Stat(light).mean[0] or 1.0
+    channels = [light.point(lambda value, scale=target / mean: value * scale) for target in tone]
     return Image.merge("RGBA", (*channels, image.getchannel("A")))
 
 

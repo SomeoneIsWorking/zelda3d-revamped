@@ -29,28 +29,30 @@ from = 114
 rows = [[0, 0], [57.5, 62], [67, 72], [128, 128]]
 
 # The rims round the lid's opening and the body's top (tr_box.cmb: x 115 to 127 from row 73, and
-# rows 1 to 13 left of 72) are drawn as cracked stone; the game's are pale wood. They take planks
-# of the floor's wood (x 80 to 101, rows 39 to 88), grain along each strip, at the game rims' mean
-# colour.
+# rows 1 to 13 left of 72) are drawn as cracked stone; the game's are pale wood. They take a narrow
+# piece of one plank of the floor's wood (rows 39 to 88, clear of the plank edges) at the game rims'
+# mean colour, grain along each strip. The faces' texels are not square and differ between strips
+# (along by across, in model units: front 92 by 62, sides 73 by 45, back 71 by 57, hinge 71 by 49),
+# so each piece is sized to put one wood texel on 104 units both ways on every face.
 [[image.copy]]
-from = [80, 39, 89.5, 88]
+from = [84.75, 39, 88.45, 88]
 to = [0, 0, 72, 6.75]
 turn = 1
 tone = [144, 128, 88]
 
 [[image.copy]]
-from = [92, 39, 101, 88]
+from = [92, 39, 95.2, 88]
 to = [0, 6.75, 72, 13.5]
 turn = 1
 tone = [144, 128, 88]
 
 [[image.copy]]
-from = [80, 39, 89.5, 88]
+from = [80.5, 39, 84.1, 88]
 to = [114.5, 72.5, 120.5, 128]
 tone = [144, 128, 88]
 
 [[image.copy]]
-from = [92, 39, 101, 88]
+from = [96.5, 44, 99.75, 83]
 to = [120.5, 72.5, 128, 128]
 tone = [144, 128, 88]
 
