@@ -26,8 +26,7 @@ enum class VineStyle : uint8_t {
   Relief = 1,
   // Designed bark vines (tools/z3dmods/vine_tubes.py) over the card cleared to bark.
   Tubes = 2,
-  // Leafy ivy: the card alone until the install writes romfs/vines/ivy/ (the patch then finds its
-  // marker) and the core draws VideoCore::VineStyle::Ivy.
+  // Leafy ivy over the card: nothing drawn here, the ivy is the lawn's (lawn_host.hpp).
   Ivy = 3,
 };
 
