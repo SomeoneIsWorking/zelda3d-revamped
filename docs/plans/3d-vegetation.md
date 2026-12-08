@@ -215,9 +215,10 @@ kind's textures (`"vines": {"hang": ...}`). The scene's collision is not touched
 - Size: a room grows by at most `grass.ROOM_GROWTH`; models are grouped by material, so each
   carries its texture once. Room 0 grows by 328 KB (6048 triangles), room 3 by 40 KB.
 - Each added entry carries the game's own whole-room sphere (`vines.EVERYWHERE`, centre 0 and
-  radius 10000, as every OoT3D room's one entry): the game does cull the entries by their sphere,
-  and skipped room 0's stems under a sphere just round them (centre 5, 482, 85, radius 619) while
-  the entrance camera looked at them (run vines-hang); with the room's sphere they draw (vines-v1).
+  radius 10000, as every OoT3D room's one entry). The game draws an entry's model moved to the
+  entry's centre (issue 0013): room 0's stems under a sphere just round them (centre 5, 482, 85,
+  radius 619) were missing at the entrance (run vines-hang) because they drew 482 units up; with
+  centre 0 they draw in place (vines-v1).
 - Proof, the entrance after `warp:0x0`: `scratch/lanes/vines/proof/hang-before.png` and
   `hang-after.png` (run vines-final), cropped side by side in `hang-crop-before-after.png`; moving
   past them, `hang-moving-sheet.png`.
