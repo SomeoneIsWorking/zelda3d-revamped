@@ -1,9 +1,11 @@
 ---
 id: 0017
 title: Unpaced input tests wait on the clock
-status: open
+status: resolved
+symptom: input tests run with the frame limiter off never reach File 1 (the attract mode or title in their shots)
+tags: tooling,input-test
 created: 2026-12-03
-updated: 2026-12-05
+updated: 2026-12-08
 ---
 
 # Unpaced input tests wait on the clock
@@ -25,3 +27,15 @@ boot through the opening leave `UNPACED`.
 
 2026-12-04 (Fedora desktop): `slots-mm3d` the same, twice: black at "play", the title at
 "items-screen", then a "Save completed." box; it never reached File 1.
+
+## Fix (2026-12-08)
+
+`_oot3d_file_1` and `_mm3d_file_1` go through `_to_file_1`: Start and the A presses that choose
+File 1, a second apart, again until the app logs `mouse captured` (the mouse is the camera's once
+the patch's pad mode is Play), then three seconds for the room's first frames; two minutes without
+it fail the run. Presses the title is not ready for are lost and the next round takes them, so an
+unpaced run waits on the game, not on the clock.
+
+Proof (Fedora, windowed): `notebook-mm3d` (which never reached File 1) passes, its shots the map,
+the notebook and play (`scratch/lanes/openissues/proof/unpaced/notebook-mm3d-shots.png`);
+`slots-mm3d`, `oot3d` and `report` pass.
