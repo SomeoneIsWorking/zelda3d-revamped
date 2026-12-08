@@ -222,6 +222,18 @@ FrameInterpolation::FrameInterpolation(Emulator &emulator, const std::filesystem
         .alpha = field(*table, "effect_alpha"),
     });
   }
+  if (has(*table, "layout_draw_calls")) {
+    section.layouts.emplace(LayoutAddresses{
+        .drawCalls = fields(*table, "layout_draw_calls"),
+        .drawArg = field(*table, "layout_draw_arg"),
+        .root = field(*table, "layout_root"),
+        .children = field(*table, "widget_children"),
+        .childCount = field(*table, "widget_child_count"),
+        .layout = field(*table, "widget_layout"),
+        .world = field(*table, "widget_world"),
+        .worldAlpha = field(*table, "widget_world_alpha"),
+    });
+  }
   if (const auto link = LinkFields::read(manifest); link && link->has("draw_fraction")) {
     section.drawFraction = link->at("draw_fraction");
   }
@@ -234,7 +246,8 @@ FrameInterpolation::FrameInterpolation(Emulator &emulator, const std::filesystem
     });
   }
   // The camera track declares the cuts every blend obeys; the effects live in paired actors.
-  const bool blends = section.actors || section.skeletons || section.fades || section.materials;
+  const bool blends = section.actors || section.skeletons || section.fades || section.materials ||
+                      section.layouts;
   if (blends && !section.camera) {
     throw std::runtime_error("\"interpolation\" blends tracks without the camera's cuts");
   }
@@ -262,6 +275,7 @@ bool FrameInterpolation::setMode(Mode mode) {
                                 onSection(section);
                               }) ||
               (section.skeletons && !observeAll(replay, section.skeletons->drawCalls())) ||
+              (section.layouts && !observeAll(replay, section.layouts->drawCalls())) ||
               (section.materials && (!observeAll(replay, section.materials->stepCalls()) ||
                                      !observeAll(replay, section.materials->leadCalls(), true))))) {
     replay.Uninstall();
@@ -335,6 +349,9 @@ void FrameInterpolation::interpolate(Core::SectionReplay &replay, Section &secti
   if (section.effects && section.actors) {
     section.effects->sample(replay, *section.actors);
   }
+  if (section.layouts) {
+    section.layouts->sample(replay);
+  }
   std::vector<Core::SectionReplay::Input> inputs;
   if (section.camera) {
     auto camera = section.camera->inputs(kHalfway);
@@ -358,6 +375,7 @@ void FrameInterpolation::interpolate(Core::SectionReplay &replay, Section &secti
   blend(section.skeletons, totals_.skeletons);
   blend(section.fades, totals_.fades);
   blend(section.effects, totals_.effects);
+  blend(section.layouts, totals_.layouts);
   std::vector<Core::SectionReplay::Call> leads;
   if (section.materials) {
     const auto counts = section.materials->inputs(kHalfway, inputs, leads);
@@ -491,7 +509,9 @@ std::string FrameInterpolation::takeReport() {
          << " materials_paired=" << totals_.materials.paired
          << " materials_unpaired=" << totals_.materials.unpaired
          << " effects_paired=" << totals_.effects.paired
-         << " effects_unpaired=" << totals_.effects.unpaired;
+         << " effects_unpaired=" << totals_.effects.unpaired
+         << " layouts_paired=" << totals_.layouts.paired
+         << " layouts_unpaired=" << totals_.layouts.unpaired;
   if (!totals_.firstGxDifference.empty()) {
     report << " gx_first=" << totals_.firstGxDifference;
   }

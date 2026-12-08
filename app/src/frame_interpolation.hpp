@@ -10,6 +10,7 @@
 #include "effect_pool_track.hpp"
 #include "fade_track.hpp"
 #include "held_lock.hpp"
+#include "interp_layout_track.hpp"
 #include "material_track.hpp"
 #include "skeleton_track.hpp"
 #include "gx_cmdlist.hpp"
@@ -64,6 +65,7 @@ private:
     std::optional<FadeTrack> fades{};
     std::optional<MaterialTrack> materials{};
     std::optional<EffectPoolTrack> effects{};
+    std::optional<LayoutTrack> layouts{};
     // The patch's draw fraction in the link block, where the patch keeps one: an in-between's
     // draw reads how far it is from the newer tick, for the draws that step on a tick count.
     std::optional<uint32_t> drawFraction{};
@@ -131,6 +133,7 @@ private:
     Pairing fades;
     Pairing materials;
     Pairing effects;
+    Pairing layouts;
   };
   Totals totals_;
 };

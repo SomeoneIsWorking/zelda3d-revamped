@@ -475,6 +475,18 @@ cuts.
   on (207 207 208 209 210 211 213 214 ...) where off holds each step for two (205 207 207 209
   209 211 211 214 ...); scratch/runs/zora-step3, zora-off. The Kakariko intro's step map, which
   showed the card stepping (kakcs-step `step1.png`), is clean (kakcs-step2).
+- MM3D's place name card and its other UI layouts: blended (2026-12-08). The card is the
+  `Joker.Main.Telop` layout, stepped and worked out by `UiLayout_Calc` in the screen step before
+  the draw (decomp/mm3d `docs/ui.md` "[quote removed]"), so a replay drew the newer tick's.
+  The layout track (`app/src/interp_layout_track.hpp`) takes the layouts the draw queues (r1 of
+  `LayoutDrawManager_Draw`'s list add) and their widgets' `world` and `worldAlpha` at the
+  section's start, sub-layouts included, and blends each widget paired by address; a layout one of
+  whose widgets moved more than 24 pixels in a tick (a cursor jumping a cell) is drawn as it is.
+  Entering Deku Palace, the band and the name step with interpolation off and change on every
+  present with it on (scratch/runs/card-on, card-off: presents 36 to 44 change by 0.88 0.89 0.86
+  2.83 0.89 0.89 0.90 0.85 on, 2.48 0 1.56 0 3.47 0 1.60 0 off; step map over presents 12 to 52:
+  9 pixels step on, the band's 1617 and 1106 off); 59 leak-checked replays over the fade leak
+  nothing (card-leak).
 - OoT3D models' own material animations: interpolated. `Model_Update` (0x3FED90), run for each
   model the draw queues, tail-branches to `AnimPlayer_Update` on the model's player
   (`MODEL_UPDATE_MATERIAL_CALL`, decomp/oot3d `docs/frame.md` "Material animations"), as MM3D's
@@ -533,9 +545,8 @@ cuts.
     draw, so a replay draws the newer tick's presses; the draw would blend each point the replay's
     fraction of the way from its previous tick's press while its place is unchanged.
   - MM3D, every place-name card (Deku Palace, Romani Ranch, Woodfall Temple, Great Bay Coast,
-    Zora Hall): the card fades at the tick rate, each in-between the same as a tick
-    (`mm-card-steps-84-92.png`: 0, 2.9, 0, 8.0, 0, 3.0, 0, 10.9). It is a UI layout's animation
-    (decomp/mm3d `docs/ui.md`), not the N64 `TitleCardContext` OoT3D's fade track blends.
+    Zora Hall): the card faded at the tick rate (`mm-card-steps-84-92.png`: 0, 2.9, 0, 8.0, 0,
+    3.0, 0, 10.9); blended since by the layout track (the place name card entry above).
   - Not covered: OoT3D's Goron City, the Shadow, Spirit and Ice temples, the Well; MM3D's Snowhead
     and its temple, Great Bay Temple, Ikana and Stone Tower, the rooftop and the inn (the runs were
     stopped for other sessions' use of the Ally, and the Goron City run crashed in a recording).

@@ -82,6 +82,17 @@ material_loop = ["AnimPlayer.loop"]
 material_paused = ["AnimPlayer.paused"]
 cmab_anim_offset = ["CmabHeader.animOffset"]
 cmab_frame_count = ["CmabAnim.frameCount"]
+# The layout track: the UI layouts LayoutDrawManager_Draw queues (r1 of its list add, decomp/mm3d
+# docs/ui.md "The screen step"), worked out by UiLayout_Calc before the draw, and each widget's
+# screen transform and alpha it left; a sub-layout hangs from a widget.
+layout_draw_calls = [["LayoutDrawManager_Draw", "LAYOUT_DRAW_MANAGER_LIST_ADD_CALL"]]
+layout_draw_arg = [1]
+layout_root = ["UiLayout.root"]
+widget_children = ["UiWidget.children"]
+widget_child_count = ["UiWidget.childCount"]
+widget_layout = ["UiWidget.layout"]
+widget_world = ["UiWidget.world"]
+widget_world_alpha = ["UiWidget.worldAlpha"]
 # The GSP interrupt lock: the interrupt thread holds it at the title screen's section starts, and a
 # replay, which runs no other thread, starts with it free (decomp/mm3d docs/frame.md "The GSP
 # interrupt lock").
