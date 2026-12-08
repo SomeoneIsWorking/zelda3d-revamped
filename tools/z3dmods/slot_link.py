@@ -40,6 +40,8 @@ FIELDS = (
     Field("lawn_eye", "float", 4, 3, "patch: View.eye at the marker's draw"),
     Field("lawn_at", "float", 4, 3, "patch: View.lookAt at the marker's draw"),
     Field("lawn_trail", "float", 4, 4 * TRAIL, "patch: at the marker's draw, the points the lawn bends from: x, y, z, how hard 0 to 1"),
+    Field("vine_scene", "uint16_t", 2, 1, "patch: the scene whose vines the vines' marker draws, plus one; 0 for none"),
+    Field("vine_marker", "uint32_t", 4, 1, "patch: the GPU address of the vines' marker's vertex arrays; 0 before it is made"),
     Field("slots_drawn", "uint8_t", 1, 1, "patch: 1 while the screen that assigns slots draws them itself, so the app draws none over it"),
 )
 

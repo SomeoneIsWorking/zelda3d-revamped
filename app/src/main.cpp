@@ -13,6 +13,7 @@
 #include "game_window.hpp"
 #include "hud.hpp"
 #include "lawn_host.hpp"
+#include "vine_host.hpp"
 #include "menu_canvas.hpp"
 #include "mod_swap.hpp"
 #include "mouse_aim.hpp"
@@ -78,6 +79,7 @@ void play(const AppConfig &config, GameWindow &window, PadInput &pad, Emulator &
   const std::filesystem::path manifest = config.userDir / game.options;
   ModSwap mods(emulator, manifest.parent_path(), options.blockAddress());
   const LawnHost lawn(emulator, manifest);
+  const VineHost vines(emulator, manifest);
   while (!window.closeRequested()) {
     const GameScreens screens(window, emulator, manifest);
     SlotLink link(emulator, pad, manifest);
@@ -147,6 +149,7 @@ int direct(const AppConfig &config, const GameSetup &game, PadInput &pad) {
   MouseAim aim(window, emulator, pad, link, config.userDir / game.options);
   FrameInterpolation interpolation(emulator, config.userDir / game.options);
   const LawnHost lawn(emulator, config.userDir / game.options);
+  const VineHost vines(emulator, config.userDir / game.options);
   Repl repl(emulator, window, pad, options, mods, aim, interpolation);
   std::cout << "ready\n" << std::flush;
   repl.serve(std::cin, std::cout);

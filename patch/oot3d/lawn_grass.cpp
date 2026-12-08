@@ -5,7 +5,7 @@
 #include "play_update.hpp"
 
 #include "../common/guest.hpp"
-#include "romfs_file.hpp"
+#include "marker_model.hpp"
 #include "slot_link.hpp"
 #include "symbols.hpp"
 
@@ -15,23 +15,9 @@ namespace z3dmods::oot3d {
 
 namespace {
 
-using AllocFn = void *(*)(void *allocator, uint32_t size, const char *file, uint32_t line);
-using CmbInitFn = void (*)(void *manager, void *cmb);
-using CmbUploadFn = uint32_t (*)(void *manager, int32_t gpu);
-using CreateFn = void *(*)(void *factory, void *manager, int32_t shared);
-using SetMatrixFn = void (*)(void *model, const float *matrix);
-using QueueFn = void (*)(void *model, int32_t arg);
 using DrawAllFn = void (*)(void *play, void *actorCtx);
-using LightsInitFn = void (*)(void *lights);
-using NewLightsFn = uint8_t *(*)(void *lightCtx, void *gfx);
-using BindAllFn = void (*)(void *lights, void *listHead, const float *position);
-using LightsDrawFn = void (*)(void *lights, void *modelLights);
 
 inline constexpr char kMarkerPath[] = "rom:/grass/marker.cmb";
-// gResourceAllocator's and gModelLightsAllocator's vtable entry that allocates.
-inline constexpr uint32_t kAllocEntry = 3 * sizeof(uint32_t);
-inline constexpr int32_t kMatrixFloats = 12;
-inline constexpr float kIdentity[kMatrixFloats] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0};
 // The actors whose feet bend the lawn.
 inline constexpr uint32_t kWalkers[] = {kActorCatPlayer, kActorCatNpc, kActorCatEnemy};
 // A trail point keeps this much of its press each tick once its foot lifts: half in a fifth of a
@@ -60,7 +46,8 @@ public:
   void update(uint8_t *play) {
     if (!loaded_) {
       loaded_ = true;
-      load();
+      marker_.load(kMarkerPath);
+      slotLink().lawn_marker = marker_.vertices();
     }
     ticks_++;
     for (Point &point : trail_) {
@@ -77,7 +64,7 @@ public:
         step(actor, eye);
       }
     }
-    if (marker_ != nullptr) {
+    if (marker_.made()) {
       slotLink().lawn_scene = static_cast<uint16_t>(guest::read<int16_t>(play, kPlaySceneNum) + 1);
     }
   }
@@ -91,7 +78,7 @@ public:
   }
 
   void draw(uint8_t *play) {
-    if (marker_ == nullptr) {
+    if (!marker_.made()) {
       return;
     }
     volatile SlotLink &link = slotLink();
@@ -107,41 +94,10 @@ public:
       link.lawn_trail[4 * i + 2] = trail_[i].z;
       link.lawn_trail[4 * i + 3] = trail_[i].press;
     }
-    light(play);
-    guest::write<uint8_t>(marker_, kModelDrawn, 1);
-    guest::function<SetMatrixFn>(kModelSetMatrix)(marker_, kIdentity);
-    guest::function<QueueFn>(kModelQueue)(marker_, 0);
+    marker_.draw(play);
   }
 
 private:
-  static void *allocate(uintptr_t allocatorAt, uint32_t size) {
-    const auto allocator = guest::read<uintptr_t>(allocatorAt);
-    const auto alloc = guest::read<AllocFn>(guest::read<uintptr_t>(allocator) + kAllocEntry);
-    return alloc(reinterpret_cast<void *>(allocator), size, kMarkerPath, 0);
-  }
-
-  // The marker, made as an actor's model is (decomp docs/frame.md "Models") with lights of its own
-  // that draw() lights; its CMB manager, uploaded as ZAR_GetCMBByIndex makes one.
-  void load() {
-    void *cmb = readRomFile(kMarkerPath);
-    if (cmb == nullptr) {
-      return;
-    }
-    void *manager = allocate(kResourceAllocator, kCmbManagerSize);
-    guest::function<CmbInitFn>(kCmbManagerInit)(manager, cmb);
-    guest::write<uintptr_t>(manager, kCmbManagerOwner, kModelSystem + kModelSystemCmbOwner);
-    guest::function<CmbUploadFn>(kCmbManagerUpload)(manager, 1);
-    auto *factory = guest::read<uint8_t *>(kModelSystem + kModelSystemFactory);
-    lights_ = allocate(kModelLightsAllocator, kModelLightsSize);
-    guest::function<LightsInitFn>(kModelLightsInit)(lights_);
-    guest::write<uint32_t>(lights_, 0, guest::read<uint32_t>(factory, kModelFactoryLightsOwner));
-    void *shared = guest::read<void *>(factory, kModelFactorySharedContext);
-    guest::write<void *>(factory, kModelFactorySharedContext, lights_);
-    marker_ = guest::function<CreateFn>(kModelFactoryCreate)(factory, manager, 1);
-    guest::write<void *>(factory, kModelFactorySharedContext, shared);
-    slotLink().lawn_marker = guest::read<uint32_t>(manager, kCmbManagerVertices);
-  }
-
   // An actor's feet on its floor near the eye, or where it stands when its draw keeps none, press the trail.
   void step(uintptr_t actor, const float *eye) {
     const uintptr_t world = actor + kActorWorld;
@@ -208,17 +164,8 @@ private:
     *target = {x, y, z, same && target->press > hard ? target->press : hard};
   }
 
-  // Lit as Gameplay_Draw lights the rooms' models (Room_LightAll): the scene's lights, no point lights.
-  void light(uint8_t *play) {
-    void *lightCtx = play + kPlayLightCtx;
-    uint8_t *bound = guest::function<NewLightsFn>(kLightContextNewLights)(lightCtx, guest::read<void *>(play, 0));
-    guest::function<BindAllFn>(kLightsBindAll)(bound, guest::read<void *>(lightCtx, 0), nullptr);
-    guest::function<LightsDrawFn>(kLightsDrawRoom)(bound, lights_);
-  }
-
   bool loaded_ = false;
-  void *marker_ = nullptr;
-  void *lights_ = nullptr;
+  MarkerModel marker_;
   uint32_t ticks_ = 0;
   Point trail_[kTrailPoints] = {};
 };
@@ -235,10 +182,12 @@ void leaveLawnGrass() {
   lawnGrass.leave();
 }
 
-// Gameplay_Draw's call of Actor_DrawAll (hooks.s): the actors, then the lawn's marker.
+// Gameplay_Draw's call of Actor_DrawAll (hooks.s): the actors, then the lawn's and the vines'
+// markers.
 void drawActors(void *play, void *actorCtx) {
   guest::function<DrawAllFn>(kActorDrawAll)(play, actorCtx);
   lawnGrass.draw(static_cast<uint8_t *>(play));
+  drawVineWalls(play);
 }
 
 } // namespace z3dmods::oot3d
