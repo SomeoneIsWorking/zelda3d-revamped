@@ -1,7 +1,7 @@
 ---
 id: 0045
 title: Deku Tree vines are flat cards
-status: open
+status: fixed
 symptom: the Deku Tree's climbable vine walls and hanging vines are painted on flat cards
 state_items: S003
 tags: vines,render
@@ -54,11 +54,13 @@ where the faces meet, rather than a texture drawn off the game's layout.
 
 ## 3D vines (2026-12-08)
 
-The climbing walls (`dg01_tuta_01*`) are 3D since 2026-12-08: vines designed on each face of the
-card (trunks, vines and tendrils that wander, twist, split and cross) drawn as round bark tubes by
-the host GPU with a shader of their own, over the card with its painted vines cleared to plain
-bark (`docs/plans/3d-vegetation.md`, "The climbing walls drawn by the host GPU"). Proof at room 0's
-wall, scene 0 (`scratch/lanes/vines/proof/woven-*`). Collision is the card's, untouched.
+The climbing walls (`dg01_tuta_01*`) are in relief since 2026-12-08: the card's painting, its
+joins fixed, inflated by a round profile of its distance to its edge and drawn by the host GPU
+over the card in the card's own texture and colour, shaded from a normal map of the relief, the
+tree's wall showing through the gaps (`docs/plans/3d-vegetation.md`, "[quote removed]"
+). Proof at room 0's wall, scene 0 (`scratch/lanes/vines/proof/relief-*`). Collision is the
+card's, untouched. The designed bark vines before it (`woven-*`) were replaced: the user asked for
+the painting itself made 3D and the wall to show through.
 
 The hanging stems under the ledges (`dg01_tuta_02`) stay cards: the crossed ribbons built for them
 read in play as the same flat stems, only dimmer, and were not taken.
@@ -81,8 +83,8 @@ flows across the join and in the pack's breaks there
 (`scratch/lanes/vines/proof/climb-seam-game-vs-pack-offline.png`, left game, right pack; the
 entrance column at x 115, y 152). Measured with `scratch/lanes/vines/py/seams.py`.
 
-So the segments are the pack's art, not the game's geometry. The user's call (2026-12-08): the
-pack's vine-wall image can be dropped once the walls are 3D.
-
-Gone with the 3D walls: the wall card's painted vines are cleared to plain bark, the pack's
-misjoined art with them.
+So the segments are the pack's art, not the game's geometry. Fixed (2026-12-08) in the pack's
+image itself: `pack_fixes.py`'s `join` crossfades the two rows and the two columns that meet into
+the same art (`sets/pack-fixes/henriko-oot3d-5.0a.toml`); across a join 0.2 to 0.3% of the
+alpha-tested texels differ now, as between neighbouring rows. In play:
+`scratch/lanes/vines/proof/relief-seam-before-after.png`.

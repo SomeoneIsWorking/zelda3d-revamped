@@ -222,16 +222,90 @@ kind's textures (`"vines": {"hang": ...}`). The scene's collision is not touched
   `hang-after.png` (run vines-final), cropped side by side in `hang-crop-before-after.png`; moving
   past them, `hang-moving-sheet.png`.
 
-### The climbing walls drawn by the host GPU (2026-12-08)
+### The climbing walls in relief, drawn by the host GPU (2026-12-08)
 
 The user, through the coordinator, 2026-12-08: the vines wanted in 3D are the climbable walls
 (`dg01_tuta_01*`), drawn by a host pass like the lawn's, the card behind them, collision untouched.
-After the first host build: "[quote removed]" The coordinator's
-brief then: designed vines, not traced ones; a host shader of their own (bark, round shading, a
-dark band at the wall, a shadow on it); the card's painted vines hidden; iterate on an offline
-preview before installing. Their review of the woven preview: "[quote removed]".
+After the designed vines below: "[quote removed]"
+, and the wall behind the vines must show through
+their gaps as it does on the card, not become a flat brown slab.
 
-Two builds before this one were not taken:
+What is built:
+- Seams: the card's pieces meet a quarter of the texture apart (row 64 against row 192, column 64
+  against column 128, `docs/issues/deku-vines.md`); the game's art is drawn to join there and the
+  pack's is not. `tools/z3dmods/pack_fixes.py` gained `join`: within `width` texels of the two
+  lines each texel is crossfaded (premultiplied) towards the one as far from the other line,
+  halfway at the lines. The table (`sets/pack-fixes/henriko-oot3d-5.0a.toml`) joins the vine
+  wall's rows across its columns 0 to 192 and its columns, 3 texels wide. Across a join 5 to 7% of
+  the alpha-tested texels differed; now 0.2 to 0.3%, as between neighbouring rows
+  (`scratch/lanes/vines/py/seam_metric.py`; offline `scratch/lanes/vines/relief/join_cmp.png`).
+- Relief (`tools/z3dmods/vine_walls.py`): the seam-fixed painting is inflated as it is. Each
+  opaque texel stands out of the card by `r * sqrt(1 - (1 - d / r)^2)`, d its distance to the
+  painting's edge (erosions alternating square and cross, near round), r = 4 texels and capped
+  there, so a thin vine is a round tube and a mass of them a rounded cushion. The mesh is square
+  cells of the texture, 2 texels a side, over the squares the painting covers (a clear square gets
+  none, so the tree's wall shows between the vines), each in the card triangle holding its
+  middle, merged up to 8 texels where the corners' heights give every height inside within 0.3
+  texels. Each cell carries the card's vertex colour and the distance to the room's wall behind
+  its triangle (a ray into the room's other meshes; 1 to 2.5 units in room 0). Two 64-byte cells
+  make a 128-byte instance; scene 0 has 188k cells (12 MB).
+- Normal map: the same relief with the painting's own shading as a little grain (its fine
+  luminance against its broad, 0.6 texels high), as normals across the texture's columns and rows
+  and out of the card, and in alpha how open each texel is (darker where the relief lies below
+  its surroundings). The install writes it beside the pack's image as the card texture's pack
+  normal map (`tex1_..._mip0.norm.png`), which Azahar loads with the texture.
+- Drawing (fork `video_core: the climbing vine walls in relief`): the marker is two unit squares
+  and their shadows; VinePrologue places each corner on its cell, raised its height off the card,
+  and hands the card's own fragment shader the cell's texture coordinates and the card's colour,
+  so the cell has the card's texture, combiner, alpha test and fog. The fragment shader of a vine
+  draw (UserConfig `vine`, `FragmentModule::WriteVine`) then shades it from the normal map
+  (bound by `BindVineNormals`, the Vulkan path never bound custom normal maps): relative to the
+  flat card, so where the relief faces out it keeps the painting's own light, turned to the key
+  light (above, a little to one side, off the wall) brighter, away from it darker, creases darker.
+  The shadow squares lie on the wall behind, moved away from the light by how far the cell stands
+  off it, drawn dark at every other texel of an ordered dither.
+- Offline preview: `scratch/lanes/vines/py/preview_relief.py` draws room 0 with its meshes in
+  their game textures, the card and the relief and its shadow as the core does
+  (`scratch/lanes/vines/preview/r2-*.png`: game camera, 45 degrees, close, close at an angle;
+  `r2-dolly.mp4`, the camera moving along the wall).
+- The shadow was first an ordered 4x4 dither; in play it read as a screen of dots in the gaps, so
+  it is a scattered grain (a hash of the pixel), 40% of the texels.
+- Deku Tree: 193167 cells in scene 0 (12.4 MB), 26930 in the boss scene (1.7 MB).
+- Proof, room 0's wall after `warp:0x0` (`scratch/lanes/vines/proof/`; the app at 60 fps
+  presents, 3x):
+  - `relief-crop-before-after.png`: `respawn:0x0,0,118,0,-150,0x8000`, left the pack's card
+    (run seam-1), right the relief (run relief-4), 2x; the relief has the card's colour.
+  - `relief-seam-before-after.png`: the same frames' upper wall at 3x: on the left the vines break
+    along the row and column where the card's pieces meet; on the right they run on.
+  - `relief-game.png`, `relief-side45.png` (`respawn:0x0,0,190,0,-210,0x9B97`, and
+    `relief-side45-crop.png`), `relief-close.png`, `relief-closeside.png`: the preview's views.
+  - `relief-orbit.mp4` (sheet `relief-orbit-sheet.png`): the camera swung slowly across the wall
+    round Link, 10 s, interpolation on.
+  - `relief-climb.mp4` (sheet `relief-climb-sheet.png`): Link climbing it, the game's camera close,
+    interpolation on. No flicker between the relief and the card under it: where the relief meets
+    the card its height is 0 and its colour the card's.
+
+#### The alternative if the relief does not satisfy: leafy climbing vines (not built)
+
+The user shared a reference for a second option, 2026-12-08: custom leafy climbing vines like ivy
+draped over a structure, with thin stems running over the wall, dense small leaves on them, and
+some hanging off the edges. Built, it would be procedural stems laid over the climbable card (as
+the designed vines' runs were, thinner), with the leaves drawn as instanced alpha-tested cards
+through the host lawn's instanced pass (the grass blades' technique), swaying with the lawn's
+wind. Recorded only, for the case where the relief is not taken.
+
+#### Designed vines (built and replaced, 2026-12-08)
+
+After the first host build the user said: "[quote removed]" The
+coordinator's brief then: designed vines, not traced ones; a host shader of their own (bark, round
+shading, a dark band at the wall, a shadow on it); the card's painted vines hidden. Built (commit
+"[quote removed]"): trunks, vines and tendrils
+designed on each flat face, woven, twisting, splitting, as round bark tubes from 128-byte
+segments with their own fragment shader, over the card cleared to plain bark (81416 segments in
+scene 0). Proof: `scratch/lanes/vines/proof/woven-*`. Replaced because the cleared card became a
+flat slab where the tree's wall showed through, and the vines were no longer the painting's.
+
+Two builds before that were not taken:
 - Painted strands traced into curves (a ridge tracer over the art's shading) and drawn as tubes
   wearing the game's painting through the card's own texture coordinates: in play a muddy mesh of
   thin fragments crossing at random angles, the smeared painting wrapped round them, nothing
@@ -240,43 +314,6 @@ Two builds before this one were not taken:
 - Per-segment colours through the game's combiner: never shown. The first in-game runs of both
   were on a stale app: `z3dmods install` reuses an existing `build/app/z3d` (app.py `binary`), so
   a new core revision needs that binary removed before installing.
-
-What is built:
-- Design (`tools/z3dmods/vine_walls.py`): each climbing card is split into its flat wall faces in
-  the world (triangles whose normals agree, floors and ceilings left out). On each face, vines
-  of three kinds wander up it on slants from bottom to top: trunks (7.5 texels of the card's
-  texture in radius, thinning to 0.7 at the top), vines (4.5) and tendrils (2, growing over part
-  of the face and tapering out at both ends), at irregular places, each radius wandering by 14%
-  (knots and bumps), easing in at the face's sides. Some vines twist round the nearest trunk
-  for a stretch, in front of it and behind by turns; some split off another with a smooth Y and
-  rejoin it or taper out. Where two cross, the thinner lies over the thicker, rising and settling
-  smoothly, and the one under darkens. The design is seeded by room, mesh and face, the same at
-  every install. Room 0's wall gets a dozen vines.
-- Drawing: each run of points is a run of segments (128 bytes each, `vines/<scene id>.bin`), the
-  marker (`vines/marker.cmb`) a twelve-sided tube segment and a flat strip for its shadow. The
-  core (fork `video_core: climbing vines drawn at their marker's draw`) places the marker once a
-  segment in the game's own vertex shader (VinePrologue) and draws it with a fragment shader of its
-  own in place of the game's combiner (GenerateVineFragmentShader): bark grain running along the
-  vine with knots, a key light from above and off the wall, a soft highlight, the side against the
-  wall darkening to a band where it meets it, and the shadow strip on the wall, faded at its
-  edges by an ordered dither (no blending in that pipeline). The bark's colour is the game's vine
-  palette pulled halfway to the pack's golden olive, each vine tinted a little apart.
-- The card behind: its painted vines cleared to plain bark (the wall's colour from the game's
-  texture, a faint grain repeating every quarter so the card's pieces join), through the texture
-  pack's image of it; the rest of a texture (other cards' sprites) stays the game's. Without a
-  texture pack the card keeps its painted vines.
-- Offline preview: `scratch/lanes/vines/py/preview.py` draws a room's designed vines over the
-  cleared card with a 1:1 numpy port of both shaders (3 s, 115 MB, three views); the design was
-  iterated there (`scratch/lanes/vines/preview/p1..p10-all.png`) before installing.
-- Deku Tree: 81416 segments in scene 0 (10.4 MB) and 12905 in the boss scene.
-- Proof, room 0's wall after `warp:0x0`:
-  - `scratch/lanes/vines/proof/woven-crop-before-after.png`: `respawn:0x0,0,118,0,-150,0x8000`,
-    left the pack's card (run wall-before), right the woven vines (run woven-1), 2x.
-  - `woven-side45-crop.png`: from about 50 degrees off the wall's normal
-    (`respawn:0x0,0,190,0,-210,0x9B97`, run woven-side), the vines standing off the bark.
-  - `woven-climb-sheet.png`: Link climbing it (run woven-climb).
-  - The in-game frames match the preview's (`preview/p10-all.png`); in play the bark comes out
-    paler than in the preview.
 
 ### The first try: tubes baked into the rooms
 

@@ -85,8 +85,8 @@ class GameSet:
     # words for our inputs.
     text: str | None
     # The vine cards stood out as 3D vines: each kind and the texture names it takes. "climb" and
-    # "hang"[quote removed]"walls" are drawn by the app's renderer
-    # (vine_walls.py), their cards' painted vines cleared to plain bark.
+    # "hang"[quote removed]"walls" are drawn by the app's renderer in relief
+    # over their cards (vine_walls.py).
     vines: dict[str, str] | None = None
 
 
@@ -251,17 +251,28 @@ def _vined_rooms(rooms: dict[str, bytes], kinds: dict[str, str] | None, cleared:
 
 
 def _vine_walls(rooms: dict[str, bytes], kinds: dict[str, str] | None, rules: bgcheck.Rules | None,
-                pack: TexturePack | None) -> tuple[dict[str, bytes], dict[str, bytes]]:
-    """The files of the climbing vine walls the z3d app draws (vine_walls), and the pack images
-    that clear their cards' painted vines to plain bark."""
+                pack: TexturePack | None, fixes: Path | None) -> tuple[dict[str, bytes], dict[str, bytes]]:
+    """The files of the climbing vine walls the z3d app draws in relief (vine_walls), and the
+    normal maps the pack gives their cards' textures: the pack's painting with its fixes
+    (pack_fixes) inflated, or the game's own without a pack."""
     pattern = (kinds or {}).get("walls")
     if rules is None or not pattern:
         return {}, {}
-    out, lines = vine_walls.files(rooms, pattern, rules.scene_ids())
+    reliefs = {}
+    normal_maps = {}
+    for name, (texture, first, game) in vine_walls.textures(rooms, pattern).items():
+        painting = None
+        if pack is not None:
+            file = pack.name(game, first, texture.format)
+            painting = pack_fixes.image(pack.root, fixes, file) if fixes else None
+            painting = painting or pack.replacement(game, first, texture.format)
+        reliefs[name] = vine_walls.maps(painting or game, (texture.width, texture.height))
+        if painting is not None:
+            normal_maps[file.removesuffix(".png") + ".norm.png"] = vine_walls.normal_map(reliefs[name])
+    out, lines = vine_walls.files(rooms, pattern, rules.scene_ids(), reliefs)
     for line in lines:
         print(f"Vine walls, {line}")
-    images = vine_walls.card_images(rooms, pattern, pack)
-    return out, images
+    return out, normal_maps
 
 
 def _lawns(rooms: dict[str, bytes], rules: bgcheck.Rules | None) -> dict[str, bytes]:
@@ -330,7 +341,8 @@ def _stepped_rooms(rom: ctr.Ncch, base_romfs: Path | None, floored: dict[str, by
 
 
 def _made_rooms(game: GameSet, rom: ctr.Ncch, base_romfs: Path | None, pack: TexturePack | None, code: bytes,
-                stairs_layers: tuple[options.Layer, ...], decomp: symbols.Decomp | None) -> room_cache.Rooms:
+                stairs_layers: tuple[options.Layer, ...], decomp: symbols.Decomp | None,
+                fixes: Path | None) -> room_cache.Rooms:
     """Every room the set changes: floors mapped, grounds faded, grass, lawns, and each stairs
     layer's stepped rooms with the stone's images."""
     game_rooms = _rooms(rom, base_romfs)
@@ -359,12 +371,12 @@ def _made_rooms(game: GameSet, rom: ctr.Ncch, base_romfs: Path | None, pack: Tex
         for scene, use in uses.items():
             print(f"{layer.label} {scene}: {use}")
     grounds = {**grounds, **_lawns(game_rooms, rules if game.grass else None)}
-    walls, wall_cards = _vine_walls(game_rooms, game.vines, rules, pack)
+    walls, wall_maps = _vine_walls(game_rooms, game.vines, rules, pack, fixes)
     grounds = {**grounds, **walls}
     for name, steps in sorted(stone.chosen.items()):
         print(f"Stone layers, {name}: {'stone' if stairs_stone.reads_as_stone(steps) else 'painted'}"
               f" (hue {steps.hue:.0f}, saturation {steps.saturation:.2f})")
-    return room_cache.Rooms(grounds, rooms, {**stone.pack_images, **cleared.pack_images, **wall_cards})
+    return room_cache.Rooms(grounds, rooms, {**stone.pack_images, **cleared.pack_images, **wall_maps})
 
 
 def install(cfg: Config, game: GameSet) -> Path:
@@ -392,7 +404,8 @@ def install(cfg: Config, game: GameSet) -> Path:
     key = room_cache.digest(cfg.repo, game, stairs_layers, decomp)
     made = room_cache.load(cfg.app_data, game.title_id, key)
     if made is None:
-        made = _made_rooms(game, rom, base_romfs, pack, code, stairs_layers, decomp)
+        fix_table = cfg.repo / "sets" / game.textures["fixes"] if game.textures and "fixes" in game.textures else None
+        made = _made_rooms(game, rom, base_romfs, pack, code, stairs_layers, decomp, fix_table)
         room_cache.save(cfg.app_data, game.title_id, key, made)
     else:
         print(f"{game.title_id}: rooms reused, their inputs unchanged")
