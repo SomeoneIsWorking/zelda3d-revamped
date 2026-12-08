@@ -6,8 +6,21 @@
 #include <cmath>
 
 namespace z3d::app {
+namespace {
 
-void CameraTrack::sample(Core::SectionReplay &replay) {
+Vec3 normalized(Vec3 v) {
+  const float length = std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+  if (length > 0.0F) {
+    for (float &component : v) {
+      component /= length;
+    }
+  }
+  return v;
+}
+
+} // namespace
+
+void CameraTrack::sample(Core::SectionReplay &replay, const Emulator &emulator) {
   Sample sample;
   sample.play = readStart<uint32_t>(replay, addresses_.play);
   if (sample.play == 0) {
@@ -44,8 +57,26 @@ void CameraTrack::sample(Core::SectionReplay &replay) {
   if (sample.camera != 0 && addresses_.door) {
     sample.animState = readStart<int16_t>(replay, sample.camera + addresses_.door->cameraAnimState);
   }
-  if (sample.camera != 0 && addresses_.drawPhase) {
-    sample.drawPhase = readStart<int16_t>(replay, sample.camera + addresses_.drawPhase->phase);
+  if (addresses_.viewUpdateCamera && sample.camera != 0 &&
+      readStart<int8_t>(replay, sample.play + *addresses_.viewUpdateCamera) != 0) {
+    // The draw ran the camera again: the frame showed the view and camera it left.
+    const auto eye = readEnd<Vec3>(emulator, sample.play + addresses_.viewEye);
+    const auto at = readEnd<Vec3>(emulator, sample.play + addresses_.viewAt);
+    const auto up = readEnd<Vec3>(emulator, sample.play + addresses_.viewUp);
+    const auto fovy = readEnd<float>(emulator, sample.play + addresses_.viewFovy);
+    const auto cameraEye = readEnd<Vec3>(emulator, sample.camera + addresses_.cameraEye);
+    const auto cameraAt = readEnd<Vec3>(emulator, sample.camera + addresses_.cameraAt);
+    if (!eye || !at || !up || !fovy || !cameraEye || !cameraAt) {
+      previous_.reset();
+      current_.reset();
+      return;
+    }
+    sample.viewEye = *eye;
+    sample.viewAt = *at;
+    sample.viewUp = *up;
+    sample.fovy = *fovy;
+    sample.cameraEye = *cameraEye;
+    sample.cameraAt = *cameraAt;
   }
   if (addresses_.shot) {
     const ShotCutAddresses &shot = *addresses_.shot;
@@ -79,29 +110,17 @@ std::optional<std::vector<Core::SectionReplay::Input>> CameraTrack::inputs(float
     }
     return out;
   };
-  Vec3 up = lerp(from.viewUp, to.viewUp, t);
-  const float length = std::sqrt(up[0] * up[0] + up[1] * up[1] + up[2] * up[2]);
-  if (length > 0.0F) {
-    for (float &component : up) {
-      component /= length;
-    }
-  }
   std::vector<Core::SectionReplay::Input> out{
       replayInput(to.play + addresses_.viewEye, shaken(from.cameraEye, to.cameraEye, to.viewEye)),
       replayInput(to.play + addresses_.viewAt, shaken(from.cameraAt, to.cameraAt, to.viewAt)),
-      replayInput(to.play + addresses_.viewUp, up),
+      replayInput(to.play + addresses_.viewUp, normalized(lerp(from.viewUp, to.viewUp, t))),
       replayInput(to.play + addresses_.viewFovy, lerp(from.fovy, to.fovy, t)),
-      // The draw updates the camera again where the look sets the view: from the in-between camera.
       replayInput(to.camera + addresses_.cameraEye, lerp(from.cameraEye, to.cameraEye, t)),
       replayInput(to.camera + addresses_.cameraAt, lerp(from.cameraAt, to.cameraAt, t)),
   };
-  if (addresses_.drawPhase) {
-    const DrawPhaseAddresses &phase = *addresses_.drawPhase;
-    const auto function = static_cast<int16_t>(phase.function);
-    if (from.function == function && to.function == function) {
-      out.push_back(
-          replayInput(to.camera + phase.phase, lerpAngle(from.drawPhase, to.drawPhase, t)));
-    }
+  if (addresses_.viewUpdateCamera) {
+    // The in-between shows the blended view; the draw does not run the camera again.
+    out.push_back(replayInput(to.play + *addresses_.viewUpdateCamera, int8_t{0}));
   }
   return out;
 }

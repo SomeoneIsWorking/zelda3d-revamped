@@ -1,10 +1,12 @@
 // The camera track of frame interpolation (docs/plans/replay-interpolation.md): View_LookAt's
 // inputs in the play state's view, blended between two ticks without the quake, with the newer
 // tick's quake added back, and the active camera's eye and at, which the draw's own camera update
-// starts from.
+// starts from. Where the draw runs the camera again, each tick's view and camera are the ones that
+// draw left, and the replay's draw does not run it.
 #pragma once
 
 #include "core/section_replay.h"
+#include "emulator.hpp"
 #include "motion_blend.hpp"
 
 #include <array>
@@ -31,13 +33,6 @@ struct DoorCutAddresses {
   uint32_t cameraAnimState; // offset in a camera
   uint32_t doorFunction;
   uint32_t doorFarSide;
-};
-
-// A camera function that steps a binary angle of its own on each run in the draw (the crawlspace
-// camera's sway): blended from the two ticks' samples, then stepped once by the replay's draw.
-struct DrawPhaseAddresses {
-  uint32_t function;
-  uint32_t phase; // offset in a camera
 };
 
 // The cutscene shot cut: offsets in the play state of the cutscene's shot (the frames its eye and
@@ -70,9 +65,10 @@ struct CameraAddresses {
   uint32_t activeCamera;
   uint32_t cameraEye; // offsets in a camera
   uint32_t cameraAt;
-  // Needed by the door cut and the draw phase.
+  // Offset in the play state of the flag that has the draw run the active camera again.
+  std::optional<uint32_t> viewUpdateCamera{};
+  // Needed by the door cut.
   std::optional<CameraFunctionAddresses> function{};
-  std::optional<DrawPhaseAddresses> drawPhase{};
   // The cuts a game declares besides a restarted play state and another camera, where found.
   std::optional<DoorCutAddresses> door{};
   std::optional<ShotCutAddresses> shot{};
@@ -84,8 +80,9 @@ public:
   explicit CameraTrack(const CameraAddresses &addresses) : addresses_(addresses) {
   }
 
-  // Takes the tick's camera from the memory the section started from.
-  void sample(Core::SectionReplay &replay);
+  // Takes the tick's camera from the memory the section started from, or, where its draw ran the
+  // camera again, from the memory the real section left.
+  void sample(Core::SectionReplay &replay, const Emulator &emulator);
   // The view's inputs a fraction `t` of the way from the previous tick to this one, or nothing at
   // a cut: no previous tick, another play state or camera, or a play state started again (its
   // frame count not one on from the previous tick's: a scene change, warp or respawn), or, where
@@ -107,7 +104,6 @@ private:
     // The active camera's function index, and its animState.
     int16_t function = -1;
     int16_t animState = 0;
-    int16_t drawPhase = 0;
     uint16_t cutsceneEyeShot = 0;
     uint16_t cutsceneAtShot = 0;
     int32_t cutsceneShot = 0;

@@ -19,6 +19,8 @@ cameras = ["PlayState.cameraPtrs"]
 active_camera = ["PlayState.activeCamera"]
 camera_eye = ["Camera.eye"]
 camera_at = ["Camera.at"]
+# Set: the draw runs the active camera again (decomp/oot3d docs/camera.md "The per-frame update").
+view_update_camera = ["PlayState.view", "View.updateCamera"]
 # The active camera's function as Camera_Update picks it.
 camera_setting = ["Camera.setting"]
 camera_mode = ["Camera.mode"]
@@ -30,10 +32,6 @@ camera_mode_function = ["CameraMode.funcIdx"]
 camera_anim_state = ["Camera.animState"]
 door_camera_function = ["CAM_FUNC_SPEC9"]
 door_camera_far_side = ["CAM_SPEC9_ANIM_FAR_SIDE"]
-# The crawlspace camera steps its sway in the draw: blended, then stepped once by the replay's draw
-# (decomp/oot3d docs/camera.md "The crawlspace camera").
-camera_draw_phase_function = ["CAM_FUNC_SUBJ4"]
-camera_draw_phase = ["Camera.subj4Phase"]
 # The cutscene shot cut: the point lists' applied frames, which change only when
 # Camera_SetCSParams takes new lists, and command 0x97's segment (decomp/oot3d docs/cutscene.md).
 cutscene_eye_shot = ["PlayState.csCtx", "CutsceneContext.camEyeSplinePointsAppliedFrame"]

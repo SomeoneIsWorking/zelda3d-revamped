@@ -15,7 +15,7 @@ user listed them. The rest is not active until the user raises it.
 | ID | Capability or outcome | State | Record |
 |---|---|---|---|
 | S001 | Single-screen UI redesign (in progress) | verified | docs/plans/single-screen-menu-mockups.md, docs/plans/mm3d-notebook-quest-ui.md, docs/plans/mm3d-single-screen.md |
-| S002 | Interpolation missing in some scenes (crawlspace fixed; gaps in the plan's last entry) | partial | docs/plans/replay-interpolation.md, docs/issues/oot3d-crawl-camera-not-interpolated.md |
+| S002 | Interpolation missing in some scenes (crawlspace and every camera the draw runs blended; gaps in the plan's last entry) | partial | docs/plans/replay-interpolation.md, docs/issues/oot3d-crawl-camera-not-interpolated.md |
 | S003 | "3D vines" | missing | docs/plans/3d-vegetation.md, docs/issues/deku-vines.md |
 | S004 | More skips, chest opening among them | partial: Start scene skip verified for chests (both games), a small-key door and a switch's look (OoT3D); MM3D's item-get camera ends behind Link; MM3D doors and looks, boss doors not shown yet | docs/plans/scene-skip.md |
 | S005 | More misaligned chest textures fixed | verified: OoT3D's treasure chest, small and big, on the game's layout (Deku Tree big chest at scale 9, 2026-12-08); the boss key chest and MM3D's gold and boss chests are not in the packs, MM3D's brown chest already fits; left: the pack's own art (bottom arch, right strip) | docs/issues/chest-textures.md |
