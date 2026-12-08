@@ -26,12 +26,17 @@ def exec_line(cfg: Config) -> str:
     return " ".join(f'"{part}"' for part in (*cfg.tool_command, "play"))
 
 
+# The cover launchers such as Painted Wall show for the entry: a libretro-thumbnails name.
+BOX_ART = "3ds/Legend of Zelda, The - Ocarina of Time 3D (USA) (En,Fr,Es)"
+
+
 def desktop_entry(exec_: str, folder: Path | None = None) -> str:
     """The entry that opens the title picker; `folder` is its working directory."""
     return (f"[Desktop Entry]\nType=Application\nName={DISPLAY_NAME}\n"
             "Comment=Ocarina of Time 3D and Majora's Mask 3D with their mods\n"
             f"Exec={exec_}\n" + (f"Path={folder}\n" if folder else "") +
-            "Icon=z3d\nTerminal=false\nCategories=Game;\n")
+            "Icon=z3d\nTerminal=false\nCategories=Game;\n"
+            f"X-PaintedWall-BoxArt={BOX_ART}\n")
 
 
 # macOS: the packaged app (package_mac), installed for every account. The launcher that ran the
