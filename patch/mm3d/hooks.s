@@ -43,11 +43,11 @@
     b printer_update
 .section .expect.printer_update, "", %progbits
     .word 0xE92D4010 @ push {r4, lr}
-@ MainScreen_Draw's call of MainScreen_DrawMinimap; r0 is the play state (minimap.cpp).
+@ MainScreen_DrawMinimap overridden: the game's minimap moved to the top screen (minimap.cpp).
 .section .patch.minimap, "ax", %progbits
-    bl _ZN7z3dmods4mm3d11drawMinimapEPv
+    b _ZN7z3dmods4mm3d11drawMinimapEPv
 .section .expect.minimap, "", %progbits
-    .word 0xEBF41FC7 @ bl 0x2A326C
+    .word 0xE59F101C @ ldr r1, [pc, #28]
 @ Matrix_RotateY overridden: Target_Draw's turn of the arrow at an in-between's place
 @ (target_arrow.cpp).
 .section .patch.rotate_y, "ax", %progbits
@@ -256,6 +256,14 @@ _ZN7z3dmods4mm3d12cutsceneGameEPvS1_PKv:
 _ZN7z3dmods4mm3d18actorUpdateAllGameEPvS1_:
     push {r0, r1, r4, r5, r6, r7, r8, r9, r10, r11, lr}
     b kActorUpdateAll + 4
+@ The game's MainScreen_DrawMinimap: its first instruction loads its literal at +0x24.
+.text
+.global _ZN7z3dmods4mm3d11minimapGameEPv
+_ZN7z3dmods4mm3d11minimapGameEPv:
+    ldr r1, =kMainScreenDrawMinimap + 0x24
+    ldr r1, [r1]
+    b kMainScreenDrawMinimap + 4
+.ltorg
 @ ScheduleScreen_Draw's first instruction: the notebook's draw (notebook_screen.cpp).
 .section .patch.schedule_draw, "ax", %progbits
     b _ZN7z3dmods4mm3d18drawScheduleScreenEPvS1_

@@ -7,6 +7,9 @@
 #include <stdint.h>
 
 namespace z3dmods::mm3d {
+
+// The game's MainScreen_DrawMinimap, from hooks.s.
+void minimapGame(void *play);
 namespace {
 
 // The box in the top screen's 400x240 pixels, and the most a touch screen pixel grows to in it.
@@ -113,9 +116,9 @@ void insert(const Queue &to, uintptr_t batch, uint32_t priority) {
 
 } // namespace
 
-// In place of MainScreen_Draw's call of MainScreen_DrawMinimap (hooks.s).
+// MainScreen_DrawMinimap, overridden: the game's, then its batches moved to the top screen.
 void drawMinimap(void *play) {
-  guest::function<void (*)(void *)>(kMainScreenDrawMinimap)(play);
+  minimapGame(play);
   const Queue touch = queue(kDrawQueueTouch);
   const Queue top = queue(kDrawQueueTop);
   uintptr_t moved[kMostBatches] = {};

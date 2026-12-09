@@ -20,7 +20,6 @@ SECTIONS {
   .patch.camera_follow kCameraFollow : { KEEP(*(.patch.camera_follow)) }
   .patch.map_page kMapScreenDraw + kMapScreenDrawPageCall : { KEEP(*(.patch.map_page)) }
   .patch.map_info kMapScreenDraw + kMapScreenDrawInfoCall : { KEEP(*(.patch.map_info)) }
-  .patch.minimap kMainScreenDraw + 0xCC : { KEEP(*(.patch.minimap)) }
   .patch.items_page kItemScreenDraw + kItemScreenDrawPageCall : { KEEP(*(.patch.items_page)) }
   .patch.items_cell kItemScreenDraw + kItemScreenDrawCellCall : { KEEP(*(.patch.items_cell)) }
   .patch.masks_page kMaskScreenDraw + kMaskScreenDrawPageCall : { KEEP(*(.patch.masks_page)) }
@@ -43,6 +42,7 @@ SECTIONS {
   .patch.item_base_70 kItemScreenDrawBase + kItemScreenDrawBase70Call : { KEEP(*(.patch.item_base_70)) }
   .patch.item_base_icon kItemScreenDrawBase + kItemScreenDrawBaseIconCall : { KEEP(*(.patch.item_base_icon)) }
   .patch.item_base_held kItemScreenDrawBase + kItemScreenDrawBaseHeldCall : { KEEP(*(.patch.item_base_held)) }
+  .patch.minimap kMainScreenDrawMinimap : { KEEP(*(.patch.minimap)) }
   .patch.schedule_draw kScheduleScreenDraw : { KEEP(*(.patch.schedule_draw)) }
   .patch.schedule_update kScheduleScreenVtable + kScheduleScreenUpdateSlot * 4 : { KEEP(*(.patch.schedule_update)) }
   .patch.options_update kOptionsScreenVtable + kOptionsScreenUpdateSlot * 4 : { KEEP(*(.patch.options_update)) }

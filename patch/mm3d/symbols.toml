@@ -1,7 +1,6 @@
 # Guest constants generated from the MM3D decomp, USA 1.0 layout (tools/z3dmods/symbols.py).
 
 [functions]
-kMainScreenDraw = "MainScreen_Draw"
 kTargetDraw = "Target_Draw"
 kMatrixRotateY = "Matrix_RotateY"
 kMainScreenDrawMinimap = "MainScreen_DrawMinimap"
