@@ -577,9 +577,12 @@ cuts.
   - MM3D, every place-name card (Deku Palace, Romani Ranch, Woodfall Temple, Great Bay Coast,
     Zora Hall): the card faded at the tick rate (`mm-card-steps-84-92.png`: 0, 2.9, 0, 8.0, 0,
     3.0, 0, 10.9); blended since by the layout track (the place name card entry above).
-  - Not covered: OoT3D's Goron City, the Shadow, Spirit and Ice temples, the Well; MM3D's Snowhead
-    and its temple, Great Bay Temple, Ikana and Stone Tower, the rooftop and the inn (the runs were
-    stopped for other sessions' use of the Ally, and the Goron City run crashed in a recording).
+  - Scanned 2026-12-09 with the light and soft sprite tracks (scratch/runs/s-* in the interp2
+    worktree, maps in scratch/lanes/interp2/maps/): nothing steps in OoT3D's Goron City, Shadow
+    Temple or Spirit Temple, standing or walking (0 refused). Not covered yet: OoT3D's Ice Cavern
+    and the Well; MM3D's Snowhead and its temple, Great Bay Temple, Ikana and Stone Tower, the
+    rooftop and the inn (the scan was stopped when the Fedora host ran low on memory; the list
+    is scratch/lanes/interp2/scan-mm.txt).
   - A recording's GPU memory: the core's `RendererVulkan::TryRenderScreenshotWithHostMemory`
     makes a frame image for each capture and frees its view and framebuffer but not the image, so
     every recorded present keeps about 3.9 MiB of VRAM (OoT3D at 3x: 864 MiB to 3681 MiB over 720
