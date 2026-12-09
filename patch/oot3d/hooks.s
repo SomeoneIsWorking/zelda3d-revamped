@@ -205,22 +205,21 @@
     nop
 .section .expect.base_minimap, "", %progbits
     .word 0x0A000092 @ beq: mounted
-@ The game's own B button on the top screen (the bow while mounted, a minigame's item): ours
-@ shows it (hud.toml). TopHud_UpdateButtons keeps its ring off screen in every mode, and
-@ TopHud_Draw does not draw its item and count.
-.section .patch.base_b_ring, "ax", %progbits
-    b . + 0x18
-.section .expect.base_b_ring, "", %progbits
-    .word 0x0A000004 @ beq: no B button mode
-.section .patch.base_b_item, "ax", %progbits
-    nop
-.section .expect.base_b_item, "", %progbits
-    .word 0x1BFB2E77 @ blne HudItemButtons_Draw
 @ PadMgr_RequestPadData: the pad word its ocarina note mapping reads, after The One Screen's hook.
 .section .patch.song_notes, "ax", %progbits
     bl song_notes
 .section .expect.song_notes, "", %progbits
     .word 0xE1A08000 @ mov r8, r0
+@ TopHud_UpdateButtons and HudItemButtons_Draw overridden: the game's own B button on the top screen
+@ kept off it, ours shows it (top_hud.cpp, hud.toml).
+.section .patch.top_hud_buttons, "ax", %progbits
+    b _ZN7z3dmods5oot3d19updateTopHudButtonsEv
+.section .expect.top_hud_buttons, "", %progbits
+    .word 0xE92D4030 @ push {r4, r5, lr}
+.section .patch.item_buttons_draw, "ax", %progbits
+    b _ZN7z3dmods5oot3d15drawItemButtonsEPv
+.section .expect.item_buttons_draw, "", %progbits
+    .word 0xE92D4070 @ push {r4-r6, lr}
 @ TextRenderer_Init overridden: every renderer keeps its font in the static glyph texture
 @ (font_atlas.cpp).
 .section .patch.text_renderer_init, "ax", %progbits
@@ -381,3 +380,11 @@ _ZN7z3dmods5oot3d15defaultCharGameEPKv:
 _ZN7z3dmods5oot3d13findGlyphGameEPKvjPv:
     push {r4, r5, r6, r7, r8}
     b kQbfFindGlyph + 4
+.global _ZN7z3dmods5oot3d17topHudButtonsGameEv
+_ZN7z3dmods5oot3d17topHudButtonsGameEv:
+    push {r4, r5, lr}
+    b kTopHudUpdateButtons + 4
+.global _ZN7z3dmods5oot3d19itemButtonsDrawGameEPv
+_ZN7z3dmods5oot3d19itemButtonsDrawGameEPv:
+    push {r4, r5, r6, lr}
+    b kHudItemButtonsDraw + 4
