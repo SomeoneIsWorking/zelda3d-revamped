@@ -64,8 +64,10 @@ add_executable(z3d
   src/effect_pool_track.cpp
   src/fade_track.cpp
   src/held_lock.cpp
+  src/light_track.cpp
   src/material_track.cpp
   src/skeleton_track.cpp
+  src/soft_sprite_track.cpp
   src/frame_interpolation.cpp
   src/replay_leak_check.cpp
   src/gx_cmdlist.cpp

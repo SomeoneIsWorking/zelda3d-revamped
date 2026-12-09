@@ -548,10 +548,28 @@ cuts.
     standing): 533880 stepping pixels before, 72 after (HUD glyph edges and specks); crops
     `dd-crops.png` (floor, presents 40-48): before 6.65, 0.11, 10.78, 0.11; after 3.85, 3.78,
     7.28, 7.29; off 0, 10.60, 0, 7.04. `interp leakcheck`: 59 replays, 0 refused, 0 leaking.
-  - OoT3D, the Fire Temple's lobby: the three torch flames over the stairs step
-    (`fire-flames-steps-20-26.png`: 2.8, 0.3, 4.5, 0.3).
-  - OoT3D, the Water Temple: the ripples and bubbles round Link step
-    (`water-ripples-steps-20-26.png`: 6.1, 0.9, 6.9, 0.9): an effect pool the track does not name.
+  - OoT3D, the Fire Temple's lobby: the three torch flames over the stairs stepped
+    (`fire-flames-steps-20-26.png`: 2.8, 0.3, 4.5, 0.3). They are `En_Light`s whose update sets
+    their light's colour and radius from `Rand_ZeroOne` each tick (decomp/oot3d docs/frame.md
+    "Lights"). Fixed 2026-12-09 by the light track (`app/src/light_track`, `light_*` keys): the
+    play state's light list walked before the draw, each light paired by its `LightInfo` and type,
+    its position, colour and radius blended. Step map (scratch/lanes/interp2/fire-before-map.png,
+    fire-after-map.png, 61 presents from `loadstate fire2`): 3934 stepping pixels before, none
+    after; crops `fire-crops.png` (presents 40-48): before 0.30, 3.89, 0.26, 4.07; after 1.78,
+    1.65, 2.46, 2.00; off 3.01, 0, 4.00, 0.
+  - OoT3D, the Water Temple: the ripples and bubbles round Link stepped
+    (`water-ripples-steps-20-26.png`: 6.1, 0.9, 6.9, 0.9). They are soft sprites (`EffectSs`,
+    decomp/oot3d docs/frame.md "Effects"), which no track named. Fixed 2026-12-09 by the soft
+    sprite track (`app/src/soft_sprite_track`, `soft_sprite_*` keys): the effects in use walked
+    from the active list's sentinel, each paired by its record while type, update and spawn point
+    are unchanged and life has not grown, its position blended and the regs its update works out
+    for the draw (a ripple's radius and alpha, dust's alpha and scale). Diving from `loadstate
+    water` and coming up (presents 98-148): stepping pixels 105200 before
+    (`water-before-map.png`), 481 after (`water-after-map.png`); crops `water-crops.png` (the
+    ripples at the lower left, presents 110-118): before 10.74, 0.85, 10.43, 1.22; after 6.40,
+    5.97, 6.26, 5.62; off 0, 11.03, 0, 10.86. Run report: lights 1435 paired, 0 unpaired; soft
+    sprites 1810 paired, 259 unpaired (new ones). `interp leakcheck` over both scenes: 166
+    replays, 0 refused, 0 leaking.
   - OoT3D, Hyrule Field: a spot of the host lawn by Link's feet. `patch/oot3d/lawn_grass.cpp`
     keeps its trail of foot presses in the update and copies the tick's trail into the link in the
     draw, so a replay draws the newer tick's presses; the draw would blend each point the replay's
