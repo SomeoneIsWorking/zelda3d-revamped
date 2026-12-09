@@ -18,11 +18,13 @@
 #include <stdint.h>
 
 namespace z3dmods::mm3d {
+
+// The game's TouchPanelReader_ReadLatest, from hooks.s.
+bool readTouchGame(void *reader, void *status);
 namespace {
 
 using LayoutDrawFn = void (*)(void *manager, void *layout, int32_t queue, int32_t order);
 using DrawQueueFn = void (*)(void *manager, int32_t queue, void *context);
-using ReadTouchFn = bool (*)(void *reader, void *status);
 
 // The touch screens the patch has the game draw on the top screen.
 inline constexpr uintptr_t kScreensOnTop[] = {
@@ -152,10 +154,11 @@ void drawFileDialogs(void *manager, void *layout, int32_t /*queue*/, int32_t ord
   queueLayout(manager, layout, kDrawQueueTop3, order);
 }
 
-// Input_ReadTouch's read of the stylus: across the top screen while a touch screen the patch has
-// the game draw there is up, as the app maps the pointer over it (screens.toml touch_menus).
+// TouchPanelReader_ReadLatest, overridden (Input_ReadTouch's read of the stylus): across the top
+// screen while a touch screen the patch has the game draw there is up, as the app maps the pointer
+// over it (screens.toml touch_menus).
 bool readTouch(void *reader, void *status) {
-  const bool read = guest::function<ReadTouchFn>(kTouchPanelReadLatest)(reader, status);
+  const bool read = readTouchGame(reader, status);
   const auto active = guest::read<uintptr_t>(kUiScreenContext + kUiActiveScreen);
   if (onTop(active)) {
     const auto x = guest::read<uint16_t>(status, kTouchStatusX);
