@@ -65,6 +65,10 @@ public:
       }
     }
     ticks_++;
+    for (int32_t i = 0; i < kTrailPoints; i++) {
+      before_[i] = trail_[i];
+      beforePlaced_[i] = placed_[i];
+    }
     for (Point &point : trail_) {
       point.press = point.press * kLetGo > kLetGone ? point.press * kLetGo : 0.0F;
     }
@@ -111,11 +115,21 @@ public:
       link.lawn_eye[i] = guest::read<float>(view, kViewEye + i * sizeof(float));
       link.lawn_at[i] = guest::read<float>(view, kViewAt + i * sizeof(float));
     }
+    // An in-between (draw_fraction below 0, docs/plans/replay-interpolation.md) draws each point
+    // that fraction of the way from the tick before, while the same foot holds it; a point moved to
+    // a new foot since is drawn as it is now.
+    const float t = 1.0F + link.draw_fraction;
     for (int32_t i = 0; i < kTrailPoints; i++) {
-      link.lawn_trail[4 * i] = trail_[i].x;
-      link.lawn_trail[4 * i + 1] = trail_[i].y;
-      link.lawn_trail[4 * i + 2] = trail_[i].z;
-      link.lawn_trail[4 * i + 3] = trail_[i].press;
+      Point point = trail_[i];
+      if (t < 1.0F && placed_[i] == beforePlaced_[i]) {
+        const Point &from = before_[i];
+        point = {from.x + (point.x - from.x) * t, from.y + (point.y - from.y) * t,
+                 from.z + (point.z - from.z) * t, from.press + (point.press - from.press) * t};
+      }
+      link.lawn_trail[4 * i] = point.x;
+      link.lawn_trail[4 * i + 1] = point.y;
+      link.lawn_trail[4 * i + 2] = point.z;
+      link.lawn_trail[4 * i + 3] = point.press;
     }
     marker_.draw(play);
     if (ivyTable_ != kNoIvy) {
@@ -186,6 +200,7 @@ private:
           target = &point;
         }
       }
+      placed_[target - trail_]++;
     }
     *target = {x, y, z, same && target->press > hard ? target->press : hard};
   }
@@ -196,6 +211,11 @@ private:
   uint8_t ivyTable_ = kNoIvy;
   uint32_t ticks_ = 0;
   Point trail_[kTrailPoints] = {};
+  // Each point's count of moves to a new foot, and the trail and counts as the tick before left
+  // them: an in-between blends a point only while its count is unchanged.
+  uint32_t placed_[kTrailPoints] = {};
+  Point before_[kTrailPoints] = {};
+  uint32_t beforePlaced_[kTrailPoints] = {};
 };
 
 constinit LawnGrass lawnGrass;
