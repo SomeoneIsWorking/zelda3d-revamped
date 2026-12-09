@@ -16,10 +16,12 @@
 #include <stdint.h>
 
 namespace z3dmods::mm3d {
+
+// The game's FileSelectScreen_Init and FileSelectScreen_UpdateStart, from hooks.s.
+uint32_t fileSelectInitGame(void *screen, void *context);
+void fileStartGame(void *screen, void *context);
 namespace {
 
-using InitFn = uint32_t (*)(void *screen, void *context);
-using UpdateFn = void (*)(void *screen, void *context);
 using LayoutDrawFn = void (*)(void *manager, void *layout, int32_t queue, int32_t order);
 
 struct Rect {
@@ -163,16 +165,16 @@ bool fileStartPageShown(const void *screen) {
   return FileStartPage::shown(screen);
 }
 
-// FileSelectScreen's vtable entry for FileSelectScreen_Init (hooks.s).
+// FileSelectScreen_Init, overridden: the game's, then the Start page built.
 uint32_t initFileSelect(void *screen, void *context) {
-  const uint32_t result = guest::function<InitFn>(kFileSelectScreenInit)(screen, context);
+  const uint32_t result = fileSelectInitGame(screen, context);
   startPage.build(screen);
   return result;
 }
 
-// FileSelectScreen_Update's call of FileSelectScreen_UpdateStart.
+// FileSelectScreen_UpdateStart, overridden: the game's, then the Start page's own.
 void updateFileStart(void *screen, void *context) {
-  guest::function<UpdateFn>(kFileSelectScreenUpdateStart)(screen, context);
+  fileStartGame(screen, context);
   startPage.update(screen);
 }
 
