@@ -21,10 +21,11 @@ namespace z3dmods::mm3d {
 
 // The game's TouchPanelReader_ReadLatest, from hooks.s.
 bool readTouchGame(void *reader, void *status);
+// The game's LayoutDrawManager_DrawQueue, from hooks.s.
+void drawQueueGame(void *manager, int32_t queue, void *context);
 namespace {
 
 using LayoutDrawFn = void (*)(void *manager, void *layout, int32_t queue, int32_t order);
-using DrawQueueFn = void (*)(void *manager, int32_t queue, void *context);
 
 // The touch screens the patch has the game draw on the top screen.
 inline constexpr uintptr_t kScreensOnTop[] = {
@@ -76,7 +77,7 @@ public:
     const uint32_t count = count_;
     count_ = 0;
     if (count == 0) {
-      guest::function<DrawQueueFn>(kLayoutDrawManagerDrawQueue)(manager, queue, context);
+      drawQueueGame(manager, queue, context);
       return;
     }
     const float lines = static_cast<float>(kTopTargetWidth) / kTopHeight;
@@ -87,7 +88,7 @@ public:
       const uint32_t fromY = pixel(kTopWidth - rect.right);
       const uint32_t toY = pixel(kTopWidth - rect.left) - 1;
       scissor(fromX | fromY << 16U, toX | toY << 16U);
-      guest::function<DrawQueueFn>(kLayoutDrawManagerDrawQueue)(manager, queue, context);
+      drawQueueGame(manager, queue, context);
     }
     scissor(0, (kTopTargetWidth - 1) | (kTopTargetHeight - 1) << 16U);
   }
@@ -175,8 +176,13 @@ void clipTopQueue1(const TopRect &rect) {
   queueClip.arm(rect);
 }
 
-// Graph_DrawTopScreen's draw of queue 1.
-void drawTopQueue1(void *manager, int32_t queue, void *context) {
+// LayoutDrawManager_DrawQueue overridden: queue 1 is drawn by Graph_DrawTopScreen alone, clipped to
+// the rects armed since; every other queue is the game's.
+void drawQueue(void *manager, int32_t queue, void *context) {
+  if (queue != kDrawQueueTop1) {
+    drawQueueGame(manager, queue, context);
+    return;
+  }
   queueClip.drawQueue(manager, queue, context);
 }
 

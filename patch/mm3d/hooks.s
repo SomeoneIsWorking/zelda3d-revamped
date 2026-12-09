@@ -103,11 +103,6 @@ save_entry:
     pop {r0-r3, r12, lr}
     push {r4, r5, r6, r7, r8, lr}
     b kPlaySaveAtStatue + 4
-@ Graph_DrawTopScreen's draw of queue 1 (top_touch_screen.cpp).
-.section .patch.top_queue_1, "ax", %progbits
-    bl _ZN7z3dmods4mm3d13drawTopQueue1EPviS1_
-.section .expect.top_queue_1, "", %progbits
-    .word 0xEB0056C6 @ bl 0x126810
 @ MessageMgr_DrawWindow's queueing of play's message box, which the item screens place
 @ (item_screens.cpp).
 .section .patch.message_window, "ax", %progbits
@@ -249,6 +244,12 @@ _ZN7z3dmods4mm3d13readTouchGameEPvS1_:
 _ZN7z3dmods4mm3d18fileSelectInitGameEPvS1_:
     push {r0, r1, r4, r5, r6, r7, r8, r9, r10, r11, lr}
     b kFileSelectScreenInit + 4
+@ The game's LayoutDrawManager_DrawQueue.
+.text
+.global _ZN7z3dmods4mm3d13drawQueueGameEPviS1_
+_ZN7z3dmods4mm3d13drawQueueGameEPviS1_:
+    push {r4, r5, r6, r7, r8, r9, r10, lr}
+    b kLayoutDrawManagerDrawQueue + 4
 @ The game's FileSelectScreen_UpdateStart.
 .text
 .global _ZN7z3dmods4mm3d13fileStartGameEPvS1_
@@ -256,6 +257,12 @@ _ZN7z3dmods4mm3d13fileStartGameEPvS1_:
     push {r4, r5, r6, r7, r8, lr}
     b kFileSelectScreenUpdateStart + 4
 .ltorg
+@ LayoutDrawManager_DrawQueue overridden: queue 1, which only Graph_DrawTopScreen draws, clipped
+@ to the armed rects (top_touch_screen.cpp).
+.section .patch.draw_queue, "ax", %progbits
+    b _ZN7z3dmods4mm3d9drawQueueEPviS1_
+.section .expect.draw_queue, "", %progbits
+    .word 0xE92D47F0 @ push {r4-r10, lr}
 @ TouchPanelReader_ReadLatest overridden, Input_ReadTouch's read of the stylus (top_touch_screen.cpp).
 .section .patch.read_touch, "ax", %progbits
     b _ZN7z3dmods4mm3d9readTouchEPvS1_

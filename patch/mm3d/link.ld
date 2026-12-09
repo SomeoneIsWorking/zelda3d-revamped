@@ -7,7 +7,7 @@ screen_update_resume = kGameLoop + kGameLoopScreenUpdate + 4;
 SECTIONS {
   /* Fixed sites in address order. */
   .patch.screen_update kGameLoop + kGameLoopScreenUpdate : { KEEP(*(.patch.screen_update)) }
-  .patch.top_queue_1 kGraphDrawTopScreen + kGraphDrawTopQueue1Call : { KEEP(*(.patch.top_queue_1)) }
+  .patch.draw_queue kLayoutDrawManagerDrawQueue : { KEEP(*(.patch.draw_queue)) }
   .patch.read_touch kTouchPanelReadLatest : { KEEP(*(.patch.read_touch)) }
   .patch.play_update kPlayUpdate : { KEEP(*(.patch.play_update)) }
   .patch.message_window kMessageMgrDrawWindow + kMessageMgrDrawWindowCall : { KEEP(*(.patch.message_window)) }
