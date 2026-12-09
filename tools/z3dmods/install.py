@@ -12,6 +12,7 @@ import struct
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from z3dmods import (
     azahar_config,
@@ -94,8 +95,9 @@ class GameSet:
     # moss cards cut where their stems begin (vines.py), whose stems the app hangs in 3D (ivy.py);
     # "regions"[quote removed]"walls" styles and ivy over
     # their triangles on the scene's climbable collision (vines.region_rooms); "bark", the "walls"
-    # whose cards the designed vines clear to bark rather than to nothing.
-    vines: dict[str, str] | None = None
+    # whose cards the designed vines clear to bark rather than to nothing; "region_walls", each
+    # region texture's plain wall beside it (by texture name), painted over the patch under the ivy.
+    vines: dict[str, Any] | None = None
     # Grow ivy the z3d app draws over the climbable cards drawn with a texture whose name matches this.
     ivy: str | None = None
 
@@ -426,7 +428,7 @@ def _made_rooms(game: GameSet, rom: ctr.Ncch, base_romfs: Path | None, pack: Tex
     grown, with_ivy, with_stems = _ivy(climbing, game.ivy, game.vines, rules)
     grounds = {**grounds, **grown}
     if with_ivy:
-        variants = {**variants, ivy.VARIANT: ivy.card_images(climbing, game.ivy, regions, pack)}
+        variants = {**variants, ivy.VARIANT: ivy.card_images(climbing, game.ivy, regions, (game.vines or {}).get("region_walls"), pack)}
     if markers or with_ivy or with_stems:
         grounds[vine_walls.SCENES_PATH] = vine_walls.scenes(markers, with_ivy, with_stems)
     for name, steps in sorted(stone.chosen.items()):

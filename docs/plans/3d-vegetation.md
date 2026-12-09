@@ -455,9 +455,11 @@ between the leaves. The ivy's darker tone is not a problem to them; the leaves a
   `vines-tubes`: every card the set's `"ivy"` names cleared to nothing, Deku Tree included
   (`vine_tubes.card_images` without `bark`), its floor sprites kept; and for the opaque cards'
   climbable patches (the vines' `"regions"`, Kokiri Forest's `s04_ie_01x`), the pack's image
-  with each patch's texel box painted over with its plain wall (`vine_walls.region_wall`: the
-  texels `region_painting` does not take for vines, blurred 8 texels, premultiplied so only the
-  wall's texels count, with a faint grain).
+  with each patch's texel box painted over with the plain wall beside it (`vine_walls.region_wall`,
+  the set's vines `"region_walls"`: Kokiri Forest's cliff rock `s04_kabe_01r`, stretched over the
+  patch's tile). The user, 2026-12-09, of a first cut that filled the patch with the blurred colour
+  between its painted leaves (near black, a dark slab in the cliff): "[quote removed]"
+.
 - The app (`vine_host.cpp`) selects it while the choice is Ivy, as it selects the tubes' variant
   for Custom: the switch stays live, no reinstall. The other three choices select what they did.
 - Every alpha-tested card has the room's geometry behind it (a ray against the card's normal into

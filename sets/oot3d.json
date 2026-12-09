@@ -18,7 +18,7 @@
   "payload": "0x64C000",
   "stairs": "kaidan",
   "grass": "^s\\d\\d_kusa_\\d\\d$",
-  "vines": {"walls": "^(dg01_tuta_01|frs_(00_)?tuta_01$|dg_dod_02tuta_0$|jab_05_tuta_01$|s12_tuta_01$|s15_tuta_01$)", "stems": "^dg01_tuta_02", "regions": "^(s04_ie_01x|s04_02_en_01)$", "bark": "^dg01_tuta_01"},
+  "vines": {"walls": "^(dg01_tuta_01|frs_(00_)?tuta_01$|dg_dod_02tuta_0$|jab_05_tuta_01$|s12_tuta_01$|s15_tuta_01$)", "stems": "^dg01_tuta_02", "regions": "^(s04_ie_01x|s04_02_en_01)$", "bark": "^dg01_tuta_01", "region_walls": {"s04_ie_01x": "s04_kabe_01r"}},
   "ivy": "^(dg01_tuta_01|frs_(00_)?tuta_01$|dg_dod_02tuta_0$|jab_05_tuta_01$|s12_tuta_01$|s15_tuta_01$)",
   "hud": "hud/the-one-screen-891b60e.json",
   "text": "text/oot3d-usa.json",

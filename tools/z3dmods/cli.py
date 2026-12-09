@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from z3dmods import (
+    app,
     azahar,
     config,
     ctr,
@@ -66,6 +67,9 @@ def run_steps(args: argparse.Namespace) -> None:
     game = install.GameSet.named(cfg.repo, args.game)
     out = cfg.repo / "scratch" / "runs" / args.name
     if args.harness:
+        # A run shows the checkout as it is: the app is brought up to date first (an unchanged one
+        # costs a ninja no-op), never an older build left in place, here or sent to a host.
+        app.current_binary(cfg, app.HOST)
         with harness.HarnessSession(cfg, game, args.game, out / "harness.log", args.textures,
                                     args.dump_textures, args.resolution, args.option, args.language,
                                     args.host) as session:

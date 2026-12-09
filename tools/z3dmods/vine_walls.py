@@ -48,12 +48,11 @@ from __future__ import annotations
 
 import io
 import math
-import random
 import re
 import struct
 from dataclasses import dataclass
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageMath
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageMath, ImageStat
 
 from z3dmods import cmb, ground_uv, pica_texture, stairs, vines, zsi
 from z3dmods.stairs import _cross, _dot, _sub, _unit
@@ -218,39 +217,28 @@ def region_painting(image: Image.Image, size: tuple[int, int], boxes: list[tuple
     return out
 
 
-# A climbable patch's plain wall (region_wall): the wall's colour is its unpainted texels' blurred
-# this far (texels of the game's texture), with a grain this strong at these sizes (texels).
-REGION_WALL_BLUR = 8.0
-REGION_WALL_GRAIN = 0.12
-REGION_WALL_GRAIN_SIZES = (0.75, 2.25)
-
-
-def region_wall(image: Image.Image, size: tuple[int, int], boxes: list[tuple[float, float, float, float]]
-                ) -> Image.Image:
-    """An opaque card's painting `image` (of a texture of `size`) with the vines it paints inside
-    `boxes` (as region_painting's) given way to the plain wall, the rest as it was: each box filled
-    with the colour of the wall between its painted vines, blurred (REGION_WALL_BLUR), and a faint
-    grain, so the ivy over the climbable patch stands on a bare wall."""
-    rgb = image.convert("RGB")
-    inside = _inside(image.size, size, boxes)
-    scale = min(image.width / size[0], image.height / size[1])
-    wall = rgb.convert("RGBA")
-    wall.putalpha(ImageChops.multiply(ImageChops.invert(_region_vines(rgb)), inside))
-    # Premultiplied, the blur averages the wall's texels alone.
-    wall = wall.convert("RGBa").filter(ImageFilter.GaussianBlur(REGION_WALL_BLUR * scale)).convert("RGBA")
-    pick = random.Random(0)
-    grain = Image.new("L", image.size, 255)
-    for texels in REGION_WALL_GRAIN_SIZES:
-        cells = (max(1, round(image.width / (texels * scale))), max(1, round(image.height / (texels * scale))))
-        noise = Image.new("L", cells)
-        noise.putdata([round(255 * (1 - REGION_WALL_GRAIN * pick.random())) for _ in range(cells[0] * cells[1])])
-        grain = ImageChops.multiply(grain, noise.resize(image.size, Image.BICUBIC))
-    # The grain only darkens: the wall is lifted by its mean first.
-    lift = 1 / (1 - REGION_WALL_GRAIN / 2) ** len(REGION_WALL_GRAIN_SIZES)
-    plain = ImageChops.multiply(wall.convert("RGB").point(lambda v: min(255, round(v * lift))),
-                                Image.merge("RGB", (grain, grain, grain)))
-    out = Image.composite(plain, rgb, inside).convert("RGBA")
-    out.putalpha(image.getchannel("A") if image.mode == "RGBA" else Image.new("L", image.size, 255))
+def region_wall(image: Image.Image, size: tuple[int, int], boxes: list[tuple[float, float, float, float]],
+                wall: Image.Image) -> Image.Image:
+    """An opaque card's painting `image` (of a texture of `size`) with the climbable patch it
+    paints inside `boxes` (as region_painting's) given way to `wall`, the painting of the plain
+    wall the patch stands in (the set's vines "region_walls"), stretched over the boxes' extent;
+    the rest as it was, and scaled to the painting's mean light there: the room lights the patch
+    for its painting, so the rock is as light as the painting was. The ivy over the patch then
+    stands on the same rock as the walls beside it, as lit."""
+    sx, sy = image.width / size[0], image.height / size[1]
+    left, top = min(b[0] for b in boxes), min(b[1] for b in boxes)
+    right, bottom = max(b[2] for b in boxes), max(b[3] for b in boxes)
+    extent = (round(left * sx), round(top * sy), round(right * sx), round(bottom * sy))
+    out = image.convert("RGBA")
+    alpha = out.getchannel("A")
+    plain = wall.convert("RGB").resize((extent[2] - extent[0], extent[3] - extent[1]), Image.LANCZOS)
+    region = out.convert("L").crop(extent)
+    light = ImageStat.Stat(region).mean[0] / max(1.0, ImageStat.Stat(plain.convert("L")).mean[0])
+    plain = plain.point(lambda v: min(255, round(v * light)))
+    painted = out.convert("RGB")
+    painted.paste(plain, extent[:2])
+    out = Image.composite(painted, out.convert("RGB"), _inside(image.size, size, boxes)).convert("RGBA")
+    out.putalpha(alpha)
     return out
 
 
