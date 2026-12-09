@@ -8,10 +8,11 @@
 
 namespace z3dmods {
 
-// The tick's angle plus the in-between's fraction of a step; slot_link's draw_fraction is 0 in
-// every real draw.
-inline float targetArrowTurn(uint32_t angle, uint32_t step) {
-  return static_cast<float>(angle) + slotLink().draw_fraction * static_cast<float>(step);
+// The turn past the tick's angle, in radians, for the in-between's fraction of a step of `step`
+// binary angles; slot_link's draw_fraction is 0 in every real draw.
+inline float targetArrowLead(uint32_t step) {
+  constexpr float kRadiansPerBinaryAngle = 6.28318530717958647692F / 65536.0F;
+  return slotLink().draw_fraction * static_cast<float>(step) * kRadiansPerBinaryAngle;
 }
 
 } // namespace z3dmods

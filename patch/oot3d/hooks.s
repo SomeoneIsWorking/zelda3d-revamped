@@ -226,15 +226,6 @@
     b _ZN7z3dmods5oot3d16initTextRendererEPvS1_S1_jjjjj
 .section .expect.text_renderer_init, "", %progbits
     .word 0xE92D5FF0 @ push {r4-r12, lr}
-@ Target_Draw's turn of the arrow: r0 is the angle; arrow_turn leaves it in s0 as a float.
-.section .patch.arrow_turn_move, "ax", %progbits
-    bl arrow_turn
-.section .expect.arrow_turn_move, "", %progbits
-    .word 0xEE000A10 @ vmov s0, r0
-.section .patch.arrow_turn_convert, "ax", %progbits
-    nop
-.section .expect.arrow_turn_convert, "", %progbits
-    .word 0xEEB80A40 @ vcvt.f32.u32 s0, s0
 @ TextRenderer_AddGlyph, QbfFont_GetDefaultChar and QbfFont_FindGlyph overridden: each character's
 @ cell in the static glyph texture (font_atlas.cpp).
 .section .patch.add_glyph, "ax", %progbits
@@ -249,15 +240,13 @@
     b _ZN7z3dmods5oot3d9findGlyphEPKvjPv
 .section .expect.find_glyph, "", %progbits
     .word 0xE92D01F0 @ push {r4-r8}
+@ Matrix_RotateY overridden: Target_Draw's turn of the arrow at an in-between's place
+@ (target_arrow.cpp).
+.section .patch.rotate_y, "ax", %progbits
+    b _ZN7z3dmods5oot3d7rotateYEPvfi
+.section .expect.rotate_y, "", %progbits
+    .word 0xE92D4010 @ push {r4, lr}
 .text
-@ s1 holds the arrow's unit, which the game multiplies by next.
-arrow_turn:
-    push {r4, lr}
-    vpush {d0}
-    bl _ZN7z3dmods5oot3d9arrowTurnEj
-    vpop {d0}
-    vmov s0, r0
-    pop {r4, pc}
 @ s0, s2 and s4 hold the transform's terms and r2 the ocarina's state.
 song_list_width:
     push {r0-r5, r12, lr}
@@ -388,3 +377,7 @@ _ZN7z3dmods5oot3d17topHudButtonsGameEv:
 _ZN7z3dmods5oot3d19itemButtonsDrawGameEPv:
     push {r4, r5, r6, lr}
     b kHudItemButtonsDraw + 4
+.global _ZN7z3dmods5oot3d11rotateYGameEPvfi
+_ZN7z3dmods5oot3d11rotateYGameEPvfi:
+    push {r4, lr}
+    b kMatrixRotateY + 4

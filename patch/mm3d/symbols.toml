@@ -3,6 +3,7 @@
 [functions]
 kMainScreenDraw = "MainScreen_Draw"
 kTargetDraw = "Target_Draw"
+kMatrixRotateY = "Matrix_RotateY"
 kMainScreenDrawMinimap = "MainScreen_DrawMinimap"
 kCutsceneBeginScript = "Cutscene_BeginScript"
 kCutsceneStartScript = "CutsceneHandler_StartScript"
@@ -317,8 +318,7 @@ kScheduleEventStateSize = "ScheduleEventState"
 kActorListEntrySize = "ActorListEntry"
 
 [defines]
-kArrowTurnMove = "TARGET_DRAW_ARROW_TURN_MOVE"
-kArrowTurnConvert = "TARGET_DRAW_ARROW_TURN_CONVERT"
+kArrowTurnCall = "TARGET_DRAW_ARROW_TURN_CALL"
 kArrowTurnStep = "TARGET_ARROW_TURN_STEP"
 kDrawQueueCapacity = "LAYOUT_DRAW_QUEUE_CAPACITY"
 kLayoutIdNone = "LAYOUT_ID_NONE"
