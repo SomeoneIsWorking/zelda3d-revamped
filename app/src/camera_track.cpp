@@ -88,6 +88,14 @@ void CameraTrack::sample(Core::SectionReplay &replay, const Emulator &emulator) 
     sample.eyeGroupType = readStart<uint8_t>(replay, addresses_.group->eyeType);
     sample.atGroupType = readStart<uint8_t>(replay, addresses_.group->atType);
   }
+  if (addresses_.distortion) {
+    const DistortionAddresses &distortion = *addresses_.distortion;
+    sample.distortion = Distortion{
+        .target = readStart<std::array<float, 6>>(replay, sample.play + distortion.target),
+        .current = readStart<std::array<float, 6>>(replay, sample.play + distortion.current),
+        .speed = readStart<float>(replay, sample.play + distortion.speed),
+    };
+  }
   previous_ = current_;
   current_ = sample;
 }
@@ -120,6 +128,20 @@ std::optional<std::vector<Core::SectionReplay::Input>> CameraTrack::inputs(float
       replayInput(to.camera + addresses_.cameraEye, eye),
       replayInput(to.camera + addresses_.cameraAt, at),
   };
+  if (from.distortion && to.distortion && from.distortion->speed == to.distortion->speed &&
+      to.distortion->speed != 0.0F) {
+    // The draw's steps (current moved the speed's share toward the target) are linear in the two,
+    // so with the blended target and current each projection the draw makes is the blend of the
+    // two ticks' own.
+    std::array<float, 6> target{};
+    std::array<float, 6> current{};
+    for (std::size_t i = 0; i < target.size(); ++i) {
+      target[i] = lerp(from.distortion->target[i], to.distortion->target[i], t);
+      current[i] = lerp(from.distortion->current[i], to.distortion->current[i], t);
+    }
+    out.push_back(replayInput(to.play + addresses_.distortion->target, target));
+    out.push_back(replayInput(to.play + addresses_.distortion->current, current));
+  }
   if (addresses_.viewUpdateCamera) {
     // The in-between shows the blended view; the draw does not run the camera again.
     out.push_back(replayInput(to.play + *addresses_.viewUpdateCamera, int8_t{0}));

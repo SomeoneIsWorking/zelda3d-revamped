@@ -21,6 +21,12 @@ camera_eye = ["Camera.eye"]
 camera_at = ["Camera.at"]
 # Set: the draw runs the active camera again (decomp/oot3d docs/camera.md "The per-frame update").
 view_update_camera = ["PlayState.view", "View.updateCamera"]
+# The view's distortion (hot rooms, under water), stepped in the draw by View_StepDistortion
+# (decomp/oot3d docs/camera.md "The view's distortion"): its target, its current value, each an
+# orientation then a scale, and its speed.
+view_distortion = ["PlayState.view", "View.curDistortionOrientation"]
+view_distortion_target = ["PlayState.view", "View.distortionOrientation"]
+view_distortion_speed = ["PlayState.view", "View.distortionSpeed"]
 # The active camera's function as Camera_Update picks it.
 camera_setting = ["Camera.setting"]
 camera_mode = ["Camera.mode"]

@@ -106,6 +106,13 @@ FrameInterpolation::FrameInterpolation(Emulator &emulator, const std::filesystem
     if (has(*table, "view_update_camera")) {
       camera.viewUpdateCamera = field(*table, "view_update_camera");
     }
+    if (has(*table, "view_distortion")) {
+      camera.distortion = DistortionAddresses{
+          .target = field(*table, "view_distortion_target"),
+          .current = field(*table, "view_distortion"),
+          .speed = field(*table, "view_distortion_speed"),
+      };
+    }
     if (has(*table, "door_camera_function")) {
       camera.function = CameraFunctionAddresses{
           .cameraSetting = field(*table, "camera_setting"),
