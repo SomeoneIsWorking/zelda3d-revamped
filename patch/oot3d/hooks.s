@@ -5,16 +5,20 @@
     b _ZN7z3dmods5oot3d12stepCutsceneEPvS1_PKv
 .section .expect.cutscene_interpreter, "", %progbits
     .word 0xE92D4FF0 @ push {r4-r11, lr}
-@ Message layout: before each element is parsed, the text object, next character and index.
-.section .patch.text_element, "ax", %progbits
-    bl quick_text_element
-.section .expect.text_element, "", %progbits
-    .word 0xEB07810A @ bl 0x4C08C0
-@ Message layout: code 0x05 (instant text off) asks Quick Text first.
-.section .patch.instant_off, "a", %progbits
-    .word quick_text_instant_off
+@ Message_LayoutText, Text_ParseNextCharacter_maybe and MessageText_InstantOff overridden: Quick
+@ Text (quick_text.cpp).
+.section .patch.layout_text, "ax", %progbits
+    b _ZN7z3dmods5oot3d10layoutTextEPvS1_PKcjS1_
+.section .expect.layout_text, "", %progbits
+    .word 0xE92D4FFF @ push {r0-r11, lr}
+.section .patch.parse_next, "ax", %progbits
+    b _ZN7z3dmods5oot3d9parseNextEPvPKc
+.section .expect.parse_next, "", %progbits
+    .word 0xE92D0030 @ push {r4, r5}
+.section .patch.instant_off, "ax", %progbits
+    b _ZN7z3dmods5oot3d10instantOffEPv
 .section .expect.instant_off, "", %progbits
-    .word 0x002E06C8
+    .word 0xE59010D8 @ ldr r1, [r0, #216]
 @ Camera_Update overridden: the free camera after the game's update (free_camera.cpp).
 .section .patch.camera_update, "ax", %progbits
     b _ZN7z3dmods5oot3d12updateCameraEPvS1_
@@ -277,28 +281,12 @@ song_notes:
     pop {r1, lr}
     orr r8, r0, r1
     bx lr
-quick_text_element:
-    push {r0-r3, r12, lr}
-    mov r0, r5
-    mov r1, r8
-    mov r2, r9
-    bl _ZN7z3dmods5oot3d16quickTextElementEPvPKcj
-    pop {r0-r3, r12, lr}
-    b kTextParseNext
 save_entry:
     push {r0-r3, r12, lr}
     bl _ZN7z3dmods5oot3d10beforeSaveEv
     pop {r0-r3, r12, lr}
     push {r4, r5, r6, r7, r8, r9, r10, lr}
     b kSramWriteSave + 4
-@ With Quick Text on, code 0x05 goes straight to the handlers' common tail; off, to its own handler.
-quick_text_instant_off:
-    push {r0-r3, r12, lr}
-    bl _ZN7z3dmods5oot3d11quickTextOnEv
-    cmp r0, #0
-    pop {r0-r3, r12, lr}
-    bne kMessageLayoutText + 0xAEC
-    b kMessageLayoutText + 0x2E0
 @ The pause screens' updates and draws: each one's first instruction, then the rest of it.
 .global _ZN7z3dmods5oot3d18itemMenuUpdateGameEPv
 _ZN7z3dmods5oot3d18itemMenuUpdateGameEPv:
@@ -377,3 +365,15 @@ _ZN7z3dmods5oot3d15setMatricesGameEPvPfPKf:
 _ZN7z3dmods5oot3d16textRendererGameEPvS1_S1_jjjjj:
     push {r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
     b kTextRendererInit + 4
+.global _ZN7z3dmods5oot3d14layoutTextGameEPvS1_PKcjS1_
+_ZN7z3dmods5oot3d14layoutTextGameEPvS1_PKcjS1_:
+    push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b kMessageLayoutText + 4
+.global _ZN7z3dmods5oot3d13parseNextGameEPvPKc
+_ZN7z3dmods5oot3d13parseNextGameEPvPKc:
+    push {r4, r5}
+    b kTextParseNext + 4
+.global _ZN7z3dmods5oot3d14instantOffGameEPv
+_ZN7z3dmods5oot3d14instantOffGameEPv:
+    ldr r1, [r0, #216]
+    b kMessageTextInstantOff + 4
