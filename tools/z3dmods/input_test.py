@@ -1780,6 +1780,8 @@ DEBUG_WARPS = {"oot3d": (("Towns", "Kakariko Village"), ("Overworld", "Lake Hyli
 DEBUG_TIMES = {"oot3d": 1, "mm3d": 2}
 # How long the arrival is filmed, in shots one after another.
 DEBUG_CLIP_SECONDS = 8
+# Refill asked again after a refusal (an arrival cutscene still holding Link), each a few seconds on.
+DEBUG_REFILL_TRIES = 5
 
 
 def _debug_open(session: Session, row: str) -> None:
@@ -1860,9 +1862,19 @@ def _debug(session: Session, pad: Gamepad, game: str, file_1: Callable[[Session]
     session.key("stick", "up", 1.0)
     session.wait(1)
     session.shot("walked")
-    _debug_open(session, "refill")
-    session.key("menu", "a")
-    session.expect("debug: refill", 5)
+    # The place's arrival cutscene (Termina Field's) can still hold Link on a slow host: Refill is
+    # then refused with its reason, and asked again once the game is back in plain play.
+    for attempt in range(DEBUG_REFILL_TRIES):
+        _debug_open(session, "refill")
+        session.key("menu", "a")
+        line = session.expect("debug: ", 5)
+        if "debug: refill" in line:
+            break
+        if "refused: " not in line or attempt == DEBUG_REFILL_TRIES - 1:
+            raise RuntimeError(f"Refill: {line}")
+        session.key("window", "settings")
+        session.expect("options: closed", 5)
+        session.wait(3)
     session.expect("options: closed", 5)
     session.wait(1)
     session.shot("refilled")
