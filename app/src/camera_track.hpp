@@ -2,7 +2,8 @@
 // inputs in the play state's view, blended between two ticks without the quake, with the newer
 // tick's quake added back, and the active camera's eye and at, which the draw's own camera update
 // starts from. Where the draw runs the camera again, each tick's view and camera are the ones that
-// draw left, and the replay's draw does not run it.
+// draw left, and the replay's draw does not run it. The view's distortion, which the draw steps,
+// is stepped by the replay's draw from the blend of the two ticks' target and current.
 #pragma once
 
 #include "core/section_replay.h"
@@ -53,6 +54,20 @@ struct GroupCutAddresses {
   uint32_t pending;
 };
 
+// The view's distortion (hot rooms, under water), stepped in the draw: offsets in the play state
+// of its target (orientation then scale, six floats), its current value (the same) and its speed.
+struct Distortion {
+  std::array<float, 6> target;
+  std::array<float, 6> current;
+  float speed;
+};
+
+struct DistortionAddresses {
+  uint32_t target;
+  uint32_t current;
+  uint32_t speed;
+};
+
 // Guest addresses and offsets from the manifest's "interpolation" table.
 struct CameraAddresses {
   uint32_t play;    // the global holding the play state's pointer
@@ -73,6 +88,7 @@ struct CameraAddresses {
   std::optional<DoorCutAddresses> door{};
   std::optional<ShotCutAddresses> shot{};
   std::optional<GroupCutAddresses> group{};
+  std::optional<DistortionAddresses> distortion{};
 };
 
 class CameraTrack {
@@ -109,6 +125,8 @@ private:
     int32_t cutsceneShot = 0;
     uint8_t eyeGroupType = 0;
     uint8_t atGroupType = 0;
+    // The distortion before the draw steps it.
+    std::optional<Distortion> distortion;
   };
 
   [[nodiscard]] bool passedDoor(const Sample &from, const Sample &to) const;
