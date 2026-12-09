@@ -200,11 +200,6 @@ save_entry:
     b _ZN7z3dmods4mm3d15drawFileDialogsEPvS1_ii
 .section .expect.file_dialogs, "", %progbits
     .word 0xEAEF1296 @ b 0x17EC58
-@ Input_ReadTouch's read of the stylus (top_touch_screen.cpp).
-.section .patch.read_touch, "ax", %progbits
-    bl _ZN7z3dmods4mm3d9readTouchEPvS1_
-.section .expect.read_touch, "", %progbits
-    .word 0xEB00312A @ bl 0x122678
 @ FileSelectScreen_Update's call of FileSelectScreen_UpdateStart, and FileSelectScreen's vtable
 @ entry for its build (file_start_page.cpp).
 .section .patch.file_start_update, "ax", %progbits
@@ -263,7 +258,18 @@ _ZN7z3dmods4mm3d11minimapGameEPv:
     ldr r1, =kMainScreenDrawMinimap + 0x24
     ldr r1, [r1]
     b kMainScreenDrawMinimap + 4
+@ The game's TouchPanelReader_ReadLatest.
+.text
+.global _ZN7z3dmods4mm3d13readTouchGameEPvS1_
+_ZN7z3dmods4mm3d13readTouchGameEPvS1_:
+    push {r4, lr}
+    b kTouchPanelReadLatest + 4
 .ltorg
+@ TouchPanelReader_ReadLatest overridden, Input_ReadTouch's read of the stylus (top_touch_screen.cpp).
+.section .patch.read_touch, "ax", %progbits
+    b _ZN7z3dmods4mm3d9readTouchEPvS1_
+.section .expect.read_touch, "", %progbits
+    .word 0xE92D4010 @ push {r4, lr}
 @ ScheduleScreen_Draw's first instruction: the notebook's draw (notebook_screen.cpp).
 .section .patch.schedule_draw, "ax", %progbits
     b _ZN7z3dmods4mm3d18drawScheduleScreenEPvS1_
