@@ -5,7 +5,9 @@ INCLUDE symbols.ld
 SECTIONS {
   /* Fixed sites in address order. */
   .patch.player_push_block kPlayerActionPushBlock : { KEEP(*(.patch.player_push_block)) }
-  .patch.static_glyph_cell kTextRendererAddGlyph + 0x150 : { KEEP(*(.patch.static_glyph_cell)) }
+  .patch.add_glyph kTextRendererAddGlyph : { KEEP(*(.patch.add_glyph)) }
+  .patch.default_char kQbfGetDefaultChar : { KEEP(*(.patch.default_char)) }
+  .patch.find_glyph kQbfFindGlyph : { KEEP(*(.patch.find_glyph)) }
   .patch.cutscene_interpreter kCutsceneInterpreter : { KEEP(*(.patch.cutscene_interpreter)) }
   .patch.camera_update kCameraUpdate : { KEEP(*(.patch.camera_update)) }
   .patch.text_renderer_init kTextRendererInit : { KEEP(*(.patch.text_renderer_init)) }
@@ -39,7 +41,6 @@ SECTIONS {
   .patch.base_camera kGameplayUpdate + 0xA8 : { KEEP(*(.patch.base_camera)) }
   .patch.gear_menu_init kGearMenuInit : { KEEP(*(.patch.gear_menu_init)) }
   .patch.save_menu_init kSaveMenuInit : { KEEP(*(.patch.save_menu_init)) }
-  .patch.static_cell_glyph kTextRendererFillStatic + 0x80 : { KEEP(*(.patch.static_cell_glyph)) }
   .patch.map_menu_init kMapMenuInit : { KEEP(*(.patch.map_menu_init)) }
   .patch.file_choose_init_quads kFileChooseInitQuads : { KEEP(*(.patch.file_choose_init_quads)) }
   .patch.item_menu_init kItemMenuInit : { KEEP(*(.patch.item_menu_init)) }

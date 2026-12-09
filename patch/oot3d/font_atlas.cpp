@@ -13,10 +13,15 @@ namespace z3dmods::oot3d {
 // NOLINTNEXTLINE(bugprone-easily-swappable-parameters): TextRenderer_Init's own arguments.
 void textRendererGame(void *renderer, void *a1, void *a2, uint32_t a3, uint32_t mode, uint32_t a5,
                       uint32_t a6, uint32_t a7);
+// The game's TextRenderer_AddGlyph, QbfFont_GetDefaultChar and QbfFont_FindGlyph, from hooks.s.
+int32_t addGlyphGame(void *renderer, uint32_t character);
+uint32_t defaultCharGame(const void *font);
+int32_t findGlyphGame(const void *font, uint32_t character, void *glyph);
 
 namespace {
 
-using FindGlyphFn = int (*)(void *font, uint32_t character, void *glyph);
+// The character TextRenderer_AddGlyph is adding.
+constinit uint32_t adding = 0;
 
 // The static texture holds characters 0 to 255 by their codes; the control codes' cells take the
 // font's characters past 255, in the table's order.
@@ -113,14 +118,33 @@ FontGlyph fontGlyph(const void *font, uint32_t character) {
           guest::read<uint8_t>(header, entry + kQbfGlyphAdvance)};
 }
 
-// TextRenderer_AddGlyph's static branch (hooks.s): the cell a character is drawn from.
-uint32_t staticGlyphCell(void *renderer, uint32_t character) {
-  return staticCell(guest::read<void *>(renderer, kTextRendererFont), character);
+// TextRenderer_AddGlyph, overridden: the game's, with the character it adds known to its lookups.
+int32_t addGlyph(void *renderer, uint32_t character) {
+  const uint32_t outer = adding;
+  adding = character;
+  const int32_t added = addGlyphGame(renderer, character);
+  adding = outer;
+  return added;
 }
 
-// TextRenderer_FillStaticGlyphTexture's lookup (hooks.s): the glyph that fills a cell.
-int staticCellGlyph(void *font, uint32_t cell, void *glyph) {
-  return guest::function<FindGlyphFn>(kQbfFindGlyph)(font, cellCharacter(font, cell), glyph);
+// QbfFont_GetDefaultChar, overridden: TextRenderer_AddGlyph's static branch asks it for the cell of
+// a character past the texture's 256, which is the character's own spare cell where it has one.
+uint32_t defaultChar(const void *font) {
+  const auto caller = reinterpret_cast<uintptr_t>(__builtin_return_address(0));
+  if (caller == kTextRendererAddGlyph + kAddGlyphStaticCellCall + 4) {
+    return staticCell(font, adding);
+  }
+  return defaultCharGame(font);
+}
+
+// QbfFont_FindGlyph, overridden: TextRenderer_FillStaticGlyphTexture's lookup of each cell's glyph
+// gets the character in that cell.
+int32_t findGlyph(const void *font, uint32_t character, void *glyph) {
+  const auto caller = reinterpret_cast<uintptr_t>(__builtin_return_address(0));
+  if (caller == kTextRendererFillStatic + kFillStaticFindGlyphCall + 4) {
+    return findGlyphGame(font, cellCharacter(font, character), glyph);
+  }
+  return findGlyphGame(font, character, glyph);
 }
 
 } // namespace z3dmods::oot3d

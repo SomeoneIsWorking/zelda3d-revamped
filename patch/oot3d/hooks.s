@@ -227,28 +227,6 @@
     b _ZN7z3dmods5oot3d16initTextRendererEPvS1_S1_jjjjj
 .section .expect.text_renderer_init, "", %progbits
     .word 0xE92D5FF0 @ push {r4-r12, lr}
-@ TextRenderer_AddGlyph's static branch: the cell of the character in r7, into r5.
-.section .patch.static_glyph_cell, "ax", %progbits
-    mov r0, r4
-    mov r1, r7
-    bl _ZN7z3dmods5oot3d15staticGlyphCellEPvj
-    mov r5, r0
-    nop
-    nop
-    nop
-.section .expect.static_glyph_cell, "", %progbits
-    .word 0xE3570C01 @ cmp r7, #256
-    .word 0xE1A05007 @ mov r5, r7
-    .word 0x3A000004 @ bcc +0x18
-    .word 0xE5940010 @ ldr r0, [r4, #16]
-    .word 0xEB005D58 @ bl QbfFont_GetDefaultChar
-    .word 0xE3500C01 @ cmp r0, #256
-    .word 0xE1A05000 @ mov r5, r0
-@ TextRenderer_FillStaticGlyphTexture: the glyph of each cell.
-.section .patch.static_cell_glyph, "ax", %progbits
-    bl _ZN7z3dmods5oot3d15staticCellGlyphEPvjS1_
-.section .expect.static_cell_glyph, "", %progbits
-    .word 0xEBF99FAD @ bl QbfFont_FindGlyph
 @ Target_Draw's turn of the arrow: r0 is the angle; arrow_turn leaves it in s0 as a float.
 .section .patch.arrow_turn_move, "ax", %progbits
     bl arrow_turn
@@ -258,6 +236,20 @@
     nop
 .section .expect.arrow_turn_convert, "", %progbits
     .word 0xEEB80A40 @ vcvt.f32.u32 s0, s0
+@ TextRenderer_AddGlyph, QbfFont_GetDefaultChar and QbfFont_FindGlyph overridden: each character's
+@ cell in the static glyph texture (font_atlas.cpp).
+.section .patch.add_glyph, "ax", %progbits
+    b _ZN7z3dmods5oot3d8addGlyphEPvj
+.section .expect.add_glyph, "", %progbits
+    .word 0xE92D41F0 @ push {r4-r8, lr}
+.section .patch.default_char, "ax", %progbits
+    b _ZN7z3dmods5oot3d11defaultCharEPKv
+.section .expect.default_char, "", %progbits
+    .word 0xE5900004 @ ldr r0, [r0, #4]
+.section .patch.find_glyph, "ax", %progbits
+    b _ZN7z3dmods5oot3d9findGlyphEPKvjPv
+.section .expect.find_glyph, "", %progbits
+    .word 0xE92D01F0 @ push {r4-r8}
 .text
 @ s1 holds the arrow's unit, which the game multiplies by next.
 arrow_turn:
@@ -377,3 +369,15 @@ _ZN7z3dmods5oot3d13parseNextGameEPvPKc:
 _ZN7z3dmods5oot3d14instantOffGameEPv:
     ldr r1, [r0, #216]
     b kMessageTextInstantOff + 4
+.global _ZN7z3dmods5oot3d12addGlyphGameEPvj
+_ZN7z3dmods5oot3d12addGlyphGameEPvj:
+    push {r4, r5, r6, r7, r8, lr}
+    b kTextRendererAddGlyph + 4
+.global _ZN7z3dmods5oot3d15defaultCharGameEPKv
+_ZN7z3dmods5oot3d15defaultCharGameEPKv:
+    ldr r0, [r0, #4]
+    b kQbfGetDefaultChar + 4
+.global _ZN7z3dmods5oot3d13findGlyphGameEPKvjPv
+_ZN7z3dmods5oot3d13findGlyphGameEPKvjPv:
+    push {r4, r5, r6, r7, r8}
+    b kQbfFindGlyph + 4
