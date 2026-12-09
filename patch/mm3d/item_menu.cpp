@@ -131,10 +131,28 @@ void clickItemMenu(MenuTab tab, uintptr_t screen) {
   guest::write(itemScreen, kItemScreenCursorRow, static_cast<int8_t>(row));
 }
 
+// The game's ItemScreen_Update and ItemScreen_StepColumn, from hooks.s.
+void updateItemScreenGame(void *screen, void *context);
+void stepItemColumnGame(void *screen, void *input, int32_t step, int32_t first, int32_t last);
+
+namespace {
+// Inside ItemScreen_Update, whose Left and Right are the only steps made under it; the step's
+// other two callers (0x5BC8F8 and 0x5BDA24's functions) run outside it.
+bool inItemUpdate = false;
+} // namespace
+
+void updateItemScreen(void *screen, void *context) {
+  const bool outer = inItemUpdate;
+  inItemUpdate = true;
+  updateItemScreenGame(screen, context);
+  inItemUpdate = outer;
+}
+
 void stepItemColumn(void *screen, void *input, int32_t step, int32_t first, int32_t last) {
-  // `last` is the screen's buttonColumn, one past its grid: 5 on Items, 6 on Masks.
-  guest::function<void (*)(void *, void *, int32_t, int32_t, int32_t)>(kItemScreenStepColumn)(
-      screen, input, step, first, singleScreenMenus() ? last - 1 : last);
+  // ItemScreen_Update's `last` is the screen's buttonColumn, one past its grid: 5 on Items, 6 on
+  // Masks.
+  stepItemColumnGame(screen, input, step, first,
+                     inItemUpdate && singleScreenMenus() ? last - 1 : last);
 }
 
 void drawItemMenu(void *manager, MenuTab tab, uintptr_t screen) {

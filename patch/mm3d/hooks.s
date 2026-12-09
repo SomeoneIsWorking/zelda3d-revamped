@@ -140,15 +140,6 @@ save_entry:
     bl _ZN7z3dmods4mm3d14drawItemCursorEPvS1_ii
 .section .expect.item_cursor, "", %progbits
     .word 0xEBEF748C @ bl 0x17EC58
-@ ItemScreen_Update's column steps for Left and Right (item_menu.cpp).
-.section .patch.item_step_left, "ax", %progbits
-    bl _ZN7z3dmods4mm3d14stepItemColumnEPvS1_iii
-.section .expect.item_step_left, "", %progbits
-    .word 0xEBFF7FF2 @ bl 0x5A1468
-.section .patch.item_step_right, "ax", %progbits
-    bl _ZN7z3dmods4mm3d14stepItemColumnEPvS1_iii
-.section .expect.item_step_right, "", %progbits
-    .word 0xEBFF7FE4 @ bl 0x5A1468
 @ GearScreen_Draw's queueing of its page and its cursor (gear_screen.cpp).
 .section .patch.gear_page, "ax", %progbits
     bl _ZN7z3dmods4mm3d12drawGearPageEPvS1_ii
@@ -250,6 +241,16 @@ _ZN7z3dmods4mm3d18fileSelectInitGameEPvS1_:
 _ZN7z3dmods4mm3d13drawQueueGameEPviS1_:
     push {r4, r5, r6, r7, r8, r9, r10, lr}
     b kLayoutDrawManagerDrawQueue + 4
+@ The game's ItemScreen_Update and ItemScreen_StepColumn.
+.text
+.global _ZN7z3dmods4mm3d20updateItemScreenGameEPvS1_
+_ZN7z3dmods4mm3d20updateItemScreenGameEPvS1_:
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b kItemScreenUpdate + 4
+.global _ZN7z3dmods4mm3d18stepItemColumnGameEPvS1_iii
+_ZN7z3dmods4mm3d18stepItemColumnGameEPvS1_iii:
+    push {r4, r5, r6, r7, r8, lr}
+    b kItemScreenStepColumn + 4
 @ The game's FileSelectScreen_UpdateStart.
 .text
 .global _ZN7z3dmods4mm3d13fileStartGameEPvS1_
@@ -263,6 +264,16 @@ _ZN7z3dmods4mm3d13fileStartGameEPvS1_:
     b _ZN7z3dmods4mm3d9drawQueueEPviS1_
 .section .expect.draw_queue, "", %progbits
     .word 0xE92D47F0 @ push {r4-r10, lr}
+@ ItemScreen_Update and ItemScreen_StepColumn overridden: Left and Right on the single-screen tabs
+@ stop at the grid's last column (item_menu.cpp).
+.section .patch.item_screen_update, "ax", %progbits
+    b _ZN7z3dmods4mm3d16updateItemScreenEPvS1_
+.section .expect.item_screen_update, "", %progbits
+    .word 0xE92D4FF0 @ push {r4-r11, lr}
+.section .patch.item_step_column, "ax", %progbits
+    b _ZN7z3dmods4mm3d14stepItemColumnEPvS1_iii
+.section .expect.item_step_column, "", %progbits
+    .word 0xE92D41F0 @ push {r4-r8, lr}
 @ TouchPanelReader_ReadLatest overridden, Input_ReadTouch's read of the stylus (top_touch_screen.cpp).
 .section .patch.read_touch, "ax", %progbits
     b _ZN7z3dmods4mm3d9readTouchEPvS1_
