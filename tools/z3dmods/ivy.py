@@ -5,8 +5,11 @@ over the card they climb, wander and branch, and where a stem runs off a top edg
 from it. Leaves stand along the stems, alternately, drooping and turned out of the wall. Each stem
 step and each leaf is one instance of the marker, `ivy/marker.cmb`, which the renderer draws once an
 instance at the marker's draw, as it draws the lawn's tufts (lawn.py), in the card's own material:
-the card's vertex colour where the ivy stands tints it, so it is lit as the card is. The card stays
-under the ivy and the collision is the card's.
+the card's vertex colour where the ivy stands tints it, so it is lit as the card is. The card's
+painting is hidden under the ivy (, the pack's variant VARIANT, which the app selects
+while the ivy is drawn): an alpha-tested card is cleared to nothing, so the room's wall shows between
+the leaves, and an opaque card's climbable patch is painted over with its plain wall. The collision
+is the card's.
 
 Files, in the romfs:
 - `ivy/<scene id>.bin`, a scene's ivy, its hanging stems' strands with it: u32 count, u16 columns,
@@ -28,8 +31,9 @@ import struct
 from collections import defaultdict
 from dataclasses import dataclass
 
-from z3dmods import cmb, etc1, ground_blend, ground_uv, pica_texture, stairs, vines, zsi
+from z3dmods import cmb, etc1, ground_blend, ground_uv, pica_texture, stairs, vine_tubes, vine_walls, vines, zsi
 from z3dmods.stairs import _cross, _dot, _sub, _unit
+from z3dmods.texture_pack import TexturePack
 
 # --- Growth ------------------------------------------------------------------------------------
 
@@ -684,6 +688,36 @@ def pack_images(new_hash: bool) -> dict[str, bytes]:
     texture(PACK_SIZE).save(out, "PNG")
     image = pica_texture.decode(data, GUEST_SIZE, GUEST_SIZE, pica_texture.ETC1A4)
     return {pica_texture.pack_name(image, data, pica_texture.ETC1A4, new_hash): out.getvalue()}
+
+
+# The pack's variant whose images hide the painted vines under the ivy (app/src/vine_host.hpp's
+# kIvyTextureVariant).
+VARIANT = "vines-ivy"
+
+
+def card_images(rooms: dict[str, bytes], pattern: str, regions: str | None, pack: TexturePack | None
+                ) -> dict[str, bytes]:
+    """Pack images, by file name, that hide the painting under the ivy, so only the ivy and the
+    room behind show: the climbing cards (`pattern`) cleared to nothing, as the designed vines clear
+    theirs outside the Deku Tree (vine_tubes.card_images), their sprites kept; the opaque cards'
+    climbable patches (`regions`, vines.region_rooms' cut rooms) painted over with their plain wall
+    (vine_walls.region_wall)."""
+    import io
+
+    if pack is None:
+        return {}
+    out = vine_tubes.card_images(rooms, pattern, pack)
+    if not regions:
+        return out
+    boxes = vine_walls.region_boxes(rooms, regions)
+    for name, (texture, first, game) in vine_walls.textures(rooms, regions).items():
+        painting = pack.replacement(game, first, texture.format)
+        if painting is None or name not in boxes:
+            continue
+        png = io.BytesIO()
+        vine_walls.region_wall(painting, (texture.width, texture.height), boxes[name]).save(png, "PNG")
+        out[pack.name(game, first, texture.format)] = png.getvalue()
+    return out
 
 
 def table(found: list[Instance]) -> bytes:

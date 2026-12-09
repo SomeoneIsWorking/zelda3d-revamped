@@ -100,7 +100,9 @@ void VineHost::update() {
   if (static_cast<size_t>(style) >= kStyles.size()) {
     style = VineStyle::Card;
   }
-  selectTextureVariant(TextureVariantOwner::Vines, style == VineStyle::Tubes ? kTubeTextureVariant : "");
+  selectTextureVariant(TextureVariantOwner::Vines, style == VineStyle::Tubes ? kTubeTextureVariant
+                                                   : style == VineStyle::Ivy ? kIvyTextureVariant
+                                                                             : "");
   // Where the player stands at the marker's last draw, which the relief clears.
   std::array<float, 4> player{};
   if (playerField_ != 0 && scene != 0) {
