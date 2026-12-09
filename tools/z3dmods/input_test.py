@@ -23,6 +23,8 @@ from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
+from PIL import Image, ImageChops, ImageStat
+
 from z3dmods import (
     app,
     config,
@@ -954,16 +956,42 @@ def _aim_mm3d(session: Session, pad: Gamepad) -> None:
 CAMERA_MOVES = (("right-400", 400, 0), ("left-400", -400, 0), ("up-200", 0, -200), ("down-200", 0, 200))
 
 
+# A turn moves the picture at least this many times as much as the same wait with the mouse still.
+TURN_OVER_STILL = 3
+
+
+def _picture_change(before: Path, after: Path) -> float:
+    """The mean change of a pixel's brightness, 0 to 255, from one shot to the other."""
+    with Image.open(before) as a, Image.open(after) as b:
+        return ImageStat.Stat(ImageChops.difference(a.convert("L"), b.convert("L"))).mean[0]
+
+
 def _camera_turns(session: Session, moves: tuple[tuple[str, int, int], ...] = CAMERA_MOVES) -> None:
-    """In play the app takes the mouse for the camera, and each move turns it (app/src/mouse_aim.hpp)."""
-    session.shot("file")
-    session.expect("mouse camera:")
-    session.wait(1)
-    session.shot("play")
+    """In play the mouse is the camera (app/src/mouse_aim.hpp): each move turns the view, moving the
+    picture far more than a second with the mouse still does after them (the scene's title card is
+    gone by then), and the first-person key then ends the camera's turn with the app's own count of
+    its travel, which is what the test sent."""
+    shot = session.shot("play")
+    changes: list[tuple[str, float]] = []
     for name, dx, dy in moves:
+        last = shot
         session.mouse(dx, dy)
         session.wait(1)
-        session.shot(name)
+        shot = session.shot(name)
+        changes.append((name, _picture_change(last, shot)))
+    session.wait(1)
+    still = _picture_change(shot, session.shot("still"))
+    (session.out / "camera.txt").write_text("".join(f"{name} {change:.2f}\n" for name, change in changes)
+                                            + f"still {still:.2f}\n")
+    for name, change in changes:
+        if change <= TURN_OVER_STILL * still:
+            raise RuntimeError(f"the view did not turn on {name}: the picture changed {change:.2f}, "
+                               f"{still:.2f} with the mouse still")
+    travel = (sum(abs(dx) for _, dx, _ in moves), sum(abs(dy) for _, _, dy in moves))
+    session.key("play", "first_person")
+    line = session.expect(": camera took")
+    if not line.endswith(f"camera took {travel[0]} by {travel[1]} counts"):
+        raise RuntimeError(f"the camera did not take the travel {travel}: {line}")
 
 
 def _camera(session: Session, pad: Gamepad) -> None:
@@ -1224,7 +1252,7 @@ def _first_run(session: Session, pad: Gamepad) -> None:
     _browse_to(session, pad, "Mods")
     session.wait(1)
     session.shot("browser-mods")
-    # The first row, "[quote removed]", with the mouse.
+    # The first row, "Use this folder", with the mouse.
     session.click(0.5, 0.255)
     session.expect("folders: took --mods")
     session.expect("picker: on")
@@ -1468,7 +1496,6 @@ def _interp(session: Session, expected: str, file_1: Callable[[Session], None]) 
     (flips, the in-betweens among them and ticks a second) are kept in pacing.txt."""
     session.expect(f"frame interpolation {expected}", 60)
     file_1(session)
-    session.expect("mouse camera:")
     session.shot("play")
     # The report under way when play starts covers the boot too.
     session.expect("pacing ", INTERP_REPORT_SECONDS + 5)

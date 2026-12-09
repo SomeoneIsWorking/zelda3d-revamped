@@ -100,7 +100,7 @@ Input tests before (`e17cce6`) and after, each on its own copy of the same Azaha
 `oot3d`, `slots`, `pause-wide`, `file-fade`, `gaps`, `debug` (OoT3D) and `mm3d`, `slots-mm3d`,
 `masks-mm3d`, `verbs-mm3d`, `files-mm3d`, `notebook-mm3d`, `map-zoom-mm3d`, `debug-mm3d`,
 `options` (MM3D) pass on both. `camera` fails on both ("mouse camera:" is never logged), so that
-failure predates the change. The menus' shots match: pause-wide, gaps, verbs, files, notebook,
+failure predates the change; it was the test (docs/issues/0052-camera-input-test-misses-its-job-line.md). The menus' shots match: pause-wide, gaps, verbs, files, notebook,
 map zoom, the masks screen, options' pages and the first six slots shots differ in under 0.3% of
 pixels. The shots that differ are the ones the tests take on a wall clock during the title, the
 intro and free play. On a second pair of fresh copies, the runs reached the MM3D intro and
