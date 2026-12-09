@@ -25,8 +25,8 @@ SECTIONS {
   .patch.skel_anime_update kSkelAnimeUpdate : { KEEP(*(.patch.skel_anime_update)) }
   .patch.block_push kObjOshihikiPush : { KEEP(*(.patch.block_push)) }
   .patch.song_notes kPadRequestData + 0x98 : { KEEP(*(.patch.song_notes)) }
-  .patch.base_b_ring kTopHudUpdateButtons + 0x40 : { KEEP(*(.patch.base_b_ring)) }
-  .patch.base_b_item kTopHudDraw + 0x458 : { KEEP(*(.patch.base_b_item)) }
+  .patch.top_hud_buttons kTopHudUpdateButtons : { KEEP(*(.patch.top_hud_buttons)) }
+  .patch.item_buttons_draw kHudItemButtonsDraw : { KEEP(*(.patch.item_buttons_draw)) }
   .patch.item_menu_draw kItemMenuDraw : { KEEP(*(.patch.item_menu_draw)) }
   .patch.item_menu_update kItemMenuUpdate : { KEEP(*(.patch.item_menu_update)) }
   .patch.gear_menu_update kGearMenuUpdate : { KEEP(*(.patch.gear_menu_update)) }
