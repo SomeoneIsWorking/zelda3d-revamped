@@ -16,6 +16,11 @@ void updateVineWalls(void *play);
 void leaveVineWalls();
 // After the actors and the lawn: the vines' marker (vine_walls.cpp).
 void drawVineWalls(void *play);
+// The install's scenes table's byte for the play state's scene (vine_walls.cpp): its relief marker
+// in the low bits, kSceneHasIvy and kSceneHasStems.
+unsigned char vineScene(void *play);
+inline constexpr unsigned char kSceneHasIvy = 0x10;
+inline constexpr unsigned char kSceneHasStems = 0x20;
 // After a tick: whether the scene skip runs another in this frame.
 bool sceneSkipTick(void *play);
 // Between two of the scene skip's ticks: the camera update the frame's draw would have run.

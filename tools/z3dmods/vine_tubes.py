@@ -15,8 +15,8 @@ selects while the tubes are drawn). Collision is not touched.
 
 Files, in the romfs:
 - `vines/tubes/marker.cmb`: one tube segment, SIDES faces round, from z 0 to z 1, its x and y the
-  cosine and sine round it, and the strip of its shadow (z 2 to 3, x -1 and 1), in the first
-  climbing card's material.
+  cosine and sine round it, and the strip of its shadow (z 2 to 3, x -1 and 1), in the material
+  of the largest climbing card with normals.
 - `vines/tubes/<scene id>.bin`: MAGIC, u32 segment count, u32 the byte distance from the marker's
   positions to its normals in its vertex data; then each segment, two ends of 16 f32: x, y, z,
   radius; the way the vine runs (x, y, z) and the marker's normal scale; the way out of the wall
@@ -36,7 +36,7 @@ from itertools import pairwise
 
 from PIL import Image
 
-from z3dmods import cmb, ground_uv, pica_texture, stairs, vines, zsi
+from z3dmods import cmb, etc1, ground_uv, pica_texture, stairs, vines, zsi
 from z3dmods.stairs import _cross, _dot, _sub, _unit
 from z3dmods.texture_pack import TexturePack
 
@@ -45,6 +45,8 @@ MARKER_PATH = "vines/tubes/marker.cmb"
 VARIANT = "vines-tubes"
 MAGIC = b"VIN1"
 SIDES = 12
+# The marker's texture's side, in texels.
+MARKER_TEXTURE = 8
 MARKER_GREY = 0.5
 END = struct.Struct("<16f")
 # A vine's middle stands off its wall by this share of its radius (the core's VINE_STAND).
@@ -147,8 +149,9 @@ class _Face:
         return None
 
 
-def _faces(model: cmb.Cmb, number: int) -> list[_Face]:
-    """The card mesh's flat wall faces (floors and ceilings left out)."""
+def _faces(model: cmb.Cmb, number: int, region: bool = False) -> list[_Face]:
+    """The card mesh's flat wall faces (floors and ceilings left out); `region` for a climbable
+    patch of an opaque card (vines.region_rooms)."""
     mesh = model.meshes[number]
     texture = model.textures[model.materials[mesh.material][0]]
     size = (texture.width, texture.height)
@@ -159,7 +162,7 @@ def _faces(model: cmb.Cmb, number: int) -> list[_Face]:
     corners = vines._corners(model, shape, size, triangles)
     out = []
     for numbers in vines._components([c.position for c in corners], triangles):
-        if vines._sprite(corners, triangles, numbers, size):
+        if vines._sprite(corners, triangles, numbers, size, region):
             continue
         groups: list[tuple[tuple[float, float, float], list[int]]] = []
         for n in numbers:
@@ -397,9 +400,11 @@ def _tipped(ends: list[tuple]) -> list[tuple]:
     return [tip(ends[0], -1), *ends, tip(ends[-1], 1)]
 
 
-def segments(data: bytes, pattern: str, normal_scale: float, seed: str) -> tuple[bytes, int, list[str]]:
+def segments(data: bytes, pattern: str, normal_scale: float, seed: str, regions: str | None = None
+             ) -> tuple[bytes, int, list[str]]:
     """A room's segments, packed, their count, and a line for each card mesh with any; `seed`
-    names the room, so each room's design is its own and the same at every install."""
+    names the room, so each room's design is its own and the same at every install; `regions`
+    names the textures of climbable patches of opaque cards (vines.region_rooms)."""
     models = zsi.Room.parse(data).models()
     if not models:
         return b"", 0, []
@@ -412,7 +417,8 @@ def segments(data: bytes, pattern: str, normal_scale: float, seed: str) -> tuple
         image = _game_image(model, texture)[1]
         bark = tuple(c + (g - c) * GOLD for c, g in zip(_palette(image, BARK), GOLDEN, strict=True))
         made = designs = 0
-        for index, face in enumerate(_faces(model, number)):
+        region = bool(regions and re.search(regions, texture.name))
+        for index, face in enumerate(_faces(model, number, region)):
             designed = _design(face, random.Random(f"{seed}:{number}:{index}"))
             designs += len(designed)
             for vine in designed:
@@ -462,6 +468,12 @@ def marker(data: bytes, number: int) -> tuple[bytes, int, float]:
             vertex((side, 0.0, ring), (0.0, 0.0, 1.0))
     indices += [first, first + 2, first + 3, first, first + 3, first + 1]
     built = cmb.Cmb.parse(model.alone([(number, bytes(record), vertices, indices)]))
+    # The bark is drawn by its own shader, not from the card's texture: the marker carries a
+    # small grey one in its place, which the pack does not replace.
+    if built.textures and built.textures[0].format in (etc1.ETC1, etc1.ETC1A4):
+        grey = [(128, 128, 128, 255)] * (MARKER_TEXTURE * MARKER_TEXTURE)
+        built = cmb.Cmb.parse(built.with_image(0, MARKER_TEXTURE, MARKER_TEXTURE, 1, etc1.encode(
+            grey, MARKER_TEXTURE, MARKER_TEXTURE, built.textures[0].format == etc1.ETC1A4)))
     made = built.shapes[built.meshes[0].shape]
     position, normal = made.attribute("position"), made.attribute("normal")
     if position.scale != 1.0 or position.start != 0 or built.vatr["position"][0] > built.vatr["normal"][0]:
@@ -470,21 +482,28 @@ def marker(data: bytes, number: int) -> tuple[bytes, int, float]:
     return built.data, distance, normal.scale
 
 
-def files(rooms: dict[str, bytes], pattern: str | None, ids: dict[str, int]) -> tuple[dict[str, bytes], list[str]]:
+def files(rooms: dict[str, bytes], pattern: str | None, ids: dict[str, int], regions: str | None = None
+          ) -> tuple[dict[str, bytes], list[str]]:
     """The romfs files of the rooms' vine walls, by path, and a line for each room and scene with
     any; `ids` are the scene ids by scene file."""
     if not pattern:
         return {}, []
+    # The marker wears the material of the largest lit card (one with normals): one marker for
+    # every scene, the bark's look its own shader's.
     template = None
+    best = 0
     for _, data in sorted(rooms.items()):
         models = zsi.Room.parse(data).models()
         if not models:
             continue
         model = cmb.Cmb.parse(data[models[0]:])
-        numbers = list(_climbing(model, pattern))
-        if numbers:
-            template = (data, numbers[0])
-            break
+        for number in _climbing(model, pattern):
+            shape = model.shapes[model.meshes[number].shape]
+            if not {"position", "normal", "tex0"} <= set(model.arrays(shape)):
+                continue
+            size = len(ground_uv.triangles(model, shape))
+            if size > best:
+                template, best = (data, number), size
     if template is None:
         return {}, []
     made, distance, scale = marker(*template)
@@ -493,7 +512,7 @@ def files(rooms: dict[str, bytes], pattern: str | None, ids: dict[str, int]) -> 
     counts: dict[str, int] = {}
     lines = []
     for path, data in sorted(rooms.items()):
-        packed, count, found = segments(data, pattern, scale, path)
+        packed, count, found = segments(data, pattern, scale, path, regions)
         if count:
             scene = stairs.scene_of(path)
             by_scene.setdefault(scene, []).append(packed)
@@ -536,11 +555,13 @@ def _used(model: cmb.Cmb, number: int, size: tuple[int, int]
     return columns, rows, sprites
 
 
-def _cleared(image: Image.Image, used: tuple[set[int], set[int], list[tuple[int, int, int, int]]]) -> Image.Image:
+def _cleared(image: Image.Image, used: tuple[set[int], set[int], list[tuple[int, int, int, int]]],
+             bark: bool = True) -> Image.Image:
     """The card's texture with its painted vines (the `used` columns and rows) cleared to plain
     bark: the wall's colour with a faint grain running up it, repeating every quarter of the
-    texture so the card's pieces, which meet a quarter apart, join. The sprites' boxes keep the
-    game's art, so the floor's plant cards that wear the same texture stay plants."""
+    texture so the card's pieces, which meet a quarter apart, join. Without `bark` they are cleared
+    to nothing, so the room's own wall behind the card shows. The sprites' boxes keep the game's
+    art, so the floor's plant cards that wear the same texture stay plants."""
     wall = _palette(image, WALL)
     width, height = image.width * CARD_SCALE, image.height * CARD_SCALE
     out = image.resize((width, height), Image.BILINEAR)
@@ -557,6 +578,9 @@ def _cleared(image: Image.Image, used: tuple[set[int], set[int], list[tuple[int,
         for x in range(width):
             if x // CARD_SCALE not in columns or sprite(x // CARD_SCALE, y // CARD_SCALE):
                 continue
+            if not bark:
+                pixels[x, y] = (0, 0, 0, 0)
+                continue
             u, v = math.tau * x / period_x, math.tau * y / period_y
             grain = (0.5 * math.sin(3 * u + 0.8 * math.sin(v)) + 0.3 * math.sin(7 * u + 1.7 + 0.5 * math.sin(2 * v))
                      + 0.2 * math.sin(13 * u + 0.4 * math.sin(3 * v + 1.1)))
@@ -565,12 +589,16 @@ def _cleared(image: Image.Image, used: tuple[set[int], set[int], list[tuple[int,
     return out
 
 
-def card_images(rooms: dict[str, bytes], pattern: str, pack: TexturePack | None) -> dict[str, bytes]:
-    """Pack images, by file name, that clear the climbing cards' painted vines to plain bark, so
-    only the 3D vines show; the rest of each texture (other cards' sprites) is the game's."""
+def card_images(rooms: dict[str, bytes], pattern: str, pack: TexturePack | None,
+                bark: str | None = None) -> dict[str, bytes]:
+    """Pack images, by file name, that clear the climbing cards' painted vines, so only the 3D vines
+    show: to plain bark for the textures `bark` matches (the Deku Tree's, whose bark the vines
+    grow out of), to nothing for the rest, whose cards hang over the room's own wall; the rest of
+    each texture (other cards' sprites) is the game's."""
     if pack is None:
         return {}
     found: dict[str, tuple[Image.Image, tuple[set[int], set[int], list]]] = {}
+    barked: dict[str, bool] = {}
     for _, data in sorted(rooms.items()):
         models = zsi.Room.parse(data).models()
         if not models:
@@ -580,6 +608,7 @@ def card_images(rooms: dict[str, bytes], pattern: str, pack: TexturePack | None)
             texture = model.textures[model.materials[model.meshes[number].material][0]]
             first, image = _game_image(model, texture)
             name = pack.name(image, first, texture.format)
+            barked[name] = bool(bark and re.search(bark, texture.name))
             columns, rows, sprites = _used(model, number, (texture.width, texture.height))
             if name in found:
                 kept = found[name][1]
@@ -591,6 +620,6 @@ def card_images(rooms: dict[str, bytes], pattern: str, pack: TexturePack | None)
     out = {}
     for name, (image, used) in found.items():
         png = io.BytesIO()
-        _cleared(image, used).save(png, "PNG")
+        _cleared(image, used, barked[name]).save(png, "PNG")
         out[name] = png.getvalue()
     return out

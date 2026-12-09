@@ -9,14 +9,18 @@ the card's vertex colour where the ivy stands tints it, so it is lit as the card
 under the ivy and the collision is the card's.
 
 Files, in the romfs:
-- `ivy/<scene id>.bin`, a scene's ivy: u32 count, u16 columns, u16 rows, f32 x and z of the grid's
-  corner, f32 cell side; a u32 a cell, rows of columns, its first instance, and one past the last;
-  then the instances sorted by cell, INSTANCE.size bytes each (`Instance`).
+- `ivy/<scene id>.bin`, a scene's ivy, its hanging stems' strands with it: u32 count, u16 columns,
+  u16 rows, f32 x and z of the grid's corner, f32 cell side; a u32 a cell, rows of columns, its
+  first instance, and one past the last; then the instances sorted by cell, INSTANCE.size bytes
+  each (`Instance`).
+- `ivy/hang/<scene id>.bin`, the same for a scene's hanging stems alone (the moss cards' stems,
+  vines.hanging_stems), drawn in every climbing vine style but Ivy.
 - `ivy/marker.cmb`: a leaf and a stem piece in the card's material, with the ivy's texture.
 """
 
 from __future__ import annotations
 
+import itertools
 import math
 import random
 import re
@@ -24,7 +28,7 @@ import struct
 from collections import defaultdict
 from dataclasses import dataclass
 
-from z3dmods import cmb, etc1, ground_blend, ground_uv, pica_texture, stairs, zsi
+from z3dmods import cmb, etc1, ground_blend, ground_uv, pica_texture, stairs, vines, zsi
 from z3dmods.stairs import _cross, _dot, _sub, _unit
 
 # --- Growth ------------------------------------------------------------------------------------
@@ -326,6 +330,100 @@ def _instances(stems: list[list[_Node]], pick: random.Random) -> list[Instance]:
     return out
 
 
+# --- Hanging stems ------------------------------------------------------------------------------
+
+# The stems the moss cards paint hanging under the ledges (vines.hanging_stems), as stem steps and
+# leaves that swing from the moss down: their width at the top and the tip (world units; the
+# painted width, leaves and all, is wider), and their leaves' length, smaller and yellower than the
+# ivy's in every style but Ivy, where they are the ivy's own and the stems hang longer.
+HANG_WIDTH = (1.8, 0.9)
+HANG_LEAF = {"stems": (2.5, 4.5), "ivy": LEAF_LENGTH}
+HANG_HUE = {"stems": (0.0, 0.3), "ivy": (0.0, 1.0)}
+HANG_LONGER = {"stems": (1.0, 1.0), "ivy": (1.2, 1.6)}
+# Ivy: another strand beside each stem this far to one side, this share of its length.
+HANG_BESIDE = (3.0, 6.0)
+HANG_BESIDE_SHARE = (0.4, 0.8)
+# The last steps of a stem curl out and up into a hook, by this angle at its tip.
+HOOK_STEPS = 3
+HOOK = math.radians(110)
+
+
+def _resampled(points, step: float):
+    """The polyline's points every `step` along it, the first kept."""
+    out = [points[0]]
+    left = step
+    for a, b in itertools.pairwise(points):
+        span = _length(_sub(b, a))
+        at = 0.0
+        while span - at >= left:
+            at += left
+            out.append(_add(a, _scale(_sub(b, a), at / span)))
+            left = step
+        left -= span - at
+    return out
+
+
+def hang(stems, seed: str, kind: str) -> list[Instance]:
+    """The stems hanging from the moss (vines.HangingStem) as instances, `kind` "stems" for every
+    style but Ivy and "ivy" for Ivy."""
+    pick = random.Random(seed)
+    out: list[Instance] = []
+    for stem in stems:
+        runs = [list(stem.points)]
+        if kind == "ivy":
+            side = _unit(_cross((0.0, 1.0, 0.0), stem.out)) if _length(stem.out) > _EPS else (1.0, 0.0, 0.0)
+            shift = _scale(side, pick.choice((-1, 1)) * pick.uniform(*HANG_BESIDE))
+            share = pick.uniform(*HANG_BESIDE_SHARE)
+            runs.append([_add(p, shift) for p in stem.points[:max(2, round(len(stem.points) * share))]])
+        for run in runs:
+            points = _resampled(run, STEP)
+            longer = pick.uniform(*HANG_LONGER[kind])
+            extra = round((len(points) - 1) * (longer - 1))
+            for _ in range(extra):
+                points.append(_add(points[-1], (pick.uniform(-0.4, 0.4), -STEP, pick.uniform(-0.4, 0.4))))
+            if len(points) < 2:
+                continue
+            # The hook: the last steps turned out of the wall and up.
+            curl = pick.choice((-1, 1))
+            side = _unit(_cross((0.0, 1.0, 0.0), stem.out)) if _length(stem.out) > _EPS else (1.0, 0.0, 0.0)
+            turn = _unit(_add(stem.out, _scale(side, 0.6 * curl)))
+            for k in range(max(1, len(points) - HOOK_STEPS), len(points)):
+                share = (k - (len(points) - HOOK_STEPS - 1)) / HOOK_STEPS
+                angle = HOOK * share
+                way = _add(_scale((0.0, -1.0, 0.0), math.cos(angle)), _scale(turn, math.sin(angle)))
+                points[k] = _add(points[k - 1], _scale(way, STEP * (1 - 0.3 * share)))
+            nodes = [_Node(p, stem.out, tuple(stem.color[:3]), k / (len(points) - 1)) for k, p in enumerate(points)]
+            out += _hung_instances(nodes, pick, kind)
+    return out
+
+
+def _hung_instances(nodes: list[_Node], pick: random.Random, kind: str) -> list[Instance]:
+    out = []
+    count = len(nodes)
+    side = pick.choice((-1, 1))
+    hue = pick.uniform(*HANG_HUE[kind])
+    for k, (a, b) in enumerate(itertools.pairwise(nodes)):
+        along = _sub(b.point, a.point)
+        length = _length(along)
+        if length < _EPS:
+            continue
+        axis = _scale(along, 1 / length)
+        width = HANG_WIDTH[0] + (HANG_WIDTH[1] - HANG_WIDTH[0]) * k / max(1, count - 2)
+        side = -side
+        normal = a.normal if _length(a.normal) > _EPS else (0.0, 0.0, 1.0)
+        across = _tangent(_cross(normal, axis), axis) or _tangent((1.0, 0.0, 0.0), axis) or (0.0, 0.0, 1.0)
+        tip = _unit(_add(_add(_scale(across, side * pick.uniform(0.5, 1.0)), (0.0, -pick.uniform(0.3, 0.9), 0.0)),
+                         _add(_scale(normal, pick.uniform(0.1, 0.6)),
+                              (pick.uniform(-0.3, 0.3), pick.uniform(-0.3, 0.3), pick.uniform(-0.3, 0.3)))))
+        facing = _tangent(_add(normal, _scale(across, pick.uniform(-0.5, 0.5))), tip) or normal
+        young = min(1.0, (count - 2 - k) / TIP_STEPS)
+        leaf = pick.uniform(*HANG_LEAF[kind]) * (0.45 + 0.55 * young)
+        out.append(Instance(a.point, length, axis, width, normal, leaf, tip, pick.uniform(*LEAF_WIDTH), facing,
+                            pick.uniform(0.6, 1.0), b.color, pick.uniform(0, 2 * math.pi), (a.hang, b.hang),
+                            pick.uniform(*LEAF_BRIGHTNESS), hue))
+    return out
+
+
 def grow(faces: list[Face], seed: str) -> list[Instance]:
     """The ivy over a card's faces."""
     surface = Surface(faces)
@@ -382,9 +480,10 @@ def _groups(positions, triangles) -> list[list[int]]:
     return list(groups.values())
 
 
-def cards(data: bytes, pattern: str) -> list[list[Face]]:
+def cards(data: bytes, pattern: str, regions: str | None = None) -> list[list[Face]]:
     """A room's climbable cards: the faces of the meshes whose texture matches `pattern`, each
-    group of joined faces one card, sprites left out."""
+    group of joined faces one card, sprites left out but on a climbable patch of an opaque card
+    (a texture `regions` names, vines.region_rooms)."""
     models = zsi.Room.parse(data).models()
     if not models:
         return []
@@ -402,7 +501,8 @@ def cards(data: bytes, pattern: str) -> list[list[Face]]:
         triangles = ground_uv.triangles(model, shape)
         for group in _groups(positions, triangles):
             uv = [coordinates[i] for number in group for i in triangles[number]]
-            if all(max(t[k] for t in uv) - min(t[k] for t in uv) < SPRITE_SPAN for k in range(2)):
+            if not (regions and re.search(regions, model.textures[slot].name)) and \
+                    all(max(t[k] for t in uv) - min(t[k] for t in uv) < SPRITE_SPAN for k in range(2)):
                 continue
             faces = []
             for number in group:
@@ -445,7 +545,7 @@ def _smooth(points, rounds: int = 3):
     """Chaikin's corner cutting, the ends kept."""
     for _ in range(rounds):
         out = [points[0]]
-        for a, b in zip(points, points[1:]):
+        for a, b in itertools.pairwise(points):
             out += [(0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]),
                     (0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1])]
         out.append(points[-1])
@@ -609,23 +709,37 @@ def table(found: list[Instance]) -> bytes:
     return bytes(out)
 
 
-def files(rooms: dict[str, bytes], pattern: str, ids: dict[str, int]) -> tuple[dict[str, bytes], list[str]]:
-    """The romfs files of the ivy over the rooms' climbable cards (textures named by `pattern`), by
-    path, and a line for each scene with ivy; `ids` are the scene ids by scene file."""
+def files(rooms: dict[str, bytes], pattern: str, hanging: str | None, ids: dict[str, int],
+          regions: str | None = None) -> tuple[dict[str, bytes], set[int], set[int], list[str]]:
+    """The romfs files of the ivy over the rooms' climbable cards (textures named by `pattern`) and
+    of the stems hanging from their moss cards (`hanging`, vines.hanging_stems), by path; the scene
+    ids with ivy and those with hanging stems; and a line for each. `ids` are the scene ids by scene
+    file. A scene's ivy table (`ivy/<id>.bin`, the Ivy choice) holds its ivy and its stems as ivy;
+    its stems table (`ivy/hang/<id>.bin`, every other choice) its stems alone."""
     by_scene: dict[str, list[Instance]] = {}
+    stems_by_scene: dict[str, list[Instance]] = {}
     for path, data in sorted(rooms.items()):
-        for number, faces in enumerate(cards(data, pattern)):
-            by_scene.setdefault(stairs.scene_of(path), []).extend(grow(faces, f"{path}:{number}"))
+        scene = stairs.scene_of(path)
+        for number, faces in enumerate(cards(data, pattern, regions)):
+            by_scene.setdefault(scene, []).extend(grow(faces, f"{path}:{number}"))
+        if hanging:
+            stems = vines.hanging_stems(data, hanging)
+            if stems:
+                by_scene.setdefault(scene, []).extend(hang(stems, f"{path}:ivy", "ivy"))
+                stems_by_scene.setdefault(scene, []).extend(hang(stems, f"{path}:stems", "stems"))
     template = _template(rooms, pattern)
     if not by_scene or template is None:
-        return {}, []
+        return {}, set(), set(), []
     out = {MARKER_PATH: marker(*template)}
     lines = []
-    for scene, found in sorted(by_scene.items()):
+    for scene in by_scene:
         if scene not in ids:
             raise RuntimeError(f"{scene}: not in the game's scene table")
-        data = table(found)
-        out[f"ivy/{ids[scene]}.bin"] = data
-        leaves = sum(i.leaf_length > 0 for i in found)
-        lines.append(f"{scene} (scene {ids[scene]}): {len(found)} stem steps, {leaves} leaves, {len(data)} bytes")
-    return out, lines
+    for folder, tables in (("ivy", by_scene), ("ivy/hang", stems_by_scene)):
+        for scene, found in sorted(tables.items()):
+            data = table(found)
+            out[f"{folder}/{ids[scene]}.bin"] = data
+            leaves = sum(i.leaf_length > 0 for i in found)
+            lines.append(f"{folder}, {scene} (scene {ids[scene]}): {len(found)} stem steps, {leaves} leaves, "
+                         f"{len(data)} bytes")
+    return out, {ids[scene] for scene in by_scene}, {ids[scene] for scene in stems_by_scene}, lines

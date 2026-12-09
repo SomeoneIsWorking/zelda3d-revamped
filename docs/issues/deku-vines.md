@@ -6,7 +6,7 @@ symptom: the Deku Tree's climbable vine walls and hanging vines are painted on f
 state_items: S003
 tags: vines,render
 created: 2026-11-27
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 # Deku Tree vines in the OoT3D pack
 
@@ -66,8 +66,13 @@ relief (4 units high at most) did not read as 3D in the videos; it stands about 
 the wall now, with darker undersides and feet and a blended shadow
 (`scratch/lanes/vines/proof/relief2-*`).
 
-The hanging stems under the ledges (`dg01_tuta_02`) stay cards: the crossed ribbons built for them
-read in play as the same flat stems, only dimmer, and were not taken.
+The hanging stems under the ledges (`dg01_tuta_02`) were first tried as crossed ribbons baked into
+the rooms, which read in play as the same flat stems, only dimmer, and were not taken. Since
+2026-12-09 the moss card is cut where its stems begin and the stems hang in 3D in every style, drawn
+by the host GPU as the ivy's stem steps and leaves and swinging in the lawn's wind
+(`docs/plans/3d-vegetation.md`, "Every climbable vine wall, and the Deku Tree's hanging stems";
+proof `scratch/lanes/vines2/proof/`). The same styles now cover every climbable vine wall OoT3D
+has.
 
 ## The misaligned segments: the pack's art (2026-12-08)
 

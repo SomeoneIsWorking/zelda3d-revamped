@@ -3,8 +3,9 @@
 // rooms are. The z3d app's renderer draws that draw once a tuft of the scene's lawn; the link
 // block tells the app the marker's vertices, the scene, and what each draw's blades bend from.
 // Ivy's marker (tools/z3dmods/ivy.py), a leaf and a stem step in the climbable cards' material, is
-// drawn the same way right after it while the climbing_vines choice is Ivy, once a leaf or step of
-// the scene's ivy.
+// drawn the same way right after it, once a leaf or step of one of the scene's ivy tables: its ivy
+// (the climbing walls' and the moss's hanging stems as ivy) while the climbing_vines choice is Ivy,
+// else its hanging stems alone; none in a scene with neither (vine_walls.cpp's scenes table).
 #include "play_update.hpp"
 
 #include "../common/guest.hpp"
@@ -25,6 +26,8 @@ inline constexpr char kMarkerPath[] = "rom:/grass/marker.cmb";
 inline constexpr char kIvyMarkerPath[] = "rom:/ivy/marker.cmb";
 // The climbing_vines choice that draws ivy over the card (options.toml; vine_walls.cpp's kIvy).
 inline constexpr uint8_t kIvyStyle = 3;
+// Which of the scene's ivy tables the ivy marker draws (the link block's ivy_table).
+enum IvyTable : uint8_t { kNoIvy = 0, kIvyTable = 1, kStemsTable = 2 };
 // The actors whose feet bend the lawn.
 inline constexpr uint32_t kWalkers[] = {kActorCatPlayer, kActorCatNpc, kActorCatEnemy};
 // A trail point keeps this much of its press each tick once its foot lifts: half in a fifth of a
@@ -79,11 +82,19 @@ public:
     if (marker_.made()) {
       slotLink().lawn_scene = static_cast<uint16_t>(guest::read<int16_t>(play, kPlaySceneNum) + 1);
     }
+    const uint8_t scene = vineScene(play);
+    ivyTable_ = !ivy_.made()                                                     ? kNoIvy
+                : options().climbingVines == kIvyStyle && (scene & kSceneHasIvy) ? kIvyTable
+                : (scene & kSceneHasStems) != 0                                  ? kStemsTable
+                                                                                 : kNoIvy;
+    slotLink().ivy_table = ivyTable_;
   }
 
   // The play state ends: no lawn until the next one updates.
   void leave() {
     slotLink().lawn_scene = 0;
+    slotLink().ivy_table = kNoIvy;
+    ivyTable_ = kNoIvy;
     for (Point &point : trail_) {
       point.press = 0.0F;
     }
@@ -107,7 +118,7 @@ public:
       link.lawn_trail[4 * i + 3] = trail_[i].press;
     }
     marker_.draw(play);
-    if (ivy_.made() && options().climbingVines == kIvyStyle) {
+    if (ivyTable_ != kNoIvy) {
       ivy_.draw(play);
     }
   }
@@ -182,6 +193,7 @@ private:
   bool loaded_ = false;
   MarkerModel marker_;
   MarkerModel ivy_;
+  uint8_t ivyTable_ = kNoIvy;
   uint32_t ticks_ = 0;
   Point trail_[kTrailPoints] = {};
 };

@@ -21,9 +21,19 @@ The card is drawn as the game draws it, under the relief. Collision is not touch
 The painting inflated is the pack's image with its fixes (pack_fixes, the joins of the card's
 pieces), or the game's own texture without a pack.
 
+A texture that is not square is inflated stretched to a square of its longer side: the renderer
+steps a cell's texture coordinates as far across as down, so the cells are square in that frame.
+
 Files, in the romfs:
-- `vines/relief/marker.cmb`: two cells, each the corners (x, y) of the unit square at z 0 (the relief)
-  and 1 (its shadow), the second's at z 2 and 3, in the first climbing card's material.
+- `vines/relief/marker<n>.cmb`: two cells, each the corners (x, y) of the unit square at z 0 (the
+  relief) and 1 (its shadow), the second's at z 2 and 3, in the material of a climbing card: the
+  first card of each scene whose first card wears a texture no earlier scene's does, numbered
+  from 1. The renderer draws a scene's cells with its marker's texture, so a scene's cards share
+  one texture's art (the Deku Tree's three are one painting at two sizes, with and without its
+  sprite column; the Forest Temple's two are one).
+- `vines/scenes.bin`: a byte a scene id (vine_walls.cpp, SCENE_BYTES of them): its marker's number
+  in the low bits (MARKER_BITS, 0 for none), HAS_IVY when ivy.py grew ivy there and HAS_HANG when it
+  hung stems there (ivy.py's `hang`).
 - `vines/relief/<scene id>.bin`: MAGIC, u32 instance count, u32 the byte distance from the marker's
   positions to its normals in its vertex data; then each instance, two cells (VideoCore::
   VineInstance), each 16 f32: the card's point at the cell's first corner and the wall's distance
@@ -42,12 +52,19 @@ import re
 import struct
 from dataclasses import dataclass
 
-from PIL import Image, ImageChops, ImageFilter, ImageMath
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageMath
 
 from z3dmods import cmb, ground_uv, pica_texture, stairs, vines, zsi
 from z3dmods.stairs import _cross, _dot, _sub, _unit
 
-MARKER_PATH = "vines/relief/marker.cmb"
+MARKER_PATH = "vines/relief/marker{}.cmb"
+SCENES_PATH = "vines/scenes.bin"
+SCENE_BYTES = 256
+MARKER_BITS = 0x0F
+# A table's distance to its marker's normals when the marker has none: past any vertex array.
+NO_NORMALS = 0x80000000
+HAS_IVY = 0x10
+HAS_HANG = 0x20
 MAGIC = b"VIN1"
 MARKER_GREY = 0.5
 CELL_FORMAT = struct.Struct("<16f")
@@ -95,6 +112,8 @@ class Maps:
     map the renderer shades it from."""
     scale: int
     size: tuple[int, int]
+    # The painting's own size, which the normal map is drawn at.
+    painted: tuple[int, int]
     height: Image.Image
     covered: Image.Image
     normals: Image.Image
@@ -124,8 +143,14 @@ def _eroded(mask: Image.Image, step: int) -> Image.Image:
 
 
 def maps(image: Image.Image, size: tuple[int, int]) -> Maps:
-    """The relief of a climbing card's painting `image` for a texture of `size` texels."""
-    scale = max(1, round(image.width / size[0]))
+    """The relief of a climbing card's painting `image` for a texture of `size` texels, square:
+    a texture longer one way is stretched to a square of its longer side."""
+    painted = image.size
+    scale = max(1, round(max(image.width / size[0], image.height / size[1])))
+    side = max(size)
+    size = (side, side)
+    if image.width != side * scale or image.height != side * scale:
+        image = image.resize((side * scale, side * scale), Image.Resampling.LANCZOS)
     reach = round(RADIUS * scale)
     mask = image.getchannel("A").point(lambda a: 255 if a >= 128 else 0)
     # The distance in pixels to the painting's edge, up to the profile's radius: how many
@@ -172,7 +197,55 @@ def maps(image: Image.Image, size: tuple[int, int]) -> Maps:
     normals = Image.merge("RGBA", (Image.composite(red, flat, mask), Image.composite(green, flat, mask),
                                    Image.composite(blue, Image.new("L", image.size, 255), mask), open_sky))
     block = CELL * scale
-    return Maps(scale, size, smooth, mask.reduce(block), normals)
+    return Maps(scale, size, painted, smooth, mask.reduce(block), normals)
+
+
+# A climbable patch's painting (an opaque card's, vines.region_rooms): its vines and leaves are
+# the texels this saturated and bright, the wall behind them darker and greyer.
+REGION_SATURATION = 0.28
+REGION_LIGHT = 40
+
+
+def region_painting(image: Image.Image, size: tuple[int, int], boxes: list[tuple[float, float, float, float]]
+                    ) -> Image.Image:
+    """An opaque card's painting `image` (of a texture of `size`) with alpha where it paints vines
+    inside `boxes` (texel boxes the climbable patch wears, x0, y0, x1, y1), so it inflates as an
+    alpha-tested card's would; clear elsewhere."""
+    rgb = image.convert("RGB")
+    hsv = rgb.convert("HSV")
+    _, saturation, value = hsv.split()
+    vines_alpha = ImageChops.multiply(saturation.point(lambda s: 255 if s >= REGION_SATURATION * 255 else 0),
+                                      value.point(lambda v: 255 if v >= REGION_LIGHT else 0))
+    vines_alpha = vines_alpha.filter(ImageFilter.MedianFilter(3))
+    inside = Image.new("L", image.size, 0)
+    sx, sy = image.width / size[0], image.height / size[1]
+    draw = ImageDraw.Draw(inside)
+    for x0, y0, x1, y1 in boxes:
+        draw.rectangle((x0 * sx, y0 * sy, x1 * sx - 1, y1 * sy - 1), fill=255)
+    out = rgb.convert("RGBA")
+    out.putalpha(ImageChops.multiply(vines_alpha, inside))
+    return out
+
+
+def region_boxes(rooms: dict[str, bytes], pattern: str) -> dict[str, list[tuple[float, float, float, float]]]:
+    """The texel boxes each climbable patch's texture is worn over, wrapped into one repeat, by
+    texture name (the rooms as vines.region_rooms cut them)."""
+    out: dict[str, list[tuple[float, float, float, float]]] = {}
+    for _, data in sorted(rooms.items()):
+        models = zsi.Room.parse(data).models()
+        if not models:
+            continue
+        model = cmb.Cmb.parse(data[models[0]:])
+        for number in _climbing(model, pattern):
+            texture = model.textures[model.materials[model.meshes[number].material][0]]
+            size = (texture.width, texture.height)
+            for triangle in _triangles(model, number, size, True):
+                xs = [t[0] for t in triangle.texels]
+                ys = [t[1] for t in triangle.texels]
+                dx = math.floor(min(xs) / size[0]) * size[0]
+                dy = math.floor(min(ys) / size[1]) * size[1]
+                out.setdefault(texture.name, []).append((min(xs) - dx, min(ys) - dy, max(xs) - dx, max(ys) - dy))
+    return out
 
 
 @dataclass
@@ -199,11 +272,10 @@ class _Triangle:
         return w0, w1, 1 - w0 - w1
 
 
-def _triangles(model: cmb.Cmb, number: int) -> list[_Triangle]:
-    """The card mesh's wall triangles (floors, ceilings and sprites left out)."""
+def _triangles(model: cmb.Cmb, number: int, size: tuple[int, int], region: bool = False) -> list[_Triangle]:
+    """The card mesh's wall triangles (floors, ceilings and sprites left out), in texels of a
+    texture of `size`; `region` for a climbable patch of an opaque card (vines.region_rooms)."""
     mesh = model.meshes[number]
-    texture = model.textures[model.materials[mesh.material][0]]
-    size = (texture.width, texture.height)
     shape = model.shapes[mesh.shape]
     if "tex0" not in model.arrays(shape):
         return []
@@ -211,7 +283,7 @@ def _triangles(model: cmb.Cmb, number: int) -> list[_Triangle]:
     corners = vines._corners(model, shape, size, triangles)
     out = []
     for numbers in vines._components([c.position for c in corners], triangles):
-        if vines._sprite(corners, triangles, numbers, size):
+        if vines._sprite(corners, triangles, numbers, size, region):
             continue
         for n in numbers:
             a, b, c = (corners[i] for i in triangles[n])
@@ -334,9 +406,11 @@ def _heights(low: float, high: float) -> float:
                  | round(min(max(high / HEIGHT_RANGE, 0.0), 1.0) * 4095) << 12)
 
 
-def cells(data: bytes, pattern: str, reliefs: dict[str, Maps]) -> tuple[list[bytes], list[str]]:
+def cells(data: bytes, pattern: str, reliefs: dict[str, Maps], regions: str | None = None
+          ) -> tuple[list[bytes], list[str]]:
     """A room's cells, each packed, and a line for each card mesh with any; `reliefs` by texture
-    name."""
+    name. A card whose texture `regions` names is a climbable patch of an opaque card
+    (vines.region_rooms): it is its own wall."""
     models = zsi.Room.parse(data).models()
     if not models:
         return [], []
@@ -352,14 +426,13 @@ def cells(data: bytes, pattern: str, reliefs: dict[str, Maps]) -> tuple[list[byt
         relief = reliefs.get(texture.name)
         if relief is None:
             continue
-        if relief.size[0] != relief.size[1]:
-            raise RuntimeError(f"{texture.name}: a climbing card's texture that is not square")
         made = 0
-        triangles = _triangles(model, number)
+        region = bool(regions and re.search(regions, texture.name))
+        triangles = _triangles(model, number, relief.size, region)
         for triangle in triangles:
             middle = tuple(sum(p[k] for p in triangle.positions) / 3 for k in range(3))
-            wall = behind.distance(tuple(middle[k] - triangle.normal[k] * 0.01 for k in range(3)),
-                                   tuple(-x for x in triangle.normal))
+            wall = 0.0 if region else behind.distance(tuple(middle[k] - triangle.normal[k] * 0.01 for k in range(3)),
+                                                      tuple(-x for x in triangle.normal))
             units = math.sqrt(math.sqrt(_dot(triangle.across, triangle.across) * _dot(triangle.down, triangle.down)))
             # The way out of the card is the columns across the rows, or against them.
             flip = 1.0 if _dot(_cross(triangle.across, triangle.down), triangle.normal) > 0 else -1.0
@@ -382,14 +455,15 @@ def cells(data: bytes, pattern: str, reliefs: dict[str, Maps]) -> tuple[list[byt
 
 def marker(data: bytes, number: int) -> tuple[bytes, int]:
     """The marker in the card mesh `number`'s material of the room `data` and the byte distance
-    from its positions to its normals."""
+    from its positions to its normals; NO_NORMALS for a card without normals (an unlit one), whose
+    marker has none either."""
     models = zsi.Room.parse(data).models()
     model = cmb.Cmb.parse(data[models[0]:])
     mesh = model.meshes[number]
     shape = model.shapes[mesh.shape]
     arrays = set(model.arrays(shape))
-    if not {"position", "normal", "tex0"} <= arrays:
-        raise RuntimeError("a climbing card without positions, normals or texture coordinates")
+    if not {"position", "tex0"} <= arrays:
+        raise RuntimeError("a climbing card without positions or texture coordinates")
     record = bytearray(model.material_entry(mesh.material))
     record[cmb.MATERIAL_CULL] = cmb.CULL_NONE
     vertices: dict[str, list[tuple[float, ...]]] = {name: [] for name in arrays}
@@ -397,16 +471,21 @@ def marker(data: bytes, number: int) -> tuple[bytes, int]:
         for y in (0.0, 1.0):
             for x in (0.0, 1.0):
                 vertices["position"].append((x, y, lift))
-                vertices["normal"].append((0.0, 0.0, 1.0))
+                if "normal" in vertices:
+                    vertices["normal"].append((0.0, 0.0, 1.0))
                 vertices["tex0"].append((0.5, 0.5))
                 if "color" in vertices:
                     vertices["color"].append((MARKER_GREY, MARKER_GREY, MARKER_GREY, 1.0))
     indices = [i + 4 * square for square in range(4) for i in (0, 1, 3, 0, 3, 2)]
     built = cmb.Cmb.parse(model.alone([(number, bytes(record), vertices, indices)]))
     made = built.shapes[built.meshes[0].shape]
-    position, normal = made.attribute("position"), made.attribute("normal")
-    if position.scale != 1.0 or position.start != 0 or built.vatr["position"][0] > built.vatr["normal"][0]:
+    position = made.attribute("position")
+    if position.scale != 1.0 or position.start != 0 or any(start < built.vatr["position"][0]
+                                                           for start, _ in built.vatr.values()):
         raise RuntimeError("the marker's positions are not unscaled floats first in its vertex data")
+    if "normal" not in arrays:
+        return built.data, NO_NORMALS
+    normal = made.attribute("normal")
     distance = built.vatr["normal"][0] + normal.start - built.vatr["position"][0] - position.start
     return built.data, distance
 
@@ -428,44 +507,71 @@ def textures(rooms: dict[str, bytes], pattern: str) -> dict[str, tuple[cmb.Textu
 
 
 def files(rooms: dict[str, bytes], pattern: str | None, ids: dict[str, int],
-          reliefs: dict[str, Maps]) -> tuple[dict[str, bytes], list[str]]:
-    """The romfs files of the rooms' vine walls, by path, and a line for each room and scene with
-    any; `ids` are the scene ids by scene file, `reliefs` the climbing textures' by name."""
+          reliefs: dict[str, Maps], regions: str | None = None) -> tuple[dict[str, bytes], dict[int, int], list[str]]:
+    """The romfs files of the rooms' vine walls, by path, each scene's marker number by scene id,
+    and a line for each room and scene with any; `ids` are the scene ids by scene file, `reliefs`
+    the climbing textures' by name."""
     if not pattern or not reliefs:
-        return {}, []
-    template = None
-    for _, data in sorted(rooms.items()):
-        models = zsi.Room.parse(data).models()
-        if not models:
-            continue
-        model = cmb.Cmb.parse(data[models[0]:])
-        numbers = list(_climbing(model, pattern))
-        if numbers:
-            template = (data, numbers[0])
-            break
-    if template is None:
-        return {}, []
-    made, distance = marker(*template)
-    out = {MARKER_PATH: made}
+        return {}, {}, []
+    out: dict[str, bytes] = {}
     by_scene: dict[str, list[bytes]] = {}
+    # Each scene's first climbing card (room and mesh), whose texture its marker wears.
+    first: dict[str, tuple[bytes, int, str]] = {}
     lines = []
     for path, data in sorted(rooms.items()):
-        made, found = cells(data, pattern, reliefs)
-        if made:
-            by_scene.setdefault(stairs.scene_of(path), []).extend(made)
-            lines += [f"{path}: {line}" for line in found]
-    for scene, made in sorted(by_scene.items()):
+        made, found = cells(data, pattern, reliefs, regions)
+        if not made:
+            continue
+        scene = stairs.scene_of(path)
+        by_scene.setdefault(scene, []).extend(made)
+        lines += [f"{path}: {line}" for line in found]
+        if scene not in first:
+            model = cmb.Cmb.parse(data[zsi.Room.parse(data).models()[0]:])
+            number = next(n for n in _climbing(model, pattern)
+                          if model.textures[model.materials[model.meshes[n].material][0]].name in reliefs)
+            first[scene] = (data, number, model.textures[model.materials[model.meshes[number].material][0]].name)
+    markers: dict[str, tuple[int, int]] = {}
+    numbers: dict[int, int] = {}
+    for scene, made in sorted(by_scene.items(), key=lambda item: ids.get(item[0], -1)):
         if scene not in ids:
             raise RuntimeError(f"{scene}: not in the game's scene table")
+        if ids[scene] >= SCENE_BYTES:
+            raise RuntimeError(f"{scene}: scene id {ids[scene]} past the scenes table's {SCENE_BYTES}")
+        data, number, name = first[scene]
+        if name not in markers:
+            if len(markers) == MARKER_BITS:
+                raise RuntimeError(f"more than {MARKER_BITS} climbing textures with markers of their own")
+            built, distance = marker(data, number)
+            markers[name] = (len(markers) + 1, distance)
+            out[MARKER_PATH.format(markers[name][0])] = built
+        numbers[ids[scene]], distance = markers[name]
         # Two cells an instance; an odd one out is drawn twice.
         pairs = (len(made) + 1) // 2
         body = b"".join(made) + (made[-1] if len(made) % 2 else b"")
         out[f"vines/relief/{ids[scene]}.bin"] = MAGIC + struct.pack("<II", pairs, distance) + body
-        lines.append(f"{scene} (scene {ids[scene]}): {len(made)} cells, {len(body) + 12} bytes")
-    return out, lines
+        lines.append(f"{scene} (scene {ids[scene]}): {len(made)} cells, {len(body) + 12} bytes, marker "
+                     f"{markers[name][0]} ({name})")
+    return out, numbers, lines
+
+
+def scenes(markers: dict[int, int], ivy: set[int], hang: set[int]) -> bytes:
+    """The scenes table: each scene id's relief marker number, and whether it has ivy or hanging
+    stems."""
+    out = bytearray(SCENE_BYTES)
+    for scene, number in markers.items():
+        out[scene] |= number
+    for scene in ivy:
+        out[scene] |= HAS_IVY
+    for scene in hang:
+        out[scene] |= HAS_HANG
+    return bytes(out)
 
 
 def normal_map(relief: Maps) -> bytes:
+    """The relief's normal map at its painting's own size."""
     png = io.BytesIO()
-    relief.normals.save(png, "PNG")
+    normals = relief.normals
+    if normals.size != relief.painted:
+        normals = normals.resize(relief.painted, Image.Resampling.LANCZOS)
+    normals.save(png, "PNG")
     return png.getvalue()

@@ -38,12 +38,17 @@ private:
     uint32_t trail = 0;
     // 0 for a patch without ivy.
     uint32_t ivy = 0;
+    // 0 for a patch that draws the ivy table alone.
+    uint32_t ivyTable = 0;
   };
+  // Which of the scene's ivy tables the ivy marker draws (the link block's ivy_table,
+  // patch/oot3d/lawn_grass.cpp): its ivy, or its hanging stems alone.
+  enum class IvyTable : uint8_t { None = 0, Ivy = 1, Stems = 2 };
 
   void update();
   // The scene's lawn drawn at marker_'s draws; none when the install made it no lawn.
   [[nodiscard]] std::shared_ptr<const VideoCore::LawnScene> load(uint16_t scene) const;
-  // The scene's ivy drawn at ivy_'s draws; none when the install made it no ivy.
+  // The scene's ivy table ivyTable_ drawn at ivy_'s draws; none when the install made it none.
   [[nodiscard]] std::shared_ptr<const VideoCore::LawnScene> loadIvy(uint16_t scene) const;
   [[nodiscard]] VideoCore::LawnView view() const;
   void show(std::shared_ptr<const VideoCore::LawnScene> scene);
@@ -57,6 +62,7 @@ private:
   uint16_t scene_ = 0;
   uint32_t marker_ = 0;
   uint32_t ivy_ = 0;
+  IvyTable ivyTable_ = IvyTable::None;
   Emulator::Observation frameObservation_;
 };
 

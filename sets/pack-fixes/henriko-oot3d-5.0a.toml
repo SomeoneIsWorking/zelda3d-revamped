@@ -107,3 +107,38 @@ width = 3
 [[image.join]]
 columns = [64, 128]
 width = 3
+
+# The Forest Temple's ivy walls (frs_00_tuta_01 in its entrance, frs_tuta_01 in the courtyards):
+# laid out as the Deku Tree's, row 64 meeting row 192 and column 64 meeting column 128; across a
+# join 7 to 10% of the pack's alpha-tested texels differ, 4 to 6% joined, as the game's own 2 to
+# 4% (scratch/lanes/vines2, seams.py).
+[[image]]
+file = "ENVIRONMENT/tex1_256x256_83A1DC63535EF2A5_13_mip0.png"
+
+[[image.join]]
+rows = [64, 192]
+width = 3
+
+[[image.join]]
+columns = [64, 128]
+width = 3
+
+[[image]]
+file = "ENVIRONMENT/tex1_256x256_C9CD0A8942678A40_13_mip0.png"
+
+[[image.join]]
+rows = [64, 192]
+width = 3
+
+[[image.join]]
+columns = [64, 128]
+width = 3
+
+# Gerudo's Fortress's climbing ivy (s12_tuta_01): its pieces meet with row 32 against row 96, where
+# 40% of the pack's alpha-tested texels differ (the game's art 1%); joined, 1%.
+[[image]]
+file = "ENVIRONMENT/tex1_64x128_EECAA7996196A278_13_mip0.png"
+
+[[image.join]]
+rows = [32, 96]
+width = 3

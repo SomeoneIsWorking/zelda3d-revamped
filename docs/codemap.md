@@ -5,7 +5,7 @@
 - `shared/setup-ui` (beside this repo's parent, consumed by `app/CMakeLists.txt` like Lucent): the first-run screen every port shows; RmlUi from the `RmlUi` checkout beside it.
 - `shared/bug-report` (consumed the same way): the RmlUi bug report form on `lucent::bug_report`.
 - `tools/z3dmods/ctr.py`: decrypted CCI/NCCH/exheader/ExeFS/RomFS reading and `.code` LZ decompression.
-- `tools/z3dmods/zsi.py`: OoT3D and MM3D room files: header commands, their CMB models, replacing a model and moving what follows, adding culled mesh entries. Scene files: the collision's vertices and triangles, read and written.
+- `tools/z3dmods/zsi.py`: OoT3D and MM3D room files: header commands, their CMB models, replacing a model and moving what follows, adding culled mesh entries. Scene files: the collision's vertices and triangles, read and written, and its surface types.
 - `tools/z3dmods/cmb.py`: CMB models, OoT3D's version 6 and MM3D's 10: textures, materials, meshes, vertices; rewriting one shape's geometry, adding a mesh or a texture, dropping a mesh, a model of some meshes alone.
 - `tools/z3dmods/lzs.py`: unpacks MM3D's LzS-wrapped game files.
 - `tools/z3dmods/etc1.py`: 3DS ETC1/ETC1A4 texture decoding and encoding.
@@ -34,10 +34,10 @@
 - `tools/z3dmods/ground_blend.py`: ground faded over the floor meshes it meets, as a blended strip added to the neighbouring floor's model at install.
 - `tools/z3dmods/grass.py`: upright grass cards stood up as blades, in culled mesh entries of their own, at install.
 - `tools/z3dmods/lawn.py`: the lawn grass the z3d app's renderer draws: tufts over the rooms' green ground, each scene's table of them and the marker tuft, at install.
-- `tools/z3dmods/vines.py`: vine cards stood out as 3D vines baked into the rooms (hanging stems as crossed ribbons, climbing tubes; neither in the set now), in culled mesh entries of their own, at install; the card mesh walk the vine walls use.
-- `tools/z3dmods/vine_walls.py`: the climbing vine walls the z3d app's renderer draws in relief (the climbing_vines option's "Inflated"): each climbing texture's painting (the pack's, fixed) inflated by a round profile of its distance to its edge, square cells of it over the cards' wall triangles with the wall's distance behind them, each scene's table, the marker cells and the texture's pack normal map, at install.
+- `tools/z3dmods/vines.py`: vine cards stood out as 3D vines baked into the rooms (hanging stems as crossed ribbons, climbing tubes; neither in the set now), in culled mesh entries of their own, at install; the moss cards cut where their stems begin and those stems traced and placed in the world for ivy.py ("stems"[quote removed]"regions"); the card mesh walk the vine walls use.
+- `tools/z3dmods/vine_walls.py`: the climbing vine walls the z3d app's renderer draws in relief (the climbing_vines option's "Inflated"): each climbing texture's painting (the pack's, fixed) inflated by a round profile of its distance to its edge, square cells of it over the cards' wall triangles with the wall's distance behind them, each scene's table, a marker in each scene's card texture and the texture's pack normal map, at install; an opaque card's climbable patch inflated from its colours; the scenes table the patch reads (`vines/scenes.bin`).
 - `tools/z3dmods/vine_tubes.py`: the climbing vine walls as designed bark vines (the option's "Custom"): vines designed on each card face as tube segments, each scene's table, the tube marker and the pack variant that clears the cards to bark, at install.
-- `tools/z3dmods/ivy.py`: ivy the z3d app's renderer draws over the climbable vine cards: stems grown over each card's faces, a leaf a stem step, each scene's table of them, the marker (a leaf and a stem step) and its texture, at install.
+- `tools/z3dmods/ivy.py`: ivy the z3d app's renderer draws over the climbable vine cards: stems grown over each card's faces, a leaf a stem step, each scene's table of them, the marker (a leaf and a stem step) and its texture, at install; the moss cards' hanging stems as swinging stem steps and leaves, a table of their own for every style but Ivy.
 - `tools/z3dmods/model_render.py`: a room mesh drawn textured from above, from the model and an image alone, to check texture coordinates without the emulator.
 - `tools/z3dmods/install.py`: installs a `sets/<game>.json` set into Azahar's `load/`, with an install record.
 - `tools/z3dmods/room_cache.py`: the rooms an install makes, kept between installs by a digest of their inputs.
