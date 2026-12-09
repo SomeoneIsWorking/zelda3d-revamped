@@ -44,8 +44,8 @@ SECTIONS {
   .patch.minimap kMainScreenDrawMinimap : { KEEP(*(.patch.minimap)) }
   .patch.file_start_update kFileSelectScreenUpdateStart : { KEEP(*(.patch.file_start_update)) }
   .patch.schedule_draw kScheduleScreenDraw : { KEEP(*(.patch.schedule_draw)) }
-  .patch.schedule_update kScheduleScreenVtable + kScheduleScreenUpdateSlot * 4 : { KEEP(*(.patch.schedule_update)) }
-  .patch.options_update kOptionsScreenVtable + kOptionsScreenUpdateSlot * 4 : { KEEP(*(.patch.options_update)) }
+  .patch.schedule_update kScheduleScreenUpdate : { KEEP(*(.patch.schedule_update)) }
+  .patch.options_update kOptionsScreenUpdate : { KEEP(*(.patch.options_update)) }
   .patch.file_select_init kFileSelectScreenInit : { KEEP(*(.patch.file_select_init)) }
   . = PAYLOAD;
   .payload : { KEEP(*(.options)) *(.text*) *(.rodata*) *(.data*) }

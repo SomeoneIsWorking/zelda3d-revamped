@@ -218,17 +218,6 @@ save_entry:
     bl _ZN7z3dmods4mm3d12drawItemBaseEPvS1_ii
 .section .expect.item_base_held, "", %progbits
     .word 0xEBEEF266 @ bl 0x17EC58
-@ OptionsScreen's vtable entry for its update, which hands over to the app's options
-@ (options_handoff.cpp).
-.section .patch.options_update, "a", %progbits
-    .word _ZN7z3dmods4mm3d13updateOptionsEPvS1_
-.section .expect.options_update, "", %progbits
-    .word 0x005A3D60 @ OptionsScreen_Update
-@ ScheduleScreen's vtable entry for its update (notebook_screen.cpp).
-.section .patch.schedule_update, "a", %progbits
-    .word _ZN7z3dmods4mm3d20updateScheduleScreenEPvS1_
-.section .expect.schedule_update, "", %progbits
-    .word 0x005B475C @ ScheduleScreen_Update
 @ The game's cutscene interpreter.
 .text
 .global _ZN7z3dmods4mm3d12cutsceneGameEPvS1_PKv
@@ -282,6 +271,16 @@ _ZN7z3dmods4mm3d13fileStartGameEPvS1_:
     b _ZN7z3dmods4mm3d14initFileSelectEPvS1_
 .section .expect.file_select_init, "", %progbits
     .word 0xE92D4FF3 @ push {r0, r1, r4-r11, lr}
+@ OptionsScreen_Update overridden: it hands over to the app's options (options_handoff.cpp).
+.section .patch.options_update, "ax", %progbits
+    b _ZN7z3dmods4mm3d13updateOptionsEPvS1_
+.section .expect.options_update, "", %progbits
+    .word 0xE92D43F0 @ push {r4-r9, lr}
+@ ScheduleScreen_Update overridden (notebook_screen.cpp).
+.section .patch.schedule_update, "ax", %progbits
+    b _ZN7z3dmods4mm3d20updateScheduleScreenEPvS1_
+.section .expect.schedule_update, "", %progbits
+    .word 0xE92D41F0 @ push {r4-r8, lr}
 @ ScheduleScreen_Draw's first instruction: the notebook's draw (notebook_screen.cpp).
 .section .patch.schedule_draw, "ax", %progbits
     b _ZN7z3dmods4mm3d18drawScheduleScreenEPvS1_
