@@ -7,6 +7,8 @@
 #include "pad_input.hpp"
 
 #include <SDL3/SDL_rect.h>
+#include <lucent/count_histogram.h>
+#include <lucent/thread_work_counter.h>
 
 #include <cstdint>
 #include <filesystem>
@@ -14,6 +16,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <vector>
 
 struct SDL_Renderer;
@@ -73,6 +76,27 @@ public:
   static constexpr float kGreyLight = 0.5F;
   // Text at the font's size now; the caller destroys it.
   [[nodiscard]] TTF_Text *text(const std::string &line, Rgb color) const;
+  // Text drawn with its top left at (x, y).
+  void draw(TTF_Text *text, float x, float y) const;
+  // The menu font at `size` pixels: a copy of it per size, so that drawing at several sizes in a
+  // frame never flushes a font's glyphs.
+  [[nodiscard]] TTF_Font *font(float size) const;
+  // `line` laid out in `font` (one of font(size)'s) and `color`, made once and kept while each
+  // frame draws it; the canvas owns it.
+  [[nodiscard]] TTF_Text *label(TTF_Font *font, const std::string &line, Rgb color) const;
+  // Shows the frame, then drops the labels and fonts it did not use.
+  void present() const;
+
+  // What the canvas has done since it was made, in counts the host does not move: texts laid
+  // out, font glyph caches found flushed when one was laid out, and draws.
+  struct Work {
+    uint64_t layouts = 0;
+    uint64_t flushes = 0;
+    uint64_t draws = 0;
+  };
+  [[nodiscard]] const Work &work() const {
+    return work_;
+  }
 
   // A hint's art against its words' size.
   static constexpr float kHintArtShare = 1.35F;
@@ -93,6 +117,16 @@ private:
     SDL_Texture *texture;
     int height;
   };
+  struct Sized {
+    TTF_Font *font;
+    uint32_t generation;
+    bool used;
+  };
+  struct Label {
+    TTF_Text *text;
+    bool used;
+  };
+  using LabelKey = std::tuple<TTF_Font *, std::string, uint32_t>;
 
 #ifdef __APPLE__
   // The Vulkan instance and surface the renderer is given (VkInstance and VkSurfaceKHR), made by
@@ -106,6 +140,36 @@ private:
   TTF_Font *font_ = nullptr;
   std::filesystem::path assets_;
   mutable std::map<std::string, Art> art_;
+  mutable std::map<float, Sized> fonts_;
+  mutable std::map<LabelKey, Label> labels_;
+  mutable Work work_;
+  mutable uint32_t generation_ = 0;
+};
+
+// A screen's cost per frame on its canvas, logged as `[perf] <name> ...` lines when it ends: the
+// thread's instructions retired, the canvas's layouts, flushes and draws.
+class MenuMeter {
+public:
+  MenuMeter(const MenuCanvas &canvas, std::string name);
+  ~MenuMeter();
+  MenuMeter(const MenuMeter &) = delete;
+  MenuMeter &operator=(const MenuMeter &) = delete;
+  MenuMeter(MenuMeter &&) = delete;
+  MenuMeter &operator=(MenuMeter &&) = delete;
+
+  // A frame was presented.
+  void frame();
+
+private:
+  const MenuCanvas &canvas_;
+  std::string name_;
+  lucent::perf::ThreadWorkCounter counter_;
+  uint64_t work_ = 0;
+  MenuCanvas::Work canvasWork_;
+  lucent::perf::CountHistogram instructions_;
+  lucent::perf::CountHistogram layouts_;
+  lucent::perf::CountHistogram flushes_;
+  lucent::perf::CountHistogram draws_;
 };
 
 [[nodiscard]] SDL_FPoint textSize(TTF_Text *text);

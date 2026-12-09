@@ -3,6 +3,7 @@
 #include "game_window.hpp"
 #include "prompt_art.hpp"
 
+#include <lucent/log.h>
 #include <lucent/text.h>
 
 #include <SDL3/SDL.h>
@@ -131,6 +132,12 @@ MenuCanvas::~MenuCanvas() {
   for (const auto &[name, made] : art_) {
     SDL_DestroyTexture(made.texture);
   }
+  for (const auto &[key, made] : labels_) {
+    TTF_DestroyText(made.text);
+  }
+  for (const auto &[size, made] : fonts_) {
+    TTF_CloseFont(made.font);
+  }
   TTF_CloseFont(font_);
   if (engine_ != nullptr) {
     TTF_DestroyRendererTextEngine(engine_);
@@ -204,7 +211,75 @@ TTF_Text *MenuCanvas::text(const std::string &line, Rgb color) const {
     throw sdlError("TTF_CreateText");
   }
   TTF_SetTextColor(made, color.r, color.g, color.b, SDL_ALPHA_OPAQUE);
+  ++work_.layouts;
+  const uint32_t generation = TTF_GetFontGeneration(font_);
+  work_.flushes += generation != generation_ ? 1 : 0;
+  generation_ = generation;
   return made;
+}
+
+void MenuCanvas::draw(TTF_Text *text, float x, float y) const {
+  TTF_DrawRendererText(text, x, y);
+  ++work_.draws;
+}
+
+TTF_Font *MenuCanvas::font(float size) const {
+  if (const auto found = fonts_.find(size); found != fonts_.end()) {
+    found->second.used = true;
+    return found->second.font;
+  }
+  TTF_Font *made = TTF_CopyFont(font_);
+  if (made == nullptr || !TTF_SetFontSize(made, size)) {
+    TTF_CloseFont(made);
+    throw sdlError("TTF_CopyFont");
+  }
+  fonts_[size] = {made, TTF_GetFontGeneration(made), true};
+  return made;
+}
+
+TTF_Text *MenuCanvas::label(TTF_Font *font, const std::string &line, Rgb color) const {
+  const LabelKey key{font, line, static_cast<uint32_t>(color.r) << 16 | color.g << 8 | color.b};
+  if (const auto found = labels_.find(key); found != labels_.end()) {
+    found->second.used = true;
+    return found->second.text;
+  }
+  TTF_Text *made = TTF_CreateText(engine_, font, line.c_str(), line.size());
+  if (made == nullptr) {
+    throw sdlError("TTF_CreateText");
+  }
+  TTF_SetTextColor(made, color.r, color.g, color.b, SDL_ALPHA_OPAQUE);
+  ++work_.layouts;
+  for (auto &[size, sized] : fonts_) {
+    if (sized.font == font) {
+      const uint32_t generation = TTF_GetFontGeneration(font);
+      work_.flushes += generation != sized.generation ? 1 : 0;
+      sized.generation = generation;
+    }
+  }
+  labels_[key] = {made, true};
+  return made;
+}
+
+void MenuCanvas::present() const {
+  SDL_RenderPresent(renderer_);
+  std::erase_if(labels_, [](auto &entry) {
+    auto &[key, made] = entry;
+    if (!made.used) {
+      TTF_DestroyText(made.text);
+      return true;
+    }
+    made.used = false;
+    return false;
+  });
+  std::erase_if(fonts_, [](auto &entry) {
+    auto &[size, made] = entry;
+    if (!made.used) {
+      TTF_CloseFont(made.font);
+      return true;
+    }
+    made.used = false;
+    return false;
+  });
 }
 
 SDL_Texture *MenuCanvas::art(std::string_view set, std::string_view name, int width, int height) const {
@@ -237,6 +312,7 @@ float MenuCanvas::prompt(const Prompt &by, HostDevice device, SDL_FPoint at, flo
     if (draw) {
       const SDL_FRect box{at.x, at.y, tall, tall};
       SDL_RenderTexture(renderer_, art(kPadSet, glyph, side, side), nullptr, &box);
+      ++work_.draws;
     }
     return tall;
   }
@@ -244,9 +320,8 @@ float MenuCanvas::prompt(const Prompt &by, HostDevice device, SDL_FPoint at, flo
     return 0.0F;
   }
   const std::string name = SDL_GetScancodeName(*by.key);
-  TTF_SetFontSize(font_, tall * kCapLabelShare);
-  TTF_Text *label = text(name, kCapInk);
-  const SDL_FPoint lettering = textSize(label);
+  TTF_Text *lettered = label(font(tall * kCapLabelShare), name, kCapInk);
+  const SDL_FPoint lettering = textSize(lettered);
   const bool word = name.size() > 1;
   const float wide = word ? std::max(std::round(tall * kWideCapAspect), lettering.x + tall * kCapWordRoom) : tall;
   if (draw) {
@@ -259,10 +334,9 @@ float MenuCanvas::prompt(const Prompt &by, HostDevice device, SDL_FPoint at, flo
     } else {
       SDL_RenderTexture(renderer_, art(kKeySet, kKeyCap, side, side), nullptr, &box);
     }
-    TTF_DrawRendererText(label, at.x + std::round((wide - lettering.x) / 2.0F),
-                         at.y + std::round((tall - lettering.y) / 2.0F));
+    ++work_.draws;
+    this->draw(lettered, at.x + std::round((wide - lettering.x) / 2.0F), at.y + std::round((tall - lettering.y) / 2.0F));
   }
-  TTF_DestroyText(label);
   return wide;
 }
 
@@ -277,13 +351,11 @@ float MenuCanvas::hintLine(std::span<const Hint> line, HostDevice device, SDL_FP
       const float took = prompt(by, device, {x, at.y}, tall, draw);
       x += took > 0.0F ? took + tall * kHintGap : 0.0F;
     }
-    TTF_SetFontSize(font_, size);
-    TTF_Text *words = text(hint.words, kMenuDim);
+    TTF_Text *words = label(font(size), hint.words, kMenuDim);
     const SDL_FPoint lettering = textSize(words);
     if (draw) {
-      TTF_DrawRendererText(words, x, at.y + std::round((tall - lettering.y) / 2.0F));
+      this->draw(words, x, at.y + std::round((tall - lettering.y) / 2.0F));
     }
-    TTF_DestroyText(words);
     x += lettering.x;
   }
   return x - at.x;
@@ -291,14 +363,39 @@ float MenuCanvas::hintLine(std::span<const Hint> line, HostDevice device, SDL_FP
 
 void MenuCanvas::hints(std::span<const Hint> line, HostDevice device, SDL_FPoint at, float size, float width,
                        bool centred) const {
-  const float kept = TTF_GetFontSize(font_);
   float wide = hintLine(line, device, at, size, false);
   if (wide > width) {
     size *= width / wide;
     wide = hintLine(line, device, at, size, false);
   }
   (void)hintLine(line, device, {centred ? at.x - wide / 2.0F : at.x, at.y}, size, true);
-  TTF_SetFontSize(font_, kept);
+}
+
+MenuMeter::MenuMeter(const MenuCanvas &canvas, std::string name)
+    : canvas_(canvas), name_(std::move(name)), work_(counter_.read()), canvasWork_(canvas.work()) {
+}
+
+MenuMeter::~MenuMeter() {
+  if (instructions_.count() == 0) {
+    return;
+  }
+  const char *unit = counter_.unit() == lucent::perf::WorkUnit::instructions ? "instructions" : "cpu_ns";
+  lucent::info("perf", "{} run-end: {} frames, {}", name_, instructions_.count(), unit);
+  lucent::perf::log_line(name_ + " work", instructions_, unit, "frame");
+  lucent::perf::log_line(name_ + " layouts", layouts_, "texts", "frame");
+  lucent::perf::log_line(name_ + " flushes", flushes_, "flushes", "frame");
+  lucent::perf::log_line(name_ + " draws", draws_, "draws", "frame");
+}
+
+void MenuMeter::frame() {
+  const uint64_t work = counter_.read();
+  instructions_.add(work - work_);
+  work_ = work;
+  const MenuCanvas::Work &now = canvas_.work();
+  layouts_.add(now.layouts - canvasWork_.layouts);
+  flushes_.add(now.flushes - canvasWork_.flushes);
+  draws_.add(now.draws - canvasWork_.draws);
+  canvasWork_ = now;
 }
 
 SDL_FPoint textSize(TTF_Text *text) {

@@ -291,7 +291,7 @@ void FolderBrowser::draw(const Layout &layout) {
                          Hint{{PadInput::menuPrompt(&MenuPad::x)}, kUse},
                          Hint{{GameWindow::menuPrompt()}, kCancel}};
   canvas_.hints(hints, pad_.lastDevice(), {layout.left, layout.height * 0.9F}, layout.rowSize, wide, false);
-  SDL_RenderPresent(canvas_.renderer());
+  canvas_.present();
 }
 
 } // namespace z3d::app

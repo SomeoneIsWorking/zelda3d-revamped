@@ -11,8 +11,6 @@
 
 #include "menu_canvas.hpp"
 
-#include <SDL3/SDL_pixels.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -86,12 +84,11 @@ private:
   // A on a Debug row: true when the menu closes for it.
   bool act();
   void draw();
-  void text(const std::string &line, float x, float y, SDL_Color color, bool rightAligned);
+  void text(TTF_Font *font, const std::string &line, float x, float y, Rgb color,
+            bool rightAligned);
 
   const MenuCanvas &canvas_;
   SDL_Renderer *renderer_;
-  TTF_TextEngine *engine_;
-  TTF_Font *font_;
   GameWindow &window_;
   const PadInput &pad_;
   GameOptions &options_;
