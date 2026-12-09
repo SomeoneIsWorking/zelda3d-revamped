@@ -9,8 +9,9 @@ SECTIONS {
   .patch.cutscene_interpreter kCutsceneInterpreter : { KEEP(*(.patch.cutscene_interpreter)) }
   .patch.camera_update kCameraUpdate : { KEEP(*(.patch.camera_update)) }
   .patch.text_renderer_init kTextRendererInit : { KEEP(*(.patch.text_renderer_init)) }
-  .patch.text_element kMessageLayoutText + 0xA8 : { KEEP(*(.patch.text_element)) }
-  .patch.instant_off kMessageLayoutText + 0x1B8 : { KEEP(*(.patch.instant_off)) }
+  .patch.layout_text kMessageLayoutText : { KEEP(*(.patch.layout_text)) }
+  .patch.instant_off kMessageTextInstantOff : { KEEP(*(.patch.instant_off)) }
+  .patch.parse_next kTextParseNext : { KEEP(*(.patch.parse_next)) }
   .patch.play_update kPlayUpdate : { KEEP(*(.patch.play_update)) }
   .patch.item_node_position kItemMenuNodePosition : { KEEP(*(.patch.item_node_position)) }
   .patch.item_update_touch kItemMenuUpdateTouch : { KEEP(*(.patch.item_update_touch)) }
