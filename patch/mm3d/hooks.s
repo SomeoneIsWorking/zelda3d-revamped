@@ -1,26 +1,16 @@
 .syntax unified
 .arm
-@ Addresses are in Project Restoration's code layout (v1.0), which its v110 patch produces.
-@ Cutscene update, first frame of a script.
-.section .patch.interpreter_start, "ax", %progbits
-    bl _ZN7z3dmods4mm3d12stepCutsceneEPvS1_PKv
-.section .expect.interpreter_start, "", %progbits
-    .word 0xEB0040CE @ bl 0x1846B4
-@ State 1 handler.
-.section .patch.interpreter_state1, "ax", %progbits
-    bl _ZN7z3dmods4mm3d12stepCutsceneEPvS1_PKv
-.section .expect.interpreter_state1, "", %progbits
-    .word 0xEBF2D32F @ bl 0x1846B4
-@ State 2 and 4 handler: the per-frame tail call into the interpreter.
-.section .patch.interpreter_tail, "ax", %progbits
-    b _ZN7z3dmods4mm3d12stepCutsceneEPvS1_PKv
-.section .expect.interpreter_tail, "", %progbits
-    .word 0xEAF64B0E @ b 0x1846B4
 @ Actor_UpdateAll's first call, once a frame in play; r7 is the play state.
 .section .patch.actor_update, "ax", %progbits
     bl actor_update
 .section .expect.actor_update, "", %progbits
     .word 0xEBFFE947 @ bl 0x16EBAC
+@ Addresses are in Project Restoration's code layout (v1.0), which its v110 patch produces.
+@ The cutscene interpreter overridden: the Start skip, then the game's (cutscene_skip.cpp).
+.section .patch.cutscene_interpreter, "ax", %progbits
+    b _ZN7z3dmods4mm3d12stepCutsceneEPvS1_PKv
+.section .expect.cutscene_interpreter, "", %progbits
+    .word 0xE92D4FF0 @ push {r4-r11, lr}
 @ Play_SaveAtStatue's first instruction: both statues' saves pass here.
 .section .patch.save_entry, "ax", %progbits
     b save_entry
@@ -259,6 +249,12 @@ actor_update:
     .word _ZN7z3dmods4mm3d20updateScheduleScreenEPvS1_
 .section .expect.schedule_update, "", %progbits
     .word 0x005B475C @ ScheduleScreen_Update
+@ The game's cutscene interpreter.
+.text
+.global _ZN7z3dmods4mm3d12cutsceneGameEPvS1_PKv
+_ZN7z3dmods4mm3d12cutsceneGameEPvS1_PKv:
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b kCutsceneInterpreter + 4
 @ ScheduleScreen_Draw's first instruction: the notebook's draw (notebook_screen.cpp).
 .section .patch.schedule_draw, "ax", %progbits
     b _ZN7z3dmods4mm3d18drawScheduleScreenEPvS1_
