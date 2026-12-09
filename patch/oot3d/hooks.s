@@ -55,16 +55,17 @@
     b save_entry
 .section .expect.save_entry, "", %progbits
     .word 0xE92D47F0 @ push {r4-r10, lr}
-@ Gameplay_Update's tail call: The One Screen's orbit camera hook, back to the retail branch.
+@ The One Screen's tos_after overridden, Gameplay_Update's tail branch to Gameplay_Draw: the retail
+@ draw, without its orbit camera.
 .section .patch.base_camera, "ax", %progbits
     b kGameplayDraw
 .section .expect.base_camera, "", %progbits
-    .word 0xEA070C77 @ b tos_after
-@ The One Screen's Hud_Draw, its ocarina's screen: the song list's slots go over it.
+    .word 0xE92D5FFF @ push {r0-r12, lr}
+@ The One Screen's Ocarina_Draw overridden: the song list's slots go over it (slot_column.cpp).
 .section .patch.base_ocarina_draw, "ax", %progbits
-    bl _ZN7z3dmods5oot3d14drawTopOcarinaEv
+    b _ZN7z3dmods5oot3d14drawTopOcarinaEv
 .section .expect.base_ocarina_draw, "", %progbits
-    .word 0xEBFFF1D5 @ bl Ocarina_Draw
+    .word 0xE92D4FF0 @ push {r4-r11, lr}
 @ The One Screen's Ocarina_Draw, the song list's transform: the width it centres the list in.
 .section .patch.base_song_list_width, "ax", %progbits
     bl song_list_width
@@ -205,11 +206,6 @@
     nop
 .section .expect.base_minimap, "", %progbits
     .word 0x0A000092 @ beq: mounted
-@ PadMgr_RequestPadData: the pad word its ocarina note mapping reads, after The One Screen's hook.
-.section .patch.song_notes, "ax", %progbits
-    bl song_notes
-.section .expect.song_notes, "", %progbits
-    .word 0xE1A08000 @ mov r8, r0
 @ TopHud_UpdateButtons and HudItemButtons_Draw overridden: the game's own B button on the top screen
 @ kept off it, ours shows it (top_hud.cpp, hud.toml).
 .section .patch.top_hud_buttons, "ax", %progbits
@@ -220,6 +216,12 @@
     b _ZN7z3dmods5oot3d15drawItemButtonsEPv
 .section .expect.item_buttons_draw, "", %progbits
     .word 0xE92D4070 @ push {r4-r6, lr}
+@ The One Screen's tos_note overridden, PadMgr_RequestPadData's read of the pad word its ocarina note
+@ mapping reads: the slot's song's next notes added (song_player.cpp).
+.section .patch.base_note, "ax", %progbits
+    b base_note
+.section .expect.base_note, "", %progbits
+    .word 0xE92D5FFF @ push {r0-r12, lr}
 @ TextRenderer_Init overridden: every renderer keeps its font in the static glyph texture
 @ (font_atlas.cpp).
 .section .patch.text_renderer_init, "ax", %progbits
@@ -255,12 +257,18 @@ song_list_width:
     vpop {d0-d3}
     vmov s6, r0
     pop {r0-r5, r12, pc}
-song_notes:
-    push {r0, lr}
+@ tos_note keeps every register but r0, the pad word, and sets r6 to 0.
+base_note:
+    push {r1, r2, r3, r4, r12, lr}
+    bl base_note_game
+    mov r4, r0
     bl _ZN7z3dmods5oot3d13nextSongNotesEv
-    pop {r1, lr}
-    orr r8, r0, r1
+    orr r0, r0, r4
+    pop {r1, r2, r3, r4, r12, lr}
     bx lr
+base_note_game:
+    push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
+    b tosNote + 4
 save_entry:
     push {r0-r3, r12, lr}
     bl _ZN7z3dmods5oot3d10beforeSaveEv
@@ -381,3 +389,7 @@ _ZN7z3dmods5oot3d19itemButtonsDrawGameEPv:
 _ZN7z3dmods5oot3d11rotateYGameEPvfi:
     push {r4, lr}
     b kMatrixRotateY + 4
+.global _ZN7z3dmods5oot3d14topOcarinaGameEv
+_ZN7z3dmods5oot3d14topOcarinaGameEv:
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b tosOcarinaDraw + 4

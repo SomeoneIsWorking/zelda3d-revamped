@@ -28,9 +28,6 @@ inline constexpr float kTouchWidth = 320.0F;
 inline constexpr float kTopWidth = 400.0F;
 inline constexpr float kWideMargin = (kTopWidth - kTouchWidth) / 2;
 
-// The One Screen 891b60e's Ocarina_Draw: its copy of the ocarina's screen on the top screen
-// (decomp docs/ocarina.md).
-inline constexpr uintptr_t kBaseOcarinaDraw = 0x610D88;
 
 // TEXT_STATE_CHOICE
 inline constexpr int32_t kMessageStateChoice = 4;
