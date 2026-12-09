@@ -418,7 +418,8 @@ The path is texture replacement, in both games, with nothing drawn by the app:
   OoT3D's free camera by 3640 binary angles for 3641 and back, 200 up by 1820
   (`mm-q-oot-mouse2`); MM3D's camera at South Clock Town's owl statue by 3626 and 3642 for 3641,
   200 up by 1789 for 1820 (`mm-q-mouse8`, at moving with the eye). In a window with real mouse
-  motion: `inputtest camera`, `camera-mm3d`. A Master Quest file (`inputtest camera-mq`, the
+  motion: `inputtest camera`, `camera-mm3d` (each move changes the picture, and the app counts the
+  travel the camera took). A Master Quest file (`inputtest camera-mq`, the
   mirrored Deku Tree): right turns the view right as in `camera`. At 2x sensitivity half the
   travel gives `camera`'s and `aim`'s frames (`camera-fast`, `aim-fast`; the log counts 800 by
   300 for `aim`'s 1600 by 600).
