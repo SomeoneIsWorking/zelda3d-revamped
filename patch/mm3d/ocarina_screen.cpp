@@ -3,6 +3,7 @@
 // clear of Link, with Cancel kept at full size in the bottom left corner. The game hit-tests where
 // it draws, so the stylus spreads across the top screen (top_touch_screen.cpp readTouch).
 #include "../common/guest.hpp"
+#include "layout_draws.hpp"
 #include "symbols.hpp"
 #include "touch_page.hpp"
 #include "ui_widget.hpp"
@@ -50,7 +51,7 @@ constinit FrameRoots roots;
 
 } // namespace
 
-// OcarinaScreen_Draw's queueing of "Play your instrument" (hooks.s).
+// OcarinaScreen_Draw's queueing of "Play your instrument" (layout_draws.cpp).
 void drawOcarinaPlay(void *manager, void *layout, int32_t /*queue*/, int32_t order) {
   drawPage(playPage, manager, layout, order);
 }

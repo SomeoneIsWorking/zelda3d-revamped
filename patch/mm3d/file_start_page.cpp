@@ -8,6 +8,7 @@
 #include "file_start_page.hpp"
 
 #include "../common/guest.hpp"
+#include "layout_draws.hpp"
 #include "symbols.hpp"
 #include "top_touch_screen.hpp"
 #include "ui_widget.hpp"

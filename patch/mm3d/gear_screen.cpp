@@ -6,6 +6,7 @@
 // (top_touch_screen.cpp readTouch).
 #include "../common/guest.hpp"
 #include "song_menu.hpp"
+#include "layout_draws.hpp"
 #include "symbols.hpp"
 #include "top_touch_screen.hpp"
 #include "touch_page.hpp"
@@ -61,7 +62,7 @@ constinit FrameRoots roots;
 
 } // namespace
 
-// GearScreen_Draw's queueing of its page (hooks.s).
+// GearScreen_Draw's queueing of its page (layout_draws.cpp).
 void drawGearPage(void *manager, void *layout, int32_t /*queue*/, int32_t order) {
   if (songMenuUp()) {
     drawSongMenu(manager);
