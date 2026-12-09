@@ -695,13 +695,13 @@ def pack_images(new_hash: bool) -> dict[str, bytes]:
 VARIANT = "vines-ivy"
 
 
-def card_images(rooms: dict[str, bytes], pattern: str, regions: str | None, pack: TexturePack | None
-                ) -> dict[str, bytes]:
+def card_images(rooms: dict[str, bytes], pattern: str, regions: str | None, plain: dict[str, str] | None,
+                pack: TexturePack | None) -> dict[str, bytes]:
     """Pack images, by file name, that hide the painting under the ivy, so only the ivy and the
     room behind show: the climbing cards (`pattern`) cleared to nothing, as the designed vines clear
     theirs outside the Deku Tree (vine_tubes.card_images), their sprites kept; the opaque cards'
-    climbable patches (`regions`, vines.region_rooms' cut rooms) painted over with their plain wall
-    (vine_walls.region_wall)."""
+    climbable patches (`regions`, vines.region_rooms' cut rooms) painted over with the plain wall
+    beside them, the texture `plain` names for each (vine_walls.region_wall)."""
     import io
 
     if pack is None:
@@ -714,8 +714,15 @@ def card_images(rooms: dict[str, bytes], pattern: str, regions: str | None, pack
         painting = pack.replacement(game, first, texture.format)
         if painting is None or name not in boxes:
             continue
+        if name not in (plain or {}):
+            raise RuntimeError(f"{name}: a climbable patch with no plain wall named (the vines' \"region_walls\")")
+        walls = vine_walls.textures(rooms, f"^{re.escape(plain[name])}$")
+        if plain[name] not in walls:
+            raise RuntimeError(f"{name}: its plain wall {plain[name]} is in none of its rooms")
+        wall_texture, wall_first, wall_game = walls[plain[name]]
+        wall = pack.replacement(wall_game, wall_first, wall_texture.format) or wall_game
         png = io.BytesIO()
-        vine_walls.region_wall(painting, (texture.width, texture.height), boxes[name]).save(png, "PNG")
+        vine_walls.region_wall(painting, (texture.width, texture.height), boxes[name], wall).save(png, "PNG")
         out[pack.name(game, first, texture.format)] = png.getvalue()
     return out
 
