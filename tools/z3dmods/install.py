@@ -425,6 +425,8 @@ def _made_rooms(game: GameSet, rom: ctr.Ncch, base_romfs: Path | None, pack: Tex
     grounds = {**grounds, **walls}
     grown, with_ivy, with_stems = _ivy(climbing, game.ivy, game.vines, rules)
     grounds = {**grounds, **grown}
+    if with_ivy:
+        variants = {**variants, ivy.VARIANT: ivy.card_images(climbing, game.ivy, regions, pack)}
     if markers or with_ivy or with_stems:
         grounds[vine_walls.SCENES_PATH] = vine_walls.scenes(markers, with_ivy, with_stems)
     for name, steps in sorted(stone.chosen.items()):

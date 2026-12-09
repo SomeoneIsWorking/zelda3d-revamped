@@ -3,7 +3,8 @@
 // hands on in the link block's vine_style): when the link block names a scene, that style's
 // instances from the install's romfs (romfs/vines/<style>/<scene>.bin) go to the renderer, drawn at
 // its marker's draws. The tubes draw over the card cleared to bark: the pack's variant
-// kTubeTextureVariant stands in for its painting while they are chosen.
+// kTubeTextureVariant stands in for its painting while they are chosen; the ivy over the card
+// cleared to nothing (an opaque card's climbable patch to its plain wall), kIvyTextureVariant.
 #pragma once
 
 #include "emulator.hpp"
@@ -26,12 +27,16 @@ enum class VineStyle : uint8_t {
   Relief = 1,
   // Designed bark vines (tools/z3dmods/vine_tubes.py) over the card cleared to bark.
   Tubes = 2,
-  // Leafy ivy over the card: nothing drawn here, the ivy is the lawn's (lawn_host.hpp).
+  // Leafy ivy over the card cleared away: nothing drawn here, the ivy is the lawn's
+  // (lawn_host.hpp).
   Ivy = 3,
 };
 
 // The pack's variant that clears the climbing cards' painted vines to bark (variants/<name>/).
 inline constexpr const char *kTubeTextureVariant = "vines-tubes";
+// The pack's variant that hides the climbing cards' painted vines under the ivy
+// (tools/z3dmods/ivy.py).
+inline constexpr const char *kIvyTextureVariant = "vines-ivy";
 
 class VineHost {
 public:

@@ -323,18 +323,20 @@ The user, through the coordinator: the climbing vines are a choice in the option
 style. `patch/oot3d/options.toml`'s `climbing_vines` (Display, a patch byte with choices):
 "[quote removed]" (0, the pack's card with its joins fixed), "Inflated" (1, the default, the relief),
 "Custom"[quote removed]"Ivy"[quote removed]"## Ivy", over the
-seam-fixed card).
+card with its painting hidden).
 
 - Every style's files are installed side by side: `romfs/vines/relief/` (vine_walls.py) and
   `romfs/vines/tubes/` (vine_tubes.py, the designed vines' generator as it was), each with its own
   `marker.cmb` and `<scene id>.bin`; the tubes' cleared card is the pack's variant
-  `variants/vines-tubes/` (installed by `install.py` from `room_cache.Rooms.variant_images`).
+  `variants/vines-tubes/`, the ivy's `variants/vines-ivy/` (installed by `install.py` from
+  `room_cache.Rooms.variant_images`).
 - The switch is live, no reinstall and no restart: the patch (`vine_walls.cpp`) reads the byte
   every play frame, loads the chosen style's marker the first time it is chosen and draws only
   that one, and hands the style, the marker and the scene on in the link block (`vine_style`,
   `vine_marker`, `vine_scene`). The app (`vine_host.cpp`) loads `romfs/vines/<style>/<scene>.bin`
   when any of them changes and hands the core the scene with its `VideoCore::VineStyle`; it
-  selects the pack variant `vines-tubes` while the tubes are chosen (`texture_variants.hpp`
+  selects the pack variant `vines-tubes` while the tubes are chosen and `vines-ivy` while the ivy
+  is (`texture_variants.hpp`
   joins it with the HUD's `keyboard`; the core takes several variants joined by '+' and drops the
   surfaces they replace, so the card changes on the next frame). The core keeps both styles' vertex
   prologues and picks one by the style kept above the marker's input register in the vertex
@@ -342,7 +344,7 @@ seam-fixed card).
   (`UseTubeFragmentShader`).
 - "Ivy" is the ivy lane's work, merged 2026-12-08 ("## Ivy" below): the patch's `lawn_grass.cpp`
   draws the ivy marker after the lawn's while the byte is 3, and the core's second lawn pass draws
-  it once a leaf over the seam-fixed card; `vine_walls.cpp` draws no vine marker for it. The app
+  it once a leaf over the card, its painting hidden (`vines-ivy`); `vine_walls.cpp` draws no vine marker for it. The app
   loads the scene's ivy whenever the patch made the marker, so the switch is as live as the
   others'. The ivy lane's own on/off option is gone; the choice replaces it.
 
@@ -407,8 +409,9 @@ block 0x385740 (`arena:0x565500`, run vines-after1).
 The user's second option for the 3D vines (S003), 2026-12-08: custom leafy climbable vines, like
 ivy draped over a structure (reference: thin stems, dense small leaves, some hanging off edges),
 on the Deku Tree's climbing vine walls (`dg01_tuta_01*`). It is one style beside the others (the
-card, the seam fix, the relief, the bark): the card stays as it is under the ivy, its gaps show the
-wall, and the collision is the card's.
+card, the seam fix, the relief, the bark): the card's painting is hidden under the ivy ("### The
+card under the ivy" below), so the gaps between the leaves show the room's own wall, and the
+collision is the card's.
 
 Built (`tools/z3dmods/ivy.py`, the set's `"ivy"`; fork `video_core: ivy drawn at its marker's
 draw`; `patch/oot3d/lawn_grass.cpp`; `app/src/lawn_host.cpp`):
@@ -441,6 +444,40 @@ the leaves in the room's light and fog as the card is; a 10 s camera move round 
 (`camera-move.mp4`) and a climb up through the ivy to the ledge, where the ivy ends over its lip
 (`climb.mp4`). Pacing at the wall, render scale 3: 59.8 presents and 29.9 ticks a second with the
 ivy on and off alike.
+
+### The card under the ivy (2026-12-09)
+
+The user, 2026-12-09: "[quote removed]". Until
+then the ivy drew over the seam-fixed card, so the pack's painted vines showed through the gaps
+between the leaves. The ivy's darker tone is not a problem to them; the leaves are unchanged.
+
+- `ivy.card_images` makes the pack's variant `vines-ivy` (`ivy.VARIANT`), as the designed vines'
+  `vines-tubes`: every card the set's `"ivy"` names cleared to nothing, Deku Tree included
+  (`vine_tubes.card_images` without `bark`), its floor sprites kept; and for the opaque cards'
+  climbable patches (the vines' `"regions"`, Kokiri Forest's `s04_ie_01x`), the pack's image
+  with each patch's texel box painted over with its plain wall (`vine_walls.region_wall`: the
+  texels `region_painting` does not take for vines, blurred 8 texels, premultiplied so only the
+  wall's texels count, with a faint grain).
+- The app (`vine_host.cpp`) selects it while the choice is Ivy, as it selects the tubes' variant
+  for Custom: the switch stays live, no reinstall. The other three choices select what they did.
+- Every alpha-tested card has the room's geometry behind it (a ray against the card's normal into
+  the room's other meshes, `scratch/lanes/ivyhide/py/behind.py`): the Deku Tree's 1.8 to 3.6 units
+  behind, the Forest Temple's 3 to 4, Gerudo's 6, the castle's 2, Jabu's 4 (a quarter of its
+  points face open water past 100 units, behind the wall seen in the proof), Dodongo's about 94 (a
+  stone wall further back). The Deku Tree boss room's card is the same pack image as room 0's.
+- The moss cards of the hanging stems (`dg01_tuta_02*`) stay: their painted stems are already cut
+  away in every style, what is left is the moss band the 3D stems hang from, and nothing of the
+  room lies behind it (no geometry within 100 units), so clearing it would leave the stems
+  hanging from nothing.
+
+Proof (`scratch/lanes/ivyhide/proof/`, harness on the Ally, render scale 3, `stills.sh`): each
+scene from one camera in the four styles, `<scene>-styles.png` (Card, Inflated, Custom, Ivy), and
+`<scene>-ivy-closeup.png` (Card and Ivy cropped from the same frames): `deku-tree-wall`,
+`deku-tree-hanging-stems`, `deku-tree-boss`, `dodongos-cavern`, `jabu-jabu`, `forest-temple`,
+`kokiri-forest`, `gerudos-fortress`, `hyrule-castle`. Each run switches Card, Inflated, Custom,
+Ivy, Card and Ivy again live. Climbs in Ivy (`deku-tree-climb-ivy.mp4`, `kokiri-forest-climb-ivy.mp4`
+and their sheets): Link climbs room 0's first wall from y 0 to the ledge at 280 and Kokiri
+Forest's from 60 to 201, with the room's wall between the leaves and no hole where the card was.
 
 ## Every climbable vine wall, and the Deku Tree's hanging stems (2026-12-09)
 
