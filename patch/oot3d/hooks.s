@@ -39,17 +39,11 @@
     bl _ZN7z3dmods5oot3d10drawActorsEPvS1_
 .section .expect.draw_actors, "", %progbits
     .word 0xEB05FB00 @ bl Actor_DrawAll
-@ Gameplay_Draw's fill of the touch screen goes through The One Screen's fade primitive, as
-@ TransitionFade_Draw's does, so its top-screen pass fills the whole screen, not rows 40 to 360.
-.section .patch.touch_fill, "ax", %progbits
-    bl tosFadePrimitive
-.section .expect.touch_fill, "", %progbits
-    .word 0xEB01446C @ bl FUN_003339e8
-@ FUN_0045d018's fill of the top screen; top_touch_screen.cpp leaves it out at file select.
-.section .patch.top_fill, "ax", %progbits
-    bl _ZN7z3dmods5oot3d7topFillEPvjPKfj
-.section .expect.top_fill, "", %progbits
-    .word 0xEBFB5784 @ bl FUN_003339e8
+@ The fade primitive (FUN_003339e8) overridden: two fills of the whole screen (top_touch_screen.cpp).
+.section .patch.fade_primitive, "ax", %progbits
+    b _ZN7z3dmods5oot3d13fadePrimitiveEPvjPKfj
+.section .expect.fade_primitive, "", %progbits
+    .word 0xE52DE004 @ push {lr}
 @ Sram_WriteSave's first instruction: every save passes here.
 .section .patch.save_entry, "ax", %progbits
     b save_entry
@@ -172,34 +166,26 @@
     b _ZN7z3dmods5oot3d15touchProjectionEPvPfPKf
 .section .expect.camera2d_set_matrices, "", %progbits
     .word 0xE92D4010 @ push {r4, lr}
-@ The One Screen's file select on the top screen: framebuffer rows 0 to 400, not 40 to 360,
-@ for the projection top_touch_screen.cpp widens to match.
-.section .patch.base_file_select_row, "ax", %progbits
-    mov r1, #0
-.section .expect.base_file_select_row, "", %progbits
-    .word 0xE3A01028 @ mov r1, #40
-.section .patch.base_file_select_rows, "ax", %progbits
-    mov r3, #400
-.section .expect.base_file_select_rows, "", %progbits
-    .word 0xE3A03D05 @ mov r3, #320
-@ The One Screen's Presentation_DrawQueued draws a file select fade, a quad over the touch
-@ screen, through a viewport of the top screen's rows 0 to 400 (top_touch_screen.cpp).
-.section .patch.base_fade_draw, "ax", %progbits
-    bl _ZN7z3dmods5oot3d17touchFadeViewportEiiii
-.section .expect.base_fade_draw, "", %progbits
-    .word 0xE12FFF37 @ blx r7 (glViewport)
-@ The One Screen's Presentation_Target binds the top screen's rows 40 to 360 for a touch screen it
-@ draws there (the pause screens); top_touch_screen.cpp takes rows 0 to 400 for a widened one.
-.section .patch.base_touch_viewport, "ax", %progbits
-    bl _ZN7z3dmods5oot3d13touchViewportEiiii
-.section .expect.base_touch_viewport, "", %progbits
-    .word 0xE12FFF3C @ blx ip (glViewport)
-@ tos_common_backdrop's draw of the touch screen's backdrop (r0 the model), spread over x -40 to
+@ The One Screen's Presentation_Target and Presentation_DrawQueued, and the game's glViewport,
+@ overridden: the top screen's rows 0 to 400 for a widened touch screen (top_touch_screen.cpp).
+.section .patch.base_presentation_target, "ax", %progbits
+    b _ZN7z3dmods5oot3d18presentationTargetEPvj
+.section .expect.base_presentation_target, "", %progbits
+    .word 0xE92D4BF0 @ push {r4-r9, r11, lr}
+.section .patch.base_draw_queued, "ax", %progbits
+    b _ZN7z3dmods5oot3d10drawQueuedEPvPFvS1_E
+.section .expect.base_draw_queued, "", %progbits
+    .word 0xE92D4DF0 @ push {r4-r8, r10, r11, lr}
+.section .patch.viewport, "ax", %progbits
+    b _ZN7z3dmods5oot3d8viewportEiiii
+.section .expect.viewport, "", %progbits
+    .word 0xEE002A10 @ vmov s0, r2
+@ The One Screen's tos_common_backdrop overridden: the touch screen's backdrop spread over x -40 to
 @ 360 while widened.
-.section .patch.base_backdrop_draw, "ax", %progbits
-    bl _ZN7z3dmods5oot3d12drawBackdropEPv
-.section .expect.base_backdrop_draw, "", %progbits
-    .word 0xE12FFF35 @ blx r5 (the model's draw)
+.section .patch.base_backdrop, "ax", %progbits
+    b _ZN7z3dmods5oot3d12drawBackdropEPvPFvS1_E
+.section .expect.base_backdrop, "", %progbits
+    .word 0xE92D4070 @ push {r4-r6, lr}
 @ The One Screen's Minimap_Project lifts the minimap clear of the game's B button while mounted;
 @ that button is off the top screen (base_b_ring), so the minimap stays where it is on foot.
 .section .patch.base_minimap, "ax", %progbits
@@ -389,7 +375,27 @@ _ZN7z3dmods5oot3d19itemButtonsDrawGameEPv:
 _ZN7z3dmods5oot3d11rotateYGameEPvfi:
     push {r4, lr}
     b kMatrixRotateY + 4
+.global _ZN7z3dmods5oot3d17fadePrimitiveGameEPvjPKfj
+_ZN7z3dmods5oot3d17fadePrimitiveGameEPvjPKfj:
+    push {lr}
+    b kFadePrimitive + 4
 .global _ZN7z3dmods5oot3d14topOcarinaGameEv
 _ZN7z3dmods5oot3d14topOcarinaGameEv:
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     b tosOcarinaDraw + 4
+.global _ZN7z3dmods5oot3d22presentationTargetGameEPvj
+_ZN7z3dmods5oot3d22presentationTargetGameEPvj:
+    push {r4, r5, r6, r7, r8, r9, r11, lr}
+    b tosPresentationTarget + 4
+.global _ZN7z3dmods5oot3d14drawQueuedGameEPvPFvS1_E
+_ZN7z3dmods5oot3d14drawQueuedGameEPvPFvS1_E:
+    push {r4, r5, r6, r7, r8, r10, r11, lr}
+    b tosDrawQueued + 4
+.global _ZN7z3dmods5oot3d12backdropGameEPvPFvS1_E
+_ZN7z3dmods5oot3d12backdropGameEPvPFvS1_E:
+    push {r4, r5, r6, lr}
+    b tosBackdrop + 4
+.global _ZN7z3dmods5oot3d12viewportGameEiiii
+_ZN7z3dmods5oot3d12viewportGameEiiii:
+    vmov s0, r2
+    b kGlViewport + 4

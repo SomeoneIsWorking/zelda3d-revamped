@@ -35,14 +35,14 @@ SECTIONS {
   .patch.item_place_cursor kItemMenuPlaceCursor : { KEEP(*(.patch.item_place_cursor)) }
   .patch.play_destroy kGameplayDestroy : { KEEP(*(.patch.play_destroy)) }
   .patch.draw_actors kGameplayDraw + kGameplayDrawActorsCall : { KEEP(*(.patch.draw_actors)) }
-  .patch.touch_fill kGameplayDraw + kGameplayDrawTouchFillCall : { KEEP(*(.patch.touch_fill)) }
-  .patch.top_fill kScreenFill + kScreenFillTopCall : { KEEP(*(.patch.top_fill)) }
+  .patch.fade_primitive kFadePrimitive : { KEEP(*(.patch.fade_primitive)) }
   .patch.gear_menu_init kGearMenuInit : { KEEP(*(.patch.gear_menu_init)) }
   .patch.save_menu_init kSaveMenuInit : { KEEP(*(.patch.save_menu_init)) }
   .patch.map_menu_init kMapMenuInit : { KEEP(*(.patch.map_menu_init)) }
   .patch.file_choose_init_quads kFileChooseInitQuads : { KEEP(*(.patch.file_choose_init_quads)) }
   .patch.item_menu_init kItemMenuInit : { KEEP(*(.patch.item_menu_init)) }
   .patch.rotate_y kMatrixRotateY : { KEEP(*(.patch.rotate_y)) }
+  .patch.viewport kGlViewport : { KEEP(*(.patch.viewport)) }
   /* The One Screen 891b60e's payload (decomp docs/hud.md). Its functions overridden at their entry:
      tos_after, Gameplay_Update's tail branch to Gameplay_Draw; tos_note, PadMgr_RequestPadData's
      read of the pad word; Ocarina_Draw, the ocarina's screen on the top screen; tos_common_backdrop,
@@ -51,9 +51,15 @@ SECTIONS {
   tosAfter = 0x615618;
   tosNote = 0x615744;
   tosOcarinaDraw = 0x610D88;
+  tosBackdrop = 0x6156CC;
+  tosPresentationTarget = 0x616154;
+  tosDrawQueued = 0x616C10;
   .patch.base_camera tosAfter : { KEEP(*(.patch.base_camera)) }
   .patch.base_note tosNote : { KEEP(*(.patch.base_note)) }
   .patch.base_ocarina_draw tosOcarinaDraw : { KEEP(*(.patch.base_ocarina_draw)) }
+  .patch.base_backdrop tosBackdrop : { KEEP(*(.patch.base_backdrop)) }
+  .patch.base_presentation_target tosPresentationTarget : { KEEP(*(.patch.base_presentation_target)) }
+  .patch.base_draw_queued tosDrawQueued : { KEEP(*(.patch.base_draw_queued)) }
   /* Left inside its functions until The One Screen is built from source (docs/plans/overrides-not-patches.md):
      Ocarina_Draw's songs transform, the top screen's width it centres the song list in. */
   .patch.base_song_list_width 0x610EB0 : { KEEP(*(.patch.base_song_list_width)) }
@@ -61,16 +67,6 @@ SECTIONS {
   .patch.base_hud 0x612C84 : { KEEP(*(.patch.base_hud)) }
   /* Minimap_Project's mounted test. */
   .patch.base_minimap 0x6148C8 : { KEEP(*(.patch.base_minimap)) }
-  /* Presentation_Target's file-select pass on the top screen: its viewport's first row and rows. */
-  .patch.base_file_select_row 0x616400 : { KEEP(*(.patch.base_file_select_row)) }
-  .patch.base_file_select_rows 0x616408 : { KEEP(*(.patch.base_file_select_rows)) }
-  .patch.base_fade_draw 0x616cc4 : { KEEP(*(.patch.base_fade_draw)) }
-  /* Presentation_FadePrimitive: the fade primitive, its lane-6 fills kept for the top-screen pass. */
-  tosFadePrimitive = 0x616B9C;
-  /* Presentation_Target's viewport for a touch screen it draws on the top screen. */
-  .patch.base_touch_viewport 0x6164cc : { KEEP(*(.patch.base_touch_viewport)) }
-  /* tos_common_backdrop's draw of the touch screen's backdrop. */
-  .patch.base_backdrop_draw 0x6156ec : { KEEP(*(.patch.base_backdrop_draw)) }
   . = PAYLOAD;
   .payload : { KEEP(*(.options)) *(.text*) *(.rodata*) *(.data*) }
   /* The item slots' block the app reads and writes (tools/z3dmods/slot_link.py). */

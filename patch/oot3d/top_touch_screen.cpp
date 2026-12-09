@@ -1,7 +1,7 @@
 // The touch screen's menus on the top screen: The One Screen draws them there through a viewport of
 // the top screen's middle 320 pixels, so nothing can reach its corners. While file select or a
-// pause screen is up its viewport takes the whole top screen (hooks.s base_file_select_*,
-// base_touch_viewport) and the touch screen's projection spans x -40 to 360 to match: everything
+// pause screen is up its viewport takes the whole top screen (Presentation_Target and glViewport,
+// overridden) and the touch screen's projection spans x -40 to 360 to match: everything
 // stays where it was, the backdrop is spread over the width, and what is moved past the touch
 // screen's edges shows: BACK, cornered by FileChoose_InitQuads, overridden here, and by the pause
 // screens (pause_screens.cpp; decomp docs/file_select.md, docs/pause.md).
@@ -17,8 +17,14 @@ namespace z3dmods::oot3d {
 // The game's Camera2D_SetMatrices, from hooks.s.
 void setMatricesGame(void *camera, float *projection, const float *view);
 
-// The game's FileChoose_InitQuads, from hooks.s.
+// The game's FileChoose_InitQuads, its fade primitive (FUN_003339e8) and glViewport, and The One
+// Screen's Presentation_Target, Presentation_DrawQueued and tos_common_backdrop, from hooks.s.
 void fileChooseGame();
+void fadePrimitiveGame(void *queue, uint32_t lane, const float *rgba, uint32_t order);
+void viewportGame(int x, int y, int width, int height);
+void presentationTargetGame(void *renderer, uint32_t command);
+void drawQueuedGame(void *node, void (*draw)(void *node));
+void backdropGame(void *model, void (*draw)(void *model));
 
 namespace {
 
@@ -26,8 +32,6 @@ namespace {
 inline constexpr uint32_t kBackQuads = 2;
 inline constexpr uint32_t kBackLitQuads = 3;
 
-using ViewportFn = void (*)(int x, int y, int width, int height);
-using DrawFn = void (*)(void *model);
 using FadeFn = void (*)(void *queue, uint32_t lane, const float *rgba, uint32_t order);
 
 // The projection's row for clip y, of a 4x4 row-major matrix; x is the touch screen's across.
@@ -39,8 +43,7 @@ inline constexpr float kTouchClipYScale = -2.0F / kTouchWidth;
 // The top screen's rows The One Screen gives a touch screen it draws there.
 inline constexpr int kTouchFirstRow = 40;
 inline constexpr int kTouchRows = 320;
-// A model's draw, its vtable's fourth entry; its transform's x scale and x offset.
-inline constexpr uint32_t kDrawEntry = 0xC;
+// A model's transform's x scale and x offset.
 inline constexpr uint32_t kScaleX = kMenuBackdropTransform;
 inline constexpr uint32_t kOffsetX = kMenuBackdropTransform + 3 * sizeof(float);
 
@@ -59,6 +62,11 @@ bool pauseUp() {
 bool widened() {
   return fileSelectUp() || pauseUp();
 }
+
+// Which of The One Screen's passes is binding a viewport: Presentation_Target's binding of a
+// screen, or Presentation_DrawQueued's of a file select fade.
+enum class Binding : uint8_t { None, Target, Fade };
+constinit Binding binding = Binding::None;
 
 } // namespace
 
@@ -85,51 +93,71 @@ void touchProjection(void *camera, float *projection, const float *view) {
   setMatricesGame(camera, projection, view);
 }
 
-// The viewport a file select fade is drawn through: The One Screen spreads the fade's touch-screen
-// quad over the top screen's rows with the game's projection, which touchProjection squeezes by
-// 320 / 400, so the viewport grows by 400 / 320 about its middle.
-void touchFadeViewport(int x, int y, int width, int height) {
-  if (widened()) {
+// The One Screen's Presentation_Target, overridden: the game's, binding rows 0 to 400 of the top
+// screen for a touch screen it draws there while widened, not 40 to 360.
+void presentationTarget(void *renderer, uint32_t command) {
+  const Binding outer = binding;
+  binding = Binding::Target;
+  presentationTargetGame(renderer, command);
+  binding = outer;
+}
+
+// The One Screen's Presentation_DrawQueued, overridden: the game's, a file select fade it spreads
+// over the top screen's rows drawn through a viewport grown to match touchProjection.
+void drawQueued(void *node, void (*draw)(void *node)) {
+  const Binding outer = binding;
+  binding = Binding::Fade;
+  drawQueuedGame(node, draw);
+  binding = outer;
+}
+
+// glViewport, overridden for The One Screen's two passes above; every other viewport is the game's.
+// A fade's quad is spread over the top screen's rows with the touch screen's projection, which
+// touchProjection squeezes by 320 / 400, so its viewport grows by 400 / 320 about its middle.
+void viewport(int x, int y, int width, int height) {
+  if (binding == Binding::Target && y == kTouchFirstRow && height == kTouchRows && widened()) {
+    y = 0;
+    height = static_cast<int>(kTopWidth);
+  } else if (binding == Binding::Fade && y == 0 && height == static_cast<int>(kTopWidth) &&
+             widened()) {
     const int grown = static_cast<int>(static_cast<float>(height) * kTopWidth / kTouchWidth);
     y -= (grown - height) / 2;
     height = grown;
   }
-  guest::function<ViewportFn>(kGlViewport)(x, y, width, height);
+  viewportGame(x, y, width, height);
 }
 
-// The viewport Presentation_Target binds: rows 40 to 360 for a touch screen it draws on the top
-// screen, all 400 for a widened one.
-void touchViewport(int x, int y, int width, int height) {
-  if (y == kTouchFirstRow && height == kTouchRows && widened()) {
-    y = 0;
-    height = static_cast<int>(kTopWidth);
-  }
-  guest::function<ViewportFn>(kGlViewport)(x, y, width, height);
-}
-
-// FUN_0045d018's fill of the top screen. At file select The One Screen draws over that screen but
+// The fade primitive, overridden for two fills of the whole screen; every other call is the game's.
+// Gameplay_Draw's fill of the touch screen goes through The One Screen's primitive, as
+// TransitionFade_Draw's does, so its top-screen pass fills the whole screen, not rows 40 to 360.
+// FUN_0045d018's fill of the top screen: at file select The One Screen draws over that screen but
 // lets it show through, and the touch screen's fill already fades the whole of it, so a see-through
 // fill is left out. An opaque one is kept: file select can end later in the same tick (the touch
 // screen's update, 0x431040), and then The One Screen shows this screen's own pass alone.
-void topFill(void *queue, uint32_t lane, const float *rgba, uint32_t order) {
-  if (!fileSelectUp() || rgba[3] >= 1.0F) {
-    guest::function<FadeFn>(kFadePrimitive)(queue, lane, rgba, order);
+void fadePrimitive(void *queue, uint32_t lane, const float *rgba, uint32_t order) {
+  const auto caller = reinterpret_cast<uintptr_t>(__builtin_return_address(0));
+  if (caller == kGameplayDraw + kGameplayDrawTouchFillCall + 4) {
+    guest::function<FadeFn>(kBaseFadePrimitive)(queue, lane, rgba, order);
+    return;
   }
+  if (caller == kScreenFill + kScreenFillTopCall + 4 && fileSelectUp() && rgba[3] < 1.0F) {
+    return;
+  }
+  fadePrimitiveGame(queue, lane, rgba, order);
 }
 
-// The touch screen's backdrop model drawn; while widened, over x -40 to 360 instead of 0 to 320.
-void drawBackdrop(void *model) {
-  const auto vtable = guest::read<uintptr_t>(model, 0);
-  const auto draw = guest::read<DrawFn>(vtable + kDrawEntry);
+// The One Screen's tos_common_backdrop, overridden: the touch screen's backdrop as it draws it,
+// over x -40 to 360 instead of 0 to 320 while widened.
+void drawBackdrop(void *model, void (*draw)(void *model)) {
   if (!widened()) {
-    draw(model);
+    backdropGame(model, draw);
     return;
   }
   const auto scale = guest::read<float>(model, kScaleX);
   const auto offset = guest::read<float>(model, kOffsetX);
   guest::write(model, kScaleX, scale * kTopWidth / kTouchWidth);
   guest::write(model, kOffsetX, offset - (kTopWidth - kTouchWidth) / 2);
-  draw(model);
+  backdropGame(model, draw);
   guest::write(model, kScaleX, scale);
   guest::write(model, kOffsetX, offset);
 }
