@@ -241,6 +241,32 @@ FrameInterpolation::FrameInterpolation(Emulator &emulator, const std::filesystem
         .worldAlpha = field(*table, "widget_world_alpha"),
     });
   }
+  if (has(*table, "light_list")) {
+    section.lights.emplace(LightAddresses{
+        .play = field(*table, "play"),
+        .list = field(*table, "light_list"),
+        .info = field(*table, "light_node_info"),
+        .next = field(*table, "light_node_next"),
+        .type = field(*table, "light_type"),
+        .position = field(*table, "light_position"),
+        .color = field(*table, "light_color"),
+        .radius = field(*table, "light_radius"),
+    });
+  }
+  if (has(*table, "soft_sprite_head")) {
+    section.softSprites.emplace(SoftSpriteAddresses{
+        .head = field(*table, "soft_sprite_head"),
+        .tail = field(*table, "soft_sprite_tail"),
+        .next = field(*table, "soft_sprite_next"),
+        .type = field(*table, "soft_sprite_type"),
+        .life = field(*table, "soft_sprite_life"),
+        .update = field(*table, "soft_sprite_update"),
+        .vector = field(*table, "soft_sprite_vector"),
+        .position = field(*table, "soft_sprite_position"),
+        .blendedRegs = has(*table, "soft_sprite_regs") ? fields(*table, "soft_sprite_regs")
+                                                       : std::vector<uint32_t>{},
+    });
+  }
   if (const auto link = LinkFields::read(manifest); link && link->has("draw_fraction")) {
     section.drawFraction = link->at("draw_fraction");
   }
@@ -254,7 +280,7 @@ FrameInterpolation::FrameInterpolation(Emulator &emulator, const std::filesystem
   }
   // The camera track declares the cuts every blend obeys; the effects live in paired actors.
   const bool blends = section.actors || section.skeletons || section.fades || section.materials ||
-                      section.layouts;
+                      section.layouts || section.lights || section.softSprites;
   if (blends && !section.camera) {
     throw std::runtime_error("\"interpolation\" blends tracks without the camera's cuts");
   }
@@ -359,6 +385,12 @@ void FrameInterpolation::interpolate(Core::SectionReplay &replay, Section &secti
   if (section.layouts) {
     section.layouts->sample(replay);
   }
+  if (section.lights) {
+    section.lights->sample(replay);
+  }
+  if (section.softSprites) {
+    section.softSprites->sample(replay);
+  }
   std::vector<Core::SectionReplay::Input> inputs;
   if (section.camera) {
     auto camera = section.camera->inputs(kHalfway);
@@ -383,6 +415,8 @@ void FrameInterpolation::interpolate(Core::SectionReplay &replay, Section &secti
   blend(section.fades, totals_.fades);
   blend(section.effects, totals_.effects);
   blend(section.layouts, totals_.layouts);
+  blend(section.lights, totals_.lights);
+  blend(section.softSprites, totals_.softSprites);
   std::vector<Core::SectionReplay::Call> leads;
   if (section.materials) {
     const auto counts = section.materials->inputs(kHalfway, inputs, leads);
@@ -518,7 +552,11 @@ std::string FrameInterpolation::takeReport() {
          << " effects_paired=" << totals_.effects.paired
          << " effects_unpaired=" << totals_.effects.unpaired
          << " layouts_paired=" << totals_.layouts.paired
-         << " layouts_unpaired=" << totals_.layouts.unpaired;
+         << " layouts_unpaired=" << totals_.layouts.unpaired
+         << " lights_paired=" << totals_.lights.paired
+         << " lights_unpaired=" << totals_.lights.unpaired
+         << " soft_sprites_paired=" << totals_.softSprites.paired
+         << " soft_sprites_unpaired=" << totals_.softSprites.unpaired;
   if (!totals_.firstGxDifference.empty()) {
     report << " gx_first=" << totals_.firstGxDifference;
   }

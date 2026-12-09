@@ -177,7 +177,7 @@ def _aim(repo: Path, game: str, d: symbols.Decomp) -> dict[str, int]:
 
 
 def _interpolation(repo: Path, game: str, d: symbols.Decomp) -> dict[str, int | list[int]] | None:
-    """interpolation.toml resolved: the sites are a function and a define of its offset (a site list, several), the functions a function, the rest
+    """interpolation.toml resolved: the sites are a function and a define of its offset (a site list, several), the functions a function, the pair lists flattened, the rest
     addresses and offsets as in aim.toml, with the play state's pointer, a GX request's size and the sizes the tracks the table names use."""
     path = repo / "patch" / game / "interpolation.toml"
     if not path.exists():
@@ -186,12 +186,15 @@ def _interpolation(repo: Path, game: str, d: symbols.Decomp) -> dict[str, int | 
     sites = ("open_site", "close_site")
     site_lists = ("skeleton_draw_calls", "material_step_calls", "material_lead_calls", "layout_draw_calls")
     functions = ("fade_draw", "material_update")
+    # Lists of pairs of sums, flattened (a soft sprite type and the offset of a reg its draw reads).
+    pair_lists = ("soft_sprite_regs",)
     sizes = {key: symbols.size(d, struct) for key, (anchor, struct) in INTERPOLATION_SIZES.items() if anchor in table}
     return {key: symbols.function(d, table[key][0]) + d.define(table[key][1]) for key in sites if key in table} | {
         key: [symbols.function(d, site[0]) + d.define(site[1]) for site in table[key]] for key in site_lists if key in table} | {
         key: symbols.function(d, table[key][0]) for key in functions if key in table} | {
+        key: [_guest_address(d, terms) for pair in table[key] for terms in pair] for key in pair_lists if key in table} | {
         key: _guest_address(d, terms) for key, terms in table.items()
-        if key not in sites + site_lists + functions} | {
+        if key not in sites + site_lists + functions + pair_lists} | {
         "play": symbols.global_(d, "gPlayState"), "request_size": symbols.size(d, "GxRequest")} | sizes
 
 

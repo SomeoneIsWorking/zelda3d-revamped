@@ -7,7 +7,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # The SomeoneIsWorking/azahar core, installed once per revision (tools/z3dmods/app.py).
 find_package(AzaharCore CONFIG REQUIRED)
-set(LUCENT_ROOT "$ENV{HOME}/repo/lucent" CACHE PATH "[quote removed]")
+set(LUCENT_ROOT "$ENV{HOME}/repo/lucent" CACHE PATH "Shared Lucent checkout")
 add_subdirectory("${LUCENT_ROOT}" "${CMAKE_BINARY_DIR}/lucent" EXCLUDE_FROM_ALL)
 # Windows links SDL3 in, so the app imports only DLLs Windows ships.
 if(WIN32)
@@ -64,8 +64,10 @@ add_executable(z3d
   src/effect_pool_track.cpp
   src/fade_track.cpp
   src/held_lock.cpp
+  src/light_track.cpp
   src/material_track.cpp
   src/skeleton_track.cpp
+  src/soft_sprite_track.cpp
   src/frame_interpolation.cpp
   src/replay_leak_check.cpp
   src/gx_cmdlist.cpp

@@ -106,3 +106,29 @@ effect_position = ["ObjectKankyoEffect.pos"]
 effect_base = ["ObjectKankyoEffect.base"]
 # Stepped by the draw: blended, then stepped once by the replay's draw.
 effect_alpha = ["ObjectKankyoEffect.alpha"]
+# The light track: the play state's light list (decomp/oot3d docs/frame.md "Lights"), each light's
+# position, colour and radius, which actors such as the Fire Temple's torches set each tick.
+light_list = ["PlayState.lightCtx", "LightContext.listHead"]
+light_node_info = ["LightNode.info"]
+light_node_next = ["LightNode.next"]
+light_type = ["LightInfo.type"]
+light_position = ["LightInfo.pos"]
+light_color = ["LightInfo.color"]
+light_radius = ["LightInfo.radius"]
+# The soft sprite track: the effects in use between the lists' sentinels (docs/frame.md
+# "Effects"), each one's position, and the regs its type's update works out for its draw, as
+# pairs of a type and a reg's offset.
+soft_sprite_head = ["gEffectSsActiveHead"]
+soft_sprite_tail = ["gEffectSsActiveTail"]
+soft_sprite_next = ["EffectSs.next"]
+soft_sprite_type = ["EffectSs.type"]
+soft_sprite_life = ["EffectSs.life"]
+soft_sprite_update = ["EffectSs.update"]
+soft_sprite_vector = ["EffectSs.vec"]
+soft_sprite_position = ["EffectSs.pos"]
+soft_sprite_regs = [
+  [["EFFECT_SS_DUST"], ["EffectSs.regs", "EFFECT_SS_DUST_ALPHA"]],
+  [["EFFECT_SS_DUST"], ["EffectSs.regs", "EFFECT_SS_DUST_SCALE"]],
+  [["EFFECT_SS_G_RIPPLE"], ["EffectSs.regs", "EFFECT_SS_G_RIPPLE_RADIUS"]],
+  [["EFFECT_SS_G_RIPPLE"], ["EffectSs.regs", "EFFECT_SS_G_RIPPLE_ALPHA"]],
+]
