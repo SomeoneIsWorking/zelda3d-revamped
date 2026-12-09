@@ -97,7 +97,7 @@ cuts.
 
 ## Status
 
-- Step 1 (OoT3D census): done, decomp/oot3d `docs/frame.md` "[quote removed]".
+- Step 1 (OoT3D census): done, decomp/oot3d `docs/frame.md` "What the draw section touches".
 - Step 2: the store journal and the replay owner (`core/section_replay`) are in the fork; the app's
   `interp census|probe|on|report` (docs/app.md) drives them. From one savestate, a 6 s walk with a
   replay every tick ends with the RNG seed, `PlayState` and the player actor byte for byte equal
@@ -117,7 +117,7 @@ cuts.
   about 2 ms of host time with the list run. (2026-11-18)
 - Step 4 (OoT3D), actors: built (`app/src/actor_track`). Each live actor in the 12 actor lists
   pairs by address and id across two ticks and its `world.pos` and `shape.rot`, which
-  `Actor_Draw` builds the model matrix from (frame.md "[quote removed]"), are blended; an
+  `Actor_Draw` builds the model matrix from (frame.md "Actors in the draw"), are blended; an
   unpaired actor draws as it is. In Kokiri Forest about 95 actors pair a tick, none unpaired.
   Link turning from facing right to facing the camera shows a three-quarter view on the
   in-between where interpolation off jumps straight across (scratch/runs/interp-actors-2,
@@ -185,7 +185,7 @@ cuts.
   change: South Clock Town's step map shows only the clock's minute digit (mm-arrow-common).
 - OoT3D's damage flash: blended. Link's red flash after a Stalchild's hit stepped in `field`:
   `Player_Draw` adds 50 less `invincibilityTimer` (8 to 40) to `Player.damageFlashTurn` itself
-  each draw (decomp/oot3d `docs/frame.md` "[quote removed]"), so a replay drew the newer
+  each draw (decomp/oot3d `docs/frame.md` "Actors in the draw"), so a replay drew the newer
   tick's flash. The actor track's draw phase (`actor_draw_phase` in the table, for the player's
   id) blends the turn from the two samples taken before the real draws the short way round 0x100,
   and the replay's draw steps it once. His boots darken on every present with interpolation on
@@ -197,7 +197,7 @@ cuts.
   `Camera_SetCSParams`. Door cut: built. A door within a scene (the Fire Temple lobby's left door,
   savestate `fire` in the harness states: `teleport:-280,0,300 walk:-280,175,3 a`) runs setting
   0x1D, function 0x46 `Camera_Special9`; `animState` holds 1 for 21 ticks, then becomes 2 in the
-  tick that moves the eye beyond the door (decomp/oot3d `docs/camera.md` "[quote removed]").
+  tick that moves the eye beyond the door (decomp/oot3d `docs/camera.md` "Fields past the view").
   `camera_track` picks the active camera's function as `Camera_Update` does (`sCameraSettings` by
   setting and mode) and cuts on the tick that enters `Camera_Special9`'s far-side state. Opening
   the door with interpolation on, the present before the jump repeats the last tick (0 changed
@@ -286,7 +286,7 @@ cuts.
   `interpolation.toml` names it (its first key; then all of its keys are required), and refuses a
   table that blends without the camera track's cuts; `patch/mm3d/interpolation.toml` names the
   section and the command list (`gNngxState` 0x7B2700, the same object as OoT3D's) and no track.
-  Census (decomp/mm3d `docs/frame.md` "[quote removed]", run mm-interp-census): about
+  Census (decomp/mm3d `docs/frame.md` "What the draw section touches", run mm-interp-census): about
   195 pages a tick, 23 command lists, 2 DMAs, a fill and the two display transfers, and on the
   section's thread three gsp::Gpu FlushDataCache requests and two 100 us SleepThreads (a vertex
   upload that sleeps after itself). The replay answers both itself (fork 82a68448a): the GSP's
@@ -365,8 +365,8 @@ cuts.
     the camera): 59.83 flips a second, 29.86 and 29.91 of them in-betweens, 29.96 and 29.91
     ticks, 0.501 and 0.500 ticks a flip, real time 1.000 of emulated (scratch/input-test/
     interp-mm3d `pacing.txt`, `02-turned.png` in play).
-  - The target arrow: built (option a). The "[quote removed]" over the owl statue is the
-    Z-target arrow (decomp/mm3d `docs/actors.md` "[quote removed]"): `Target_Draw` turns it by
+  - The target arrow: built (option a). The "spinning green rupee" over the owl statue is the
+    Z-target arrow (decomp/mm3d `docs/actors.md` "The target arrow"): `Target_Draw` turns it by
     `gameplayFrames * 3000`, an integer stepped once a tick. The link block (`slot_link.py`) has
     one draw frame fraction, `draw_fraction`, which `FrameInterpolation` writes as a replay input
     of t - 1 (-0.5: the replay draws the newer tick) and which is 0 in every real draw; the
@@ -446,7 +446,7 @@ cuts.
     0x12A150): the section's first entry into `gGspInterruptLock` (0x7C0F50, an nn::os critical
     section) waited for the GSP interrupt thread, which holds it at every title section's start
     (60 of 60: event -1, its TLS the owner) while it runs the previous tick's list, and which a
-    replay does not run (decomp/mm3d `docs/frame.md` "[quote removed]"). `HeldLock`
+    replay does not run (decomp/mm3d `docs/frame.md` "The GSP interrupt lock"). `HeldLock`
     (`app/src/held_lock`, the table's `held_lock`) starts every replay, probe included, with the
     lock as its holder leaves it (event 1, no owner, no entries) when a thread other than the
     section's holds it. t = 1 probe from boot on the title (title-probe): 90 of 90 done, requests
@@ -488,7 +488,7 @@ cuts.
   showed the card stepping (kakcs-step `step1.png`), is clean (kakcs-step2).
 - MM3D's place name card and its other UI layouts: blended (2026-12-08). The card is the
   `Joker.Main.Telop` layout, stepped and worked out by `UiLayout_Calc` in the screen step before
-  the draw (decomp/mm3d `docs/ui.md` "[quote removed]"), so a replay drew the newer tick's.
+  the draw (decomp/mm3d `docs/ui.md` "The place name card"), so a replay drew the newer tick's.
   The layout track (`app/src/interp_layout_track.hpp`) takes the layouts the draw queues (r1 of
   `LayoutDrawManager_Draw`'s list add) and their widgets' `world` and `worldAlpha` at the
   section's start, sub-layouts included, and blends each widget paired by address; a layout one of
@@ -533,7 +533,9 @@ cuts.
   0x21E724 in an unnamed actor function). MM3D's soft sprites are tracked since 2026-12-09. Neither game has a scan of every scene's step map: the ones above are Kokiri Forest,
   Kakariko, Hyrule Field, the Deku Tree, Zora's Domain, Lake Hylia and the crawlspace (OoT3D), and
   South Clock Town by day and night, the Southern Swamp, Woodfall Temple and the Laundry Pool
-  (MM3D).
+  (MM3D), with the 2026-12-09 scans below. Left stepping: Snowhead's steam plume (puffs born and
+  gone each tick) and MM3D's countdown digits (below). MM3D's lights and the effects
+  `Effect_DrawAll` draws have no track; no scan has seen them step.
 - Step-map scans, 2026-12-08 (Ally, file 1 from a fresh boot, `warp` to each entrance, 2 s still
   then 2 s walking, interpolation on; scratch/runs/scan-oot-*-*, scan-mm-*-*, maps by
   `scratch/lanes/interp/stepmap.py` in `scratch/lanes/interp/maps/`). Nothing steps in OoT3D's
@@ -603,6 +605,31 @@ cuts.
     and the Well; MM3D's Snowhead and its temple, Great Bay Temple, Ikana and Stone Tower, the
     rooftop and the inn (the scan was stopped when the Fedora host ran low on memory; the list
     is scratch/lanes/interp2/scan-mm.txt).
+  - The rest scanned 2026-12-09 on the Ally (scratch/lanes/interp3, runs q-*, u-*, w-*, maps in
+    `maps/`, standing and walking, the one refusal a run is the boot's lock release):
+    nothing steps in OoT3D's Ice Cavern and Well (`ice-well.png`) or MM3D's Snow Temple, Stone
+    Tower and its temple, Ikana Graveyard, Ikana Canyon and Great Bay Temple. Ikana's torch smoke
+    stepped before the soft sprite track and moves on both parities since (`ikana-*-crops.png`).
+    Left stepping, both inferred limits:
+    - Snowhead's steam plume (`snowhead-steam-crops-60-67.png`, odd presents about 5 off
+      halfway, even about 1.2): dust records that live 8 ticks, several born and several gone
+      each tick, each drawn as it is now when unpaired, so a puff appears and goes on the
+      in-between. Blending the dust's alpha and scale regs as well (`EFFECT_SS_DUST_ALPHA`,
+      `_SCALE`, leak check 500 replays, 0 leaking) changed nothing measurable there or at
+      Ikana's torch (halfway 3.94/4.12 before, 3.90/4.07 after), so it was not kept.
+    - The rooftop's and the inn's countdown digits (`timer-crops-40-47.png`, 1271 pixels):
+      a counter that changes 3 or 4 centiseconds a tick. Blending the game's clock that the
+      draw works the time out from (`gGameClock.ticks`, decomp/mm3d docs/frame.md "The
+      countdowns") made the replay work out the halfway time (w-timerwatch) and its leak check
+      held (1840 replays, 0 leaking), but the picture did not change: the digit panes show a
+      layout animation frame set before the draw. Not kept.
+  - Re-checked 2026-12-09 (scratch/lanes/interp3, maps in `maps/`, every run 0 refused):
+    MM3D's place name card entering Deku Palace (r-mm-card, `card.png`): the card's band changes
+    on every present as it fades in and nothing of it steps (17 pixels of an actor's edge);
+    MM3D's first person turning at the owl statue (r-mm-fp, `fp.png`) and OoT3D's in Kokiri Forest
+    (r-fp2, `sheet-ootc.png`): nothing steps. OoT3D's crawlspace was not re-shot: the warp and
+    walk recipes left Link at the fence beside the hole (r-crawl2, r-crawl3). Sword swings with
+    their hit sparks at South Clock Town's owl statue (p-sword): nothing steps.
   - A recording's GPU memory: the core's `RendererVulkan::TryRenderScreenshotWithHostMemory`
     makes a frame image for each capture and frees its view and framebuffer but not the image, so
     every recorded present keeps about 3.9 MiB of VRAM (OoT3D at 3x: 864 MiB to 3681 MiB over 720
