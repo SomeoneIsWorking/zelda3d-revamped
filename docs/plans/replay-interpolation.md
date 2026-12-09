@@ -572,8 +572,18 @@ cuts.
     replays, 0 refused, 0 leaking.
   - OoT3D, Hyrule Field: a spot of the host lawn by Link's feet. `patch/oot3d/lawn_grass.cpp`
     keeps its trail of foot presses in the update and copies the tick's trail into the link in the
-    draw, so a replay draws the newer tick's presses; the draw would blend each point the replay's
-    fraction of the way from its previous tick's press while its place is unchanged.
+    draw, so a replay drew the newer tick's presses. Fixed 2026-12-09: the update keeps the trail
+    as the tick before left it and counts each point's moves to a new foot; an in-between
+    (`draw_fraction` below 0) draws each point the fraction of the way from the tick before while
+    its count is unchanged, and a point moved to a new foot as it is now. Hyrule Field by day
+    (`warp:0xcd`, `debug:time,0x8000,0`, a 0.7 s walk, then standing; scratch/lanes/interp3,
+    runs r-lawn2-before and r-lawn2): the real presents of the two builds are the same and only
+    the in-betweens differ, only on the lawn under Link (`abhalf.py`); after he stops, the
+    in-betweens' distance from their neighbours' mean on those pixels falls from 12 to 14 to 6
+    to 10 (presents 56-100). Crops of the lawn at his feet (`lawn-crops-70-77.png`, before
+    above): the change a present runs 2.08 1.11 1.43 1.08 1.43 1.18 before, 1.55 1.62 1.19 1.21
+    1.22 1.25 after. The step map cannot show it: the wind sways the whole lawn on every present.
+    `interp leakcheck` walking and turning there (r-lawn-leak): 470 replays, 0 refused, 0 leaking.
   - MM3D, every place-name card (Deku Palace, Romani Ranch, Woodfall Temple, Great Bay Coast,
     Zora Hall): the card faded at the tick rate (`mm-card-steps-84-92.png`: 0, 2.9, 0, 8.0, 0,
     3.0, 0, 10.9); blended since by the layout track (the place name card entry above).
