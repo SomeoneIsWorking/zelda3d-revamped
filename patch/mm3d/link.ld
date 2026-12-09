@@ -37,16 +37,16 @@ SECTIONS {
   .patch.file_title_bar kFileSelectScreenDraw + kFileSelectTitleBarCall : { KEEP(*(.patch.file_title_bar)) }
   .patch.file_list kFileSelectScreenDraw + kFileSelectFilesCall : { KEEP(*(.patch.file_list)) }
   .patch.file_dialogs kFileSelectScreenDraw + kFileSelectDialogsCall : { KEEP(*(.patch.file_dialogs)) }
-  .patch.file_start_update kFileSelectScreenUpdate + kFileSelectUpdateStartCall : { KEEP(*(.patch.file_start_update)) }
   .patch.item_base_68 kItemScreenDrawBase + kItemScreenDrawBase68Call : { KEEP(*(.patch.item_base_68)) }
   .patch.item_base_70 kItemScreenDrawBase + kItemScreenDrawBase70Call : { KEEP(*(.patch.item_base_70)) }
   .patch.item_base_icon kItemScreenDrawBase + kItemScreenDrawBaseIconCall : { KEEP(*(.patch.item_base_icon)) }
   .patch.item_base_held kItemScreenDrawBase + kItemScreenDrawBaseHeldCall : { KEEP(*(.patch.item_base_held)) }
   .patch.minimap kMainScreenDrawMinimap : { KEEP(*(.patch.minimap)) }
+  .patch.file_start_update kFileSelectScreenUpdateStart : { KEEP(*(.patch.file_start_update)) }
   .patch.schedule_draw kScheduleScreenDraw : { KEEP(*(.patch.schedule_draw)) }
   .patch.schedule_update kScheduleScreenVtable + kScheduleScreenUpdateSlot * 4 : { KEEP(*(.patch.schedule_update)) }
   .patch.options_update kOptionsScreenVtable + kOptionsScreenUpdateSlot * 4 : { KEEP(*(.patch.options_update)) }
-  .patch.file_select_init kFileSelectScreenVtable + kFileSelectScreenInitSlot * 4 : { KEEP(*(.patch.file_select_init)) }
+  .patch.file_select_init kFileSelectScreenInit : { KEEP(*(.patch.file_select_init)) }
   . = PAYLOAD;
   .payload : { KEEP(*(.options)) *(.text*) *(.rodata*) *(.data*) }
   /* The item slots' block the app reads and writes (tools/z3dmods/slot_link.py). */

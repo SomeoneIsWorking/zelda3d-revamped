@@ -200,16 +200,6 @@ save_entry:
     b _ZN7z3dmods4mm3d15drawFileDialogsEPvS1_ii
 .section .expect.file_dialogs, "", %progbits
     .word 0xEAEF1296 @ b 0x17EC58
-@ FileSelectScreen_Update's call of FileSelectScreen_UpdateStart, and FileSelectScreen's vtable
-@ entry for its build (file_start_page.cpp).
-.section .patch.file_start_update, "ax", %progbits
-    bl _ZN7z3dmods4mm3d15updateFileStartEPvS1_
-.section .expect.file_start_update, "", %progbits
-    .word 0xEBFFF213 @ bl 0x5B821C
-.section .patch.file_select_init, "a", %progbits
-    .word _ZN7z3dmods4mm3d14initFileSelectEPvS1_
-.section .expect.file_select_init, "", %progbits
-    .word 0x005BA3BC @ FileSelectScreen_Init
 @ ItemScreen_DrawBase's queueing of unk_68, unk_70, the column's icons and the held ones
 @ (item_screens.cpp).
 .section .patch.item_base_68, "ax", %progbits
@@ -264,12 +254,34 @@ _ZN7z3dmods4mm3d11minimapGameEPv:
 _ZN7z3dmods4mm3d13readTouchGameEPvS1_:
     push {r4, lr}
     b kTouchPanelReadLatest + 4
+@ The game's FileSelectScreen_Init.
+.text
+.global _ZN7z3dmods4mm3d18fileSelectInitGameEPvS1_
+_ZN7z3dmods4mm3d18fileSelectInitGameEPvS1_:
+    push {r0, r1, r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b kFileSelectScreenInit + 4
+@ The game's FileSelectScreen_UpdateStart.
+.text
+.global _ZN7z3dmods4mm3d13fileStartGameEPvS1_
+_ZN7z3dmods4mm3d13fileStartGameEPvS1_:
+    push {r4, r5, r6, r7, r8, lr}
+    b kFileSelectScreenUpdateStart + 4
 .ltorg
 @ TouchPanelReader_ReadLatest overridden, Input_ReadTouch's read of the stylus (top_touch_screen.cpp).
 .section .patch.read_touch, "ax", %progbits
     b _ZN7z3dmods4mm3d9readTouchEPvS1_
 .section .expect.read_touch, "", %progbits
     .word 0xE92D4010 @ push {r4, lr}
+@ FileSelectScreen_UpdateStart and FileSelectScreen_Init overridden: the Start page
+@ (file_start_page.cpp).
+.section .patch.file_start_update, "ax", %progbits
+    b _ZN7z3dmods4mm3d15updateFileStartEPvS1_
+.section .expect.file_start_update, "", %progbits
+    .word 0xE92D41F0 @ push {r4-r8, lr}
+.section .patch.file_select_init, "ax", %progbits
+    b _ZN7z3dmods4mm3d14initFileSelectEPvS1_
+.section .expect.file_select_init, "", %progbits
+    .word 0xE92D4FF3 @ push {r0, r1, r4-r11, lr}
 @ ScheduleScreen_Draw's first instruction: the notebook's draw (notebook_screen.cpp).
 .section .patch.schedule_draw, "ax", %progbits
     b _ZN7z3dmods4mm3d18drawScheduleScreenEPvS1_
