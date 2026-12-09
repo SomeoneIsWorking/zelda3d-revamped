@@ -35,9 +35,9 @@ constexpr const char *kDebugSet = "Set";
 // The categories in the order they are listed; one not named here comes after them.
 constexpr std::array<std::string_view, 5> kCategoryOrder{"Gameplay", "Controls", kDisplay, "Sound",
                                                          kSystem};
-constexpr SDL_Color kChosen{224, 186, 72, SDL_ALPHA_OPAQUE};
-constexpr SDL_Color kPlain{236, 238, 242, SDL_ALPHA_OPAQUE};
-constexpr SDL_Color kDim{140, 144, 152, SDL_ALPHA_OPAQUE};
+constexpr Rgb kChosen{224, 186, 72};
+constexpr Rgb kPlain{236, 238, 242};
+constexpr Rgb kDim{140, 144, 152};
 // Text heights as shares of the window's height, capped by its width so a row fits a narrow window.
 constexpr float kHeadingShare = 1.0F / 16.0F;
 constexpr float kRowShare = 1.0F / 24.0F;
@@ -69,8 +69,7 @@ struct Held {
 
 OptionsMenu::OptionsMenu(const MenuCanvas &canvas, GameWindow &window, const PadInput &pad,
                          GameOptions &options, std::string title, bool folders, DebugTools *debug)
-    : canvas_(canvas), renderer_(canvas.renderer()), engine_(canvas.engine()),
-      font_(canvas.font()), window_(window), pad_(pad), options_(options),
+    : canvas_(canvas), renderer_(canvas.renderer()), window_(window), pad_(pad), options_(options),
       title_(std::move(title)), debug_(debug) {
   const auto add = [this](std::string_view name, Row row) {
     auto found = std::ranges::find(categories_, name, &Category::name);
@@ -305,6 +304,7 @@ OptionsMenu::Left OptionsMenu::run() {
   (void)window_.takeSettingsRequest();
   Held before = Held::from(pad_.menu());
   lucent::info("menu", "options: open for {}", title_);
+  MenuMeter meter(canvas_, "options");
   pickCategory(category_);
   if (inRows_) {
     select(selected_);
@@ -366,23 +366,16 @@ OptionsMenu::Left OptionsMenu::run() {
     }
     before = now;
     draw();
+    meter.frame();
   }
   lucent::info("menu", "options: closed");
   return Left::Back;
 }
 
-void OptionsMenu::text(const std::string &line, float x, float y, SDL_Color color,
+void OptionsMenu::text(TTF_Font *font, const std::string &line, float x, float y, Rgb color,
                        bool rightAligned) {
-  TTF_Text *made = TTF_CreateText(engine_, font_, line.c_str(), line.size());
-  if (made == nullptr) {
-    return;
-  }
-  TTF_SetTextColor(made, color.r, color.g, color.b, color.a);
-  int w = 0;
-  int h = 0;
-  TTF_GetTextSize(made, &w, &h);
-  TTF_DrawRendererText(made, rightAligned ? x - static_cast<float>(w) : x, y);
-  TTF_DestroyText(made);
+  TTF_Text *made = canvas_.label(font, line, color);
+  canvas_.draw(made, rightAligned ? x - textSize(made).x : x, y);
 }
 
 void OptionsMenu::draw() {
@@ -396,19 +389,19 @@ void OptionsMenu::draw() {
   const float left = width * kMargin;
   const float rowsLeft = width * kRowsLeft;
   const float right = width * (1.0F - kMargin);
-  TTF_SetFontSize(font_, std::min(height * kHeadingShare, width * kHeadingWidthShare));
   std::string heading = title_;
   for (const Page &page : pages_) {
     heading += " / " + page.name;
   }
-  text(heading, left, height * 0.08F, kPlain, false);
+  text(canvas_.font(std::min(height * kHeadingShare, width * kHeadingWidthShare)), heading, left,
+       height * 0.08F, kPlain, false);
   const float size = std::min(height * kRowShare, width * kRowWidthShare);
-  TTF_SetFontSize(font_, size);
+  TTF_Font *font = canvas_.font(size);
   const float pitch = size * kRowPitch;
   float y = height * kRowsTop;
   for (size_t i = 0; i < categories_.size(); ++i) {
     const bool chosen = i == category_;
-    text(categories_[i].name, left, y, chosen && !inRows_ ? kChosen : chosen ? kPlain : kDim, false);
+    text(font, categories_[i].name, left, y, chosen && !inRows_ ? kChosen : chosen ? kPlain : kDim, false);
     y += pitch;
   }
   // The rows that fit above the hints (and Debug's status line); the list scrolls to keep the
@@ -421,11 +414,11 @@ void OptionsMenu::draw() {
   const size_t last = std::min(rows.size(), first_ + shown);
   y = height * kRowsTop;
   for (size_t i = first_; i < last; ++i) {
-    const SDL_Color color = inRows_ && i == selected_ ? kChosen : kPlain;
+    const Rgb color = inRows_ && i == selected_ ? kChosen : kPlain;
     const auto [label, value] = rowText(rows[i]);
-    text(label, rowsLeft, y, color, false);
+    text(font, label, rowsLeft, y, color, false);
     if (!value.empty()) {
-      text(value, right, y, color, true);
+      text(font, value, right, y, color, true);
     }
     y += pitch;
   }
@@ -437,7 +430,7 @@ void OptionsMenu::draw() {
       line = "Warp, Refill and Time wait: " + std::string(why);
     }
     if (!line.empty()) {
-      text(line, rowsLeft, height * kStatusTop, kDim, false);
+      text(font, line, rowsLeft, height * kStatusTop, kDim, false);
     }
   }
   // Back is Esc on the keyboard, the key that opens the options over a game.
@@ -449,7 +442,7 @@ void OptionsMenu::draw() {
       select, Hint{{PadInput::menuPrompt(&MenuPad::a)}, changeWord()},
       Hint{{back}, kBack}};
   canvas_.hints(hints, pad_.lastDevice(), {left, height * kHintsTop}, size, right - left, false);
-  SDL_RenderPresent(renderer_);
+  canvas_.present();
 }
 
 } // namespace z3d::app

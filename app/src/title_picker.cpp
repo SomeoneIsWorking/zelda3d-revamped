@@ -416,7 +416,7 @@ void TitlePicker::draw(const Stage &stage) {
     }
     hintLine(stage, hints());
   }
-  SDL_RenderPresent(renderer_);
+  canvas_.present();
 }
 
 bool TitlePicker::setUp(size_t index) {
@@ -484,7 +484,7 @@ void TitlePicker::drawSetUp(const std::string &heading, const std::string &line,
   if (!below.empty()) {
     hintLine(current, below);
   }
-  SDL_RenderPresent(renderer_);
+  canvas_.present();
 }
 
 } // namespace z3d::app

@@ -527,6 +527,14 @@ objects. Rebuild the app: `ninja -C build/app`.
   screen read back each frame. It is turned on as the picker closes and the core takes the window
   on its next frame, after the canvas is gone; the cores shut down (`System::Shutdown`) before the
   picker opens again.
+- Text on the canvas: SDL3_ttf flushes a font's glyphs, and the text engine's atlas of them, each
+  time its size changes, so the canvas keeps a copy of the font per size (`MenuCanvas::font`), and
+  a label (`MenuCanvas::label`: a line in a font and colour) is laid out once and kept while each
+  frame draws it; `MenuCanvas::present` shows the frame and drops the labels and sizes it did not
+  use. The options and the hints draw this way: a frame redraws but lays out and rasterizes
+  nothing unchanged. The options log their cost when they close (`MenuMeter`): `[perf] options
+  work` (the main thread's instructions retired a frame), `layouts`, `flushes` and `draws` a frame,
+  in the `perf-units` form.
 - A screen over a running game (options, bug report) holds a `WindowLoan` for as long as its
   canvas lives: presenting is off and the core's swapchain is released (`ReleaseWindow`, the
   fork) before the canvas's renderer makes its own. Wayland allows one presenter per surface

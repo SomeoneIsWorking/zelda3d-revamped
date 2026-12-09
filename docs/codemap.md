@@ -98,7 +98,7 @@
   - `set_install`: whether a game's set in the user folder is the one the tools make now (missing, or made from other inputs), and the tools' setup run on the player's dump when it is not.
   - `bug_report_screen`: B's bug report: holds the game, captures screens, state, log and facts into a `lucent::bug_report` draft, the state on a worker, and the shared RmlUi form (`shared/bug-report`) for the player's words.
   - `rml_host`: RmlUi on the menu canvas's renderer (RmlUi's own SDL backends), a context the window's size, the menu font.
-  - `menu_canvas`: the SDL renderer and outline font the picker and its screens draw with between games, and their hint lines (pad glyphs or key caps by the last device).
+  - `menu_canvas`: the SDL renderer and outline font the picker and its screens draw with between games, the font per size and the labels kept between frames, and their hint lines (pad glyphs or key caps by the last device); `MenuMeter`, a screen's cost a frame.
   - `folder_setup`: the first run's questions (dump folder, mods folder) on the shared setup screen (`shared/setup-ui`), answered in the folder browser and taken by the tools.
   - `folder_browser`: the in-window folder chooser, by pad, keys or mouse.
   - `mod_swap`: the running game's patch put in, taken out or read again from disk, and its texture pack turned on and off.
