@@ -10,16 +10,14 @@ SECTIONS {
   .patch.top_queue_1 kGraphDrawTopScreen + kGraphDrawTopQueue1Call : { KEEP(*(.patch.top_queue_1)) }
   .patch.read_touch kInputReadTouch + kInputReadTouchCall : { KEEP(*(.patch.read_touch)) }
   .patch.play_update kPlayUpdate : { KEEP(*(.patch.play_update)) }
-  .patch.interpreter_start kCutsceneBeginScript + 0x1D8 : { KEEP(*(.patch.interpreter_start)) }
   .patch.actor_update kActorUpdateAll + 0x48 : { KEEP(*(.patch.actor_update)) }
   .patch.message_window kMessageMgrDrawWindow + kMessageMgrDrawWindowCall : { KEEP(*(.patch.message_window)) }
+  .patch.cutscene_interpreter kCutsceneInterpreter : { KEEP(*(.patch.cutscene_interpreter)) }
   .patch.rotate_y kMatrixRotateY : { KEEP(*(.patch.rotate_y)) }
   .patch.printer_update kPrinterUpdate : { KEEP(*(.patch.printer_update)) }
   .patch.cstick_neutral kCStickNeutral : { KEEP(*(.patch.cstick_neutral)) }
   .patch.save_entry kPlaySaveAtStatue : { KEEP(*(.patch.save_entry)) }
-  .patch.interpreter_tail kCutsceneRunScript + 0x28 : { KEEP(*(.patch.interpreter_tail)) }
   .patch.camera_follow kCameraFollow : { KEEP(*(.patch.camera_follow)) }
-  .patch.interpreter_state1 kCutsceneStartScript + 0x2C : { KEEP(*(.patch.interpreter_state1)) }
   .patch.map_page kMapScreenDraw + kMapScreenDrawPageCall : { KEEP(*(.patch.map_page)) }
   .patch.map_info kMapScreenDraw + kMapScreenDrawInfoCall : { KEEP(*(.patch.map_info)) }
   .patch.minimap kMainScreenDraw + 0xCC : { KEEP(*(.patch.minimap)) }
