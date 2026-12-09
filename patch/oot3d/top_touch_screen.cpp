@@ -108,9 +108,11 @@ void touchViewport(int x, int y, int width, int height) {
 }
 
 // FUN_0045d018's fill of the top screen. At file select The One Screen draws over that screen but
-// lets it show through, and the touch screen's fill already fades the whole of it, so it is left out.
+// lets it show through, and the touch screen's fill already fades the whole of it, so a see-through
+// fill is left out. An opaque one is kept: file select can end later in the same tick (the touch
+// screen's update, 0x431040), and then The One Screen shows this screen's own pass alone.
 void topFill(void *queue, uint32_t lane, const float *rgba, uint32_t order) {
-  if (!fileSelectUp()) {
+  if (!fileSelectUp() || rgba[3] >= 1.0F) {
     guest::function<FadeFn>(kFadePrimitive)(queue, lane, rgba, order);
   }
 }
