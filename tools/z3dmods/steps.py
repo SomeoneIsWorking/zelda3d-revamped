@@ -7,7 +7,10 @@ respawn:<entrance>,<room>,<x>,<y>,<z>,<yaw> (warp into a room of the entrance's 
 walk:<x>,<z>[,<s>] (harness: the circle pad steered until the player stands at x, z, printing the way), waitcs:<s>[,<button>] (wait for a cutscene to start, then end,
 pressing <button> meanwhile), csframe:<n> (wait until a running cutscene
 reaches frame n), save:<name> (dump the save context),
-cs (print the cutscene context and script header),
+cs (print the cutscene context and script header), actors (print each live actor: list, address, id,
+params where the game's table names them, world position), chain:<addr>,<next>,<size>[,<n>] (a linked
+list from the pointer kept at addr: each node's first size bytes, then the pointer at node + next, up to n
+nodes, 64 by default),
 arena:<addr>[,<name>] (walk a game arena's blocks: used, free and the largest free block; with a
 name, the block list goes to <name>.arena.txt), widgets:<addr>[,<name>] (MM3D: the widget tree, with panes' drawn boxes, of the
 UiLayout at the address into <name>.widgets.txt).
@@ -199,6 +202,28 @@ WALK_SLOWEST = 0.65
 STICK_FULL = 32767
 
 
+def _actors(session: Session, layout: Layout) -> list[str]:
+    """Each live actor by its list, as the interpolation table names the lists: address, id, params
+    and world position."""
+    table = layout.interpolation
+    if table is None or "actor_lists" not in table:
+        raise RuntimeError("the game's interpolation table names no actor lists")
+    play = _play(session, layout)
+    lines = []
+    for category in range(table["actor_list_count"]):
+        entry = play + table["actor_lists"] + category * table["actor_list_size"]
+        actor = session.u32(entry + table["actor_list_head"])
+        while actor:
+            actor_id = struct.unpack("<h", session.read(actor + table["actor_id"], 2))[0]
+            params = ""
+            if "actor_params" in table:
+                params = f" params 0x{struct.unpack('<H', session.read(actor + table['actor_params'], 2))[0]:04X}"
+            x, y, z = struct.unpack("<3f", session.read(actor + table["actor_position"], 12))
+            lines.append(f"actor {category} 0x{actor:08X} id 0x{actor_id:04X}{params} at {x:.0f} {y:.0f} {z:.0f}")
+            actor = session.u32(actor + table["actor_next"])
+    return lines
+
+
 def _walk(session: Session, layout: Layout, x: float, z: float, timeout: float, log) -> None:
     """Steers the circle pad toward (x, z): the pad's up is away from the camera's eye."""
     stick = getattr(session, "stick", None)
@@ -298,6 +323,17 @@ def run(session: Session, steps: list[str], out: Path, layout: Layout) -> None:
         elif kind == "waitcs":
             seconds, _, button = arg.partition(",")
             _wait_cutscene(session, layout, float(seconds), button, log)
+        elif kind == "chain":
+            where, next_offset, size, *limit = arg.split(",")
+            node = session.u32(_address(session, layout, where))
+            for _ in range(int(limit[0], 0) if limit else 64):
+                if node == 0:
+                    break
+                log(f"node 0x{node:08X} {session.read(node, int(size, 0)).hex()}")
+                node = session.u32(node + int(next_offset, 0))
+        elif kind == "actors":
+            for line in _actors(session, layout):
+                log(line)
         elif kind == "cs":
             play = _play(session, layout)
             if play == 0:
