@@ -380,11 +380,21 @@ cuts.
     with him: of the change in his box, 48% falls into the in-betweens with interpolation on and
     0% off (mm-arrow-on, mm-arrow-off); single pixels that flag at one parity are his outline's
     aliasing.
-  - Effect pools: not found. South Clock Town at 6:10 on the first day (mm-sct-fx-2,
-    `stepmap.png`: pixels that change into a real tick and not into the in-between before it)
-    shows no particles stepping: the clock's minute digit, the dog, and noise over Link and the
-    plaza's far side that shows at both present parities. Which particles were seen, and where,
-    is the next step; a midnight poke of `time` did not take.
+  - Effect pools: soft sprites tracked (2026-12-09). South Clock Town at 6:10 on the first day
+    (mm-sct-fx-2) showed no particles stepping; the scan's Ikana Canyon (entrance 0xA000) did:
+    the smoke puffs over the torch by the entrance moved on every second present (step map 114
+    pixels, scratch/lanes/interp3 `maps/ikanaroad-idle.png`). MM3D keeps the N64 game's soft
+    sprites (`EffectSs`, 0x7C-byte records) on three circular lists, each round a sentinel
+    record, and moves them in the update (decomp/mm3d `docs/frame.md` "Effects", found from
+    `z_effect_soft_sprite.cpp`'s assert strings); the puffs are such records. The soft sprite
+    track runs unchanged on the table's `soft_sprite_*` keys with the list's one sentinel as
+    both head and tail. With it (run p-ikana) the smoke changes on every present and the step
+    map shows nothing (`ikana-smoke-crops-40-47.png`, before above: the change a present 3.81
+    1.90 2.86 1.30 3.51 2.48 before, 3.95 2.47 2.75 1.71 3.48 3.28 after); about 16 soft
+    sprites pair a tick there (1901 paired, 169 unpaired: new puffs). `interp leakcheck` walking
+    there (p-ikana-leak): 250 replays, 0 leaking, 2 refused (the warp's load). No type's regs
+    are blended yet: none was seen stepping. The other effect contexts (sparks, sword trails,
+    shield particles, tire marks; 0x182F00) and the actors' own effect tables have no track.
   - Door cut: built (the table only; `camera_track` is OoT3D's). A door within a scene runs
     setting 0x8, function 70 `Camera_Special9`, whose step (`Camera.animState`, +0x172) becomes 2
     in the tick that puts the eye beyond the door, as in OoT3D (decomp/mm3d `docs/camera.md` "The
@@ -520,7 +530,7 @@ cuts.
   tick; 19 (0x25C728, first person); 0x299A24 (function 77, setting 0x44's mode 0) runs wholly
   in the draw and steps `animState` and a scripted path there on each run. All are blended
   since 2026-12-08 by the draw's camera above; 77 is not seen live (its setting is asked for at
-  0x21E724 in an unnamed actor function). MM3D's effect pools are not found. Neither game has a scan of every scene's step map: the ones above are Kokiri Forest,
+  0x21E724 in an unnamed actor function). MM3D's soft sprites are tracked since 2026-12-09. Neither game has a scan of every scene's step map: the ones above are Kokiri Forest,
   Kakariko, Hyrule Field, the Deku Tree, Zora's Domain, Lake Hylia and the crawlspace (OoT3D), and
   South Clock Town by day and night, the Southern Swamp, Woodfall Temple and the Laundry Pool
   (MM3D).
