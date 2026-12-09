@@ -16,7 +16,11 @@ triangles through their texture coordinates, so a strand sits where the card pai
 - Hanging stems ("hang"): the card keeps its moss down to the row where the stems begin; below it,
   each stem is two crossed ribbons of its painted width (one in the card's plane, one across it),
   alpha-tested like the card, so the leaves stand out from the side too, and each stem swings out of
-  the card's plane as it hangs.
+  the card's plane as it hangs. No set uses it: in play they read as the same flat stems, dimmer.
+- Hanging stems drawn by the app ("stems"): the card is cut at the moss as for "hang" and gets no
+  geometry here; each painted stem below the cut is traced down the texture and placed under the
+  cut in the world (`hanging_stems`), and ivy.py hangs it as a 3D stem the app's renderer swings in
+  the wind.
 
 Small cards that only use part of the texture (the floor sprites beside the vine art) stay cards.
 The geometry is models of its own in culled mesh entries of the room, as the grass blades are
@@ -35,7 +39,7 @@ from itertools import pairwise
 
 from PIL import Image, ImageDraw
 
-from z3dmods import cmb, etc1, grass, ground_blend, ground_uv, pica_texture, zsi
+from z3dmods import cmb, etc1, grass, ground_blend, ground_uv, pica_texture, stairs, zsi
 from z3dmods.stairs import _cross, _dot, _sub, _unit
 from z3dmods.texture_pack import TexturePack
 
@@ -631,7 +635,7 @@ def _units(triangles: list[_Triangle]) -> float:
 
 
 # The kinds baked into the rooms; the set's "walls" are drawn by the app (vine_walls.py).
-BAKED = ("climb", "hang")
+BAKED = ("climb", "hang", "stems")
 
 
 @dataclass(frozen=True)
@@ -653,7 +657,9 @@ def _texture_strands(model: cmb.Cmb, texture: cmb.Texture, kind: str):
     if key not in _FOUND:
         level = pixels[:pica_texture.level_size(texture.width, texture.height, texture.format)]
         image = pica_texture.decode(level, texture.width, texture.height, texture.format)
-        if kind == "hang":
+        if kind == "stems":
+            _FOUND[key] = ([], moss_end(image.getchannel("A")))
+        elif kind == "hang":
             end = moss_end(image.getchannel("A"))
             _FOUND[key] = (strands(image, (max(0, end - INTO_MOSS), image.height)), end)
         else:
@@ -748,7 +754,12 @@ def _moss_part(polygon: tuple[_Corner, _Corner, _Corner], end: float) -> list[tu
     return [(kept[0], kept[i], kept[i + 1]) for i in range(1, len(kept) - 1)]
 
 
-def _sprite(corners: list[_Corner], triangles, numbers: list[int], size: tuple[int, int]) -> bool:
+def _sprite(corners: list[_Corner], triangles, numbers: list[int], size: tuple[int, int],
+            region: bool = False) -> bool:
+    """Whether the group of triangles is a sprite (a small part of the texture); never on a
+    climbable patch of an opaque card (`region_rooms`), which is one cell of an atlas."""
+    if region:
+        return False
     texels = [corners[i].texel for number in numbers for i in triangles[number]]
     span_x = (max(t[0] for t in texels) - min(t[0] for t in texels)) / size[0]
     span_y = (max(t[1] for t in texels) - min(t[1] for t in texels)) / size[1]
@@ -796,18 +807,18 @@ def mesh(model: cmb.Cmb, number: int, kind: str, detail: Detail) -> _Card:
     out = _Builder(arrays)
     used: set[int] = set()
     for numbers in _components([c.position for c in corners], triangles):
-        if _sprite(corners, triangles, numbers, size) or not found:
+        if _sprite(corners, triangles, numbers, size) or (not found and kind != "stems"):
             kept.extend(tuple(corners[i] for i in triangles[n]) for n in numbers)
             continue
         made = {n: t for n in numbers if (t := _triangle(tuple(corners[i] for i in triangles[n]))) is not None}
-        if kind == "hang":
+        if kind in ("hang", "stems"):
             # The moss stays a card, cut at its tile's row where the stems begin.
             for n in numbers:
                 polygon = tuple(corners[i] for i in triangles[n])
                 rows = [c.texel[1] for c in polygon]
                 tile = math.floor(min(rows) / size[1] + _EPSILON) * size[1]
                 kept.extend(_moss_part(polygon, tile + end) if max(rows) > tile + end + _EPSILON else [polygon])
-        if not made:
+        if not made or kind == "stems":
             continue
         _linked(corners, triangles, made)
         units = _units(list(made.values()))
@@ -831,7 +842,9 @@ def mesh(model: cmb.Cmb, number: int, kind: str, detail: Detail) -> _Card:
     count = sum(len(b.indices) // 3 for b in builders)
     line = f"{texture.name} (mesh {number}): {len(used)} strands, {count} triangles"
     tubes = [found[i] for i in sorted(used)] if kind == "climb" else []
-    return _Card(builders, kept if kind == "hang" else None, line, tubes)
+    if kind == "stems":
+        line = f"{texture.name} (mesh {number}): the card cut at row {end}, its stems hung by the app"
+    return _Card(builders, kept if kind in ("hang", "stems") else None, line, tubes)
 
 
 def _models(parts):
@@ -960,15 +973,15 @@ def _grown(data: bytes, kinds: list[Kind], detail: Detail, cleared: Cleared) -> 
             continue
         card = mesh(model, number, kind, detail)
         lines.append(card.line)
+        if card.kept is not None and (card.builders or kind == "stems"):
+            changed[number] = card.kept
         if not card.builders:
             continue
-        if card.kept is not None:
-            changed[number] = card.kept
         tubes[slot].extend(strand for strand in card.tubes if strand not in tubes[slot])
         parts.extend((number, record, out.vertices, out.indices) for out in card.builders)
-    if not parts:
+    if not parts and not changed:
         return data, lines
-    entries = [(*EVERYWHERE, model.alone(group)) for group in _models(parts)]
+    entries = [(*EVERYWHERE, model.alone(group)) for group in _models(parts)] if parts else []
     flat = model
     for slot, strands in tubes.items():
         if strands:
@@ -989,6 +1002,212 @@ def _grown(data: bytes, kinds: list[Kind], detail: Detail, cleared: Cleared) -> 
                         vertices[name].append(value)
         flat = cmb.Cmb.parse(flat.with_shape(flat.meshes[number].shape, vertices, list(range(len(vertices["position"])))))
     data = parsed.with_model(base, flat.data)
+    if not entries:
+        return data, lines
     lines.append(f"detail {detail.faces} faces, strands from {detail.thinnest} texels wide and {detail.shortest} long;"
                  f" {len(entries)} culled entries")
     return zsi.Room.parse(data).with_entries(entries), lines
+
+
+# --- Hanging stems for the app ("stems") ---------------------------------------------------------
+
+# A painted stem is followed down the texture's rows to the opaque run within this many texels of
+# where it was, and kept when it hangs at least SHORTEST_HANG rows.
+TRACE_REACH = 3.0
+SHORTEST_HANG = 4
+# A stem's top stands this far (world units) out of the card's plane, off the wall.
+HANG_OFF = 0.5
+
+
+@dataclass(frozen=True)
+class HangingStem:
+    """A stem hanging from the cut moss: its points in the world, top first, each one's painted
+    width (world units), the way out of the wall (level) and the card's colour where it hangs."""
+
+    points: tuple[tuple[float, float, float], ...]
+    widths: tuple[float, ...]
+    out: tuple[float, float, float]
+    color: tuple[float, ...]
+
+
+def painted_stems(alpha: Image.Image) -> list[list[tuple[float, float, float]]]:
+    """Each stem painted below a hanging texture's moss: (column, row, half width) down its rows,
+    from the moss's last row, followed to the nearest opaque run of each row."""
+    mask = _mask(alpha)
+    width = len(mask[0])
+    end = moss_end(alpha)
+
+    def runs(y: int) -> list[tuple[float, float]]:
+        out, x = [], 0
+        while x < width:
+            if mask[y][x]:
+                start = x
+                while x < width and mask[y][x]:
+                    x += 1
+                out.append(((start + x) / 2, (x - start) / 2))
+            x += 1
+        return out
+
+    out = []
+    if end >= len(mask):
+        return out
+    for x, half in runs(end):
+        path = [(x, float(end), half)]
+        for y in range(end + 1, len(mask)):
+            near = [r for r in runs(y) if abs(r[0] - path[-1][0]) <= TRACE_REACH + r[1]]
+            if not near:
+                break
+            centre, half = min(near, key=lambda r: abs(r[0] - path[-1][0]))
+            # Leaves widen a row's run: the stem keeps near its line.
+            path.append((path[-1][0] + max(-1.0, min(1.0, centre - path[-1][0])), float(y), half))
+        if len(path) > SHORTEST_HANG:
+            out.append(path)
+    return out
+
+
+def hanging_stems(data: bytes, pattern: str) -> list[HangingStem]:
+    """The stems a room's moss cards (textures named by `pattern`) paint below their cut ("stems"),
+    placed in the world under the cut: each hangs straight down from where the card's row leaves
+    the moss, swaying across the card as it is painted."""
+    models = zsi.Room.parse(data).models()
+    if len(models) != 1:
+        return []
+    model = cmb.Cmb.parse(data[models[0]:])
+    out: list[HangingStem] = []
+    for number, entry in enumerate(model.meshes):
+        slot = model.materials[entry.material][0]
+        if slot < 0 or not re.search(pattern, model.textures[slot].name):
+            continue
+        record = model.material_entry(entry.material)
+        shape = model.shapes[entry.shape]
+        if not record[cmb.MATERIAL_ALPHA_TEST] or record[cmb.MATERIAL_BLEND] or not _NEEDED <= set(model.arrays(shape)):
+            continue
+        texture = model.textures[slot]
+        size = (texture.width, texture.height)
+        level = model.texture_data(texture)[:pica_texture.level_size(texture.width, texture.height, texture.format)]
+        alpha = pica_texture.decode(level, texture.width, texture.height, texture.format).getchannel("A")
+        end = moss_end(alpha)
+        painted = painted_stems(alpha)
+        triangles = ground_uv.triangles(model, shape)
+        corners = _corners(model, shape, size, triangles)
+        for numbers in _components([c.position for c in corners], triangles):
+            if _sprite(corners, triangles, numbers, size):
+                continue
+            for n in numbers:
+                triangle = _triangle(tuple(corners[i] for i in triangles[n]))
+                if triangle is None:
+                    continue
+                out += _hung(triangle, painted, size, end)
+    return out
+
+
+def _hung(triangle: _Triangle, painted, size: tuple[int, int], end: int) -> list[HangingStem]:
+    """The painted stems whose tops lie on the triangle's cut row."""
+    rows = [c.texel[1] for c in triangle.corners]
+    line = math.floor(min(rows) / size[1] + _EPSILON) * size[1] + end
+    if not min(rows) < line < max(rows):
+        return []
+    # Where the cut row crosses the triangle, in columns, half open.
+    crossing = []
+    for i in range(3):
+        a, b = triangle.corners[i].texel, triangle.corners[(i + 1) % 3].texel
+        if (a[1] - line) * (b[1] - line) < 0:
+            crossing.append(a[0] + (b[0] - a[0]) * (line - a[1]) / (b[1] - a[1]))
+    if len(crossing) != 2:
+        return []
+    low, high = min(crossing), max(crossing)
+    units = math.sqrt(_dot(triangle.along_x, triangle.along_x))
+    side = _unit(triangle.along_x)
+    level = (triangle.face[0], 0.0, triangle.face[2])
+    out_way = _unit(level) if _dot(level, level) > 1e-6 else (0.0, 0.0, 0.0)
+    found = []
+    for tile in range(math.floor(low / size[0]), math.floor(high / size[0]) + 1):
+        for path in painted:
+            x = tile * size[0] + path[0][0]
+            if not low <= x < high:
+                continue
+            weights = _weights(triangle, (x, line))
+            top = _blend([c.position for c in triangle.corners], weights)
+            top = tuple(t + o * HANG_OFF for t, o in zip(top, out_way, strict=True))
+            color = _blend([c.color for c in triangle.corners], weights)
+            points = tuple(tuple(t + side[k] * (px - path[0][0]) * units - (k == 1) * (py - path[0][1]) * units
+                                 for k, t in enumerate(top)) for px, py, _ in path)
+            found.append(HangingStem(points, tuple(2 * h * units for _, _, h in path), out_way, color))
+    return found
+
+
+# --- Climbable patches of opaque cards ("regions") ------------------------------------------------
+
+# Collision walls of this type are climbable (SurfaceType_GetWallType, the surface's first word's
+# bits 21 to 25; the Deku Tree's vine walls and ladders' sides, the fences); a card's triangle
+# lies on one when its middle is this near its plane and inside its corners' box grown as much.
+CLIMB_WALL = 4
+ON_WALL = 6.0
+
+
+class Climbable:
+    """A scene's climbable collision walls."""
+
+    def __init__(self, scene: bytes) -> None:
+        parsed = zsi.Scene.parse(scene)
+        types = parsed.surface_types()
+        self._planes = []
+        for polygon in parsed.polygons:
+            if polygon.surface >= len(types) or (types[polygon.surface][0] >> 21) & 0x1F != CLIMB_WALL:
+                continue
+            corners = [parsed.vertices[i] for i in polygon.vertices()]
+            low = tuple(min(c[k] for c in corners) - ON_WALL for k in range(3))
+            high = tuple(max(c[k] for c in corners) + ON_WALL for k in range(3))
+            self._planes.append((tuple(n / zsi.NORMAL_ONE for n in polygon.normal), polygon.distance, low, high))
+
+    def __bool__(self) -> bool:
+        return bool(self._planes)
+
+    def holds(self, points) -> bool:
+        """Whether the triangle `points` lies on a climbable wall."""
+        middle = tuple(sum(p[k] for p in points) / 3 for k in range(3))
+        return any(all(low[k] <= middle[k] <= high[k] for k in range(3))
+                   and abs(_dot(normal, middle) + distance) < ON_WALL
+                   for normal, distance, low, high in self._planes)
+
+
+def region_rooms(rooms: dict[str, bytes], scenes: dict[str, bytes], pattern: str) -> dict[str, bytes]:
+    """Every room with an opaque card that `pattern` names, each such card cut down to its
+    triangles on its scene's climbable walls (`scenes` by scene file), or left out where it has
+    none: what the vine styles grow over on a climbable patch, not what the game draws."""
+    out = {}
+    # A scene's rooms can each draw the same patch (Kokiri Forest's rooms 0 and 2 both draw its
+    # vine wall): the first room's copy is kept, later ones left out.
+    taken: dict[str, set[tuple[int, ...]]] = defaultdict(set)
+    for path, data in sorted(rooms.items()):
+        models = zsi.Room.parse(data).models()
+        if len(models) != 1:
+            continue
+        model = cmb.Cmb.parse(data[models[0]:])
+        numbers = [n for n, entry in enumerate(model.meshes) if (slot := model.materials[entry.material][0]) >= 0
+                   and re.search(pattern, model.textures[slot].name)]
+        if not numbers:
+            continue
+        scene = scenes.get(stairs.scene_of(path))
+        climbable = Climbable(scene) if scene is not None else None
+        for number in reversed(numbers):
+            shape = model.shapes[model.meshes[number].shape]
+            arrays = set(model.arrays(shape)) & _ARRAYS
+            values = {name: model.vertices(shape, name) for name in arrays}
+            if "color" in values:
+                values["color"] = ground_blend._per_vertex(model, shape, "color", 4)
+            positions = values["position"]
+            kept = [tri for tri in ground_uv.triangles(model, shape)
+                    if climbable and climbable.holds([positions[i] for i in tri])]
+            middles = {tuple(round(sum(positions[i][k] for i in tri) / 3) for k in range(3)) for tri in kept}
+            if middles and middles <= taken[stairs.scene_of(path)]:
+                kept = []
+            taken[stairs.scene_of(path)] |= middles
+            if not kept:
+                model = cmb.Cmb.parse(model.without_mesh(number))
+                continue
+            vertices = {name: [tuple(values[name][i]) for tri in kept for i in tri] for name in arrays}
+            model = cmb.Cmb.parse(model.with_shape(model.meshes[number].shape, vertices,
+                                                   list(range(len(vertices["position"])))))
+        out[path] = zsi.Room.parse(data).with_model(models[0], model.data)
+    return out

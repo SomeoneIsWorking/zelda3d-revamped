@@ -45,6 +45,7 @@ FIELDS = (
     Field("ivy_marker", "uint32_t", 4, 1, "patch: the GPU address of the ivy marker's positions; 0 when there is none; its draws read the lawn's ticks, eye and at"),
     Field("slots_drawn", "uint8_t", 1, 1, "patch: 1 while the screen that assigns slots draws them itself, so the app draws none over it"),
     Field("vine_player", "float", 4, 4, "patch: at the vines' marker's draw, where the player stands (x, y, z) and 1, or 0s for none: the relief lies down round them"),
+    Field("ivy_table", "uint8_t", 1, 1, "patch: which of the scene's ivy tables the ivy marker draws: 0 none, 1 its ivy (romfs ivy/<scene>.bin), 2 its hanging stems alone (ivy/hang/<scene>.bin)"),
     Field("vine_style", "uint8_t", 1, 1, "patch: how the climbing vines are drawn, the player's choice (VineStyle, app/src/vine_host.hpp): 0 the card alone, 1 relief, 2 tubes, 3 ivy"),
     Field("debug_state", "uint8_t", 1, 1, "patch: the DebugState of the last play update: whether the Debug menu's requests can be carried out now, or why not"),
     Field("debug_ask", "uint8_t", 1, 1, "app: the DebugAsk the Debug menu wants carried out; the patch does it in its next update if it can and writes 0"),

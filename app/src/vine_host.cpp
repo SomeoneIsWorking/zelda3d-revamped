@@ -24,7 +24,8 @@ namespace z3d::app {
 namespace {
 
 // A scene's table (tools/z3dmods/vine_walls.py, vine_tubes.py): its magic, the instance count and
-// the distance from the marker's positions to its normals, then the instances.
+// the distance from the marker's positions to its normals (vine_walls.NO_NORMALS, 0x80000000, when
+// the marker's card has none: no array of the marker's sits there), then the instances.
 constexpr std::array<char, 4> kMagic = {'V', 'I', 'N', '1'};
 struct TableHead {
   std::array<char, 4> magic;

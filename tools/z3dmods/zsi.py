@@ -154,6 +154,7 @@ MISC_SETTINGS = 0x19
 COLLISION_COUNTS = {MAGICS[0]: 0x0C, MAGICS[1]: 0x0E}
 COLLISION_VERTICES = 0x18
 COLLISION_POLYGONS = 0x1C
+COLLISION_SURFACES = 0x20
 VERTEX_SIZE = 6
 POLYGON_SIZE = 20
 # A triangle is its type, three corners, the normal and the plane distance, with one more word:
@@ -232,6 +233,12 @@ class Scene:
             word = words.pop(0 if POLYGON_WORD_FIRST[data[0:4]] else 3)
             polygons.append(Polygon(surface, (a, b, c), tuple(words), distance, word))
         return cls(data, header, vertices, polygons, camera_type)
+
+    def surface_types(self) -> list[tuple[int, int]]:
+        """The collision's surface types, each its two words (decomp docs/notes/scene_collision.md)."""
+        count = struct.unpack_from("<H", self.data, self.header + COLLISION_COUNTS[self.data[0:4]] + 4)[0]
+        at = BASE + struct.unpack_from("<I", self.data, self.header + COLLISION_SURFACES)[0]
+        return [struct.unpack_from("<II", self.data, at + 8 * i) for i in range(count)]
 
     @property
     def bounds(self) -> tuple[tuple[int, int, int], tuple[int, int, int]]:

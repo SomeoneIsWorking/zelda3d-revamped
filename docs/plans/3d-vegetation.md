@@ -441,3 +441,110 @@ the leaves in the room's light and fog as the card is; a 10 s camera move round 
 (`camera-move.mp4`) and a climb up through the ivy to the ledge, where the ivy ends over its lip
 (`climb.mp4`). Pacing at the wall, render scale 3: 59.8 presents and 29.9 ticks a second with the
 ivy on and off alike.
+
+## Every climbable vine wall, and the Deku Tree's hanging stems (2026-12-09)
+
+The user, through the coordinator, 2026-12-09: the Deku Tree's hanging stems (`dg01_tuta_02*`)
+hang as real 3D stems in every style, as dangling strands with leaves swinging in the lawn's wind
+in Ivy; every other climbable vine or ivy wall in OoT3D and MM3D takes the four styles through the
+same option.
+
+### Which walls
+
+Found from the game, not guessed (`scratch/lanes/vines2/py/inventory.py`, `names.py`): every
+room's meshes whose texture is alpha-tested foliage, against the scene collision's climbable walls
+(a surface type's wall type, bits 21 to 25 of its first word, 4; `zsi.Scene.surface_types`).
+OoT3D's climbable vine art, by the set's `"vines"` `"walls"` pattern:
+
+| Scene | Texture | Rooms |
+| --- | --- | --- |
+| Deku Tree (0), its boss room (17) | `dg01_tuta_01*` | 0, 2, 3, 7, 9, 10; boss 0 |
+| Dodongo's Cavern (1) | `dg_dod_02tuta_0` | 2 |
+| Jabu-Jabu's Belly (2) | `jab_05_tuta_01` | 5 |
+| Forest Temple (3) | `frs_00_tuta_01`, `frs_tuta_01` | 0; 7, 8, 9 |
+| Kokiri Forest (85) | `s04_ie_01x` (opaque, the ivy painted on the wall) | 0 |
+| Gerudo's Fortress (93) | `s12_tuta_01` | 0 |
+| Hyrule Castle (95) | `s15_tuta_01` | 0 |
+
+Kakariko's climbable walls carry no vine art. MM3D has one climbable vine, on the Road to the
+Southern Swamp (`km_pl_03`); Woodfall has none. MM3D has none of the marker, lawn or vine
+machinery yet (the patch, its model symbols and the app's host side are OoT3D's), so it is left
+for a port of that machinery. Decorative hanging vines elsewhere (no climbable wall behind them)
+stay cards.
+
+- Kokiri Forest's wall is no alpha-tested card but the house's opaque wall texture with ivy painted
+  on, and only part of it is climbable. `vines.region_rooms` cuts each such mesh (the set's
+  `"regions"`) to the triangles that lie on the scene's climbable collision walls
+  (`vines.Climbable`), dropping meshes with none and the patches an earlier room already has;
+  the relief inflates only its colours inside those patches' boxes (`vine_walls.region_painting`:
+  saturated and light, the ivy, not the bark). Ivy and the tubes take the cut patch as a card.
+- The pack's seams: the Forest Temple's two textures are laid out as the Deku Tree's (row 64
+  meeting 192, column 64 meeting 128): 7 to 10% of their alpha-tested texels differ across a join,
+  4 to 6% joined, as the game's own 2 to 4%. Gerudo's `s12_tuta_01` (64 by 128) meets row 32
+  against 96, 40% differing, 1% joined. Both are `join`s in `sets/pack-fixes/henriko-oot3d-5.0a.toml`.
+  Dodongo's, Jabu's and Hyrule Castle's cards showed no broken join in the stills below and have none.
+
+### How each scene gets its style
+
+- Relief: one marker per climbing texture (`vines/relief/marker<n>.cmb`, its first card's model
+  wearing that texture, so the relief draws in the scene's own art). `vines/scenes.bin` (256 bytes,
+  a byte a scene id) gives a scene's marker number (low four bits, 0 none), whether it has ivy
+  (0x10) and hanging stems (0x20). The patch (`vine_walls.cpp`, `vineScene`) reads it once and
+  loads a marker the first time its scene is entered (guest markers are never freed, so a marker
+  is loaded once and kept); a scene with no number draws no vine marker at all (an unclaimed marker
+  draw would land at the world origin). A card with no vertex normals writes
+  `vine_walls.NO_NORMALS` as its normals' distance.
+- Tubes: one marker (the largest lit card), its texture shrunk to 8 by 8 (the bark shader never
+  samples it) so it is the same for every scene.
+- Ivy: unchanged, its tables now made for every scene the pattern finds.
+
+### The hanging stems
+
+`vines.py`'s kind "stems" (the set's `"vines"` `"stems"`, `^dg01_tuta_02`): the moss card is cut
+at the row where its stems begin (as the crossed-ribbons try above did) and the cut part is not
+drawn as a card any more; nothing else is added to the room (about 15 KB in room 0 and 5 KB in
+room 3, for the cut). `vines.hanging_stems` traces the stems in the card's painting column by
+column below that row (`painted_stems`) and places each in the world from the card's triangle
+under it: it starts at the cut and hangs straight down, swaying across the card as it is painted.
+Room 0 has 138, room 3 51.
+
+`ivy.hang` grows them into the ivy's instances (40 bytes, `hang` set so the lawn's wind swings
+them, more the further down): a stem step of the painted width a step and a leaf every so often,
+hooked at the end. In Ivy they join the scene's ivy (`ivy/<scene>.bin`), with a second strand beside
+each and longer runs; in every other style they are their own table, `ivy/hang/<scene>.bin` (4130
+instances, 165 KB for scene 0). The patch (`lawn_grass.cpp`) draws the ivy marker whenever either
+table applies and tells the app which in the link block's `ivy_table` (1 ivy, 2 the stems alone);
+the app (`lawn_host.cpp`) reloads on a change.
+
+### Cost
+
+Measured at install (all of OoT3D, Ally, 2026-12-09):
+
+| Scene | Inflated | Custom | Ivy |
+| --- | --- | --- | --- |
+| Deku Tree (0) | 224136 cells, 14.3 MB | 81416 segments, 10.4 MB | 354870, 14.2 MB (stems 4130, 0.17 MB) |
+| Deku Tree boss (17) | 31460, 2.0 MB | 12905, 1.7 MB | 56227, 2.2 MB |
+| Dodongo's Cavern (1) | 99983, 6.4 MB | 43428, 5.6 MB | 115018, 4.6 MB |
+| Jabu-Jabu's Belly (2) | 31253, 2.0 MB | 9448, 1.2 MB | 38418, 1.5 MB |
+| Forest Temple (3) | 147440, 9.4 MB | 61289, 7.8 MB | 239739, 9.6 MB |
+| Kokiri Forest (85) | 3795, 0.24 MB | 971, 0.12 MB | 3187, 0.13 MB |
+| Gerudo's Fortress (93) | 19992, 1.3 MB | 5594, 0.7 MB | 23891, 1.0 MB |
+| Hyrule Castle (95) | 3963, 0.25 MB | 1102, 0.14 MB | 3045, 0.12 MB |
+
+No scene comes near the Deku Tree, which already ran at full pace, so the relief and the tubes add
+no culling; the ivy keeps its 128-unit cells within 1500 units.
+
+### Proof
+
+Harness on the Ally, render scale 3, `scratch/lanes/vines2/proof/` (`stills.sh`, `climb.sh`): each
+scene from one camera in the four styles, `<scene>-styles.png` (Card, Inflated, Custom, Ivy):
+`deku-tree-wall`, `deku-tree-hanging-stems` (with `-crop`, the stems under the ledge: 3D in every
+style, fuller in Ivy), `dodongos-cavern`, `jabu-jabu`, `forest-temple`, `kokiri-forest`,
+`gerudos-fortress`, `hyrule-castle`. A climb of room 0's first wall to its ledge in Ivy and in
+Inflated (`deku-tree-climb-ivy.mp4`, `deku-tree-climb-inflated.mp4`, with contact sheets): Link
+climbs as before (from y 0 to the ledge at 280), stays in front of the vines all the way up, and
+the hanging stems swing beside the ledge.
+
+Outside the Deku Tree the designed vines ("Custom") clear their card to nothing rather than to bark
+(the set's `"vines"` `"bark"` names the Deku Tree's), so the room's own wall shows behind them; a
+bark-coloured card over the Forest Temple's stone read as a flat green panel.

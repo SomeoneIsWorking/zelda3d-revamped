@@ -100,7 +100,8 @@ LawnHost::LawnHost(Emulator &emulator, const std::filesystem::path &manifest)
   linked_ = true;
   layout_ = Layout{link->at("lawn_scene"), link->at("lawn_marker"), link->at("lawn_ticks"),
                    link->at("lawn_eye"),   link->at("lawn_at"),     link->at("lawn_trail"),
-                   link->has("ivy_marker") ? link->at("ivy_marker") : 0};
+                   link->has("ivy_marker") ? link->at("ivy_marker") : 0,
+                   link->has("ivy_table") ? link->at("ivy_table") : 0};
   frameObservation_ = emulator_.onFrame([this] {
     update();
   });
@@ -117,9 +118,12 @@ void LawnHost::update() {
   std::array<uint8_t, sizeof(uint16_t)> sceneBytes{};
   std::array<uint8_t, sizeof(uint32_t)> markerBytes{};
   std::array<uint8_t, sizeof(uint32_t)> ivyBytes{};
+  // A patch without the table's field draws the ivy table.
+  std::array<uint8_t, 1> tableBytes{static_cast<uint8_t>(IvyTable::Ivy)};
   // A process without the patch's pages (a game still loading) has no lawn.
   if (!emulator_.read(layout_.scene, sceneBytes) || !emulator_.read(layout_.marker, markerBytes) ||
-      (layout_.ivy != 0 && !emulator_.read(layout_.ivy, ivyBytes))) {
+      (layout_.ivy != 0 && !emulator_.read(layout_.ivy, ivyBytes)) ||
+      (layout_.ivyTable != 0 && !emulator_.read(layout_.ivyTable, tableBytes))) {
     sceneBytes = {};
   }
   uint16_t scene = 0;
@@ -128,7 +132,8 @@ void LawnHost::update() {
   std::memcpy(&scene, sceneBytes.data(), sizeof(scene));
   std::memcpy(&marker, markerBytes.data(), sizeof(marker));
   std::memcpy(&ivy, ivyBytes.data(), sizeof(ivy));
-  if (scene == scene_ && marker == marker_ && ivy == ivy_) {
+  const auto table = static_cast<IvyTable>(tableBytes[0]);
+  if (scene == scene_ && marker == marker_ && ivy == ivy_ && table == ivyTable_) {
     return;
   }
   const bool sceneChanged = scene != scene_;
@@ -136,9 +141,10 @@ void LawnHost::update() {
     marker_ = marker;
     show(scene != 0 && marker != 0 ? load(static_cast<uint16_t>(scene - 1)) : nullptr);
   }
-  if (sceneChanged || ivy != ivy_) {
+  if (sceneChanged || ivy != ivy_ || table != ivyTable_) {
     ivy_ = ivy;
-    showIvy(scene != 0 && ivy != 0 ? loadIvy(static_cast<uint16_t>(scene - 1)) : nullptr);
+    ivyTable_ = table;
+    showIvy(scene != 0 && ivy != 0 && table != IvyTable::None ? loadIvy(static_cast<uint16_t>(scene - 1)) : nullptr);
   }
   scene_ = scene;
 }
@@ -180,7 +186,8 @@ std::shared_ptr<const VideoCore::LawnScene> LawnHost::loadIvy(uint16_t scene) co
     lucent::warn("lawn", "the ivy marker's positions are at {:08X}, outside VRAM", ivy_);
     return nullptr;
   }
-  const std::filesystem::path path = ivyFolder_ / (std::to_string(scene) + ".bin");
+  const std::filesystem::path path =
+      (ivyTable_ == IvyTable::Stems ? ivyFolder_ / "hang" : ivyFolder_) / (std::to_string(scene) + ".bin");
   const std::vector<uint8_t> data = readFile(path);
   if (data.empty()) {
     return nullptr;
