@@ -25,8 +25,6 @@ SECTIONS {
   .patch.masks_page kMaskScreenDraw + kMaskScreenDrawPageCall : { KEEP(*(.patch.masks_page)) }
   .patch.masks_cell kMaskScreenDraw + kMaskScreenDrawCellCall : { KEEP(*(.patch.masks_cell)) }
   .patch.item_cursor kItemScreenDrawCursor + kItemScreenDrawCursorCall : { KEEP(*(.patch.item_cursor)) }
-  .patch.item_step_left kItemScreenUpdate + kItemScreenUpdateLeftCall : { KEEP(*(.patch.item_step_left)) }
-  .patch.item_step_right kItemScreenUpdate + kItemScreenUpdateRightCall : { KEEP(*(.patch.item_step_right)) }
   .patch.gear_page kGearScreenDraw + kGearScreenDrawPageCall : { KEEP(*(.patch.gear_page)) }
   .patch.gear_cursor kGearScreenDraw + kGearScreenDrawCursorCall : { KEEP(*(.patch.gear_cursor)) }
   .patch.ocarina_play kOcarinaScreenDraw + kOcarinaScreenDrawPlayCall : { KEEP(*(.patch.ocarina_play)) }
@@ -42,6 +40,8 @@ SECTIONS {
   .patch.item_base_icon kItemScreenDrawBase + kItemScreenDrawBaseIconCall : { KEEP(*(.patch.item_base_icon)) }
   .patch.item_base_held kItemScreenDrawBase + kItemScreenDrawBaseHeldCall : { KEEP(*(.patch.item_base_held)) }
   .patch.minimap kMainScreenDrawMinimap : { KEEP(*(.patch.minimap)) }
+  .patch.item_screen_update kItemScreenUpdate : { KEEP(*(.patch.item_screen_update)) }
+  .patch.item_step_column kItemScreenStepColumn : { KEEP(*(.patch.item_step_column)) }
   .patch.file_start_update kFileSelectScreenUpdateStart : { KEEP(*(.patch.file_start_update)) }
   .patch.schedule_draw kScheduleScreenDraw : { KEEP(*(.patch.schedule_draw)) }
   .patch.schedule_update kScheduleScreenUpdate : { KEEP(*(.patch.schedule_update)) }
