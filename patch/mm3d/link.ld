@@ -10,9 +10,9 @@ SECTIONS {
   .patch.top_queue_1 kGraphDrawTopScreen + kGraphDrawTopQueue1Call : { KEEP(*(.patch.top_queue_1)) }
   .patch.read_touch kInputReadTouch + kInputReadTouchCall : { KEEP(*(.patch.read_touch)) }
   .patch.play_update kPlayUpdate : { KEEP(*(.patch.play_update)) }
-  .patch.actor_update kActorUpdateAll + 0x48 : { KEEP(*(.patch.actor_update)) }
   .patch.message_window kMessageMgrDrawWindow + kMessageMgrDrawWindowCall : { KEEP(*(.patch.message_window)) }
   .patch.cutscene_interpreter kCutsceneInterpreter : { KEEP(*(.patch.cutscene_interpreter)) }
+  .patch.actor_update kActorUpdateAll : { KEEP(*(.patch.actor_update)) }
   .patch.rotate_y kMatrixRotateY : { KEEP(*(.patch.rotate_y)) }
   .patch.printer_update kPrinterUpdate : { KEEP(*(.patch.printer_update)) }
   .patch.cstick_neutral kCStickNeutral : { KEEP(*(.patch.cstick_neutral)) }
