@@ -74,6 +74,13 @@ DROOP = 0.75
 STAND_OUT = 0.55
 # A stem's width in world units, at its root and tip.
 STEM_WIDTH = (0.7, 0.35)
+# The card is then covered: wherever no stem passes within COVER_REACH (world units, about a
+# leaf's reach) of a point sampled every COVER_SPACING over it, a stem is seeded there, until no
+# more than COVER_BARE of the points are bare. The user, 2026-12-09, of Kokiri Forest's patch
+# with the seeds alone: "[quote removed]".
+COVER_REACH = 4.5
+COVER_SPACING = 3.0
+COVER_BARE = 0.02
 # The grid's cell for finding a card's faces near a point, in world units.
 FIND_CELL = 24.0
 _EPS = 1e-9
@@ -446,7 +453,57 @@ def grow(faces: list[Face], seed: str) -> list[Instance]:
         up = _tangent((0.0, 1.0, 0.0), face.normal) or (1.0, 0.0, 0.0)
         heading = _turned(up, face.normal, pick.uniform(-0.6, 0.6) + (math.pi if pick.random() < TRAIL_DOWN else 0.0))
         grower.grow(start, heading, 0, pick.randint(*MAIN_STEPS))
+    _cover(grower, faces, pick)
     return _instances(grower.stems, pick)
+
+
+def _sample(face: Face, pick: random.Random):
+    """A point spread evenly over `face`, with its barycentric weights."""
+    b1, b2 = pick.random(), pick.random()
+    if b1 + b2 > 1:
+        b1, b2 = 1 - b1, 1 - b2
+    weights = (1 - b1 - b2, b1, b2)
+    return tuple(sum(w * c[k] for w, c in zip(weights, face.corners, strict=True)) for k in range(3)), weights
+
+
+def _cover(grower: _Grower, faces: list[Face], pick: random.Random) -> None:
+    """Stems seeded where the card is still bare (COVER_REACH, COVER_SPACING, COVER_BARE)."""
+    surface = grower.surface
+    points = []
+    for number, face in enumerate(faces):
+        for _ in range(max(1, round(surface.area(number) / COVER_SPACING ** 2))):
+            points.append((number, *_sample(face, pick)))
+    cell = COVER_REACH
+    near: dict[tuple[int, int, int], list] = {}
+    counted = 0
+
+    def add_nodes() -> None:
+        nonlocal counted
+        for stem in grower.stems[counted:]:
+            for node in stem:
+                key = tuple(math.floor(v / cell) for v in node.point)
+                near.setdefault(key, []).append(node.point)
+        counted = len(grower.stems)
+
+    def covered(point) -> bool:
+        key = tuple(math.floor(v / cell) for v in point)
+        return any(_length(_sub(other, point)) <= COVER_REACH
+                   for dx in (-1, 0, 1) for dy in (-1, 0, 1) for dz in (-1, 0, 1)
+                   for other in near.get((key[0] + dx, key[1] + dy, key[2] + dz), ()))
+
+    add_nodes()
+    bare = [p for p in points if not covered(p[1])]
+    while len(bare) > COVER_BARE * len(points):
+        number, point, weights = bare.pop(pick.randrange(len(bare)))
+        face = faces[number]
+        start = _Node(point, face.normal, surface.color(number, weights), 0.0)
+        up = _tangent((0.0, 1.0, 0.0), face.normal) or (1.0, 0.0, 0.0)
+        heading = _turned(up, face.normal, pick.uniform(-math.pi, math.pi))
+        # A seed nothing grows from (an edge its stem leaves at once) is dropped from the bare
+        # points with the rest.
+        grower.grow(start, heading, 0, pick.randint(*BRANCH_STEPS))
+        add_nodes()
+        bare = [p for p in bare if not covered(p[1])]
 
 
 # --- The cards ---------------------------------------------------------------------------------

@@ -423,6 +423,12 @@ draw`; `patch/oot3d/lawn_grass.cpp`; `app/src/lawn_host.cpp`):
   (45 to 95°), two deep. A stem that runs off a top edge while climbing hangs from it (55 %, 4 to
   16 steps, out and down); otherwise it runs on 1 to 3 steps past the edge in the card's plane
   (50 %), so the edges are ragged.
+- Then the card is covered (`ivy._cover`): points every 3 units over it, and wherever no stem
+  passes within 4.5 units (a leaf's reach) a stem of branch length is seeded, any heading, until
+  no more than 2 % of the points are bare. The user, 2026-12-09, of Kokiri Forest's patch with
+  the seeds alone, its lower half bare rock: "[quote removed]"
+. Kokiri Forest's ivy went from 3187 instances to 6665; the other scenes'
+  from 3 to 60 % more.
 - Each stem step is one instance of the marker with the leaf at its end: the leaf on a 0.3-unit
   stalk, 4 to 7.5 units long (smaller at a stem's tip), alternating sides, drooping and standing
   out of the wall, its blade turned about its midrib. An instance is 40 bytes (`ivy.INSTANCE`,
