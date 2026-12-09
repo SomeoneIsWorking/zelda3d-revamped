@@ -533,7 +533,9 @@ cuts.
   0x21E724 in an unnamed actor function). MM3D's soft sprites are tracked since 2026-12-09. Neither game has a scan of every scene's step map: the ones above are Kokiri Forest,
   Kakariko, Hyrule Field, the Deku Tree, Zora's Domain, Lake Hylia and the crawlspace (OoT3D), and
   South Clock Town by day and night, the Southern Swamp, Woodfall Temple and the Laundry Pool
-  (MM3D).
+  (MM3D), with the 2026-12-09 scans below. Left stepping: Snowhead's steam plume (puffs born and
+  gone each tick) and MM3D's countdown digits (below). MM3D's lights and the effects
+  `Effect_DrawAll` draws have no track; no scan has seen them step.
 - Step-map scans, 2026-12-08 (Ally, file 1 from a fresh boot, `warp` to each entrance, 2 s still
   then 2 s walking, interpolation on; scratch/runs/scan-oot-*-*, scan-mm-*-*, maps by
   `scratch/lanes/interp/stepmap.py` in `scratch/lanes/interp/maps/`). Nothing steps in OoT3D's
@@ -603,6 +605,31 @@ cuts.
     and the Well; MM3D's Snowhead and its temple, Great Bay Temple, Ikana and Stone Tower, the
     rooftop and the inn (the scan was stopped when the Fedora host ran low on memory; the list
     is scratch/lanes/interp2/scan-mm.txt).
+  - The rest scanned 2026-12-09 on the Ally (scratch/lanes/interp3, runs q-*, u-*, w-*, maps in
+    `maps/`, standing and walking, the one refusal a run is the boot's lock release):
+    nothing steps in OoT3D's Ice Cavern and Well (`ice-well.png`) or MM3D's Snow Temple, Stone
+    Tower and its temple, Ikana Graveyard, Ikana Canyon and Great Bay Temple. Ikana's torch smoke
+    stepped before the soft sprite track and moves on both parities since (`ikana-*-crops.png`).
+    Left stepping, both inferred limits:
+    - Snowhead's steam plume (`snowhead-steam-crops-60-67.png`, odd presents about 5 off
+      halfway, even about 1.2): dust records that live 8 ticks, several born and several gone
+      each tick, each drawn as it is now when unpaired, so a puff appears and goes on the
+      in-between. Blending the dust's alpha and scale regs as well (`EFFECT_SS_DUST_ALPHA`,
+      `_SCALE`, leak check 500 replays, 0 leaking) changed nothing measurable there or at
+      Ikana's torch (halfway 3.94/4.12 before, 3.90/4.07 after), so it was not kept.
+    - The rooftop's and the inn's countdown digits (`timer-crops-40-47.png`, 1271 pixels):
+      a counter that changes 3 or 4 centiseconds a tick. Blending the game's clock that the
+      draw works the time out from (`gGameClock.ticks`, decomp/mm3d docs/frame.md "The
+      countdowns") made the replay work out the halfway time (w-timerwatch) and its leak check
+      held (1840 replays, 0 leaking), but the picture did not change: the digit panes show a
+      layout animation frame set before the draw. Not kept.
+  - Re-checked 2026-12-09 (scratch/lanes/interp3, maps in `maps/`, every run 0 refused):
+    MM3D's place name card entering Deku Palace (r-mm-card, `card.png`): the card's band changes
+    on every present as it fades in and nothing of it steps (17 pixels of an actor's edge);
+    MM3D's first person turning at the owl statue (r-mm-fp, `fp.png`) and OoT3D's in Kokiri Forest
+    (r-fp2, `sheet-ootc.png`): nothing steps. OoT3D's crawlspace was not re-shot: the warp and
+    walk recipes left Link at the fence beside the hole (r-crawl2, r-crawl3). Sword swings with
+    their hit sparks at South Clock Town's owl statue (p-sword): nothing steps.
   - A recording's GPU memory: the core's `RendererVulkan::TryRenderScreenshotWithHostMemory`
     makes a frame image for each capture and frees its view and framebuffer but not the image, so
     every recorded present keeps about 3.9 MiB of VRAM (OoT3D at 3x: 864 MiB to 3681 MiB over 720
