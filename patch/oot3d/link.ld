@@ -24,7 +24,6 @@ SECTIONS {
   .patch.touch_in_rect kTouchInRect : { KEEP(*(.patch.touch_in_rect)) }
   .patch.skel_anime_update kSkelAnimeUpdate : { KEEP(*(.patch.skel_anime_update)) }
   .patch.block_push kObjOshihikiPush : { KEEP(*(.patch.block_push)) }
-  .patch.song_notes kPadRequestData + 0x98 : { KEEP(*(.patch.song_notes)) }
   .patch.top_hud_buttons kTopHudUpdateButtons : { KEEP(*(.patch.top_hud_buttons)) }
   .patch.item_buttons_draw kHudItemButtonsDraw : { KEEP(*(.patch.item_buttons_draw)) }
   .patch.item_menu_draw kItemMenuDraw : { KEEP(*(.patch.item_menu_draw)) }
@@ -38,20 +37,28 @@ SECTIONS {
   .patch.draw_actors kGameplayDraw + kGameplayDrawActorsCall : { KEEP(*(.patch.draw_actors)) }
   .patch.touch_fill kGameplayDraw + kGameplayDrawTouchFillCall : { KEEP(*(.patch.touch_fill)) }
   .patch.top_fill kScreenFill + kScreenFillTopCall : { KEEP(*(.patch.top_fill)) }
-  .patch.base_camera kGameplayUpdate + 0xA8 : { KEEP(*(.patch.base_camera)) }
   .patch.gear_menu_init kGearMenuInit : { KEEP(*(.patch.gear_menu_init)) }
   .patch.save_menu_init kSaveMenuInit : { KEEP(*(.patch.save_menu_init)) }
   .patch.map_menu_init kMapMenuInit : { KEEP(*(.patch.map_menu_init)) }
   .patch.file_choose_init_quads kFileChooseInitQuads : { KEEP(*(.patch.file_choose_init_quads)) }
   .patch.item_menu_init kItemMenuInit : { KEEP(*(.patch.item_menu_init)) }
-  /* The One Screen 891b60e's payload (decomp docs/hud.md). Ocarina_Draw's songs transform: the
-     top screen's width it centres the song list in. */
   .patch.rotate_y kMatrixRotateY : { KEEP(*(.patch.rotate_y)) }
+  /* The One Screen 891b60e's payload (decomp docs/hud.md). Its functions overridden at their entry:
+     tos_after, Gameplay_Update's tail branch to Gameplay_Draw; tos_note, PadMgr_RequestPadData's
+     read of the pad word; Ocarina_Draw, the ocarina's screen on the top screen; tos_common_backdrop,
+     the touch screen's backdrop; Presentation_Target and Presentation_DrawQueued, the viewports of
+     its passes on the top screen. */
+  tosAfter = 0x615618;
+  tosNote = 0x615744;
+  tosOcarinaDraw = 0x610D88;
+  .patch.base_camera tosAfter : { KEEP(*(.patch.base_camera)) }
+  .patch.base_note tosNote : { KEEP(*(.patch.base_note)) }
+  .patch.base_ocarina_draw tosOcarinaDraw : { KEEP(*(.patch.base_ocarina_draw)) }
+  /* Left inside its functions until The One Screen is built from source (docs/plans/overrides-not-patches.md):
+     Ocarina_Draw's songs transform, the top screen's width it centres the song list in. */
   .patch.base_song_list_width 0x610EB0 : { KEEP(*(.patch.base_song_list_width)) }
   /* Hud_Submit's visible flag. */
   .patch.base_hud 0x612C84 : { KEEP(*(.patch.base_hud)) }
-  /* Hud_Draw's call of Ocarina_Draw, the song list on the top screen. */
-  .patch.base_ocarina_draw 0x61462C : { KEEP(*(.patch.base_ocarina_draw)) }
   /* Minimap_Project's mounted test. */
   .patch.base_minimap 0x6148C8 : { KEEP(*(.patch.base_minimap)) }
   /* Presentation_Target's file-select pass on the top screen: its viewport's first row and rows. */

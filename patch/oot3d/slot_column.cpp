@@ -23,14 +23,14 @@
 
 namespace z3dmods::oot3d {
 
-// The game's HudItemButtons_UpdateAmmo, from hooks.s.
+// The game's HudItemButtons_UpdateAmmo and The One Screen's Ocarina_Draw, from hooks.s.
 void itemButtonsGame(void *buttons);
+void topOcarinaGame();
 
 namespace {
 
 using SetIconFn = void (*)(void *layout, int32_t node, int32_t item);
 using TextureGetFn = void *(*)(int32_t slot);
-using ResetFn = void (*)();
 
 // Past the top screen's right edge.
 inline constexpr float kOffScreen = 1000.0F;
@@ -219,10 +219,10 @@ void drawSlotColumn() {
   slotColumn.draw();
 }
 
-// The One Screen's draw of the ocarina's screen on the top screen, from its HUD draw (hooks.s
-// base_ocarina_draw): on the song list the column goes over it, in the top screen's pixels.
+// The One Screen's Ocarina_Draw, overridden: its copy of the ocarina's screen on the top screen,
+// and on the song list the column over it, in the top screen's pixels.
 void drawTopOcarina() {
-  guest::function<ResetFn>(kBaseOcarinaDraw)();
+  topOcarinaGame();
   if (guest::read<int32_t>(kOcarinaScreenState) == kOcarinaScreenSongList) {
     slotColumn.update(1.0F, 0.0F);
     slotColumn.draw();
