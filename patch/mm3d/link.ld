@@ -13,8 +13,7 @@ SECTIONS {
   .patch.interpreter_start kCutsceneBeginScript + 0x1D8 : { KEEP(*(.patch.interpreter_start)) }
   .patch.actor_update kActorUpdateAll + 0x48 : { KEEP(*(.patch.actor_update)) }
   .patch.message_window kMessageMgrDrawWindow + kMessageMgrDrawWindowCall : { KEEP(*(.patch.message_window)) }
-  .patch.arrow_turn_move kTargetDraw + kArrowTurnMove : { KEEP(*(.patch.arrow_turn_move)) }
-  .patch.arrow_turn_convert kTargetDraw + kArrowTurnConvert : { KEEP(*(.patch.arrow_turn_convert)) }
+  .patch.rotate_y kMatrixRotateY : { KEEP(*(.patch.rotate_y)) }
   .patch.printer_update kPrinterUpdate : { KEEP(*(.patch.printer_update)) }
   .patch.cstick_neutral kCStickNeutral : { KEEP(*(.patch.cstick_neutral)) }
   .patch.save_entry kPlaySaveAtStatue : { KEEP(*(.patch.save_entry)) }

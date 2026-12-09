@@ -44,10 +44,9 @@ SECTIONS {
   .patch.map_menu_init kMapMenuInit : { KEEP(*(.patch.map_menu_init)) }
   .patch.file_choose_init_quads kFileChooseInitQuads : { KEEP(*(.patch.file_choose_init_quads)) }
   .patch.item_menu_init kItemMenuInit : { KEEP(*(.patch.item_menu_init)) }
-  .patch.arrow_turn_move kTargetDraw + kArrowTurnMove : { KEEP(*(.patch.arrow_turn_move)) }
-  .patch.arrow_turn_convert kTargetDraw + kArrowTurnConvert : { KEEP(*(.patch.arrow_turn_convert)) }
   /* The One Screen 891b60e's payload (decomp docs/hud.md). Ocarina_Draw's songs transform: the
      top screen's width it centres the song list in. */
+  .patch.rotate_y kMatrixRotateY : { KEEP(*(.patch.rotate_y)) }
   .patch.base_song_list_width 0x610EB0 : { KEEP(*(.patch.base_song_list_width)) }
   /* Hud_Submit's visible flag. */
   .patch.base_hud 0x612C84 : { KEEP(*(.patch.base_hud)) }
