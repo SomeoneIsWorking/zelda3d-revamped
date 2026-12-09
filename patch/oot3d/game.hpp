@@ -28,6 +28,9 @@ inline constexpr float kTouchWidth = 320.0F;
 inline constexpr float kTopWidth = 400.0F;
 inline constexpr float kWideMargin = (kTopWidth - kTouchWidth) / 2;
 
+// The One Screen 891b60e's Presentation_FadePrimitive: the game's fade primitive, its lane-6 fills
+// kept for the top screen's pass.
+inline constexpr uintptr_t kBaseFadePrimitive = 0x616B9C;
 
 // TEXT_STATE_CHOICE
 inline constexpr int32_t kMessageStateChoice = 4;
