@@ -323,7 +323,8 @@ constinit Notebook notebook;
 
 } // namespace
 
-// ScheduleScreen_Update (decomp docs/ui.md), with Pages' or the Notebook tab's buttons taken first.
+// ScheduleScreen_Update, overridden (decomp docs/ui.md): Pages' or the Notebook tab's buttons taken
+// first.
 void updateScheduleScreen(void *self, void *context) {
   auto *screen = static_cast<uint8_t *>(self);
   auto *owner = guest::read<uint8_t *>(context, kScheduleGateOwner);

@@ -35,7 +35,7 @@ constinit OptionsHandoff handoff;
 
 } // namespace
 
-// OptionsScreen's vtable entry for OptionsScreen_Update (hooks.s).
+// OptionsScreen_Update, overridden (hooks.s).
 void updateOptions(void *screen, void *context) {
   handoff.update(screen, context);
 }
