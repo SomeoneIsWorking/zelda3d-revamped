@@ -6,6 +6,7 @@
 // stylus spreads across the top screen (top_touch_screen.cpp readTouch).
 #include "../common/guest.hpp"
 #include "pause_menu.hpp"
+#include "layout_draws.hpp"
 #include "symbols.hpp"
 #include "top_touch_screen.hpp"
 #include "ui_widget.hpp"
@@ -82,7 +83,8 @@ constinit Moved moved;
 
 } // namespace
 
-// MapScreen_Draw's queueing of its touch page (hooks.s); the single-screen menus' header over it.
+// MapScreen_Draw's queueing of its touch page (layout_draws.cpp); the single-screen menus' header
+// over it.
 void drawMapPage(void *manager, void *layout, int32_t /*queue*/, int32_t order) {
   moved.page(layout);
   queue(manager, layout, kDrawQueueTop3, order);

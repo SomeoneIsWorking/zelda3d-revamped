@@ -10,7 +10,6 @@ SECTIONS {
   .patch.draw_queue kLayoutDrawManagerDrawQueue : { KEEP(*(.patch.draw_queue)) }
   .patch.read_touch kTouchPanelReadLatest : { KEEP(*(.patch.read_touch)) }
   .patch.play_update kPlayUpdate : { KEEP(*(.patch.play_update)) }
-  .patch.message_window kMessageMgrDrawWindow + kMessageMgrDrawWindowCall : { KEEP(*(.patch.message_window)) }
   .patch.cutscene_interpreter kCutsceneInterpreter : { KEEP(*(.patch.cutscene_interpreter)) }
   .patch.actor_update kActorUpdateAll : { KEEP(*(.patch.actor_update)) }
   .patch.rotate_y kMatrixRotateY : { KEEP(*(.patch.rotate_y)) }
@@ -18,30 +17,20 @@ SECTIONS {
   .patch.cstick_neutral kCStickNeutral : { KEEP(*(.patch.cstick_neutral)) }
   .patch.save_entry kPlaySaveAtStatue : { KEEP(*(.patch.save_entry)) }
   .patch.camera_follow kCameraFollow : { KEEP(*(.patch.camera_follow)) }
-  .patch.map_page kMapScreenDraw + kMapScreenDrawPageCall : { KEEP(*(.patch.map_page)) }
-  .patch.map_info kMapScreenDraw + kMapScreenDrawInfoCall : { KEEP(*(.patch.map_info)) }
-  .patch.items_page kItemScreenDraw + kItemScreenDrawPageCall : { KEEP(*(.patch.items_page)) }
-  .patch.items_cell kItemScreenDraw + kItemScreenDrawCellCall : { KEEP(*(.patch.items_cell)) }
-  .patch.masks_page kMaskScreenDraw + kMaskScreenDrawPageCall : { KEEP(*(.patch.masks_page)) }
-  .patch.masks_cell kMaskScreenDraw + kMaskScreenDrawCellCall : { KEEP(*(.patch.masks_cell)) }
-  .patch.item_cursor kItemScreenDrawCursor + kItemScreenDrawCursorCall : { KEEP(*(.patch.item_cursor)) }
-  .patch.gear_page kGearScreenDraw + kGearScreenDrawPageCall : { KEEP(*(.patch.gear_page)) }
-  .patch.gear_cursor kGearScreenDraw + kGearScreenDrawCursorCall : { KEEP(*(.patch.gear_cursor)) }
-  .patch.ocarina_play kOcarinaScreenDraw + kOcarinaScreenDrawPlayCall : { KEEP(*(.patch.ocarina_play)) }
-  .patch.ocarina_list kOcarinaScreenDraw + kOcarinaScreenDrawListCall : { KEEP(*(.patch.ocarina_list)) }
-  .patch.ocarina_cursor kOcarinaScreenDraw + kOcarinaScreenDrawCursorCall : { KEEP(*(.patch.ocarina_cursor)) }
-  .patch.title_press_start kTitleScreenDraw + kTitlePressStartCall : { KEEP(*(.patch.title_press_start)) }
-  .patch.file_details kFileSelectScreenDraw + kFileSelectDetailsCall : { KEEP(*(.patch.file_details)) }
-  .patch.file_title_bar kFileSelectScreenDraw + kFileSelectTitleBarCall : { KEEP(*(.patch.file_title_bar)) }
-  .patch.file_list kFileSelectScreenDraw + kFileSelectFilesCall : { KEEP(*(.patch.file_list)) }
-  .patch.file_dialogs kFileSelectScreenDraw + kFileSelectDialogsCall : { KEEP(*(.patch.file_dialogs)) }
-  .patch.item_base_68 kItemScreenDrawBase + kItemScreenDrawBase68Call : { KEEP(*(.patch.item_base_68)) }
-  .patch.item_base_70 kItemScreenDrawBase + kItemScreenDrawBase70Call : { KEEP(*(.patch.item_base_70)) }
-  .patch.item_base_icon kItemScreenDrawBase + kItemScreenDrawBaseIconCall : { KEEP(*(.patch.item_base_icon)) }
-  .patch.item_base_held kItemScreenDrawBase + kItemScreenDrawBaseHeldCall : { KEEP(*(.patch.item_base_held)) }
   .patch.minimap kMainScreenDrawMinimap : { KEEP(*(.patch.minimap)) }
   .patch.item_screen_update kItemScreenUpdate : { KEEP(*(.patch.item_screen_update)) }
   .patch.item_step_column kItemScreenStepColumn : { KEEP(*(.patch.item_step_column)) }
+  .patch.layout_draw kLayoutDrawManagerDraw : { KEEP(*(.patch.layout_draw)) }
+  .patch.message_window_draw kMessageMgrDrawWindow : { KEEP(*(.patch.message_window_draw)) }
+  .patch.map_screen_draw kMapScreenDraw : { KEEP(*(.patch.map_screen_draw)) }
+  .patch.item_screen_draw kItemScreenDraw : { KEEP(*(.patch.item_screen_draw)) }
+  .patch.mask_screen_draw kMaskScreenDraw : { KEEP(*(.patch.mask_screen_draw)) }
+  .patch.item_cursor_draw kItemScreenDrawCursor : { KEEP(*(.patch.item_cursor_draw)) }
+  .patch.item_base_draw kItemScreenDrawBase : { KEEP(*(.patch.item_base_draw)) }
+  .patch.gear_screen_draw kGearScreenDraw : { KEEP(*(.patch.gear_screen_draw)) }
+  .patch.ocarina_screen_draw kOcarinaScreenDraw : { KEEP(*(.patch.ocarina_screen_draw)) }
+  .patch.title_screen_draw kTitleScreenDraw : { KEEP(*(.patch.title_screen_draw)) }
+  .patch.file_select_draw kFileSelectScreenDraw : { KEEP(*(.patch.file_select_draw)) }
   .patch.file_start_update kFileSelectScreenUpdateStart : { KEEP(*(.patch.file_start_update)) }
   .patch.schedule_draw kScheduleScreenDraw : { KEEP(*(.patch.schedule_draw)) }
   .patch.schedule_update kScheduleScreenUpdate : { KEEP(*(.patch.schedule_update)) }

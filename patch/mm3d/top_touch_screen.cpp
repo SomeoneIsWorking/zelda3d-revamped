@@ -1,7 +1,7 @@
 // The title's and file select's touch screens on the top screen, as OoT3D's file select shows its
 // touch screen there: their draws queue the game's own layouts on the top screen at full size, in
-// its middle. File select's list takes the place of the top screen's title bar (hooks.s
-// file_title_bar) over its background, clipped to the touch screen's right edge as that edge
+// its middle. File select's list takes the place of the top screen's title bar (layout_draws.cpp
+// skips it) over its background, clipped to the touch screen's right edge as that edge
 // clipped it, so what the game parks past it stays hidden; Return in the corner and the Start page
 // (file_start_page.cpp) take the whole width. The game hit-tests touches where it draws, so the
 // stylus's 320 columns span the top screen's 400 while these screens are up (decomp docs/ui.md
@@ -12,6 +12,7 @@
 #include "file_start_page.hpp"
 #include "pause_menu.hpp"
 #include "notebook_screen.hpp"
+#include "layout_draws.hpp"
 #include "symbols.hpp"
 #include "ui_widget.hpp"
 
@@ -129,7 +130,7 @@ inline constexpr TopRect kFilesRect{0.0F, 0.0F, kCentred.x + kTouchWidth, kTopHe
 
 } // namespace
 
-// TitleScreen_Draw's tail call queueing PRESS START (hooks.s).
+// TitleScreen_Draw's tail call queueing PRESS START (layout_draws.cpp).
 void drawTitlePressStart(void *manager, void *layout, int32_t /*queue*/, int32_t order) {
   place(layout, kPressStart);
   queueLayout(manager, layout, kDrawQueueTop3, order);

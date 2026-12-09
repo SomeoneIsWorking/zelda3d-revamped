@@ -9,6 +9,7 @@
 #include "../common/guest.hpp"
 #include "item_menu.hpp"
 #include "pause_menu.hpp"
+#include "layout_draws.hpp"
 #include "symbols.hpp"
 #include "top_touch_screen.hpp"
 #include "touch_page.hpp"
@@ -133,7 +134,7 @@ void drawPlaced(void *manager, void *layout, int32_t order) {
 
 } // namespace
 
-// MessageMgr_DrawWindow's queueing of play's message box, on the top screen (hooks.s); the
+// MessageMgr_DrawWindow's queueing of play's message box, on the top screen (layout_draws.cpp); the
 // single-screen tabs show the description themselves.
 void drawMessageWindow(void *manager, void *window, int32_t queue, int32_t order) {
   const auto active = guest::read<uintptr_t>(kUiScreenContext + kUiActiveScreen);

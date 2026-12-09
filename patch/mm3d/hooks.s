@@ -103,107 +103,6 @@ save_entry:
     pop {r0-r3, r12, lr}
     push {r4, r5, r6, r7, r8, lr}
     b kPlaySaveAtStatue + 4
-@ MessageMgr_DrawWindow's queueing of play's message box, which the item screens place
-@ (item_screens.cpp).
-.section .patch.message_window, "ax", %progbits
-    bl _ZN7z3dmods4mm3d17drawMessageWindowEPvS1_ii
-.section .expect.message_window, "", %progbits
-    .word 0xEB000006 @ bl 0x17EC58
-@ MapScreen_Draw's queueing of its touch page and of the top screen's info (map_screen.cpp).
-.section .patch.map_page, "ax", %progbits
-    bl _ZN7z3dmods4mm3d11drawMapPageEPvS1_ii
-.section .expect.map_page, "", %progbits
-    .word 0xEBEF9FEF @ bl 0x17EC58
-.section .patch.map_info, "ax", %progbits
-    bl _ZN7z3dmods4mm3d11drawMapInfoEPvS1_ii
-.section .expect.map_info, "", %progbits
-    .word 0xEBEF9FD2 @ bl 0x17EC58
-@ The Items and Masks screens' queueing of their touch layouts: each screen's page and cells, and
-@ ItemScreen_DrawCursor's cursors (item_screens.cpp).
-.section .patch.items_page, "ax", %progbits
-    bl _ZN7z3dmods4mm3d13drawItemsPageEPvS1_ii
-.section .expect.items_page, "", %progbits
-    .word 0xEBEF8213 @ bl 0x17EC58
-.section .patch.items_cell, "ax", %progbits
-    bl _ZN7z3dmods4mm3d12drawItemCellEPvS1_ii
-.section .expect.items_cell, "", %progbits
-    .word 0xEBEF81E5 @ bl 0x17EC58
-.section .patch.masks_page, "ax", %progbits
-    bl _ZN7z3dmods4mm3d13drawMasksPageEPvS1_ii
-.section .expect.masks_page, "", %progbits
-    .word 0xEBEF7D95 @ bl 0x17EC58
-.section .patch.masks_cell, "ax", %progbits
-    bl _ZN7z3dmods4mm3d12drawItemCellEPvS1_ii
-.section .expect.masks_cell, "", %progbits
-    .word 0xEBEF7D65 @ bl 0x17EC58
-.section .patch.item_cursor, "ax", %progbits
-    bl _ZN7z3dmods4mm3d14drawItemCursorEPvS1_ii
-.section .expect.item_cursor, "", %progbits
-    .word 0xEBEF748C @ bl 0x17EC58
-@ GearScreen_Draw's queueing of its page and its cursor (gear_screen.cpp).
-.section .patch.gear_page, "ax", %progbits
-    bl _ZN7z3dmods4mm3d12drawGearPageEPvS1_ii
-.section .expect.gear_page, "", %progbits
-    .word 0xEBEF6330 @ bl 0x17EC58
-.section .patch.gear_cursor, "ax", %progbits
-    bl _ZN7z3dmods4mm3d14drawGearCursorEPvS1_ii
-.section .expect.gear_cursor, "", %progbits
-    .word 0xEBEF6328 @ bl 0x17EC58
-@ OcarinaScreen_Draw's queueing of its pages and the song list's cursor, two of them tail calls
-@ (ocarina_screen.cpp).
-.section .patch.ocarina_play, "ax", %progbits
-    b _ZN7z3dmods4mm3d15drawOcarinaPlayEPvS1_ii
-.section .expect.ocarina_play, "", %progbits
-    .word 0xEAEF5DCC @ b 0x17EC58
-.section .patch.ocarina_list, "ax", %progbits
-    bl _ZN7z3dmods4mm3d15drawOcarinaListEPvS1_ii
-.section .expect.ocarina_list, "", %progbits
-    .word 0xEBEF5DC4 @ bl 0x17EC58
-.section .patch.ocarina_cursor, "ax", %progbits
-    b _ZN7z3dmods4mm3d17drawOcarinaCursorEPvS1_ii
-.section .expect.ocarina_cursor, "", %progbits
-    .word 0xEAEF5DB1 @ b 0x17EC58
-@ TitleScreen_Draw's tail call queueing PRESS START.
-.section .patch.title_press_start, "ax", %progbits
-    b _ZN7z3dmods4mm3d19drawTitlePressStartEPvS1_ii
-.section .expect.title_press_start, "", %progbits
-    .word 0xEAEF5A8D @ b 0x17EC58
-@ FileSelectScreen_Draw's queueing of the file's details (the Start page's plate), of its title bar,
-@ which the list replaces, of the list, and of its prompts (a tail call).
-.section .patch.file_details, "ax", %progbits
-    bl _ZN7z3dmods4mm3d15drawFileDetailsEPvS1_ii
-.section .expect.file_details, "", %progbits
-    .word 0xEBEF12C9 @ bl 0x17EC58
-.section .patch.file_title_bar, "ax", %progbits
-    nop
-.section .expect.file_title_bar, "", %progbits
-    .word 0xEBEF12C1 @ bl 0x17EC58
-.section .patch.file_list, "ax", %progbits
-    bl _ZN7z3dmods4mm3d12drawFileListEPvS1_ii
-.section .expect.file_list, "", %progbits
-    .word 0xEBEF129F @ bl 0x17EC58
-.section .patch.file_dialogs, "ax", %progbits
-    b _ZN7z3dmods4mm3d15drawFileDialogsEPvS1_ii
-.section .expect.file_dialogs, "", %progbits
-    .word 0xEAEF1296 @ b 0x17EC58
-@ ItemScreen_DrawBase's queueing of unk_68, unk_70, the column's icons and the held ones
-@ (item_screens.cpp).
-.section .patch.item_base_68, "ax", %progbits
-    bl _ZN7z3dmods4mm3d12drawItemBaseEPvS1_ii
-.section .expect.item_base_68, "", %progbits
-    .word 0xEBEEF2AB @ bl 0x17EC58
-.section .patch.item_base_70, "ax", %progbits
-    bl _ZN7z3dmods4mm3d12drawItemBaseEPvS1_ii
-.section .expect.item_base_70, "", %progbits
-    .word 0xEBEEF2A3 @ bl 0x17EC58
-.section .patch.item_base_icon, "ax", %progbits
-    bl _ZN7z3dmods4mm3d18skipItemButtonIconEPvS1_ii
-.section .expect.item_base_icon, "", %progbits
-    .word 0xEBEEF275 @ bl 0x17EC58
-.section .patch.item_base_held, "ax", %progbits
-    bl _ZN7z3dmods4mm3d12drawItemBaseEPvS1_ii
-.section .expect.item_base_held, "", %progbits
-    .word 0xEBEEF266 @ bl 0x17EC58
 @ The game's cutscene interpreter.
 .text
 .global _ZN7z3dmods4mm3d12cutsceneGameEPvS1_PKv
@@ -251,6 +150,52 @@ _ZN7z3dmods4mm3d20updateItemScreenGameEPvS1_:
 _ZN7z3dmods4mm3d18stepItemColumnGameEPvS1_iii:
     push {r4, r5, r6, r7, r8, lr}
     b kItemScreenStepColumn + 4
+@ The game's LayoutDrawManager_Draw and the screens' draws.
+.text
+.global _ZN7z3dmods4mm3d14drawLayoutGameEPvS1_ii
+_ZN7z3dmods4mm3d14drawLayoutGameEPvS1_ii:
+    push {r4, lr}
+    b kLayoutDrawManagerDraw + 4
+.global _ZN7z3dmods4mm3d21drawMessageWindowGameEPvS1_S1_S1_
+_ZN7z3dmods4mm3d21drawMessageWindowGameEPvS1_S1_S1_:
+    push {r4, r5, r6, lr}
+    b kMessageMgrDrawWindow + 4
+.global _ZN7z3dmods4mm3d17drawMapScreenGameEPvS1_S1_S1_
+_ZN7z3dmods4mm3d17drawMapScreenGameEPvS1_S1_S1_:
+    push {r0, r1, r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b kMapScreenDraw + 4
+.global _ZN7z3dmods4mm3d18drawItemScreenGameEPvS1_S1_S1_
+_ZN7z3dmods4mm3d18drawItemScreenGameEPvS1_S1_S1_:
+    push {r4, r5, r6, r7, r8, lr}
+    b kItemScreenDraw + 4
+.global _ZN7z3dmods4mm3d18drawMaskScreenGameEPvS1_S1_S1_
+_ZN7z3dmods4mm3d18drawMaskScreenGameEPvS1_S1_S1_:
+    push {r4, r5, r6, r7, r8, lr}
+    b kMaskScreenDraw + 4
+.global _ZN7z3dmods4mm3d19drawItemCursorsGameEPvS1_S1_S1_
+_ZN7z3dmods4mm3d19drawItemCursorsGameEPvS1_S1_S1_:
+    push {r4, r5, r6, r7, r8, lr}
+    b kItemScreenDrawCursor + 4
+.global _ZN7z3dmods4mm3d22drawItemScreenBaseGameEPvS1_S1_S1_
+_ZN7z3dmods4mm3d22drawItemScreenBaseGameEPvS1_S1_S1_:
+    push {r4, r5, r6, r7, r8, lr}
+    b kItemScreenDrawBase + 4
+.global _ZN7z3dmods4mm3d18drawGearScreenGameEPvS1_S1_S1_
+_ZN7z3dmods4mm3d18drawGearScreenGameEPvS1_S1_S1_:
+    push {r4, lr}
+    b kGearScreenDraw + 4
+.global _ZN7z3dmods4mm3d21drawOcarinaScreenGameEPvS1_S1_S1_
+_ZN7z3dmods4mm3d21drawOcarinaScreenGameEPvS1_S1_S1_:
+    push {r4, lr}
+    b kOcarinaScreenDraw + 4
+.global _ZN7z3dmods4mm3d19drawTitleScreenGameEPvS1_S1_S1_
+_ZN7z3dmods4mm3d19drawTitleScreenGameEPvS1_S1_S1_:
+    push {r4, lr}
+    b kTitleScreenDraw + 4
+.global _ZN7z3dmods4mm3d24drawFileSelectScreenGameEPvS1_S1_S1_
+_ZN7z3dmods4mm3d24drawFileSelectScreenGameEPvS1_S1_S1_:
+    push {r4, r5, r6, lr}
+    b kFileSelectScreenDraw + 4
 @ The game's FileSelectScreen_UpdateStart.
 .text
 .global _ZN7z3dmods4mm3d13fileStartGameEPvS1_
@@ -264,6 +209,53 @@ _ZN7z3dmods4mm3d13fileStartGameEPvS1_:
     b _ZN7z3dmods4mm3d9drawQueueEPviS1_
 .section .expect.draw_queue, "", %progbits
     .word 0xE92D47F0 @ push {r4-r10, lr}
+@ LayoutDrawManager_Draw and the screens' draws overridden: each draw is the game's, and a layout
+@ its screen holds goes to ours (layout_draws.cpp); MessageMgr_DrawWindow falls into the drawer
+@ with the Telop, which stays the game's.
+.section .patch.layout_draw, "ax", %progbits
+    b _ZN7z3dmods4mm3d10drawLayoutEPvS1_ii
+.section .expect.layout_draw, "", %progbits
+    .word 0xE92D4010 @ push {r4, lr}
+.section .patch.message_window_draw, "ax", %progbits
+    b _ZN7z3dmods4mm3d20drawMessageMgrWindowEPvS1_S1_S1_
+.section .expect.message_window_draw, "", %progbits
+    .word 0xE92D4070 @ push {r4-r6, lr}
+.section .patch.map_screen_draw, "ax", %progbits
+    b _ZN7z3dmods4mm3d13drawMapScreenEPvS1_S1_S1_
+.section .expect.map_screen_draw, "", %progbits
+    .word 0xE92D4FF3 @ push {r0, r1, r4-r11, lr}
+.section .patch.item_screen_draw, "ax", %progbits
+    b _ZN7z3dmods4mm3d14drawItemScreenEPvS1_S1_S1_
+.section .expect.item_screen_draw, "", %progbits
+    .word 0xE92D41F0 @ push {r4-r8, lr}
+.section .patch.mask_screen_draw, "ax", %progbits
+    b _ZN7z3dmods4mm3d14drawMaskScreenEPvS1_S1_S1_
+.section .expect.mask_screen_draw, "", %progbits
+    .word 0xE92D41F0 @ push {r4-r8, lr}
+.section .patch.item_cursor_draw, "ax", %progbits
+    b _ZN7z3dmods4mm3d15drawItemCursorsEPvS1_S1_S1_
+.section .expect.item_cursor_draw, "", %progbits
+    .word 0xE92D41F0 @ push {r4-r8, lr}
+.section .patch.item_base_draw, "ax", %progbits
+    b _ZN7z3dmods4mm3d18drawItemScreenBaseEPvS1_S1_S1_
+.section .expect.item_base_draw, "", %progbits
+    .word 0xE92D41F0 @ push {r4-r8, lr}
+.section .patch.gear_screen_draw, "ax", %progbits
+    b _ZN7z3dmods4mm3d14drawGearScreenEPvS1_S1_S1_
+.section .expect.gear_screen_draw, "", %progbits
+    .word 0xE92D4010 @ push {r4, lr}
+.section .patch.ocarina_screen_draw, "ax", %progbits
+    b _ZN7z3dmods4mm3d17drawOcarinaScreenEPvS1_S1_S1_
+.section .expect.ocarina_screen_draw, "", %progbits
+    .word 0xE92D4010 @ push {r4, lr}
+.section .patch.title_screen_draw, "ax", %progbits
+    b _ZN7z3dmods4mm3d15drawTitleScreenEPvS1_S1_S1_
+.section .expect.title_screen_draw, "", %progbits
+    .word 0xE92D4010 @ push {r4, lr}
+.section .patch.file_select_draw, "ax", %progbits
+    b _ZN7z3dmods4mm3d20drawFileSelectScreenEPvS1_S1_S1_
+.section .expect.file_select_draw, "", %progbits
+    .word 0xE92D4070 @ push {r4-r6, lr}
 @ ItemScreen_Update and ItemScreen_StepColumn overridden: Left and Right on the single-screen tabs
 @ stop at the grid's last column (item_menu.cpp).
 .section .patch.item_screen_update, "ax", %progbits
