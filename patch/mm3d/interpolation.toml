@@ -100,3 +100,13 @@ held_lock = ["gGspInterruptLock"]
 lock_event = ["OsCriticalSection.event"]
 lock_owner = ["OsCriticalSection.ownerTls"]
 lock_count = ["OsCriticalSection.count"]
+# The soft sprite track: the effects in use, round their one sentinel (decomp/mm3d docs/frame.md
+# "Effects"), each one's position.
+soft_sprite_head = ["gEffectSsActive"]
+soft_sprite_tail = ["gEffectSsActive"]
+soft_sprite_next = ["EffectSs.next"]
+soft_sprite_type = ["EffectSs.type"]
+soft_sprite_life = ["EffectSs.life"]
+soft_sprite_update = ["EffectSs.update"]
+soft_sprite_vector = ["EffectSs.vec"]
+soft_sprite_position = ["EffectSs.pos"]
