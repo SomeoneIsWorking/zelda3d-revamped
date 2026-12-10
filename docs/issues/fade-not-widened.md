@@ -11,9 +11,9 @@ updated: 2026-12-08
 
 # Fade not widened
 
-User, 2026-11-27, Fedora (feedback report `20261127-124044-fade-not-widened`, z3d): the fade is not widened.
+User, 2026-11-27, Fedora (feedback report `20261127-124044`, z3d): the fade is not widened.
 
-User, 2026-11-27, Fedora (feedback report `20261127-124057-fade-not-widened`, z3d): the same.
+User, 2026-11-27, Fedora (feedback report `20261127-124057`, z3d): the same.
 
 ## Cause
 

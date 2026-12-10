@@ -10,7 +10,7 @@ updated: 2026-12-05
 
 User, 2026-11-27 (Fedora, 3840x2160, OoT3D): a bug report that opening and closing the bug report
 seems to leak, and the game lags more the more often it is opened and closed
-(`<user>/bug-reports/20261127-124503-opening-and-closing-bug-report-seems-to-leak-som`).
+(`<user>/bug-reports/20261127-124503`).
 
 ## Cause
 Opening the report writes a savestate, and a savestate clears the GPU's caches

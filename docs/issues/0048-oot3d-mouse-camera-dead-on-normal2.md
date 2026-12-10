@@ -12,7 +12,7 @@ updated: 2026-12-08
 
 User, 2026-12-08 (Fedora, 2560x1552 window, OoT3D, Kokiri Forest at night, Link on the boardwalk
 against a house's trunk): a bug report that the mouse camera does not work there and grass floats
-in the air (`<user>/bug-reports/20261208-182559-mouse-camera-doesn-t-work-here-and-grass-in-air`), free_camera
+in the air (`<user>/bug-reports/20261208-182559`), free_camera
 On. The user, the same day: the mouse camera is not raw either; it sways.
 
 The 2026-11-24 report of the mouse working only sometimes on Kokiri Forest's log walkway was closed

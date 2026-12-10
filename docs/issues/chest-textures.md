@@ -9,7 +9,7 @@ state_items: S005
 # Chest textures a bit messed up
 
 User, 2026-11-27 (Fedora, 3840x2160, OoT3D, Link's house): a bug report that the chest's
-textures are a bit messed up (`<user>/bug-reports/20261127-124331-chest-textures-a-bit-messed-up`).
+textures are a bit messed up (`<user>/bug-reports/20261127-124331`).
 
 User, 2026-11-27 (Fedora): maybe not the lid; they asked what is near the chest's body, and for
 the textures to be pulled, with a crop of the chest's front right corner, where the lid meets the body.
@@ -72,7 +72,7 @@ on strong edges; row profiles of the front panel): the middle column now lines u
   stone).
 
 User, 2026-12-03 (Fedora, 3840x2160, OoT3D, Inside the Deku Tree, a chest opening): a bug report
-that these textures need the same correction as the other chest (`<user>/bug-reports/20261203-121224-textures-here-also-need-correcting-like-the-othe`). The large chest's
+that these textures need the same correction as the other chest (`<user>/bug-reports/20261203-121224`). The large chest's
 textures need the same correction.
 
 ## The big chest (2026-12-05)
