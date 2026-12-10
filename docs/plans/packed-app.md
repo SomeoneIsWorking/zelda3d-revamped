@@ -230,6 +230,15 @@ maintainer's:
 - Not run on a runner: anything that needs a dump (the setup, the input tests, the harness).
   Those stay on the maintainer's machines.
 
+### Seen (2026-12-10)
+- The release, `v0.6.0` (commit 86d2949): built by the tag's workflow run (48622590668), which
+  made the release from `docs/releases/v0.6.0.md`. The downloaded AppImage matches its
+  `.sha256`. Unpacked, its `SOURCE.txt` names 86d2949 and the `sources.py` pins, and no file
+  holds a home path. `z3dmods inputtest appimage-older-desktop` with the downloaded AppImage in
+  place of the local one: it opens the picker with both tiles. Linux only: the Mac had no session
+  to build on. The run before it failed on stale pins (Lucent, bug-report, port-assets, the Azahar
+  revision) and on the SDL fork's archive checksum after that fork's history was rewritten twice.
+
 ### Seen (2026-11-14)
 - The release, `v0.4.0` (commit 44752ff): built by the tag's workflow run (43637645148). The
   downloaded AppImage matches its `.sha256`; unpacked, its `SOURCE.txt` names 44752ff, no file
