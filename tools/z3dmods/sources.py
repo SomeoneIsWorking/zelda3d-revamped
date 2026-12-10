@@ -48,15 +48,15 @@ def _azahar(cfg: Config) -> Path:
 
 SOURCES = (
     Source("azahar", "https://github.com/SomeoneIsWorking/azahar", app.AZAHAR_REVISION, _azahar, submodules=True),
-    Source("lucent", "https://github.com/SomeoneIsWorking/lucent", "50268f06e6b1e4c701b0faf7b6a1f70e3c012c94",
+    Source("lucent", "https://github.com/SomeoneIsWorking/lucent", "893482271e0573d18e646da4e732f3f0e179b03c",
            _home("lucent")),
     Source("setup-ui", "https://github.com/SomeoneIsWorking/setup-ui", "6798b0bf014a0e3c73a010566939bf44cb8259ed",
            _home("setup-ui")),
-    Source("bug-report", "https://github.com/SomeoneIsWorking/bug-report", "9ccbdb75243cb2883eb666ecace8e0b8160f4f19",
+    Source("bug-report", "https://github.com/SomeoneIsWorking/bug-report", "44dc636a7858e5791f93bd4c839c95971746987f",
            _home("bug-report")),
     Source("RmlUi", "https://github.com/mikke89/RmlUi", "ba95ffe8bfb6370efb2cdcca927eaad4710c5413", _home("RmlUi")),
     Source("port-assets", "https://github.com/SomeoneIsWorking/port-assets",
-           "485524f30ffc7288c4bb716562f898bd07e524f6", lambda cfg: cfg.port_assets),
+           "72cf51f2a25561841fdeb55144227dbb51234ee0", lambda cfg: cfg.port_assets),
     # The Windows toolchain and libraries (package_windows.py).
     Source("target-platform", "https://github.com/SomeoneIsWorking/target-platform",
            "f162f2b843eca2468c445849e48781c9a9712799", _home("target-platform")),
