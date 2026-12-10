@@ -438,7 +438,15 @@ draw`; `patch/oot3d/lawn_grass.cpp`; `app/src/lawn_host.cpp`):
   the seeds alone, its lower half bare rock: the wall needs more ivy; that part hardly looks
   climbable. Kokiri Forest's ivy went from 3187 instances to 6665; the other scenes'
   from 3 to 60 % more.
-- Each stem step is one instance of the marker with the leaf at its end: the leaf on a 0.3-unit
+- Thinned for volume (2026-12-10, the user on Fedora: the covered walls piled up too thick; keep
+  the coverage, lose the volume): a seed every 1400 square units (was 700), branching 0.05 and
+  0.02 a step (was 0.07 and 0.035), the cover pass's reach 5.5 units (was 4.5), an instance every
+  two steps (was every step), leaves standing out of the wall 0.4 (was 0.55). Kokiri Forest
+  6665 instances to 2295, the Deku Tree's scene 0 to 102941. Cost (`[perf] ivy blades`, a
+  harness run at render scale 3 through the Deku Tree's room 0 and Kokiri Forest's wall, Fedora):
+  1.20 M triangles a frame at p50 and 2.72 M at p99 before, 0.30 M and 0.75 M after, the lawn
+  0.15 M and 0.22 M on the same run.
+- Each instance is a stem segment of two steps with the leaf at its end: the leaf on a 0.3-unit
   stalk, 4 to 7.5 units long (smaller at a stem's tip), alternating sides, drooping and standing
   out of the wall, its blade turned about its midrib. An instance is 40 bytes (`ivy.INSTANCE`,
   the core's `VideoCore::IvyInstance`); a scene's table is by the lawn's 128-unit cells.

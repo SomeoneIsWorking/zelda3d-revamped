@@ -40,12 +40,12 @@ from z3dmods.texture_pack import TexturePack
 # World units a stem grows a step.
 STEP = 2.5
 # Card area (square world units) to a seed.
-SEED_AREA = 700.0
+SEED_AREA = 1400.0
 # Steps a seed's stem grows at most, and a branch.
 MAIN_STEPS = (30, 90)
 BRANCH_STEPS = (10, 40)
 # A stem's chance a step to branch, by how deep a branch it is; branches go no deeper.
-BRANCHING = (0.07, 0.035, 0.0)
+BRANCHING = (0.05, 0.02, 0.0)
 # How much a step keeps its heading, leans up, and wanders.
 KEEP = 0.8
 CLIMB = (0.35, 0.12, 0.05)
@@ -60,25 +60,27 @@ OVERRUN_CHANCE = 0.5
 OVERRUN_STEPS = (1, 3)
 # A step that lands farther than this share of a step from the card has left it.
 OFF_CARD = 0.5
-# A leaf every this many steps, sides alternating; its length in world units, and its width
-# against its length.
-LEAF_EVERY = 1
+# An instance (a stem segment with a leaf at its end) spans this many growth steps, its leaves
+# alternating sides; the leaf's length in world units, and its width against its length. A leaf a
+# step piled up too thick (the user, 2026-12-10, Fedora): the wall stays covered, with less volume.
+LEAF_EVERY = 2
 LEAF_LENGTH = (4.0, 7.5)
 LEAF_WIDTH = (0.85, 1.05)
 # A leaf's brightness against the card's light where it stands.
 LEAF_BRIGHTNESS = (0.6, 1.0)
-# A stem's tip has smaller leaves over its last steps.
+# A stem's tip has smaller leaves over its last segments (a hanging stem's over its last steps).
+TIP_SEGMENTS = 3
 TIP_STEPS = 6
 # How far a leaf droops (its tip toward the ground) and stands out of the wall.
 DROOP = 0.75
-STAND_OUT = 0.55
+STAND_OUT = 0.4
 # A stem's width in world units, at its root and tip.
 STEM_WIDTH = (0.7, 0.35)
 # The card is then covered: wherever no stem passes within COVER_REACH (world units, about a
 # leaf's reach) of a point sampled every COVER_SPACING over it, a stem is seeded there, until no
 # more than COVER_BARE of the points are bare. The user, 2026-12-09, of Kokiri Forest's patch
 # with the seeds alone: the wall needs more ivy; that part hardly looks climbable.
-COVER_REACH = 4.5
+COVER_REACH = 5.5
 COVER_SPACING = 3.0
 COVER_BARE = 0.02
 # The grid's cell for finding a card's faces near a point, in world units.
@@ -313,9 +315,13 @@ class _Grower:
 
 def _instances(stems: list[list[_Node]], pick: random.Random) -> list[Instance]:
     out: list[Instance] = []
-    for stem in stems:
+    for whole in stems:
         side = pick.choice((-1, 1))
+        # A segment every LEAF_EVERY steps, and the stem's last step its own.
+        stem = whole[::LEAF_EVERY] + ([whole[-1]] if (len(whole) - 1) % LEAF_EVERY else [])
         count = len(stem)
+        if count < 2:
+            continue
         for k, (a, b) in enumerate(zip(stem, stem[1:])):
             along = _sub(b.point, a.point)
             length = _length(along)
@@ -333,8 +339,8 @@ def _instances(stems: list[list[_Node]], pick: random.Random) -> list[Instance]:
             tip = _unit(tip)
             # The blade faces out of the wall, turned about its own midrib a little.
             facing = _tangent(_add(normal, _scale(across, pick.uniform(-0.4, 0.4))), tip) or normal
-            young = min(1.0, (count - 1 - k) / TIP_STEPS)
-            leaf = pick.uniform(*LEAF_LENGTH) * (0.45 + 0.55 * young) if (k + 1) % LEAF_EVERY == 0 else 0.0
+            young = min(1.0, (count - 1 - k) / TIP_SEGMENTS)
+            leaf = pick.uniform(*LEAF_LENGTH) * (0.45 + 0.55 * young)
             out.append(Instance(a.point, length, axis, width, a.normal, leaf, tip, pick.uniform(*LEAF_WIDTH),
                                 facing, pick.uniform(0.5, 1.0), b.color, pick.uniform(0, 2 * math.pi),
                                 (a.hang, b.hang), pick.uniform(*LEAF_BRIGHTNESS), pick.random()))
