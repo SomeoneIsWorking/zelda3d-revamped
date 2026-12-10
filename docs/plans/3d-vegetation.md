@@ -299,7 +299,7 @@ What is built:
 - Proof of the taller relief (`scratch/lanes/vines/proof/relief2-*`, Fedora, 3x, interpolation on):
   - `relief2-graze-sidebyside.mp4` (sheet `relief2-graze-sheet.png`): `respawn:0x0,0,200,0,-200,
     0x9C00` and `cstick:5000,0,5.5`, the camera swinging past the wall at 60 to 75 degrees off its
-    normal, the "[quote removed]" card on the left, the relief on the right (runs relief2-sweep-0
+    normal, the "Seam fix only" card on the left, the relief on the right (runs relief2-sweep-0
     and -1, the same path).
   - `relief2-graze.png`, `relief2-graze-crop.png` (2x, card left): the grazing still, frame 110:
     the vines stand off the wall with round sides, dark feet and undersides, the wall between them.
@@ -318,20 +318,20 @@ What is built:
 
 Two choices since 2026-12-10. The user found the designed and the relief vines mostly bad, and the
 cards without seam fixes not worth keeping, so the choices are ivy or the seam-fixed card. The
-choices are "Seam fix"[quote removed]"Ivy" (1, the default). The
+choices are "Seam fix" (0, the pack's card with its joins fixed) and "Ivy" (1, the default). The
 relief and the designed vines are gone with their files: `vine_tubes.py`, the relief half of
 `vine_walls.py` (which keeps the cards cleared under the ivy, the patch's plain wall and the
 scenes table), the patch's vine marker and the link block's `vine_scene`, `vine_marker` and
 `vine_player`; `vine_host` only selects the `vines-ivy` variant. The fork's vine pass
 (`vk_vine_pass`, `video_core/vines.h`), its relief and tube shaders and the vine user config
-are removed too (fork `video_core: the relief and tube climbing vines removed`, 4e5ce8b20). A saved choice of the old "Inflated"
+are removed too (fork `video_core: the relief and tube climbing vines removed`, 7f5291d51). A saved choice of the old "Inflated"
 (1) now reads as Ivy, and "Custom" (2) as the card. What follows is the history.
 
 
 The user, through the coordinator: the climbing vines are a choice in the options menu, not one
 style. `patch/oot3d/options.toml`'s `climbing_vines` (Display, a patch byte with choices):
-"[quote removed]" (0, the pack's card with its joins fixed), "Inflated" (1, the default, the relief),
-"Custom"[quote removed]"Ivy"[quote removed]"## Ivy", over the
+"Seam fix only" (0, the pack's card with its joins fixed), "Inflated" (1, the default, the relief),
+"Custom" (2, the designed bark vines below) and "Ivy" (3, the ivy below, "## Ivy", over the
 card with its painting hidden).
 
 - Every style's files are installed side by side: `romfs/vines/relief/` (vine_walls.py) and
@@ -361,14 +361,14 @@ card with its painting hidden).
 
 The user shared a reference for a second option, 2026-12-08: custom leafy climbing vines like ivy
 draped over a structure, with thin stems running over the wall, dense small leaves on them, and
-some hanging off the edges. The ivy lane built it ("## Ivy"[quote removed]"Ivy".
+some hanging off the edges. The ivy lane built it ("## Ivy"), and it is the choice's "Ivy".
 
 #### Designed vines (built 2026-12-08, removed 2026-12-10)
 
 After the first host build the user said these did not look like 3D vines. The
 coordinator's brief then: designed vines, not traced ones; a host shader of their own (bark, round
 shading, a dark band at the wall, a shadow on it); the card's painted vines hidden. Built (commit
-"[quote removed]"): trunks, vines and tendrils
+"the Deku Tree's climbing vine walls are designed 3D vines in bark"): trunks, vines and tendrils
 designed on each flat face, woven, twisting, splitting, as round bark tubes from 128-byte
 segments with their own fragment shader, over the card cleared to plain bark (81416 segments in
 scene 0). Proof: `scratch/lanes/vines/proof/woven-*`. Replaced because the cleared card became a
