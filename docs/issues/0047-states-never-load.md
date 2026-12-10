@@ -2,7 +2,7 @@
 id: 0047
 title: The app's states never load, a bug report's included
 status: resolved
-symptom: loadstate of a bug report's state.state fails with "[quote removed]"
+symptom: loadstate of a bug report's state.state fails with "core refused the state"
 tags: core,tooling,bug-report
 created: 2026-12-08
 updated: 2026-12-08
@@ -11,8 +11,8 @@ updated: 2026-12-08
 # The app's states never load, a bug report's included
 
 Found 2026-12-08 (Fedora) by the openissues lane: the user's report
-`20261208-182559-mouse-camera-doesn-t-work-here-and-grass-in-air` would not load on the harness
-(`loadstate`: "[quote removed]"), and the chest lane had met the same with the 2026-12-03
+`20261208-182559` would not load on the harness
+(`loadstate`: "core refused the state"), and the chest lane had met the same with the 2026-12-03
 report. Expected: a report's state loads in a harness of the same core.
 
 ## Cause
