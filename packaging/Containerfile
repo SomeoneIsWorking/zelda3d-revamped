@@ -50,7 +50,7 @@ RUN set -eu; \
     }; \
     build sdl3 \
         https://github.com/SomeoneIsWorking/SDL/archive/8ec78d6f72bf33b8038196f44c75c885fe60ce4f.tar.gz \
-        3e8c807722d21b78794c9ee167b58d542b7f5414c522483009a72d0681242860 \
+        2d6d22a73c125f8ab0b693be8af9e3ea138e21066d5fce3a258a3c599de112a6 \
         -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF; \
     build sdl3-ttf \
         https://github.com/libsdl-org/SDL_ttf/releases/download/release-3.2.2/SDL3_ttf-3.2.2.tar.gz \
