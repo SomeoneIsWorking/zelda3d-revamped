@@ -407,7 +407,7 @@ Built and taken out again the same day, because in play they looked worse than t
   its widest strands. One tile of tubes drawn once per repeat is instancing: a host pass in the
   fork's renderer like the lawn's, not the room file.
 - The card's quads meet with their texture rows misaligned (`climb-card-seams-offline.png`, the
-  card alone with the pack's art): likely the "misaligned segments" the user remembers
+  card alone with the pack's art): likely the misaligned segments the user remembers
   (`docs/issues/deku-vines.md`).
 
 Measured in room 0 with it grown by 984 KB: the system arena keeps 0x3BB3E0 free, its largest free

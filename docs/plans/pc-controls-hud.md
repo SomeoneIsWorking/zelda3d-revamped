@@ -107,7 +107,7 @@ And no fake overlays either: everything RE based. To build:
   screen with its 3DS-only ones.
 
 Menu is the item screen and not Pause as first decided: the game's Start in play is only OoT3D's
-"[quote removed]" and does nothing visible in MM3D (`ctl-pad1`), while the item screen is
+"Save your progress?" and does nothing visible in MM3D (`ctl-pad1`), while the item screen is
 where slots are set. Outside play (menus, the ocarina, a text box) every host button is the 3DS
 button of its name, the triggers L and R, the bumpers ZL and ZR.
 
@@ -116,7 +116,7 @@ Songs on slots (the user: songs can go on item slots). Built, both games.
   slot's input there takes the song on show.
 - Pressing the slot plays the song through the game's own path: the ocarina comes out and the
   notes are played as the game plays them, so the game's own effects and prompts happen. MM3D's
-  Song of Time ends in the game's own "[quote removed]" (`ctl-pad2`, the same by hand in
+  Song of Time ends in the game's own "Do you want to save?" (`ctl-pad2`, the same by hand in
   `ctl-mm9`); the game asks nothing before the return, and nothing is skipped.
 - So MM3D's Song of Time is the one slot that must be held: half a second (`kHoldUpdates` in
   `patch/mm3d/slot_items.cpp`), the slot's ring filling in gold on the HUD meanwhile; a tap or a
@@ -172,8 +172,8 @@ instead of copying patches of the bottom screen.
   layout above added RB and the D-pad.
 - Counts sit on a dark plate that hangs below the ring, off the icon (the numbers covered too
   much of the icons; a bare count on the rim read "30" as "3.0").
-- The rupee, the key and the hearts are the game's own art, the texture pack's copy ("[quote removed]"
-); frames, the meter and glyphs stay vector.
+- The rupee, the key and the hearts are the game's own art, the texture pack's copy (the 4K pack's,
+  as the user asked); frames, the meter and glyphs stay vector.
 
 ### Our own item slots (user, 2026-11-14)
 We need not stick to what the 3D games do: we move away from the I and II buttons and choose the
@@ -189,7 +189,7 @@ inputs ourselves. Also, no item on the right stick's click.
   free lane and that lane's button is pressed in the same update; the lane is given back when
   another slot needs it. OoT3D: an item in hand that loses its lane is put away by the game,
   which drops presses until Link's hands are empty, so the new slot's press waits for that
-  (decomp/oot3d `docs/item_buttons.md`, "[quote removed]").
+  (decomp/oot3d `docs/item_buttons.md`, "The item in hand").
 - Store: a slot's inventory slot or song in the save's spare bytes (OoT3D
   `SaveContext.unused_6C`, MM3D the spare rows of the equipment's button slots). The lanes hold
   the game's own layout while an item screen is up and before a save, so the file loads the same
@@ -235,10 +235,10 @@ inputs ourselves. Also, no item on the right stick's click.
 - A text box's button prompts are cells of the game's prompt sheet, redrawn with pad glyphs
   (`sets/hud/*.json`, plans/xbox-glyphs.md). The four item-button cells (X, Y, I, II) name where
   our slots start: Y, B, RB and the D-pad. OoT3D, the Know-It-All Brothers (`ctl-text5`): "The
-  RB, Y, B, and D-pad icons on the lower screen are your item slots", "[quote removed]"
-. MM3D's item messages name the X and Y item buttons with the plain X and Y cells
+  RB, Y, B, and D-pad icons on the lower screen are your item slots", "Assign items you use often
+  to Y or B". MM3D's item messages name the X and Y item buttons with the plain X and Y cells
   and only I and II with their own: the Hero's Bow message (`ctl-text7`, a poster in South Clock
-  Town given its text) reads "[quote removed]". Y, RB and
+  Town given its text) reads "Set it to X, Y, RB or D-pad on the Select Item Screen". Y, RB and
   the D-pad are slots; X is the sword.
 - What a cell cannot say is said in the message data: the install rewords the prompts
   (`sets/text/`, "The games' text" below), so the sword's prompt is X and the item messages
@@ -281,20 +281,20 @@ The path is texture replacement, in both games, with nothing drawn by the app:
   prose are as long (OoT3D: Arimo at 13.08 px an em; MM3D: Jost at 14.29).
 - Prompt words: a table of `edits` a language, regular expressions over a message's markup;
   English below, French and Spanish further down. OoT3D, 71 messages: the sword's B is X except in the ocarina's messages; the item
-  buttons are in the slots' order (Y, B, RB, D-pad); "[quote removed]"
+  buttons are in the slots' order (Y, B, RB, D-pad); "Tap the Items icon on the lower screen"
   is "Press Menu" (the START icon, drawn as Menu); the Know-It-All Brother's item lesson
   (0x1036) is written again for slots and names the LB chord. MM3D, 88 messages: the sword's
   and the forms' B is X except where the pad is by name (the ocarina, a cancel, a minigame's
-  Quit); "[quote removed]" is "[quote removed]"
-.
+  Quit); "Set it to X, Y, I or II on the Select Item Screen" is "Set it to Y, B, RB or D-pad on
+  the Items screen".
 - The touch icons name the input that does it in our layout, seen in the game first:
   - OoT3D: Gear is Menu, then RT (the item screen's R); the map is View (Select) in the
     overworld, and in a dungeon Menu, then LT, with the Circle Pad for the floor; the
     ocarina's icon is D-pad Down (a new file's ocarina slot); Navi and View are R3. The sheet's
     Ocarina, Navi, View and Map cells are drawn as those (`sets/hud/the-one-screen-891b60e.json`).
     0x1039: the minimap is at the bottom right and the D-pad box is gone (The One Screen
-    strips the D-pad in play). Saving is "[quote removed]". The Know-It-All Brother's
-    menu answers "[quote removed]", "[quote removed]", "The top-right icon".
+    strips the D-pad in play). Saving is "hold LB and press Menu". The Know-It-All Brother's
+    menu answers "Your item slots", "The Action Icon", "The top-right icon".
   - MM3D: the Map Screen is View (icon 9, drawn as View); Masks is Menu, then RT; Gear is LB
     and Menu, Pause (icon 0x0E, Enter on the keyboard); the map zooms and pans by mouse, at the
     right of the split layout; the ocarina and the Pictograph Box are used from a slot; the notebook's screens are "left" and "right".
@@ -304,9 +304,9 @@ The path is texture replacement, in both games, with nothing drawn by the app:
   `txt-oot-r4`) and the Hero's Bow message (`txt-mm-r1`, `txt-mm-r4`), in Arimo and Jost.
 - Left as they are, after a sweep of every English message for touch, tap, lower and upper
   screen, stylus and Touch Screen: physical touches (enemies, Cuccos, the Triforce, "touched
-  the bottom"), "[quote removed]", "tap X", OoT3D's 0x0966 motion-control option text, MM3D's
-  "[quote removed]" (0x575B, the file select's name entry, not seen).
-- MM3D's "Press START"[quote removed]"Press
+  the bottom"), "rapidly tap A", "tap X", OoT3D's 0x0966 motion-control option text, MM3D's
+  "Tap to enter a name" (0x575B, the file select's name entry, not seen).
+- MM3D's "Press START" for the Bombers' Notebook (0x0050, 0x0737, 0x1796, 0x033F) is "Press
   View twice": View opens the Map Screen and View there, with the notebook owned, changes to
   the notebook (`patch/mm3d/notebook.cpp`, the screen Start opens from play; decomp
   `docs/ui.md`). Seen with the pad's View and the keyboard's M, B back to play each time
@@ -332,7 +332,7 @@ The path is texture replacement, in both games, with nothing drawn by the app:
   one-letter keys are two rows. Seen at 1x and 4x (`gap-cap1`, `gap-cap1b`, `gap-cap4`): the
   tag reads at 1x, a cell of four keys reads at 4x only.
 - Saving names Pause in one cell, OoT3D's unused 0x0E: LB held over Menu on the pad, Enter on the
-  keyboard (0x103B, 0x010F; `gap-pause4`), where "[quote removed]" read Shift
+  keyboard (0x103B, 0x010F; `gap-pause4`), where "hold the chord and press Menu" read Shift
   and Tab on the keyboard, which do not pause. MM3D's Gear (0x0270) is Pause in the +Control
   Pad Left's cell, icon 0x0E, which no message in any language uses; seen with the pad and the
   keyboard (`txt-mm-pause1`: LB over Menu, then Enter).
@@ -340,7 +340,7 @@ The path is texture replacement, in both games, with nothing drawn by the app:
   shows Menu, RT, A, then Tab, the right mouse button, E, then the pad's again; 0x1036 and
   0x0066 with caps; `txt-mm-k2`: 0x0078's Menu, LT, Y, B, RB, D-pad become Tab, Q, 1, 2, 3,
   4567, and back; 0x026B and 0x003E with caps). A cell names one meaning: OoT3D's plain B is
-  Backspace (its slot B has its own cell), MM3D's B is slot 2, so MM3D's few "[quote removed]"
+  Backspace (its slot B has its own cell), MM3D's B is slot 2, so MM3D's few "B to cancel"
   prompts show 2. A cell of four keys (WASD, 4567) is lettered in two rows, readable at 4x
   but not at 1x.
 - Not done: the fonts' characters the outline font lacks
@@ -401,7 +401,7 @@ The path is texture replacement, in both games, with nothing drawn by the app:
   screen; Y, RB, D-Right and LB+A take the cursor's items and the panel shows them; each is used
   in play from its slot and the count falls; LB held shows slots 8 to 11; key 1 uses slot 1 with
   caps on the HUD; D-Down brings the ocarina, RB its song list, D-Up takes the song; from play
-  D-Up plays it (OoT3D: "[quote removed]"; MM3D: the Song of Time, the return to the
+  D-Up plays it (OoT3D: "You played the Sun's Song"; MM3D: the Song of Time, the return to the
   first day).
 - Saves: a file saved with slots set loads without the patch with the game's own buttons
   (OoT3D `ctl-save3`; MM3D `ctl-mmsave2`, `ctl-mmload`).
@@ -444,7 +444,7 @@ The path is texture replacement, in both games, with nothing drawn by the app:
   (`mm-wallet3`, `mm-wallet3-both`); wallet bits 3 read the same.
 - MM3D's View: the touch screen's icon for the look in the same places as OoT3D's, the eye,
   and the camera in first person (`mmview`: eye, first, keys; `mmview2`), from the state
-  `MainScreen_UpdateButtons` shows its cell by (decomp/mm3d `docs/hud.md`, "[quote removed]"). The
+  `MainScreen_UpdateButtons` shows its cell by (decomp/mm3d `docs/hud.md`, "The view icon"). The
   game's pictograph box icon there is left out: R3 and F press ZL, which looks. After the shared
   HUD changes for OoT3D's mount and View, `inputtest slots-mm3d` and South Clock Town (`mmreg`)
   read as before.
