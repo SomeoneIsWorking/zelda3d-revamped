@@ -12,12 +12,10 @@ void updateAutosave(void *play);
 void updateActorReach(void *play);
 void updateLawnGrass(void *play);
 void leaveLawnGrass();
-void updateVineWalls(void *play);
-void leaveVineWalls();
-// After the actors and the lawn: the vines' marker (vine_walls.cpp).
-void drawVineWalls(void *play);
-// The install's scenes table's byte for the play state's scene (vine_walls.cpp): its relief marker
-// in the low bits, kSceneHasIvy and kSceneHasStems.
+// The climbing vines' choice to the link block (vine_walls.cpp).
+void updateVineWalls();
+// The install's scenes table's byte for the play state's scene (vine_walls.cpp): kSceneHasIvy and
+// kSceneHasStems.
 unsigned char vineScene(void *play);
 inline constexpr unsigned char kSceneHasIvy = 0x10;
 inline constexpr unsigned char kSceneHasStems = 0x20;

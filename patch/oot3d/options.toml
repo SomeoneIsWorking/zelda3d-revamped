@@ -57,17 +57,17 @@ field = "fasterClimb"
 label = "Faster climbing"
 default = true
 
-# The Deku Tree's climbing vine walls (docs/plans/3d-vegetation.md): the pack's card alone with its
-# joins fixed, its painting inflated into relief, designed bark vines, or leafy ivy grown over the
-# card (tools/z3dmods/ivy.py). Every style's files are installed side by side, so a change shows at
-# once (patch/oot3d/vine_walls.cpp and lawn_grass.cpp, app/src/vine_host.hpp and lawn_host.hpp).
+# The climbing vine walls (docs/plans/3d-vegetation.md): the pack's card alone with its joins
+# fixed, or leafy ivy grown over the card with its painting hidden (tools/z3dmods/ivy.py). Both are
+# installed side by side, so a change shows at once (patch/oot3d/vine_walls.cpp and
+# lawn_grass.cpp, app/src/vine_host.hpp and lawn_host.hpp).
 [[option]]
 id = "climbing_vines"
 category = "Display"
 field = "climbingVines"
 label = "Climbing vines"
-choices = ["Seam fix only", "Inflated", "Custom", "Ivy"]
-default = "Inflated"
+choices = ["Seam fix", "Ivy"]
+default = "Ivy"
 
 # The pause menus on the one screen (pause_menu.cpp, docs/plans/oot3d-single-screen.md): the
 # game's screens one at a time, widened, or the single-screen design with its tabs.

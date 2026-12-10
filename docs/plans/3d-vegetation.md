@@ -223,7 +223,7 @@ kind's textures (`"vines": {"hang": ...}`). The scene's collision is not touched
   `hang-after.png` (run vines-final), cropped side by side in `hang-crop-before-after.png`; moving
   past them, `hang-moving-sheet.png`.
 
-### The climbing walls in relief, drawn by the host GPU (2026-12-08)
+### The climbing walls in relief, drawn by the host GPU (built 2026-12-08, removed 2026-12-10)
 
 The user, through the coordinator, 2026-12-08: the vines wanted in 3D are the climbable walls
 (`dg01_tuta_01*`), drawn by a host pass like the lawn's, the card behind them, collision untouched.
@@ -319,6 +319,17 @@ What is built:
 
 #### The player's choice: "Climbing vines" (2026-12-08)
 
+Two choices since 2026-12-10. The user: "[quote removed]"
+. The
+choices are "Seam fix"[quote removed]"Ivy" (1, the default). The
+relief and the designed vines are gone with their files: `vine_tubes.py`, the relief half of
+`vine_walls.py` (which keeps the cards cleared under the ivy, the patch's plain wall and the
+scenes table), the patch's vine marker and the link block's `vine_scene`, `vine_marker` and
+`vine_player`; `vine_host` only selects the `vines-ivy` variant. The fork's vine pass
+(`vk_vine_pass`, `video_core/vines.h`) is no longer called. A saved choice of the old "Inflated"
+(1) now reads as Ivy, and "Custom" (2) as the card. What follows is the history.
+
+
 The user, through the coordinator: the climbing vines are a choice in the options menu, not one
 style. `patch/oot3d/options.toml`'s `climbing_vines` (Display, a patch byte with choices):
 "[quote removed]" (0, the pack's card with its joins fixed), "Inflated" (1, the default, the relief),
@@ -354,7 +365,7 @@ The user shared a reference for a second option, 2026-12-08: custom leafy climbi
 draped over a structure, with thin stems running over the wall, dense small leaves on them, and
 some hanging off the edges. The ivy lane built it ("## Ivy"[quote removed]"Ivy".
 
-#### Designed vines (built and replaced, 2026-12-08)
+#### Designed vines (built 2026-12-08, removed 2026-12-10)
 
 After the first host build the user said: "[quote removed]" The
 coordinator's brief then: designed vines, not traced ones; a host shader of their own (bark, round

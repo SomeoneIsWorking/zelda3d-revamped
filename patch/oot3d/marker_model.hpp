@@ -1,6 +1,6 @@
 // A model the patch makes from a CMB of the install's romfs and draws once a frame after the
 // actors, lit as the rooms are: a marker whose draw the z3d app's renderer recognises by its
-// vertex arrays and draws its own way (lawn_grass.cpp, vine_walls.cpp).
+// vertex arrays and draws its own way (lawn_grass.cpp).
 #pragma once
 
 #include <stdint.h>

@@ -25,7 +25,7 @@ using DrawAllFn = void (*)(void *play, void *actorCtx);
 inline constexpr char kMarkerPath[] = "rom:/grass/marker.cmb";
 inline constexpr char kIvyMarkerPath[] = "rom:/ivy/marker.cmb";
 // The climbing_vines choice that draws ivy over the card (options.toml; vine_walls.cpp's kIvy).
-inline constexpr uint8_t kIvyStyle = 3;
+inline constexpr uint8_t kIvyStyle = 1;
 // Which of the scene's ivy tables the ivy marker draws (the link block's ivy_table).
 enum IvyTable : uint8_t { kNoIvy = 0, kIvyTable = 1, kStemsTable = 2 };
 // The actors whose feet bend the lawn.
@@ -230,12 +230,11 @@ void leaveLawnGrass() {
   lawnGrass.leave();
 }
 
-// Gameplay_Draw's call of Actor_DrawAll (hooks.s): the actors, then the lawn's and the vines'
+// Gameplay_Draw's call of Actor_DrawAll (hooks.s): the actors, then the lawn's and the ivy's
 // markers.
 void drawActors(void *play, void *actorCtx) {
   guest::function<DrawAllFn>(kActorDrawAll)(play, actorCtx);
   lawnGrass.draw(static_cast<uint8_t *>(play));
-  drawVineWalls(play);
 }
 
 } // namespace z3dmods::oot3d

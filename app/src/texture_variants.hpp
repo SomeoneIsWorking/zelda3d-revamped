@@ -1,7 +1,7 @@
 // The texture pack's variants in use (the core's custom_texture_variant: variants/<name>/ in the
 // pack stands in for the pack's own while it is selected). Each owner picks its own, none or one,
 // and the core gets them all, joined by '+': the HUD's key icons while the keyboard is in use
-// (hud.cpp), the climbing vines' cleared card while they are drawn as tubes or as ivy
+// (hud.cpp), the climbing vines' cleared card while they are drawn as ivy
 // (vine_host.cpp).
 #pragma once
 

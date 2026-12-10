@@ -42,7 +42,6 @@ from z3dmods import (
     stairs_stone,
     symbols,
     text,
-    vine_tubes,
     vine_walls,
     vines,
     zsi,
@@ -89,14 +88,11 @@ class GameSet:
     # words for our inputs.
     text: str | None
     # The vine cards stood out as 3D vines: each kind and the texture names it takes. "climb" and
-    # "hang"[quote removed]"walls" are drawn by the app's renderer in the
-    # player's style (the climbing_vines option), each style's files installed side by side: in
-    # relief over their cards (vine_walls.py) or as designed bark vines (vine_tubes.py); "stems",
-    # moss cards cut where their stems begin (vines.py), whose stems the app hangs in 3D (ivy.py);
-    # "regions"[quote removed]"walls" styles and ivy over
-    # their triangles on the scene's climbable collision (vines.region_rooms); "bark", the "walls"
-    # whose cards the designed vines clear to bark rather than to nothing; "region_walls", each
-    # region texture's plain wall beside it (by texture name), painted over the patch under the ivy.
+    # "hang" are baked into the rooms (vines.py); "stems", moss cards cut where their stems begin
+    # (vines.py), whose stems the app hangs in 3D (ivy.py); "regions", opaque cards that paint vines
+    # on a climbable wall, whose triangles on the scene's climbable collision the ivy grows over
+    # (vines.region_rooms); "region_walls", each region texture's plain wall beside it (by texture
+    # name), painted over the patch under the ivy (vine_walls.region_wall).
     vines: dict[str, Any] | None = None
     # Grow ivy the z3d app draws over the climbable cards drawn with a texture whose name matches this.
     ivy: str | None = None
@@ -263,44 +259,6 @@ def _vined_rooms(rooms: dict[str, bytes], kinds: dict[str, str] | None, cleared:
     return out
 
 
-def _vine_walls(rooms: dict[str, bytes], kinds: dict[str, str] | None, rules: bgcheck.Rules | None,
-                pack: TexturePack | None, fixes: Path | None
-                ) -> tuple[dict[str, bytes], dict[str, bytes], dict[str, dict[str, bytes]], dict[int, int]]:
-    """The files of the climbing vine walls the z3d app draws, every style's: in relief
-    (vine_walls) and as designed bark vines (vine_tubes); the normal maps the pack gives their
-    cards' textures for the relief (the pack's painting with its fixes, pack_fixes, inflated, or
-    the game's own without a pack); the pack's variants by name, the tubes' cleared cards; and each
-    scene's relief marker number by scene id."""
-    walls = (kinds or {}).get("walls")
-    if rules is None or not walls:
-        return {}, {}, {}, {}
-    regions = (kinds or {}).get("regions")
-    pattern = _either(walls, regions)
-    boxes = vine_walls.region_boxes(rooms, regions) if regions else {}
-    reliefs = {}
-    normal_maps = {}
-    for name, (texture, first, game) in vine_walls.textures(rooms, pattern).items():
-        painting = None
-        if pack is not None:
-            file = pack.name(game, first, texture.format)
-            painting = pack_fixes.image(pack.root, fixes, file) if fixes else None
-            painting = painting or pack.replacement(game, first, texture.format)
-        source = painting or game
-        if name in boxes:
-            source = vine_walls.region_painting(source, (texture.width, texture.height), boxes[name])
-        reliefs[name] = vine_walls.maps(source, (texture.width, texture.height))
-        if painting is not None:
-            normal_maps[file.removesuffix(".png") + ".norm.png"] = vine_walls.normal_map(reliefs[name])
-    out, markers, lines = vine_walls.files(rooms, pattern, rules.scene_ids(), reliefs, regions)
-    for line in lines:
-        print(f"Vine walls, {line}")
-    tubes, lines = vine_tubes.files(rooms, pattern, rules.scene_ids(), regions)
-    for line in lines:
-        print(f"Vine walls (tubes), {line}")
-    variants = {vine_tubes.VARIANT: vine_tubes.card_images(rooms, walls, pack, (kinds or {}).get("bark"))}
-    return {**out, **tubes}, normal_maps, variants, markers
-
-
 def _lawns(rooms: dict[str, bytes], rules: bgcheck.Rules | None) -> dict[str, bytes]:
     """The files of the lawn grass the z3d app draws over the game's rooms (lawn)."""
     if rules is None:
@@ -388,7 +346,7 @@ def _stepped_rooms(rom: ctr.Ncch, base_romfs: Path | None, floored: dict[str, by
 
 def _made_rooms(game: GameSet, rom: ctr.Ncch, base_romfs: Path | None, pack: TexturePack | None, code: bytes,
                 stairs_layers: tuple[options.Layer, ...], decomp: symbols.Decomp | None,
-                fixes: Path | None) -> room_cache.Rooms:
+) -> room_cache.Rooms:
     """Every room the set changes: floors mapped, grounds faded, grass, lawns, and each stairs
     layer's stepped rooms with the stone's images."""
     game_rooms = _rooms(rom, base_romfs)
@@ -423,18 +381,17 @@ def _made_rooms(game: GameSet, rom: ctr.Ncch, base_romfs: Path | None, pack: Tex
     climbing = {**game_rooms, **(vines.region_rooms(
         game_rooms, {scene: _read_romfs(rom.romfs(), base_romfs, scene) for scene in scenes if scene}, regions)
         if regions else {})}
-    walls, wall_maps, variants, markers = _vine_walls(climbing, game.vines, rules, pack, fixes)
-    grounds = {**grounds, **walls}
     grown, with_ivy, with_stems = _ivy(climbing, game.ivy, game.vines, rules)
     grounds = {**grounds, **grown}
+    variants = {}
     if with_ivy:
-        variants = {**variants, ivy.VARIANT: ivy.card_images(climbing, game.ivy, regions, (game.vines or {}).get("region_walls"), pack)}
-    if markers or with_ivy or with_stems:
-        grounds[vine_walls.SCENES_PATH] = vine_walls.scenes(markers, with_ivy, with_stems)
+        variants[ivy.VARIANT] = ivy.card_images(climbing, game.ivy, regions, (game.vines or {}).get("region_walls"), pack)
+    if with_ivy or with_stems:
+        grounds[vine_walls.SCENES_PATH] = vine_walls.scenes(with_ivy, with_stems)
     for name, steps in sorted(stone.chosen.items()):
         print(f"Stone layers, {name}: {'stone' if stairs_stone.reads_as_stone(steps) else 'painted'}"
               f" (hue {steps.hue:.0f}, saturation {steps.saturation:.2f})")
-    return room_cache.Rooms(grounds, rooms, {**stone.pack_images, **cleared.pack_images, **wall_maps},
+    return room_cache.Rooms(grounds, rooms, {**stone.pack_images, **cleared.pack_images},
                             {name: images for name, images in variants.items() if images})
 
 
@@ -463,8 +420,7 @@ def install(cfg: Config, game: GameSet) -> Path:
     key = room_cache.digest(cfg.repo, game, stairs_layers, decomp)
     made = room_cache.load(cfg.app_data, game.title_id, key)
     if made is None:
-        fix_table = cfg.repo / "sets" / game.textures["fixes"] if game.textures and "fixes" in game.textures else None
-        made = _made_rooms(game, rom, base_romfs, pack, code, stairs_layers, decomp, fix_table)
+        made = _made_rooms(game, rom, base_romfs, pack, code, stairs_layers, decomp)
         room_cache.save(cfg.app_data, game.title_id, key, made)
     else:
         print(f"{game.title_id}: rooms reused, their inputs unchanged")
