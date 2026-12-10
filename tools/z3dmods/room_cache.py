@@ -30,9 +30,7 @@ class Rooms:
 def digest(repo: Path, game: object, layers: tuple, decomp: object | None) -> str:
     """`game` is the GameSet, `layers` its stairs layers, `decomp` the tables the rules read."""
     tools = Path(__file__).parent
-    # The pack's fixes: the vine walls' relief is inflated from a fixed image (vine_walls).
-    files = sorted([*tools.rglob("*.py"), *(repo / "sets").glob("*.json"), *(repo / "sets" / "stairs").rglob("*"),
-                    *(repo / "sets" / "pack-fixes").glob("*.toml")])
+    files = sorted([*tools.rglob("*.py"), *(repo / "sets").glob("*.json"), *(repo / "sets" / "stairs").rglob("*")])
     lines = [f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}" for path in files if path.is_file()]
     lines += [repr(game), repr(layers),
               json.dumps(asdict(decomp), sort_keys=True) if decomp is not None else ""]

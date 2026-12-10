@@ -6,9 +6,9 @@ from it. Leaves stand along the stems, alternately, drooping and turned out of t
 step and each leaf is one instance of the marker, `ivy/marker.cmb`, which the renderer draws once an
 instance at the marker's draw, as it draws the lawn's tufts (lawn.py), in the card's own material:
 the card's vertex colour where the ivy stands tints it, so it is lit as the card is. The card's
-painting is hidden under the ivy (, the pack's variant VARIANT, which the app selects
+painting is hidden under the ivy (`card_images`, the pack's variant VARIANT, which the app selects
 while the ivy is drawn): an alpha-tested card is cleared to nothing, so the room's wall shows between
-the leaves, and an opaque card's climbable patch is painted over with its plain wall. The collision
+the leaves, and an opaque card's climbable patch is painted over with the wall beside it. The collision
 is the card's.
 
 Files, in the romfs:
@@ -31,7 +31,7 @@ import struct
 from collections import defaultdict
 from dataclasses import dataclass
 
-from z3dmods import cmb, etc1, ground_blend, ground_uv, pica_texture, stairs, vine_tubes, vine_walls, vines, zsi
+from z3dmods import cmb, etc1, ground_blend, ground_uv, pica_texture, stairs, vine_walls, vines, zsi
 from z3dmods.stairs import _cross, _dot, _sub, _unit
 from z3dmods.texture_pack import TexturePack
 
@@ -755,15 +755,15 @@ VARIANT = "vines-ivy"
 def card_images(rooms: dict[str, bytes], pattern: str, regions: str | None, plain: dict[str, str] | None,
                 pack: TexturePack | None) -> dict[str, bytes]:
     """Pack images, by file name, that hide the painting under the ivy, so only the ivy and the
-    room behind show: the climbing cards (`pattern`) cleared to nothing, as the designed vines clear
-    theirs outside the Deku Tree (vine_tubes.card_images), their sprites kept; the opaque cards'
+    room behind show: the climbing cards (`pattern`) cleared to nothing, their sprites kept
+    (vine_walls.cleared_images); the opaque cards'
     climbable patches (`regions`, vines.region_rooms' cut rooms) painted over with the plain wall
     beside them, the texture `plain` names for each (vine_walls.region_wall)."""
     import io
 
     if pack is None:
         return {}
-    out = vine_tubes.card_images(rooms, pattern, pack)
+    out = vine_walls.cleared_images(rooms, pattern, pack)
     if not regions:
         return out
     boxes = vine_walls.region_boxes(rooms, regions)
