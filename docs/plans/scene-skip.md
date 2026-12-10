@@ -9,8 +9,8 @@ updated: 2026-12-08
 
 # Press-Start scene skip
 
-User, 2026-12-03 (Fedora, OoT3D), in bug report 20261203-121224: a button to skip chest opening,
-like the cutscene skip. User, 2026-12-05 (Fedora), active list: more skips, such as chest
+User, 2026-12-03 (Fedora, OoT3D), in bug report 20261203-121224: a button to skip the chest opening,
+like the cutscene skip. User, 2026-12-05 (Fedora), active list: more skips, such as the chest
 opening.
 
 Start skips the long fixed scenes the game holds the player in and plays over and over (a chest's

@@ -9,8 +9,8 @@ updated: 2026-12-08
 
 # Faster pushing and climbing
 
-User, 2026-12-03 (Fedora, OoT3D), in bug report 20261203-121224: another mod wanted is faster
-pushing and faster climbing. User, 2026-12-05 (Fedora), active list: faster climbing
+User, 2026-12-03 (Fedora, OoT3D), in bug report 20261203-121224: another mod they meant to ask
+for, faster pushing and faster climbing. User, 2026-12-05 (Fedora), active list: faster climbing
 and faster pushing mods.
 
 Pushing blocks and climbing (ladders, vines, ledges) at a faster rate, each an option.

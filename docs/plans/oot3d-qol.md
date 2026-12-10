@@ -8,8 +8,8 @@ updated: 2026-12-05
 
 # OoT3D QoL in our patch: Quick Text and optional autosave
 
-User: the QoL mods are part of this too; on the CC BY-NC-ND mods: MIT versions
-of those are preferred.
+The user: don't forget the QoL mods; rather than the CC BY-NC-ND mods, make MIT versions of
+those.
 
 - **Quick Text**: text prints at once and can be advanced at once, written by us; the OoT3D Randomizer's
   version is evidence only (no licence for its own code, docs/mods.md).

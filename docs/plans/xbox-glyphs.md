@@ -8,7 +8,7 @@ updated: 2026-12-05
 
 # Our own Xbox button glyph textures (OoT3D and MM3D)
 
-User, on the CC BY-NC-ND glyph packs: "I'd rather make MIT versions of those then".
+The user, on the CC BY-NC-ND glyph packs: make MIT versions of those instead.
 
 - Our own drawn textures replace the HUD and prompt button textures: generic A/B/X/Y in the familiar
   green/red/blue/yellow positions, plus bumper and trigger shapes. They are not copied from Microsoft

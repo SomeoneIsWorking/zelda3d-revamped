@@ -7,27 +7,27 @@ created: 2026-12-03
 
 # Single-screen menu mockups
 
-User, 2026-12-03 (Fedora desktop): the mockups are good enough that other screens
-such as inventory and songs should get them too.
+User, 2026-12-03 (Fedora desktop): they like the mockups and want the same for other screens,
+such as the inventory and the songs view.
 
-User, 2026-12-03 (Fedora desktop): several versions can be made, one from the mockups
-and one that switches between the game's own screens.
+User, 2026-12-03 (Fedora desktop): make several versions, one from the mockups and one swapping
+between the game's own screens.
 
-User, 2026-12-03 (Fedora desktop), on the menu mockups: these are good, but every
-existing button mapping must be visible wherever buttons are assigned
-to songs and inventory.
+User, 2026-12-03 (Fedora desktop), on the menu mockups: approved, with one addition: every
+existing button mapping must be visible wherever buttons are assigned, such as songs and the
+inventory.
 
-User, 2026-12-03 (Fedora desktop), on the mockups with every slot shown: these work.
+User, 2026-12-03 (Fedora desktop), on the mockups with every slot shown: approved.
 The mockups are the approved design.
 
 User, 2026-12-03 (Fedora desktop), while the header was built from the game's category plates:
-the mockup's graphics can be reused; the game's own plates are not required.
+the mockup's own graphics may be used; the game's are not required.
 The mockup's own pieces (its rounded tabs, panels, slot cells and button glyphs) may be drawn as our
 art (menu_art.py) instead of the game's plates.
 
 User, 2026-12-03 (Fedora desktop), on the header built from the game's plates squeezed into the
-title bar (shots menu4/menu5): this is a PC game with no 3DS limits, and
-these shots are not good enough; try again. The single-screen menus are the
+title bar (shots menu4/menu5): this is a PC game with no 3DS limitations, and those shots were not
+good enough. The single-screen menus are the
 mockups as drawn, at the PC's resolution: the mockup's own art, layout and sizes, not the 3DS
 screens' parts fitted into 400x240.
 
@@ -110,9 +110,8 @@ Mockups in `mockups/` (placeholder art and note sequences; the layout is the des
 - 2026-12-04: the slot glyphs hang below their cells as drawn first; the slot bar piece reaches
   the glyph's foot, so the second row's are whole, and the ring around a slot holding the cursor's
   thing follows the cell and the glyph's bottom, one ring per glyph shape (user, Fedora desktop:
-  the selection border cuts into the prompt, "the glyphs below get cropped", "I liked it more when
-  the glyphs were sticking out, you can make the border take the shape of the glphys bottom
-  side"). Seen at 4x on the Ally (`cells3`).
+  the selection border cut the prompt and the glyphs below were cropped; the glyphs sticking out
+  looked better, with the border following the glyphs' bottom side). Seen at 4x on the Ally (`cells3`).
 - 2026-12-05: the Map tab (no mockup) keeps the game's map whole under the frame's header: the
   tabs with Map lit, the day and the clock, queued after the map's touch page so its corner and
   side zones stay under it (`map_screen.cpp`, `drawMenuHeader`); the dungeon items' box

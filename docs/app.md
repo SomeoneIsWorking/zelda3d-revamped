@@ -1,8 +1,7 @@
 # z3d app
 
-User: an Azahar libretro harness already existed for testing, this has to be an app with Azahar's libretro core
-underneath, everything is meant to be Vulkan, the libretro core is not required; Azahar's core
-without Qt also works.
+The user asked for an app, not a libretro harness: it runs Azahar's core (the libretro core is
+not required) without Qt, and everything draws through Vulkan.
 
 ## What it owns
 `app/` builds `z3d`, a frontend of Azahar's core linked in directly (no Qt, no libretro), Vulkan

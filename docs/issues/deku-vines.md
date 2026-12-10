@@ -44,10 +44,8 @@ sprite column's empty top rows, so whether any plant is missing in play.
 
 ## The user's memory of it
 
-User, 2026-11-27 (Fedora), after the shots above looked fine:
-
-> the screenshot looks fine, but misaligned segments were seen before, like the grass issue
-> reported earlier; if that one is fixed, this may be fixed as well
+User, 2026-11-27 (Fedora), after the shots above looked fine: the shots look fine, but they
+remember misaligned segments like the grass issue reported earlier, which may be fixed with it.
 
 So the vine defect is probably the same as `ground-texture-seams.md`: segments that don't line up
 where the faces meet, rather than a texture drawn off the game's layout.
@@ -77,7 +75,7 @@ has.
 ## The misaligned segments: the pack's art (2026-12-08)
 
 The user confirmed (2026-12-08) that the row where the climbing wall card's pieces meet, as in
-`scratch/lanes/vines/proof/climb-card-seams-offline.png`, is the "misaligned segments" they saw.
+`scratch/lanes/vines/proof/climb-card-seams-offline.png`, is the misaligned segments they saw.
 
 The card's own UVs jump at its piece edges by design: room 0's wall card (mesh 9, 337 triangles)
 has 74 shared edges whose two sides take different texels, a quarter of the texture across

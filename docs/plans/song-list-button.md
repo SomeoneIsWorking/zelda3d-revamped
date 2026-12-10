@@ -8,9 +8,8 @@ updated: 2026-12-05
 
 # A song list button
 
-User, 2026-12-04 (Fedora desktop): keep songs bound to buttons, and also add a song
-list button that lists the songs to pick and play, or play straight
-from the song menu.
+User, 2026-12-04 (Fedora desktop): besides binding songs to buttons, a song list button that
+shows the songs to pick and play one, or to play straight from our song menu.
 
 ## Design
 - Songs stay assignable to slots as today.

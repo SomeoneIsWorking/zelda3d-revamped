@@ -8,11 +8,10 @@ updated: 2026-12-05
 
 # Packed app (harness as the product)
 
-User: packing is preferred because it allows hotswap and the like, and game-specific options
-menus, and the harness itself can become an app with its own menu, shipped
-as an app plus mods rather than a libretro build; for licensing, mod
-compatibility layers can support mods without shipping them, while
-the user's own install keeps the mods.
+The user prefers a packed app: it allows hotswap and a per-game options menu. The harness itself
+becomes an app with its own menu, shipped as an app plus mods rather than a libretro core. For
+licensing, licensed mods are not shipped; the app supports them through compatibility layers, and
+the user's own installation has them.
 
 ## What it is
 A windowed app grown from `harness/`: it loads the Azahar core from our fork, runs one game, and
@@ -31,8 +30,7 @@ own patches and of texture packs.
 - The user's own install keeps all current mods: the app reads the same sets `z3dmods install` uses.
 
 ## Licensing facts
-- User: no restrictions are wanted, then this has to be an app with Azahar's
-  libretro core underneath. The app loads the Azahar core (GPL-2.0-or-later) in process, so a
+- The user wants no restrictions, and an app running the Azahar core underneath. The app loads the Azahar core (GPL-2.0-or-later) in process, so a
   distributed build is a combined work under the GPL: it ships with the full source. Our own files
   stay MIT. GPL mods (DekUI, Project Restoration) are evidence only; their code is never copied.
 - Third-party mods without a permissive license are never redistributed; the compatibility loaders
@@ -56,7 +54,7 @@ own patches and of texture packs.
   none of it can ship prebuilt.
 
 ## The installer: the Python tools ship beside the app
-User: an installer that sets everything up from their own files: the app plus
+The user asked for an installer that sets everything up from their own files: the app plus
 mods, no licensed mods shipped.
 
 Decided: the package carries the tools (`tools/z3dmods`, its locked environment and a Python
