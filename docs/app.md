@@ -1,8 +1,7 @@
 # z3d app
 
-User: "[quote removed]", "[quote removed]"
-, "[quote removed]", "[quote removed]"
-.
+The user asked for an app, not a libretro harness: it runs Azahar's core (the libretro core is
+not required) without Qt, and everything draws through Vulkan.
 
 ## What it owns
 `app/` builds `z3d`, a frontend of Azahar's core linked in directly (no Qt, no libretro), Vulkan
@@ -74,7 +73,7 @@ printed lines it reads (`src/tool_process`); a tool's refusal is its lines that 
 - The options' rows scroll to keep the selected one above the hints. Display ends with
   "Fullscreen" (`WindowMode`, `<user>/window.json`, on unless the player turned it off), the
   same switch F11 and Alt+Enter flip anywhere in the window.
-- The options' System category, "[quote removed]", runs `FolderSetup` again: B or Escape on a
+- The options' System category, "Games and mods folders", runs `FolderSetup` again: B or Escape on a
   question keeps that folder, and the picker reopens on the library the tools wrote. Each
   question shows the folder set now ("Now: ..."), which `<tools> folders --user <user> --kept
   roms|mods` prints.
@@ -281,7 +280,7 @@ The options' last category, Debug, is in every build (`debug_tools`, `options_me
   block (`debug_state`) whether it can: a loaded file, no cutscene, no scene change, no text box
   or screen over the HUD, Link up and not held by a door, a chest or the game's own cutscene mode
   (MM3D: the main touch screen up too). The menu reads it when A is pressed and, when not, says
-  why under the rows ("[quote removed]") and asks nothing; an ask that finds the
+  why under the rows ("Not now: the scene is changing") and asks nothing; an ask that finds the
   game out of plain play anyway is dropped by the patch, not kept (`patch/<game>/debug_tools.cpp`,
   link fields `debug_ask`, `debug_value`). So no warp starts from the title, file select, a
   cutscene, a fade, a text box, the pause screens, a door or a death, where writing the entrance
@@ -405,9 +404,9 @@ a `limit` (the game's table by tier, `gUpgradeCapacities` in both games).
 A `prompt` with `looks` is the game's icon for a verb with the verb's glyph at its corner: the
 first look whose `when` holds is drawn, dim while `dim` reads nonzero. OoT3D's View is one (R3,
 F): Navi while she calls, the camera in first person and where the scene has two fixed cameras,
-else the eye, dim while the game takes no press (decomp/oot3d `docs/hud.md`, "[quote removed]";
+else the eye, dim while the game takes no press (decomp/oot3d `docs/hud.md`, "The view icon";
 `hud-view`). MM3D's is one too: the camera in first person and in the pictograph box's view,
-else the eye (decomp/mm3d `docs/hud.md`, "[quote removed]"; `mmview`). A value `of = "player"`
+else the eye (decomp/mm3d `docs/hud.md`, "The view icon"; `mmview`). A value `of = "player"`
 is read off the player actor.
 
 The buttons are the same in both games: the pad's diamond and RB's ring beside Y top right,
@@ -615,11 +614,11 @@ run the package's launcher. Re-run it after a change.
 
 - First run, 2026-11-14, `z3dmods inputtest first-run` (the package's launcher on an empty data
   folder, a pad, a key and a click) and `first-run-appimage` (the same from the AppImage): the
-  screen asks "[quote removed]"; A opens the browser on the home folder; an empty
-  folder taken with X comes back as "[quote removed]"
-in red; ROM/3DS shows the two dumps under its rows and is taken; the mods question
-  follows, answered with Return, the stick and a click on "[quote removed]"; the picker then
-  shows both games, each "[quote removed]". `folders.json` holds both folders. Then
+  screen asks "Where are your 3DS games?"; A opens the browser on the home folder; an empty
+  folder taken with X comes back as "No dump of Ocarina of Time 3D or Majora's Mask 3D is in
+  ..." in red; ROM/3DS shows the two dumps under its rows and is taken; the mods question
+  follows, answered with Return, the stick and a click on "Use this folder"; the picker then
+  shows both games, each "A  Set up from your game". `folders.json` holds both folders. Then
   X and the options' last row ask again, each question under "Now:" and its folder: B keeps
   the dump folder, another mods folder is taken, and `folders.json` names it.
 
@@ -640,7 +639,7 @@ in red; ROM/3DS shows the two dumps under its rows and is taken; the mods questi
   steps; OoT3D single-screen at 400x240, Start reaching file select with the player's "Link" save,
   guest code and `gGameInfo` read. The unmapped Wayland window presents without stalling.
   Windowed from `z3dmods play mm3d` on the KWin Wayland session: the intro at 3x in a window titled
-  "[quote removed]" with the z3d icon, custom textures loading, a running PipeWire stream named
+  "Majora's Mask 3D" with the z3d icon, custom textures loading, a running PipeWire stream named
   `z3d`, and a clean exit on SIGTERM.
 - Input, 2026-11-13, `z3dmods inputtest <game>` (the windowed app as `z3dmods play` runs it, in a
   headless Gamescope on a fresh copy of the player's data; XTest keys and mouse on its X server, a

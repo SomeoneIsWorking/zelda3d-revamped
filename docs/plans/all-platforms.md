@@ -8,9 +8,9 @@ updated: 2026-12-05
 
 # Every platform, every milestone
 
-User: "[quote removed]"
-, "[quote removed]"
-. The rules are the `release` and `android` skills.
+The user asked for a GitHub release on every milestone, on every platform possible: macOS (.app),
+Linux (.AppImage), Windows (.exe) and Android (.apk), with touch controls on Android when no
+controller is in use (hotswapped). The rules are the `release` and `android` skills.
 
 ## Where each platform stands
 - Linux: released (`z3d-x86_64.AppImage`, `z3dmods package`, `.github/workflows/release.yml`).

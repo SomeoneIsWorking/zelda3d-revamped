@@ -8,7 +8,7 @@ updated: 2026-12-05
 
 # Test runs on the Ally
 
-User, 2026-12-04 (Fedora desktop): "[quote removed]". Earlier the same day a peer
+User, 2026-12-04 (Fedora desktop): find a way to run the tests on the Ally. Earlier the same day a peer
 session relayed the user's wish that heavy runs move to the Ally while Fedora measures another game.
 
 ## Design

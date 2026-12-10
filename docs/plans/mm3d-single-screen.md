@@ -7,19 +7,19 @@ created: 2026-11-13
 
 # Our own single screen (MM3D; OoT3D as fallback)
 
-User: "[quote removed]"; on the CC BY-NC-ND and fork routes: "[quote removed]"
-.
+The user: single screen exists; rather than the CC BY-NC-ND and fork routes, make MIT versions of
+those.
 
 ## MM3D
-User, 2026-11-13: "[quote removed]", then on building
-DekUI: "[quote removed]".
+User, 2026-11-13: copy the RE if possible, and do what can be done; then, on building DekUI: no
+Qt.
 
 DekUI (GPL-2.0) is not usable: it is its own Azahar fork whose single screen is host code in the
 emulator (`src/mm3d/`, native inventory, file select, notebook and minimap drawn by the frontend),
 and it builds only with the Qt or Android frontend. Its source (v1.1.0, `5cf063e`, read only) is evidence for which guest functions and state each menu uses;
 its code is not copied.
 
-User, 2026-11-13: "[quote removed]": single screen moves
+User, 2026-11-13: this is to be an app running the Azahar core underneath; single screen moves
 to the packed app (docs/plans/packed-app.md), drawn by the app. The code-patch route below is the
 fallback for plain Azahar.
 
@@ -31,8 +31,8 @@ mm3d-decomp `docs/ui.md`): the HUD's elements one by one in play, the whole scre
 user rejected the first form, the whole touch screen as one inset with its empty middle panel.
 It is still the game's touch screen composited; the HUD drawn by us is plans/pc-controls-hud.md.
 
-The user rejected the play elements cut out of the touch screen as well (2026-11-14: "[quote removed]"
-). Play gets our own HUD drawn from
+The user rejected the play elements cut out of the touch screen as well (2026-11-14: do it
+properly, RE based, instead of copying patches of the bottom screen). Play gets our own HUD drawn from
 the game's state (plans/pc-controls-hud.md, "Rule"); the cut-out pieces are deleted when it lands.
 The menus showing the touch screen whole is a stopgap.
 

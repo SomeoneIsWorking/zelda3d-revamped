@@ -8,8 +8,8 @@ updated: 2026-12-05
 
 # Smooth ground where its faces join
 
-User, 2026-12-02 (Fedora), after the ground fade landed: "[quote removed]"
-.
+User, 2026-12-02 (Fedora), after the ground fade landed: the joins between ground faces could be
+smoothed too, so they do not read as sudden changes of angle.
 
 The remakes' floors are coarse triangles; where two meet at an angle (a slope's foot or top, a
 mound) the ground shows a sudden fold. The faces are to be smoothed so the ground bends there.

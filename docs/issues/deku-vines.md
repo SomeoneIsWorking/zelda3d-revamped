@@ -44,10 +44,8 @@ sprite column's empty top rows, so whether any plant is missing in play.
 
 ## The user's memory of it
 
-User, 2026-11-27 (Fedora), after the shots above looked fine:
-
-> [quote removed]
-> [quote removed]
+User, 2026-11-27 (Fedora), after the shots above looked fine: the shots look fine, but they
+remember misaligned segments like the grass issue reported earlier, which may be fixed with it.
 
 So the vine defect is probably the same as `ground-texture-seams.md`: segments that don't line up
 where the faces meet, rather than a texture drawn off the game's layout.
@@ -59,8 +57,8 @@ The climbing walls (`dg01_tuta_01*`) are the player's choice since 2026-12-08 (t
 over the card), in relief by default: the card's painting, its
 joins fixed, inflated by a round profile of its distance to its edge and drawn by the host GPU
 over the card in the card's own texture and colour, shaded from a normal map of the relief, the
-tree's wall showing through the gaps (`docs/plans/3d-vegetation.md`, "[quote removed]"
-). Proof at room 0's wall, scene 0 (`scratch/lanes/vines/proof/relief-*`). Collision is the
+tree's wall showing through the gaps (`docs/plans/3d-vegetation.md`, "The climbing walls in
+relief"). Proof at room 0's wall, scene 0 (`scratch/lanes/vines/proof/relief-*`). Collision is the
 card's, untouched. The designed bark vines before it (`woven-*`) are the "Custom" choice. The first
 relief (4 units high at most) did not read as 3D in the videos; it stands about a vine's width off
 the wall now, with darker undersides and feet and a blended shadow
@@ -77,7 +75,7 @@ has.
 ## The misaligned segments: the pack's art (2026-12-08)
 
 The user confirmed (2026-12-08) that the row where the climbing wall card's pieces meet, as in
-`scratch/lanes/vines/proof/climb-card-seams-offline.png`, is the "misaligned segments" they saw.
+`scratch/lanes/vines/proof/climb-card-seams-offline.png`, is the misaligned segments they saw.
 
 The card's own UVs jump at its piece edges by design: room 0's wall card (mesh 9, 337 triangles)
 has 74 shared edges whose two sides take different texels, a quarter of the texture across

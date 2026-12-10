@@ -10,15 +10,15 @@ updated: 2026-12-08
 
 # Visible seams in the ground's texture
 
-User, 2026-11-27 (Fedora, 3840x2160, OoT3D, Kokiri Forest): bug report "[quote removed]"
-(`<user>/bug-reports/20261127-124217`).
+User, 2026-11-27 (Fedora, 3840x2160, OoT3D, Kokiri Forest): a bug report of visible texture
+seams (`<user>/bug-reports/20261127-124217`).
 
 The grass shows straight diagonal lines where its triangles meet: the texture does not continue
 across them.
 
-The user, the same day, on the Deku Tree vines (`deku-vines.md`): "[quote removed]"
-. Then, while this was being traced: "[quote removed]"
-, and "[quote removed]"
+The user, the same day, on the Deku Tree vines (`deku-vines.md`): they remember misaligned
+segments like this grass issue. Then, while this was being traced: probably an emulator bug, and
+the question why a debugger was not used.
 
 ## Investigation
 
@@ -90,7 +90,7 @@ patchwork fix cannot touch it: the two sides are different images, lit and tinte
 
 The Deku Tree vines (`deku-vines.md`) are walls, which this does not map; they are still open.
 
-User, 2026-12-02 (Fedora): "[quote removed]" — the line between the two ground textures. Fixing it
+User, 2026-12-02 (Fedora): fix it — the line between the two ground textures. Fixing it
 by a cross-fade strip at every edge where two ground textures meet (the first of the two ways above).
 
 ## Fix: the ground faded over its neighbours

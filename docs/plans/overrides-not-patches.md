@@ -8,10 +8,9 @@ updated: 2026-12-09
 
 # Overrides instead of memory patches
 
-User, 2026-11-26 (Fedora): "[quote removed]", "[quote removed]"
-, "[quote removed]", "[quote removed]"
-
-.
+User, 2026-11-26 (Fedora): replace these memory patches with function overrides. Instead of
+patching memory to move items, override the function that builds the menu and have it build the
+menu the way we want.
 
 A change to the game's behaviour is a function of ours that replaces the game's at its entry
 (`hooks.s`: a branch at the first instruction, checked against the game's word), never a patched

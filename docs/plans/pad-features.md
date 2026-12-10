@@ -8,8 +8,8 @@ updated: 2026-12-05
 
 # Pad features: right-stick free camera (OoT3D and MM3D)
 
-User: "[quote removed]"
-. Glyphs: [xbox-glyphs.md](xbox-glyphs.md). Each feature is our own
+The user asked for a right-stick free camera, chord buttons for item uses (on top of Y and B),
+Xbox glyphs, and whatever else fits. Glyphs: [xbox-glyphs.md](xbox-glyphs.md). Each feature is our own
 code in the MIT patch, with a toggle in the per-game options menu, on by default.
 
 The app feeds the host's right stick to the 3DS C-stick and the triggers to ZL/ZR
@@ -63,7 +63,7 @@ Replaced by our own item slots, where LB with A, B, X and Y are slots 8 to 11
 ([pc-controls-hud.md](pc-controls-hud.md)); `chord_items.cpp` is gone from both patches.
 
 ## Gyro aim, mouse and controller apart
-User (2026-11-25): "[quote removed]".
+User (2026-11-25): gyro aim is to be an option toggled separately for the mouse and the controller.
 Two options, both on by default: the mouse turning the game's gyroscope look (`MouseAim`, today
 always on) and a controller's own gyroscope doing the same. The pad's gyroscope is not read yet:
 it needs SDL's gamepad sensor (`SDL_SetGamepadSensorEnabled`, `SDL_SENSOR_GYRO`) turned into

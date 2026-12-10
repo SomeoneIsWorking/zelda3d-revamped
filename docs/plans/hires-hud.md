@@ -8,9 +8,9 @@ updated: 2026-12-05
 
 # High-resolution HUD textures (OoT3D first, MM3D after)
 
-User: "[quote removed]"; "[quote removed]"
-
-.
+The user: the UI needs high-resolution textures too. Our own one-screen UI may be made from the
+4K assets rather than drawn by hand; only missing parts are drawn by hand, in port-assets, which
+we use and extend.
 
 Henriko's 4K pack replaces the base game's UI textures by hash, but The One Screen draws its HUD
 with its own textures (the LB/RB/X/Y/A/B circles, the ITEMS/GEAR cross), which stay at its low

@@ -7,28 +7,26 @@ created: 2026-11-27
 
 # Real 3D grass and vines
 
-User, 2026-11-27 (Fedora): "[quote removed]"
-
-
-
+User, 2026-11-27 (Fedora): two mod plans for much later, real 3D grass and 3D vines instead of
+flat textures.
 
 Scheduled for much later, after the current reports.
 
-User, 2026-12-02 (Fedora), after the grass line was traced to two ground textures meeting: "[quote removed]"
-. The vines are now wanted, not later (`real-shadows.md`
+User, 2026-12-02 (Fedora), after the grass line was traced to two ground textures meeting: fix it,
+and make 3D vines and real shadows too. The vines are now wanted, not later (`real-shadows.md`
 for the shadows).
 
 - **Vegetation:** grass drawn as real 3D blades where the game draws a flat grass texture on the ground.
 - **Vines:** vines as 3D geometry where the game draws a flat vine texture (for example the climbable
   vine walls and the hanging vines inside the Deku Tree, `docs/issues/deku-vines.md`).
 
-User, 2026-12-02 (Fedora), circling the grass tufts in a colour-probe shot of Kokiri Forest: "[quote removed]"
-. The tufts are `s04_kusa_03` (room `spot04_0`,
+User, 2026-12-02 (Fedora), circling the grass tufts in a colour-probe shot of Kokiri Forest: these are
+the ones to replace with real 3D grass. The tufts are `s04_kusa_03` (room `spot04_0`,
 mesh 2): flat crossed cards with an alpha-tested grass texture standing on the ground. They are to
 become real 3D grass.
 
-User, 2026-12-02 (Fedora), after the ground fade landed: "[quote removed]"
-. The same `s04_kusa_03` tufts; now the next work.
+User, 2026-12-02 (Fedora), after the ground fade landed: the 2D grass (the green ones in the UV shot)
+is to be replaced with real grass. The same `s04_kusa_03` tufts; now the next work.
 
 `s04_kusa_03` is 163 upright quads, about 65 units long and 15 tall, along the ground's edges,
 alpha-tested and drawn both sides. Real blades at about one per 3 units come to about 4000 blades,
@@ -54,8 +52,8 @@ with grass (`scratch/runs/grass-tour`) loads and draws each.
 
 Not yet: MM3D (its set names no grass), the vines, wind.
 
-User, 2026-12-02 (Fedora), after the grass blades landed: "[quote removed]"
-. The blades are to grow beyond the game's own cards: spread over the
+User, 2026-12-02 (Fedora), after the grass blades landed: the grass may spread around as part of
+the vegetation task. The blades are to grow beyond the game's own cards: spread over the
 grass ground as part of the vegetation work.
 
 ## Spread grass: built (2026-12-02)
@@ -96,8 +94,8 @@ lighting (read from the marker's draw in Kokiri Forest).
 
 ### More lawn grass (asked 2026-12-02, Fedora desktop)
 
-On the first runtime lawn in Kokiri Forest and Hyrule Field: "This is very good, can we spread it
-more? more grass?" The lawn should cover the green ground more densely and reach further.
+On the first runtime lawn in Kokiri Forest and Hyrule Field, the user liked it and asked for more
+of it, spread wider. The lawn should cover the green ground more densely and reach further.
 
 Built the same day: tufts of 80 blades over 9 units instead of 40 over 5, one to 400 square units
 instead of 900 (about 4.5 times the blades on the ground), the table cut to 5 bytes a tuft so the
@@ -105,19 +103,18 @@ larger scenes fit (see above).
 
 ### Cover the grass, sway, and bend underfoot (asked 2026-12-02, Fedora desktop)
 
-On the dense lawn's screenshots: "looks very nice, you can cover the grass surfaces with this
-without making it lag if you can". "Also I only saw your screenshots so idk how they behave in the
-game, do they sway? and I think we can make it affected by being stepped over like you know then
-revert them back after stepped off". "There should be rendering techniques for efficient
-multi-grass rendering that I don't know about like object grouping? What do you think?"
+On the dense lawn's screenshots, the user: it looks good; cover the grass surfaces with it if it
+can be done without lag. Does it sway in the game? Blades should bend when stepped on and come back
+after. There may be rendering techniques for drawing a lot of grass efficiently, such as grouping
+objects.
 
 - Cover every grass surface with the lawn, as far as it can go without lag.
 - The blades sway.
 - Grass stepped on bends under Link and stands back up once he steps off.
 - Draw many tufts cheaply by grouping them.
 
-On the grouped-tuft proposal (skinned tufts within the 3DS GPU's limits), the same day: "Well we
-don't have to be bound by 3DS for anything imo". The grass need not stay within what the 3DS
+On the grouped-tuft proposal (skinned tufts within the 3DS GPU's limits), the same day, the user:
+nothing has to stay within the 3DS. The grass need not stay within what the 3DS
 hardware can draw.
 
 ## Lawn grass drawn by the host GPU: built (2026-12-02)
@@ -149,8 +146,8 @@ emulated PICA200 into a native pass of the fork's renderer; the patch's tuft mod
   within a foot's reach part away from it and stand back up within about a second.
 - Reach and density: blades to the edge of the visible lawn with distance LOD (fewer blades, wider
   far away), counted in draws and blades per present against the lawn off (perf-units).
-- Only the z3d app draws it; stock Azahar and a real 3DS get no lawn. The user, the same day: "I
-  don't care about plain Azahar and 3DS".
+- Only the z3d app draws it; stock Azahar and a real 3DS get no lawn. The user, the same day:
+  plain Azahar and the 3DS do not matter.
 
 Baseline, the PICA lawn (2026-12-02, `perf_run.py --threads`, two runs a side, Kokiri Forest
 standing 10 s in the lawn after boot and two warps, harness at render scale 3): the `z3d` thread
@@ -227,8 +224,8 @@ kind's textures (`"vines": {"hang": ...}`). The scene's collision is not touched
 
 The user, through the coordinator, 2026-12-08: the vines wanted in 3D are the climbable walls
 (`dg01_tuta_01*`), drawn by a host pass like the lawn's, the card behind them, collision untouched.
-After the designed vines below: "[quote removed]"
-, and the wall behind the vines must show through
+After the designed vines below: fix the 2D vines' seams, then inflate the texture into 3D, and
+the wall behind the vines must show through
 their gaps as it does on the card, not become a flat brown slab.
 
 What is built:
@@ -319,8 +316,8 @@ What is built:
 
 #### The player's choice: "Climbing vines" (2026-12-08)
 
-Two choices since 2026-12-10. The user: "[quote removed]"
-. The
+Two choices since 2026-12-10. The user found the designed and the relief vines mostly bad, and the
+cards without seam fixes not worth keeping, so the choices are ivy or the seam-fixed card. The
 choices are "Seam fix"[quote removed]"Ivy" (1, the default). The
 relief and the designed vines are gone with their files: `vine_tubes.py`, the relief half of
 `vine_walls.py` (which keeps the cards cleared under the ivy, the patch's plain wall and the
@@ -368,7 +365,7 @@ some hanging off the edges. The ivy lane built it ("## Ivy"[quote removed]"Ivy".
 
 #### Designed vines (built 2026-12-08, removed 2026-12-10)
 
-After the first host build the user said: "[quote removed]" The
+After the first host build the user said these did not look like 3D vines. The
 coordinator's brief then: designed vines, not traced ones; a host shader of their own (bark, round
 shading, a dark band at the wall, a shadow on it); the card's painted vines hidden. Built (commit
 "[quote removed]"): trunks, vines and tendrils
@@ -438,8 +435,8 @@ draw`; `patch/oot3d/lawn_grass.cpp`; `app/src/lawn_host.cpp`):
 - Then the card is covered (`ivy._cover`): points every 3 units over it, and wherever no stem
   passes within 4.5 units (a leaf's reach) a stem of branch length is seeded, any heading, until
   no more than 2 % of the points are bare. The user, 2026-12-09, of Kokiri Forest's patch with
-  the seeds alone, its lower half bare rock: "[quote removed]"
-. Kokiri Forest's ivy went from 3187 instances to 6665; the other scenes'
+  the seeds alone, its lower half bare rock: the wall needs more ivy; that part hardly looks
+  climbable. Kokiri Forest's ivy went from 3187 instances to 6665; the other scenes'
   from 3 to 60 % more.
 - Each stem step is one instance of the marker with the leaf at its end: the leaf on a 0.3-unit
   stalk, 4 to 7.5 units long (smaller at a stem's tip), alternating sides, drooping and standing
@@ -465,7 +462,7 @@ ivy on and off alike.
 
 ### The card under the ivy (2026-12-09)
 
-The user, 2026-12-09: "[quote removed]". Until
+The user, 2026-12-09: the bigger issue is that the painted vines should be hidden under the ivy. Until
 then the ivy drew over the seam-fixed card, so the pack's painted vines showed through the gaps
 between the leaves. The ivy's darker tone is not a problem to them; the leaves are unchanged.
 
@@ -476,8 +473,8 @@ between the leaves. The ivy's darker tone is not a problem to them; the leaves a
   with each patch's texel box painted over with the plain wall beside it (`vine_walls.region_wall`,
   the set's vines `"region_walls"`: Kokiri Forest's cliff rock `s04_kabe_01r`, stretched over the
   patch's tile). The user, 2026-12-09, of a first cut that filled the patch with the blurred colour
-  between its painted leaves (near black, a dark slab in the cliff): "[quote removed]"
-.
+  between its painted leaves (near black, a dark slab in the cliff): it should look like the walls
+  beside it.
 - The app (`vine_host.cpp`) selects it while the choice is Ivy, as it selects the tubes' variant
   for Custom: the switch stays live, no reinstall. The other three choices select what they did.
 - Every alpha-tested card has the room's geometry behind it (a ray against the card's normal into

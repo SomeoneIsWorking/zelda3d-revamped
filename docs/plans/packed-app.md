@@ -8,11 +8,10 @@ updated: 2026-12-05
 
 # Packed app (harness as the product)
 
-User: "[quote removed]", "[quote removed]"
-, and "[quote removed]"
-
-
-.
+The user prefers a packed app: it allows hotswap and a per-game options menu. The harness itself
+becomes an app with its own menu, shipped as an app plus mods rather than a libretro core. For
+licensing, licensed mods are not shipped; the app supports them through compatibility layers, and
+the user's own installation has them.
 
 ## What it is
 A windowed app grown from `harness/`: it loads the Azahar core from our fork, runs one game, and
@@ -31,8 +30,7 @@ own patches and of texture packs.
 - The user's own install keeps all current mods: the app reads the same sets `z3dmods install` uses.
 
 ## Licensing facts
-- User: "[quote removed]", then "[quote removed]"
-. The app loads the Azahar core (GPL-2.0-or-later) in process, so a
+- The user wants no restrictions, and an app running the Azahar core underneath. The app loads the Azahar core (GPL-2.0-or-later) in process, so a
   distributed build is a combined work under the GPL: it ships with the full source. Our own files
   stay MIT. GPL mods (DekUI, Project Restoration) are evidence only; their code is never copied.
 - Third-party mods without a permissive license are never redistributed; the compatibility loaders
@@ -56,7 +54,7 @@ own patches and of texture packs.
   none of it can ship prebuilt.
 
 ## The installer: the Python tools ship beside the app
-User: "[quote removed]" from their own files: the app plus
+The user asked for an installer that sets everything up from their own files: the app plus
 mods, no licensed mods shipped.
 
 Decided: the package carries the tools (`tools/z3dmods`, its locked environment and a Python
@@ -91,12 +89,12 @@ The C++ rewrite stays the fallback if a platform cannot carry a Python runtime (
   line) and runs them as child processes whose printed lines it reads (`app/src/tool_process`).
 - `app/src/set_install`: a game wants a setup when its options manifest
   (`Azahar/load/mods/<title id>/z3d-options.json`) is missing from the user folder, or names
-  other inputs than the library does ("[quote removed]" below). It runs
+  other inputs than the library does ("A set made by another package" below). It runs
   `<tools> setup --user <folder> <dump>`.
-- The picker's bottom line for such a game reads "[quote removed]", or "[quote removed]"
-. A opens a screen of its own, "Setting up <title>" over the setup's
+- The picker's bottom line for such a game reads "A  Set up from your game", or "A  Set up
+  again for this version". A opens a screen of its own, "Setting up <title>" over the setup's
   last line; when it ends with the set in place the game boots with its options read again,
-  otherwise the screen says "Setup failed"[quote removed]"! ")
+  otherwise the screen says "Setup failed" over the refusal (the lines that start with "! ")
   until A.
 - `z3dmods setup --user <folder> <dump>` (`tools/z3dmods/setup.py`) finds the set by the dump's
   title ID and runs `install` on that dump into `<folder>/Azahar/load`.
@@ -115,7 +113,7 @@ The C++ rewrite stays the fallback if a platform cannot carry a Python runtime (
   library; `--mods <folder>` keeps the mods folder. The app then reads the library and opens
   the picker.
 - `z3d --roms <folder> --mods <folder>` still sets them from a terminal, for a maintainer.
-- The picker's options end in "[quote removed]", which asks both again, each showing
+- The picker's options end in "Games and mods folders", which asks both again, each showing
   the folder set now; a question dismissed keeps its folder.
 
 ### The player's mod downloads
@@ -128,7 +126,7 @@ The C++ rewrite stays the fallback if a platform cannot carry a Python runtime (
 - The folder is `env-assets/downloads` in a checkout, and in a package the one the first run
   asked for (`"mods"` in `folders.json`), `<user>/mods` without one.
 - Refusals are written for the player: a file that is not a decrypted dump, a dump of another
-  revision ("[quote removed]"), a mod that is missing, a mod with a
+  revision ("It needs Majora's Mask 3D (USA) (Rev 1)"), a mod that is missing, a mod with a
   file that differs.
 
 ### The prebuilt patch
@@ -171,7 +169,7 @@ The C++ rewrite stays the fallback if a platform cannot carry a Python runtime (
   (port-assets' sets and key typeface), `fonts/` (the picker's), `LICENSE`;
 - `SOURCE.txt`, the GPL's source: the commit of this repository and of every checkout the build
   was made from (`tools/z3dmods/sources.py`: the core, Lucent, setup-ui, RmlUi, port-assets),
-  marked "[quote removed]" where a checkout's tracked files differ from it;
+  marked "with uncommitted changes" where a checkout's tracked files differ from it;
 - `licenses/`: the core's GPL and the licences its externals carry, Lucent's, setup-ui's and
   RmlUi's, the SDL libraries' as the image installed them, each other library's Ubuntu
   `copyright` file (by the package that owns the file), CPython's, and a `README.txt` that
@@ -268,8 +266,8 @@ maintainer's:
 - The Ally, `pk-ally2`: the package installed by `z3dmods shortcut --host ally` over sets an
   older package made, The One Screen left in its mods folder as the `.tar.gz` its site gives,
   the launcher started in a headless Gamescope with only `dirname` and `readlink` on its PATH
-  (no ImageMagick, no clang, no uv), real keys. Both tiles read "[quote removed]"
-. A on Ocarina of Time 3D shows "Unpacking the-one-screen-...tar.gz", the setup ends
+  (no ImageMagick, no clang, no uv), real keys. Both tiles read "A  Set up again for this
+  version". A on Ocarina of Time 3D shows "Unpacking the-one-screen-...tar.gz", the setup ends
   after 25 s and Start reaches file select with the player's "Link" file; A on Majora's Mask
   3D, 28 s, and its title with the 4K pack. Back on the picker the Ocarina tile reads "A  Play",
   and each game's manifest holds its library entry's `"inputs"`.
@@ -278,8 +276,8 @@ maintainer's:
   by side show the same pad glyphs in the same places.
 - The failure screen (`z3dmods inputtest setup-wrong-dump`, `setup-missing-mod`,
   `setup-different-mod`): "Setup failed" over "... is not the dump this setup was made for /
-  It needs Majora's Mask 3D (USA) (Rev 1)"; over "[quote removed]"
-; over "... is not
+  It needs Majora's Mask 3D (USA) (Rev 1)"; over "Project Restoration ... is missing from your
+  mods folder / Get it from <its releases page> / Unpack it into <the folder>"; over "... is not
   the version this setup was made for / Different: exheader.bin". A goes back to the tiles.
 
 ## Not built

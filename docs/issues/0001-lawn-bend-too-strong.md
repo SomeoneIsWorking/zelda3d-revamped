@@ -9,7 +9,8 @@ created: 2026-12-05
 updated: 2026-12-06
 ---
 
-User, 2026-12-05 (Fedora, OoT3D): "[quote removed]".
+User, 2026-12-05 (Fedora, OoT3D): the grass bending under walkers is what they asked for, but
+the effect is too strong: it reads as a tank rolling over the grass, not a child walking over it.
 
 The bending is docs/plans/3d-vegetation.md "Cover the grass, sway, and bend underfoot": the patch's footstep trail (patch/oot3d/lawn_grass.cpp) and the host lawn pass (video_core/lawn.h, lawn_host).
 

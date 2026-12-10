@@ -8,12 +8,12 @@ updated: 2026-12-05
 
 # Pressing B crashes the game
 
-User, 2026-11-27 (Fedora): "[quote removed]".
+User, 2026-11-27 (Fedora): pressing B crashes the game.
 
 Reported after the OoT3D hook sites became overrides (3aba98c to 3eae04b).
 
-User, 2026-11-27 (Fedora): "[quote removed]"
-B is the keyboard's bug report key; Escape crashed too, pressed to skip a
+User, 2026-11-27 (Fedora): B is the bug report key; Escape crashed too, pressed to skip a
+cutscene, and they asked whether Escape exits. B is the keyboard's bug report key; Escape crashed too, pressed to skip a
 cutscene.
 
 ## Cause
@@ -35,5 +35,5 @@ canvas makes its own; the game's next frame after the screen makes the core's ag
 nested KWin the options open and close, the app lives, no fifo error is logged and the game
 presents at 60 flips a second after the close.
 
-Resolved: the user, 2026-12-05 (Fedora), named it among the things "[quote removed]"; the
+Resolved: the user, 2026-12-05 (Fedora), named it among the things done a while ago; the
 fix is the WindowLoan (0f08fe7).

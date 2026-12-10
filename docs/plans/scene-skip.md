@@ -9,16 +9,16 @@ updated: 2026-12-08
 
 # Press-Start scene skip
 
-User, 2026-12-03 (Fedora, OoT3D), in bug report 20261203-121224: "[quote removed]"
-. User, 2026-12-05 (Fedora), active list: "[quote removed]"
-.
+User, 2026-12-03 (Fedora, OoT3D), in bug report 20261203-121224: a button to skip the chest opening,
+like the cutscene skip. User, 2026-12-05 (Fedora), active list: more skips, such as the chest
+opening.
 
 Start skips the long fixed scenes the game holds the player in and plays over and over (a chest's
 opening, a door, a switch's or an actor's camera look), as the cutscene skip
 ([cutscene-skip.md](cutscene-skip.md)) skips a scripted cutscene, in both games.
 
 ## Which scenes
-Found by RE (what the game itself treats as "[quote removed]") and by play:
+Found by RE (what the game itself treats as "the player is held") and by play:
 - What holds the player is one test in each game, the one the game uses to ignore the player's
   input and Start's pause: OoT3D's `Player_InBlockingCsMode` (0x35DB20), MM3D's `Player_Update`
   (0x204A04): `stateFlags1 & PLAYER_STATE1_IN_CUTSCENE` (0x20000000) or the player's `csMode` /
@@ -47,11 +47,11 @@ Found by RE (what the game itself treats as "[quote removed]") and by play:
   `Play_Main`'s `CutsceneManager_Update` and `CutsceneManager_ClearWaiting`, which start an
   actor's queued camera scene (a chest's item-get camera, which Link turns to face): without them
   Link turned to the main camera behind him and the item camera ended at his back
-  (decomp/mm3d `docs/camera.md` "[quote removed]"). And while any object of the play state
+  (decomp/mm3d `docs/camera.md` "The cutscene manager"). And while any object of the play state
   is still loading, a sleep of 1 ms at a time (at most a second) with `Object_UpdateEntries`: a
   file read finishes only while the game thread sleeps, as between frames, so a mask
   transformation's form never loaded inside the skip and the skip spent its 600 ticks waiting
-  (decomp/mm3d `docs/camera.md` "[quote removed]").
+  (decomp/mm3d `docs/camera.md` "Loads inside the scene skip").
 - When: Start pressed (its edge in the pad's held word: OoT3D leaves Start out of
   `buttonsPressed` during a camera look) while the player was already held when the frame's
   first tick began, so the game had ignored it. A bound of 600 ticks.

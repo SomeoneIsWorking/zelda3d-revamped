@@ -32,8 +32,8 @@ Ocarina of Time 3D (USA, 0004000000033500) and Majora's Mask 3D (USA, 0004000000
 - `... z3dmods run <game> <name> --harness <steps...>`: the same steps on the harness (the z3d
   app hidden: frame-exact, savestates, watchpoints) on a copy of the player's data;
   `--no-textures` turns the set's textures off; `--host ally` runs the app on the Ally, where every
-  game run goes (user, 2026-12-05, Fedora desktop: "[quote removed]"), and
-  where the sets are built too (user, 2026-12-05, Fedora desktop: "[quote removed]"; Fedora is
+  game run goes (the user, 2026-12-05, Fedora desktop: no game runs on Fedora), and
+  where the sets are built too (the user, the same day: building on the Ally is fine; Fedora is
   short on RAM). Each checkout's app, sets and run folders are mirrored to
   `~/agents/z3d-mods/remote/<checkout folder>` there and the run folder comes back.
   `... z3dmods install <game> --host ally` builds the set there, in the Ally's one shared

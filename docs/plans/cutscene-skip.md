@@ -8,7 +8,7 @@ updated: 2026-12-05
 
 # Press-Start cutscene skip (OoT3D and MM3D)
 
-User: "[quote removed]".
+The user asked for a cutscene skip mod on Start; none exists, so we make one.
 
 ## What it does
 During a skippable cutscene, Start ends it: the game lands in the state it would reach by watching
@@ -27,7 +27,7 @@ to the end (flags, items, time of day, entrance, music), with no other change.
   rest. Inside that frame the patch runs the game's own cutscene interpreter for every remaining
   frame up to the script's end frame, so every command the script would have issued (destination,
   flags, time of day, music, the stop command) runs in order, and the game ends the cutscene itself.
-  It sets no flags of its own. User: "[quote removed]".
+  It sets no flags of its own. The user wants a skip, not a fast forward.
 - Text: a text command holds its end frame while the textbox is open. On a hold the skip closes
   the box once, stops stepping for that game frame, and resumes once the game has finished closing
   it; closing again every frame stalls the cutscene. A choice is never closed: the skip
@@ -80,7 +80,7 @@ to the end (flags, items, time of day, entrance, music), with no other change.
   71 as watching does. At its frame 100 the save context differs from watching only in +0x15B4.
 - MM3D milk run raid (`climia_raiders.jdb`, the game's one script that asks; reached from a new
   file with `poke:0x77643E,01 poke:0x776447,80` and day 2, 18:45 poked into the save, then
-  `warp:0xCE20`): Start at frame 100 runs to "[quote removed]" at 662 and
+  `warp:0xCE20`): Start at frame 100 runs to "Do you understand?" at 662 and
   waits. Yes ends the cutscene at 750 in the arrow minigame; No closes Cremia's reply and asks
   again, as watching does after her explanation. At the cutscene's end the save differs from
   watching only where two watched runs differ too (+0x1380..0x1393 and +0x1A88).

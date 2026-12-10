@@ -11,11 +11,10 @@ updated: 2026-12-05
 The format is the Slant Stage (the `slant-stage` skill holds it); this plan holds what is
 particular to this app and Azahar.
 
-The title picker becomes both games running side by side (user, 2026-11-17): "[quote removed]"
-
-
-, and "[quote removed]"
-.
+The title picker becomes both games running side by side (user, 2026-11-17): both games side by
+side with a slanted separator, the selected game wider, the other grey and paused; on a pick the
+slant slides off to the side, the picked game fills the screen and the other stops. Both cores run
+at once, the loop advancing only the selected game, and the other unloads after the pick.
 
 ## Behaviour
 

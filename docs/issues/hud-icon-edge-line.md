@@ -8,8 +8,8 @@ updated: 2026-12-05
 
 # A line under the F key
 
-User, 2026-11-27 (Fedora, 3840x2160, OoT3D, Kokiri Forest): bug report "[quote removed]"
-(`<user>/bug-reports/20261127-124315`).
+User, 2026-11-27 (Fedora, 3840x2160, OoT3D, Kokiri Forest): a bug report of a texture seam under the F
+key (`<user>/bug-reports/20261127-124315`).
 
 A thin dark vertical line runs down from the F key's left edge, the height of the View eye beside
 it. It shows with the keyboard last (`device keyboard` on the report's state).

@@ -10,10 +10,10 @@ updated: 2026-12-08
 
 # Grass drawn in the air
 
-User, 2026-12-03 (Fedora, 3840x2160, OoT3D, Kokiri Forest by the Know-It-All house): bug report
-"[quote removed]" (`<user>/bug-reports/20261203-121120`). User, 2026-12-08 (Fedora,
-Kokiri Forest at night, Link on the boardwalk by a house's trunk): bug report "[quote removed]"
-(`<user>/bug-reports/20261208-182559`;
+User, 2026-12-03 (Fedora, 3840x2160, OoT3D, Kokiri Forest by the Know-It-All house): a bug report
+of grass in the air (`<user>/bug-reports/20261203-121120`). User, 2026-12-08 (Fedora,
+Kokiri Forest at night, Link on the boardwalk by a house's trunk): a bug report that the mouse
+camera does not work there and grass floats in the air (`<user>/bug-reports/20261208-182559`;
 its camera half is 0048).
 
 Observed: grass blades floating above the ground: tufts on the cliff face, and tall blades in front

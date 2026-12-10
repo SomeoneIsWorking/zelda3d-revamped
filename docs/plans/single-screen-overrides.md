@@ -8,9 +8,9 @@ updated: 2026-12-05
 
 # Both games on one screen by overrides
 
-User, 2026-12-03 (Fedora desktop), on the screen layout option: "[quote removed]"
-, then "[quote removed]"
-.
+User, 2026-12-03 (Fedora desktop), on the screen layout option: there is no reason to have one;
+both games are to reach single screen through RE-based overrides, with no patches and no drawing
+part of one screen onto the other.
 
 ## What it means
 - The screen layout option goes. Each game runs on the top screen alone; the app shows that one

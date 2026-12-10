@@ -8,13 +8,13 @@ updated: 2026-12-05
 
 # PC controls and our own HUD (OoT3D and MM3D)
 
-User (2026-11-14): "[quote removed]"
-
-.
+User (2026-11-14): the chord plus ABXY gives more item slots; no existing binding has to be kept.
+They also asked for a custom HUD with Xbox glyphs, a keyboard HUD hotswapped in (keys 1 to 8 for
+items), and mouse aim.
 
 ## Layout (decided 2026-11-14)
-User: "[quote removed]", then "[quote removed]"
-. Fable's design (modern verbs on fixed buttons, D-pad slots) plus the user's LB chord,
+The user: do what a PC game with Xbox controller support would do, and just make something.
+Fable's design (modern verbs on fixed buttons, D-pad slots) plus the user's LB chord,
 whose objection (a hidden layer) our HUD answers by drawing the chord page while LB is held.
 Same layout in both games. Built: `app/src/pad_input.cpp` holds every table, and `z3d --keys`
 prints the keyboard's and the mouse's.
@@ -51,40 +51,40 @@ prints the keyboard's and the mouse's.
 | Tab | Item screen; M map; Enter pause (outside play Enter is Start) |
 | Esc | The app's options over the held game; Esc again goes back |
 
-User (2026-11-24): "[quote removed]"
-,
-and "[quote removed]". To build:
+User (2026-11-24): Escape opening save and Tab opening the inventory is wrong, since in the game
+those are one screen; separate the game's own inventory and save from the port's settings instead.
+And no fake overlays either: everything RE based. To build:
 
 - Built: Esc and the pad's View hold the game and open its options (`OptionsMenu`, the picker
   tile's X screen) over it; Esc, View or B go back and the same game plays on, a layout or
   resolution change remaking its screens around it (`inputtest settings`). The game's own Start
   moved to Enter (Pause in play, Start outside it); the pad's map and Select moved to LB with View.
-- OoT3D's item screen and song list: the game draws the slots, not the app ("don't draw panels
-  over the game, mod the game to add those panels"). The patch builds layouts of the item screen's
+- OoT3D's item screen and song list: the game draws the slots, not the app (no panels drawn over
+  the game: the game is modded to add them). The patch builds layouts of the item screen's
   own kind: its column of stone at the top screen's right edge and, for each slot, the play HUD's
-  ring ("our circles ... would match the ingame HUD") with the slot's item and count, and its label.
+  ring (our circles matching the in-game HUD) with the slot's item and count, and its label.
   The ring and the labels are cells of the message text's prompt sheet that the texture pack draws:
   the pad's glyph or, while the keyboard is in use, the slot's key. The pad's slots keep inside the
-  column ("too close to border").
+  column (they sat too close to the border).
   The item screen's own four buttons, their items, counts and letters go off the screen and the
   cursor stays on the grid. On the song list the same column is drawn after The One Screen's top
   screen copy of it. Places come from hud.toml's `[[slot]]`s (`patch/oot3d/slot_column.cpp`,
   `tools/z3dmods/slot_places.py`; decomp `docs/pause.md`, `docs/ocarina.md`). The pad's three
-  groups and the keyboard's column spread down the column's height ("empty space here"), and the
+  groups and the keyboard's column spread down the column's height (it was left empty), and the
   song list centres in the space left of the column (hooks.s `base_song_list_width`). The item
-  screen is our inventory ("make a custom inventory UI", "retain the game's style, especially the
-  game's own Back button"): a slate panel with a rounded cell under each item,
+  screen is our inventory (a custom inventory UI that keeps the game's style, above all the
+  game's own Back button): a slate panel with a rounded cell under each item,
   our pieces in the screen's own sheet, with the game's BACK, tabs, cursor and items on top
   (`patch/oot3d/inventory_screen.cpp`, `tools/z3dmods/menu_art.py`). The book shows behind it, the tabs are turned a quarter down the left edge with their
-  open sides on the screen's edge ("rotate the tabs on the bottom 90 and place them on the left";
-  hung along the top their open sides floated), the gear and map screens' tabs the same ("Map
-  should have the same tab layout"; `patch/oot3d/pause_screens.cpp` overrides each screen's builder, runs the game's and then places its quads, "override the function that builds the menu", `pause_quads.cpp`), BACK stays
+  open sides on the screen's edge (the bottom tabs turned 90 degrees and placed on the left;
+  hung along the top their open sides floated), the gear and map screens' tabs the same (the Map
+  takes the same tab layout; `patch/oot3d/pause_screens.cpp` overrides each screen's builder, runs the game's and then places its quads, an override of the function that builds the menu, `pause_quads.cpp`), BACK stays
   in the bottom left corner and the grid fills the space up to the slot column (`item_grid.cpp` overrides the four functions that
   know the grid's place, `ItemMenu_NodePosition`, `ItemMenu_PlaceCursor`, `ItemMenu_UpdateCursor`
   and `ItemMenu_UpdateTouch`; decomp `docs/pause.md`). `Touch_InRect`
   is overridden (`pause_screens.cpp`) so a pause screen's BACK and tabs answer where they are drawn, and the app
   turns a press beside the touch screen into a touch on its edge column (`GameWindow::pressBeside`).
-  The game's panel, which ended flat above BACK and the tabs ("the items border cuts short"), and
+  The game's panel, which ended flat above BACK and the tabs (the items' border stopped short), and
   its tabs' bar are off the screen. `inputtest pause-wide` clicks a cell, BACK, the Map tab and the map's Gear tab.
 - Nothing composited that the game does not draw: the item screen's column of number-key slots
   and the menus' whole touch screen (the stopgap below) give way to the game's own screens,
@@ -111,7 +111,7 @@ Menu is the item screen and not Pause as first decided: the game's Start in play
 where slots are set. Outside play (menus, the ocarina, a text box) every host button is the 3DS
 button of its name, the triggers L and R, the bumpers ZL and ZR.
 
-Songs on slots (user: "[quote removed]"). Built, both games.
+Songs on slots (the user: songs can go on item slots). Built, both games.
 - A learned song is assigned like an item: with the ocarina out, RB opens the song list, and a
   slot's input there takes the song on show.
 - Pressing the slot plays the song through the game's own path: the ocarina comes out and the
@@ -132,16 +132,16 @@ masks by context.
   minimap; MM3D's clock stays the game's own. It replaces pasting the touch screen into the
   play view; full-screen menus may still show the touch screen.
 - Each element sits where a console HUD puts it and occludes as little of the 3D view as possible.
-- Simple shapes are vector, drawn at the output resolution (user: "[quote removed]"
-): button
+- Simple shapes are vector, drawn at the output resolution (the user: icons stay from the texture
+  pack; only very simple shapes such as circles are SVGs): button
   rings, panels, the D-pad's cross, glyphs, key caps and the magic bar are port-assets SVGs
   rasterized at the window's size, never a bitmap scaled up. Every icon is the texture pack's
   copy of the game's art (the game's own without a pack): items, hearts, the rupee, the key,
   the carrots, the view icons and the A button's words.
 
 ### Rule (user, 2026-11-14)
-On the crop layout (`mm-ov2`, tabs and item buttons circled): "[quote removed]"
-.
+On the crop layout (`mm-ov2`, tabs and item buttons circled): no; do it properly, RE based,
+instead of copying patches of the bottom screen.
 - No piece of the touch screen's framebuffer is drawn in the play view. The `play` layout's
   pieces in `patch/mm3d/overlay.toml`, and the mouse mapping for them, are deleted when the HUD
   below replaces them; there is no second implementation.
@@ -158,26 +158,26 @@ On the crop layout (`mm-ov2`, tabs and item buttons circled): "[quote removed]"
 ### The buttons on the HUD
 - Top right, the same in both games: the pad's diamond (A with the action's word, X the sword, Y
   and B their slots) and RB's slot beside it; the D-pad's cross with its four slots under the
-  hearts and magic ("[quote removed]"). While LB is
+  hearts and magic (the D-pad's HUD moved under the hearts). While LB is
   held the diamond shows slots 8 to 11. A slot with a song shows a note.
-- The keyboard has its own layout in the same corner ("[quote removed]"): a bar
+- The keyboard has its own layout in the same corner (the keyboard needs its own HUD): a bar
   of slots 1 to 8 under their number caps, then the sword on the left mouse button and the action
   on E with its word. On the item screen the number keys' slots stand in a column on the game's
-  stone. The keyboard has no chord ("[quote removed]"): Shift+1 to 3 are gone.
+  stone. The keyboard has no chord (the keyboard needs no chord): Shift+1 to 3 are gone.
   An element's `device` (`pad` or `keyboard`, both without it) says which layout it belongs to.
 - Options: "HUD size" (0.5x to 1.5x, each element grown about the top screen's corner nearest its
-  middle) and "HUD opacity"[quote removed]"need options
-  for HUD size and opacity").
-- User: "[quote removed]", then the
+  middle) and "HUD opacity" (25% to 100%), the app's own rows for a set with a HUD (options
+  for the HUD's size and opacity were asked for).
+- The user: always show only A, B, X and Y, and their alternates while the chord is held; then the
   layout above added RB and the D-pad.
-- Counts sit on a dark plate that hangs below the ring, off the icon ("[quote removed]"
-; a bare count on the rim read "30" as "3.0").
+- Counts sit on a dark plate that hangs below the ring, off the icon (the numbers covered too
+  much of the icons; a bare count on the rim read "30" as "3.0").
 - The rupee, the key and the hearts are the game's own art, the texture pack's copy ("[quote removed]"
 ); frames, the meter and glyphs stay vector.
 
 ### Our own item slots (user, 2026-11-14)
-"[quote removed]"
-. Also: "[quote removed]"
+We need not stick to what the 3D games do: we move away from the I and II buttons and choose the
+inputs ourselves. Also, no item on the right stick's click.
 
 - Eleven slots, ours, the same in both games. The game's own item buttons are lanes the patch
   uses and the player never sees or binds.
@@ -250,7 +250,7 @@ On the crop layout (`mm-ov2`, tabs and item buttons circled): "[quote removed]"
   Restoration's shortcuts; that sheet is not drawn in play any more.
 
 ## Outline fonts
-User: "[quote removed]" (an outline font, crisp at any resolution). Every piece of text the HUD
+The user asked for SVG fonts too (an outline font, crisp at any resolution). Every piece of text the HUD
 draws, and the game's own text (dialog, menus, item names), renders from an outline font
 (TTF/OTF, SDF or MSDF) at the output resolution instead of the game's bitmap font scaled up. The
 font is permissively licensed and close to the game's look; first check whether the game's text
@@ -401,7 +401,7 @@ The path is texture replacement, in both games, with nothing drawn by the app:
   screen; Y, RB, D-Right and LB+A take the cursor's items and the panel shows them; each is used
   in play from its slot and the count falls; LB held shows slots 8 to 11; key 1 uses slot 1 with
   caps on the HUD; D-Down brings the ocarina, RB its song list, D-Up takes the song; from play
-  D-Up plays it (OoT3D: "You played the Sun's Song"; MM3D: the Song of Time, the return to the
+  D-Up plays it (OoT3D: "[quote removed]"; MM3D: the Song of Time, the return to the
   first day).
 - Saves: a file saved with slots set loads without the patch with the game's own buttons
   (OoT3D `ctl-save3`; MM3D `ctl-mmsave2`, `ctl-mmload`).
@@ -444,11 +444,11 @@ The path is texture replacement, in both games, with nothing drawn by the app:
   (`mm-wallet3`, `mm-wallet3-both`); wallet bits 3 read the same.
 - MM3D's View: the touch screen's icon for the look in the same places as OoT3D's, the eye,
   and the camera in first person (`mmview`: eye, first, keys; `mmview2`), from the state
-  `MainScreen_UpdateButtons` shows its cell by (decomp/mm3d `docs/hud.md`, "The view icon"). The
+  `MainScreen_UpdateButtons` shows its cell by (decomp/mm3d `docs/hud.md`, "[quote removed]"). The
   game's pictograph box icon there is left out: R3 and F press ZL, which looks. After the shared
   HUD changes for OoT3D's mount and View, `inputtest slots-mm3d` and South Clock Town (`mmreg`)
   read as before.
-- MM3D's clock stays the game's own, drawn with the 4K pack's art ("doesn't the 4k pack have one?"); the
+- MM3D's clock stays the game's own, drawn with the 4K pack's art (the user pointed out the 4K pack has one); the
   decomp names its widgets (`PlayHud.gameTimerGroup`) should it ever need to go.
 - OoT3D mounted: the HUD stays up on Epona (the game's visibility mode there is 12, not play's
   50), six carrots sit beside the hearts, whole for each boost left, and X shows the bow the game

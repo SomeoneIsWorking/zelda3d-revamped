@@ -8,7 +8,7 @@ created: 2026-12-05
 updated: 2026-12-05
 ---
 
-Found 2026-12-05 on Fedora, before putting several lanes on the Ally after the user said "[quote removed]".
+Found 2026-12-05 on Fedora, before putting several lanes on the Ally after the user said the Astro project no longer uses the Ally and a few agents could work there.
 
 ## Observed vs expected
 
@@ -28,7 +28,7 @@ a run can show another checkout's patch. Expected: a run shows its own checkout'
 Each checkout's mirror is `agents/z3d-mods/remote/<checkout folder name>`; the mod downloads,
 the same for every checkout, are one copy in `agents/z3d-mods/remote/downloads`, linked into each
 mirror's sources. The Ally's run lock (`agents/.heavy.lock`) is gone too, as the user asked
-(2026-12-06: "[quote removed]"); it also stuck for good after
+(2026-12-06: agents coordinate among themselves, and the locks go); it also stuck for good after
 a build, because the build container's conmon inherited the lock's descriptor.
 
 Shown 2026-12-06: `z3dmods install oot3d --host ally` then `z3dmods run oot3d ally-proof --harness

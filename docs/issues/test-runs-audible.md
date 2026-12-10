@@ -8,13 +8,13 @@ updated: 2026-12-05
 
 # The tools' runs play sound
 
-User, 2026-11-27 (Fedora): "[quote removed]"
+User, 2026-11-27 (Fedora): they can hear the test runs.
 
 Input tests (gamescope) and the nested Wayland check run the app windowed, so the core plays
 through cubeb on the user's speakers. A tool's run is silent.
 
-User, 2026-11-27 (Fedora): "[quote removed]"
-
+User, 2026-11-27 (Fedora): test runs silent and at unbounded speed where applicable; they need not
+wait for vsync.
 
 ## Fix
 `Z3D_SILENT=1` (or `--hidden`) gives the core the null sink, and `Z3D_UNPACED=1` (or `--hidden`)

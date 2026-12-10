@@ -9,14 +9,14 @@ updated: 2026-12-08
 
 # Faster pushing and climbing
 
-User, 2026-12-03 (Fedora, OoT3D), in bug report 20261203-121224: "[quote removed]"
-. User, 2026-12-05 (Fedora), active list: "[quote removed]"
-.
+User, 2026-12-03 (Fedora, OoT3D), in bug report 20261203-121224: another mod they meant to ask
+for, faster pushing and faster climbing. User, 2026-12-05 (Fedora), active list: faster climbing
+and faster pushing mods.
 
 Pushing blocks and climbing (ladders, vines, ledges) at a faster rate, each an option.
 
 ## Design
-- Two switches in Gameplay, both on by default: "[quote removed]" (`faster_push`) and
+- Two switches in Gameplay, both on by default: "Faster block pushing" (`faster_push`) and
   "Faster climbing" (`faster_climb`).
 - Pushing: `ObjOshihiki_Push` is overridden (`patch/oot3d/block_push.cpp`) and runs the game's
   steps with twice its acceleration and top speed and half its pause between pushes; the block

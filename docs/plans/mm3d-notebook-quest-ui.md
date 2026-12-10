@@ -7,17 +7,16 @@ created: 2026-12-03
 
 # MM3D: the Bombers' Notebook as a quest journal
 
-User, 2026-12-03 (Fedora desktop), on the notebook drawn on the top screen (75fee11): "[quote removed]"
-.
+User, 2026-12-03 (Fedora desktop), on the notebook drawn on the top screen (75fee11): the
+notebook is not good; it needs a custom design, like the quest UI of a regular single-screen game.
 
-User, 2026-12-03 (Fedora desktop), on Journal (db6d104): "[quote removed]"
+User, 2026-12-03 (Fedora desktop), on Journal (db6d104): not what they had in mind; it reuses the
+game's designs instead of asking how a single-screen game would design it.
 
-.
+User, 2026-12-03 (Fedora desktop), on the single-screen mockups: Majora's Mask already has a
+single-screen version, on the N64.
 
-User, 2026-12-03 (Fedora desktop), on the single-screen mockups: "[quote removed]"
-.
-
-User, 2026-12-03 (Fedora desktop), on the mockups: "[quote removed]".
+User, 2026-12-03 (Fedora desktop), on the mockups: the mockups are great.
 Decision: build the mockups' design (below), with the N64 notebook as the reference for the
 Schedule tab's timetable and its data (people, events, times, met and done flags).
 
@@ -69,7 +68,7 @@ and Schedule hang under the page as the touch screen's corner buttons.
 The game's art does not fit side by side at a readable size: a list row is 342 px wide and the
 entry's box 306 px on the 400 px screen, so both shown at once draw at about 0.6. Asked to pick
 between two full-size pages, side by side at 0.6 and a fully custom drawing, the user answered:
-"[quote removed]".
+two pages or fully custom, and they want to see both, so the fully custom one is made too.
 
 Both are built, and the player picks one with an option (Pause menus: Game screens shows Pages, Single screen Journal):
 - **Pages**: the event list fills the screen at the game's own size; a pick slides to the event's

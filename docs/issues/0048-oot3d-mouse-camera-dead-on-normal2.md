@@ -11,11 +11,11 @@ updated: 2026-12-08
 # OoT3D's mouse camera does nothing where the scene sets Camera_Normal2, and is not raw
 
 User, 2026-12-08 (Fedora, 2560x1552 window, OoT3D, Kokiri Forest at night, Link on the boardwalk
-against a house's trunk): bug report "[quote removed]"
-(`<user>/bug-reports/20261208-182559`), free_camera
-On. The user, the same day: "[quote removed]".
+against a house's trunk): a bug report that the mouse camera does not work there and grass floats
+in the air (`<user>/bug-reports/20261208-182559`), free_camera
+On. The user, the same day: the mouse camera is not raw either; it sways.
 
-The 2026-11-24 report of the mouse "[quote removed]" on Kokiri Forest's log walkway was closed
+The 2026-11-24 report of the mouse working only sometimes on Kokiri Forest's log walkway was closed
 by 8f32b7c (the ledge pull-up's `Camera_Unique1`); this spot is another camera function.
 
 ## Reproduced

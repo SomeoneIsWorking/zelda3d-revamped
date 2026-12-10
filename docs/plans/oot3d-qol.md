@@ -8,8 +8,8 @@ updated: 2026-12-05
 
 # OoT3D QoL in our patch: Quick Text and optional autosave
 
-User: "[quote removed]"; on the CC BY-NC-ND mods: "[quote removed]"
-.
+The user: don't forget the QoL mods; rather than the CC BY-NC-ND mods, make MIT versions of
+those.
 
 - **Quick Text**: text prints at once and can be advanced at once, written by us; the OoT3D Randomizer's
   version is evidence only (no licence for its own code, docs/mods.md).
@@ -31,7 +31,7 @@ Both go into the same MIT `code.ips` as the cutscene skip ([cutscene-skip.md](cu
   with `--option quick_text=0` the box holds "I c" (`oot-qt1`), with the option on the whole
   line and its three choices (`oot-qt2`). Link's bed is no test: its line is whole on its first
   frame either way (`oot-qt-0`, `oot-qt-1`, every frame recorded).
-- Autosave, built (`patch/oot3d/autosave.cpp`, option "[quote removed]", off by
+- Autosave, built (`patch/oot3d/autosave.cpp`, option "Autosave after each scene change", off by
   default): when a scene change that began in play has finished (the fade in over, no cutscene,
   the HUD up), the patch calls the game's own `Sram_WriteSave(play, 0)`, the call the pause
   screen's Save makes (decomp/oot3d `docs/save.md`). The file is the one a manual save there

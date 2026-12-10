@@ -77,7 +77,7 @@ STEM_WIDTH = (0.7, 0.35)
 # The card is then covered: wherever no stem passes within COVER_REACH (world units, about a
 # leaf's reach) of a point sampled every COVER_SPACING over it, a stem is seeded there, until no
 # more than COVER_BARE of the points are bare. The user, 2026-12-09, of Kokiri Forest's patch
-# with the seeds alone: "[quote removed]".
+# with the seeds alone: the wall needs more ivy; that part hardly looks climbable.
 COVER_REACH = 4.5
 COVER_SPACING = 3.0
 COVER_BARE = 0.02

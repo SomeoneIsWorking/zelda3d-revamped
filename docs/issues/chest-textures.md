@@ -8,11 +8,11 @@ state_items: S005
 
 # Chest textures a bit messed up
 
-User, 2026-11-27 (Fedora, 3840x2160, OoT3D, Link's house): bug report "[quote removed]"
-(`<user>/bug-reports/20261127-124331`).
+User, 2026-11-27 (Fedora, 3840x2160, OoT3D, Link's house): a bug report that the chest's
+textures are a bit messed up (`<user>/bug-reports/20261127-124331`).
 
-User, 2026-11-27 (Fedora): "[quote removed]"
-with a crop of the chest's front right corner, where the lid meets the body.
+User, 2026-11-27 (Fedora): maybe not the lid; they asked what is near the chest's body, and for
+the textures to be pulled, with a crop of the chest's front right corner, where the lid meets the body.
 
 ## Investigation
 The chest draws from one 128x128 atlas (dumped as `tex1_128x128_9905ACF5E7261618_13`, the pack's
@@ -30,16 +30,16 @@ panel spans 144 in the game's and 146.5 in the pack's, the middle column's arch 
 its plank 69 against 58.5. The pack's middle column is drawn about 15% narrower than the game's, so
 everything right of the front panel sits off the game's layout, not only the right quarter.
 
-User, 2026-11-27 (Fedora): "[quote removed]"
-. Against it: the core takes a pack file whose name
+User, 2026-11-27 (Fedora): 27.5 against 33 is the worst offender, so the pack is probably not
+made for this version of the game. Against it: the core takes a pack file whose name
 is the hash of the game texture's bytes (this pack: the legacy hash, `use_new_hash` false), and
 replacing `648826B7F68E056C` with a probe changed the chest, so the game's texture is byte for byte
 the one the pack was made from; the pack's folder is this title id (USA). The art was redrawn off
 the game's layout for this same texture.
 
 User, 2026-11-27 (Fedora), measuring the middle column whole at 78.5 in the game's against 67.5 in
-the pack's: "[quote removed]"
-.
+the pack's: they could not see how such a mistake gets made, it did not feel right, and another
+pack might be tried.
 
 ## Cause
 The pack's chest atlas (`ENVIRONMENT/tex1_128x128_648826B7F68E056C_13_mip0.png`) is drawn off the
@@ -59,7 +59,7 @@ out. The report's state now shows the lid's band with its silver plates and the 
 the game draws it, at the pack's resolution; the far chest is unchanged. The pack's own art in the
 strip below row 72 (a framed panel where the game has a latch on stone) is kept as drawn.
 
-User, 2026-11-27 (Fedora): "[quote removed]".
+User, 2026-11-27 (Fedora): overlay the textures and check for mismatches.
 
 ## Remaining mismatches
 Overlaid after the fix (edges of the game's in red, the pack's in green; 16-texel blocks matched
@@ -71,9 +71,8 @@ on strong edges; row profiles of the front panel): the middle column now lines u
 - the right strip below row 72 is different art (a framed panel where the game has a latch on
   stone).
 
-User, 2026-12-03 (Fedora, 3840x2160, OoT3D, Inside the Deku Tree, a chest opening): bug report
-"[quote removed]"
-(`<user>/bug-reports/20261203-121224`). The large chest's
+User, 2026-12-03 (Fedora, 3840x2160, OoT3D, Inside the Deku Tree, a chest opening): a bug report
+that these textures need the same correction as the other chest (`<user>/bug-reports/20261203-121224`). The large chest's
 textures need the same correction.
 
 ## The big chest (2026-12-05)

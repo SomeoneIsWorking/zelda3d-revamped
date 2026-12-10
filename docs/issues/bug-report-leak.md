@@ -8,8 +8,8 @@ updated: 2026-12-05
 
 # Opening and closing the bug report makes the game lag more each time
 
-User, 2026-11-27 (Fedora, 3840x2160, OoT3D): bug report "[quote removed]"
-
+User, 2026-11-27 (Fedora, 3840x2160, OoT3D): a bug report that opening and closing the bug report
+seems to leak, and the game lags more the more often it is opened and closed
 (`<user>/bug-reports/20261127-124503`).
 
 ## Cause

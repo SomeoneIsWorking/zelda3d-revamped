@@ -10,8 +10,8 @@ updated: 2026-12-08
 
 # The bug report says to drag on the picture, but the mouse is not visible
 
-User, 2026-11-27 (Fedora, 3840x2160, OoT3D): bug report "[quote removed]"
-(`<user>/bug-reports/20261127-124528`).
+User, 2026-11-27 (Fedora, 3840x2160, OoT3D): a bug report that the screen asks to drag on a
+picture but the mouse is not visible (`<user>/bug-reports/20261127-124528`).
 
 ## Cause
 In play `MouseAim` captures the mouse (relative mode, hidden cursor), and the report screen did not
