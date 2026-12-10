@@ -172,8 +172,8 @@ instead of copying patches of the bottom screen.
   layout above added RB and the D-pad.
 - Counts sit on a dark plate that hangs below the ring, off the icon (the numbers covered too
   much of the icons; a bare count on the rim read "30" as "3.0").
-- The rupee, the key and the hearts are the game's own art, the texture pack's copy ("use the 4k
-  ones"); frames, the meter and glyphs stay vector.
+- The rupee, the key and the hearts are the game's own art, the texture pack's copy (the 4K pack's,
+  as the user asked); frames, the meter and glyphs stay vector.
 
 ### Our own item slots (user, 2026-11-14)
 We need not stick to what the 3D games do: we move away from the I and II buttons and choose the
