@@ -67,6 +67,12 @@ public:
   // Message `message` in the game's font, its cells `size` high: its first line's middle at y,
   // each line `size` below the last; its prompt icons ({24:xx}) inline. Its widest line's width.
   float text(int32_t message, float x, float y, Align align, float size, Ink ink);
+  // Message `message` from the left at x, its first line's middle at y, broken at its spaces into
+  // lines no wider than `width` (its own line breaks taken as spaces) and drawn at the largest
+  // size up to `size` whose lines fit `height` from the first line's top; where `centred`, y is
+  // the lines' middle instead. Its lines' size.
+  float wrappedText(int32_t message, float x, float y, float width, float height, float size,
+                    Ink ink, bool centred = false);
   // The message's widest line's width at `size`, as text draws it.
   [[nodiscard]] float width(int32_t message, float size) const;
   // Draws the frame: every layout used, in the order used.
@@ -96,6 +102,9 @@ private:
   // A quad from the kind's layout in use, or the kind's next free one; false when they are spent.
   bool take(Kind kind, size_t &layout, uint32_t &quad);
   // A glyph's or an icon's quad at (x, y), `size` square, from its sheet's cell at (u, v).
+  // wrappedText's lines at `size`: drawn where `draw`; how many there are.
+  uint32_t wrapLines(int32_t message, float x, float y, float width, float size, Ink ink,
+                     bool draw);
   void cell(Kind kind, float u, float v, float cellSide, float x, float y, float size, Ink ink);
 
   MenuLayout layouts_[kLayouts];

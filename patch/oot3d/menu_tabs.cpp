@@ -42,6 +42,11 @@ inline constexpr float kWordsTop = 96.0F;
 inline constexpr float kWordsSize = 12.0F;
 inline constexpr float kLabelSize = 10.0F;
 inline constexpr float kCountScale = 0.9F;
+// The words' right edge, the footer's prompts' (pause_menu.cpp kFooterRight), and their room down
+// to the slots' label, a little above it: the game's descriptions are broken for its own box, the
+// French and Spanish ones wider than the panel.
+inline constexpr float kWordsRight = 386.0F;
+inline constexpr float kWordsAboveSlots = 2.0F;
 inline constexpr Panel kItemsPanel = {200.0F, 150.0F};
 inline constexpr Panel kGearPanel = {200.0F, 150.0F};
 inline constexpr Panel kSongsPanel = {210.0F, 150.0F};
@@ -250,6 +255,10 @@ bool songLearned(int32_t song) {
   return ((learned >> (kQuestSongMinuet + song)) & 1U) != 0;
 }
 
+float wordsHeight(const Panel &panel, float firstMiddle) {
+  return panel.slotsTop - kWordsAboveSlots - (firstMiddle - kWordsSize / 2.0F);
+}
+
 // The cursor's item large in the big cell at the panel's top left, its name beside it.
 void drawPanelPieces(MenuCanvas &canvas, const Panel &panel) {
   canvas.piece(kAtlasCellBig, panel.left, kPanelTop);
@@ -266,10 +275,13 @@ void drawPanelText(MenuCanvas &canvas, const Panel &panel, uint8_t item) {
   if (item == kItemNone) {
     return;
   }
-  canvas.text(kMenuTextItemName + item, panel.left + kAtlasCellBig.width + kNameGap, kNameMiddle,
-              Align::Left, kNameSize, Ink::Dark);
-  canvas.text(kMenuTextItemDescription + item, panel.left, kWordsTop, Align::Left, kWordsSize,
-              Ink::Dark);
+  // Up to two lines about the same middle, smaller only past that.
+  const float nameLeft = panel.left + kAtlasCellBig.width + kNameGap;
+  canvas.wrappedText(kMenuTextItemName + item, nameLeft, kNameMiddle, kWordsRight - nameLeft,
+                     2.0F * kNameSize, kNameSize, Ink::Dark, true);
+  canvas.wrappedText(kMenuTextItemDescription + item, panel.left, kWordsTop,
+                     kWordsRight - panel.left, wordsHeight(panel, kWordsTop), kWordsSize,
+                     Ink::Dark);
 }
 
 // A tab's cells, the cursor's ringed, their items over them, equipped ones dotted.
@@ -389,8 +401,9 @@ void drawSongsTab(MenuCanvas &canvas) {
   if (learned) {
     canvas.text(kMenuTextSongName + row, kSongsPanel.left, kNameMiddle - 4.0F, Align::Left,
                 kNameSize, Ink::Dark);
-    canvas.text(kMenuTextSongDoes + row, kSongsPanel.left, kSongWordsTop, Align::Left, kWordsSize,
-                Ink::Dark);
+    canvas.wrappedText(kMenuTextSongDoes + row, kSongsPanel.left, kSongWordsTop,
+                       kWordsRight - kSongsPanel.left, wordsHeight(kSongsPanel, kSongWordsTop),
+                       kWordsSize, Ink::Dark);
     canvas.text(kMenuTextSongNotes + row, kSongsPanel.left + kStaffInset + kAtlasStaff.width / 2.0F,
                 kStaffTop + kAtlasStaff.height / 2.0F, Align::Centre, kNotesSize, Ink::Dark);
   }

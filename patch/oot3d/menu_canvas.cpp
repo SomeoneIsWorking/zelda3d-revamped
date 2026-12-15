@@ -336,6 +336,109 @@ float MenuCanvas::text(int32_t message, float x, float y, Align align, float siz
   return widest;
 }
 
+uint32_t MenuCanvas::wrapLines(int32_t message, float x, float y, float width, float size, Ink ink,
+                               bool draw) {
+  uint32_t length = 0;
+  const uint8_t *text = menuMessage(message, length);
+  if (text == nullptr) {
+    return 0;
+  }
+  // The message's characters and drawn icons in order, an icon's code with kIconBit set; its line
+  // breaks as spaces.
+  constexpr uint32_t kIconBit = 1U << 31;
+  constexpr size_t kMost = 384;
+  uint32_t units[kMost];
+  size_t count = 0;
+  TextWalk walk(text, length);
+  uint32_t value = 0;
+  for (TextWalk::Step step = walk.next(value); step != TextWalk::Step::End && count < kMost;
+       step = walk.next(value)) {
+    if (step == TextWalk::Step::NewLine) {
+      units[count++] = kSpace;
+    } else if (step == TextWalk::Step::Character) {
+      units[count++] = value;
+    } else if (drawnIcon(value)) {
+      units[count++] = value | kIconBit;
+    }
+  }
+  const float scale = size / kGlyphCell;
+  void *font = messageFont();
+  const auto advance = [&](uint32_t unit) {
+    return (unit & kIconBit) != 0 ? size
+                                  : static_cast<float>(fontGlyph(font, unit).advance) * scale;
+  };
+  uint32_t lines = 0;
+  size_t start = 0;
+  while (start < count) {
+    while (start < count && units[start] == kSpace) {
+      ++start;
+    }
+    if (start >= count) {
+      break;
+    }
+    // The line runs to the last space before it would pass `width`; a word wider than that alone
+    // runs over.
+    size_t space = count;
+    size_t end = count;
+    float pen = 0.0F;
+    for (size_t i = start; i < count; ++i) {
+      if (units[i] == kSpace) {
+        space = i;
+      }
+      const float step = advance(units[i]);
+      if (pen + step > width && space != count) {
+        end = space;
+        break;
+      }
+      pen += step;
+    }
+    if (draw) {
+      const float middle = y + static_cast<float>(lines) * size;
+      float at = x;
+      for (size_t i = start; i < end; ++i) {
+        const uint32_t unit = units[i];
+        if ((unit & kIconBit) != 0) {
+          cell(Kind::Icons,
+               static_cast<float>(kMessageIconButtonsX) +
+                   static_cast<float>(((unit & ~kIconBit) - kMessageIconA) * kMessageIconCell),
+               static_cast<float>(kMessageIconButtonsY), kGlyphCell, at, middle - size / 2.0F,
+               size, ink);
+          at += size;
+          continue;
+        }
+        const FontGlyph glyph = fontGlyph(font, unit);
+        if (unit != kSpace) {
+          cell(Kind::Glyphs, static_cast<float>(glyph.cell % kGlyphColumns) * kGlyphCell,
+               static_cast<float>(glyph.cell / kGlyphColumns) * kGlyphCell, kGlyphCell,
+               at - static_cast<float>(glyph.left) * scale, middle - size / 2.0F, size, ink);
+        }
+        at += static_cast<float>(glyph.advance) * scale;
+      }
+    }
+    ++lines;
+    start = end;
+  }
+  return lines;
+}
+
+float MenuCanvas::wrappedText(int32_t message, float x, float y, float width, float height,
+                              float size, Ink ink, bool centred) {
+  // Down a half point at a time, to no less than this much of `size`.
+  constexpr float kSmallest = 0.7F;
+  constexpr float kStep = 0.5F;
+  float fitted = size;
+  while (fitted - kStep >= size * kSmallest &&
+         static_cast<float>(wrapLines(message, x, y, width, fitted, ink, false)) * fitted > height) {
+    fitted -= kStep;
+  }
+  if (centred) {
+    const auto lines = static_cast<float>(wrapLines(message, x, y, width, fitted, ink, false));
+    y -= (lines - 1.0F) * fitted / 2.0F;
+  }
+  wrapLines(message, x, y, width, fitted, ink, true);
+  return fitted;
+}
+
 void MenuCanvas::end() {
   for (size_t i = 0; i < pendingCount_; ++i) {
     const PendingIcon &at = pending_[i];

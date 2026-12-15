@@ -98,6 +98,10 @@ before) or "Single screen". Everything is drawn by the modded game in its own lo
     up; the prompt reads Saved for two seconds once the write is done. The One Screen makes START
     in the pause screens a B and a close; while our menus are up that B is taken back
     (`updateMenuSave`). Run sv1. Where the save puts Link on loading: `oot3d-resume-where-saved`.
+- French and Spanish item names and descriptions ran past the panel: the game breaks them for its
+  own box. The canvas now breaks a message at its spaces to the panel's width
+  (`MenuCanvas::wrappedText`): names up to two lines about their middle, descriptions and the
+  songs' words down to the slots' label, smaller only when that is not enough (run wfr3).
 
 ## Left
 - The save prompt's BACK still shows the game's B with the keyboard.
