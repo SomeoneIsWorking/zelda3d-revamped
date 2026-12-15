@@ -55,6 +55,13 @@ Built (`patch/oot3d/free_camera.cpp`). Seen on the harness, File 1 as a child:
   keeps the eye inside the corridor.
 - Options poked into the block: invert X and invert Y turn the other way, off leaves the game's
   camera alone.
+- 2026-12-14, a report from Fedora: the picture tilted on the Deku Tree lobby's ledge. The view
+  kept the game's up vector, which Camera_Update makes for its own eye-to-at direction
+  (`Camera_CalcUpFromPitchYawRoll`); once the orbit looked from elsewhere at a steep pitch, that up
+  rolled the picture. `place` now makes the up for the orbit's direction and carries over only the
+  game's roll (a quake's). Harness on the Ally, the same ledge, the stick turning and tilting the
+  view through eight stops (`scratch/runs/slant-old`, `slant-new`): the view's roll measured from
+  `View.eye`, `View.lookAt` and `View.up` was up to 3.4 degrees before and 0.00 after.
 - Not seen in a run: the horse and a crawlspace (their settings run other camera functions in
   the game's table, so the orbit cannot hold there), a Master Quest file, and the options menu.
 

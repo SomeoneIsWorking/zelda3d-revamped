@@ -88,8 +88,53 @@ Vec3 scaled(const Vec3 &a, float factor) {
   return {a.x * factor, a.y * factor, a.z * factor};
 }
 
+float dot(const Vec3 &a, const Vec3 &b) {
+  return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+Vec3 cross(const Vec3 &a, const Vec3 &b) {
+  return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
+}
+
 float length(const Vec3 &a) {
-  return squareRoot(a.x * a.x + a.y * a.y + a.z * a.z);
+  return squareRoot(dot(a, a));
+}
+
+// The view's right and level up for a look along `forward`; false when it looks straight up or down.
+bool levelBasis(const Vec3 &forward, Vec3 *right, Vec3 *up) {
+  const Vec3 side = cross(forward, {0.0F, 1.0F, 0.0F});
+  const float sideLength = length(side);
+  const float forwardLength = length(forward);
+  if (sideLength < 1e-4F * forwardLength) {
+    return false;
+  }
+  *right = scaled(side, 1.0F / sideLength);
+  *up = scaled(cross(*right, forward), 1.0F / forwardLength);
+  return true;
+}
+
+// The up vector for a look along `forward` with the roll `gameUp` has about the game's own look
+// along `gameForward`. Camera_Update makes its up from its own eye-to-at pitch and yaw plus the
+// roll (Camera_CalcUpFromPitchYawRoll), so the game's up only fits the game's direction: kept for
+// the orbit's direction it tilts the picture once the two differ.
+Vec3 rolledUp(const Vec3 &forward, const Vec3 &gameForward, const Vec3 &gameUp) {
+  Vec3 right;
+  Vec3 up;
+  if (!levelBasis(forward, &right, &up)) {
+    return gameUp;
+  }
+  Vec3 gameRight;
+  Vec3 gameLevelUp;
+  if (!levelBasis(gameForward, &gameRight, &gameLevelUp)) {
+    return up;
+  }
+  const float rollSine = dot(gameUp, gameRight);
+  const float rollCosine = dot(gameUp, gameLevelUp);
+  const float size = squareRoot(rollSine * rollSine + rollCosine * rollCosine);
+  if (size < 1e-6F) {
+    return up;
+  }
+  return plus(scaled(up, rollCosine / size), scaled(right, rollSine / size));
 }
 
 class FreeCamera {
@@ -231,7 +276,8 @@ private:
     writeVec(camera, kCamEyeNext, orbit);
     Vec3 viewEye = plus(eye, shakeEye);
     Vec3 viewAt = plus(at, shakeAt);
-    Vec3 up = readVec(view, kViewUp);
+    const Vec3 gameForward = minus(readVec(view, kViewAt), readVec(view, kViewEye));
+    Vec3 up = rolledUp(minus(viewAt, viewEye), gameForward, readVec(view, kViewUp));
     guest::function<LookAtFn>(kViewLookAt)(view, &viewEye, &viewAt, &up);
   }
 
