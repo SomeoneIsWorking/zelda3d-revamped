@@ -43,6 +43,15 @@ field = "autosave"
 label = "Autosave after each scene change"
 default = false
 
+# A save keeps Link's scene, room, place and facing in the file's unused bytes, and loading it
+# starts him there; off, the game's own restart point (resume_point.cpp, docs/plans/oot3d-resume-where-saved.md).
+[[option]]
+id = "resume_where_saved"
+category = "Gameplay"
+field = "resumeWhereSaved"
+label = "Resume where you saved"
+default = true
+
 [[option]]
 id = "faster_push"
 category = "Gameplay"

@@ -36,3 +36,4 @@ named from memory. The rest is not active until the user raises it.
 | S020 | Smooth ground where faces join | missing | docs/plans/smooth-ground.md |
 | S021 | Patches as function overrides | partial | docs/plans/overrides-not-patches.md, docs/plans/single-screen-overrides.md |
 | S022 | A debug menu (asked after the user asked how to debug warp) | verified: the options' Debug category in both games: Warp to 57 OoT3D and 52 MM3D places checked against the game's entrance tables, refused outside plain play with the reason; Refill; Time; one saved state a game (input tests debug, debug-mm3d, 2026-12-08); child/adult not offered | docs/app.md "Debug" |
+| S023 | OoT3D: a save resumes where Link stood (option "Resume where you saved", on) | verified: Kokiri Forest and the Deku Tree's room 5 after Quit and a restart, option off gives the game's restart, boss rooms fall back (harness, 2026-12-15) | docs/plans/oot3d-resume-where-saved.md |

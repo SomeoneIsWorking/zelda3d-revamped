@@ -49,6 +49,12 @@
     b save_entry
 .section .expect.save_entry, "", %progbits
     .word 0xE92D47F0 @ push {r4-r10, lr}
+@ FileSelect_LoadGame's return, once the file is loaded and the respawn cleared: the resume
+@ point put in, then back to its caller (resume_point.cpp).
+.section .patch.load_game_return, "ax", %progbits
+    b load_game_return
+.section .expect.load_game_return, "", %progbits
+    .word 0xE8BD8070 @ pop {r4, r5, r6, pc}
 @ The One Screen's tos_after overridden, Gameplay_Update's tail branch to Gameplay_Draw: the retail
 @ draw, without its orbit camera.
 .section .patch.base_camera, "ax", %progbits
@@ -258,9 +264,14 @@ base_note_game:
 save_entry:
     push {r0-r3, r12, lr}
     bl _ZN7z3dmods5oot3d10beforeSaveEv
+    ldm sp, {r0, r1}
+    bl _ZN7z3dmods5oot3d17recordResumePointEPvi
     pop {r0-r3, r12, lr}
     push {r4, r5, r6, r7, r8, r9, r10, lr}
     b kSramWriteSave + 4
+load_game_return:
+    pop {r4, r5, r6, lr}
+    b _ZN7z3dmods5oot3d16applyResumePointEv
 @ The pause screens' updates and draws: each one's first instruction, then the rest of it.
 .global _ZN7z3dmods5oot3d18itemMenuUpdateGameEPv
 _ZN7z3dmods5oot3d18itemMenuUpdateGameEPv:

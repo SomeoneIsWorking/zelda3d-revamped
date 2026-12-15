@@ -20,6 +20,7 @@ SECTIONS {
   .patch.item_update_cursor kItemMenuUpdateCursor : { KEEP(*(.patch.item_update_cursor)) }
   .patch.item_buttons_update kHudItemButtonsUpdateAmmo : { KEEP(*(.patch.item_buttons_update)) }
   .patch.save_entry kSramWriteSave : { KEEP(*(.patch.save_entry)) }
+  .patch.load_game_return kFileSelectLoadGame + kFileSelectLoadGameReturn : { KEEP(*(.patch.load_game_return)) }
   .patch.camera2d_set_matrices kCamera2DSetMatrices : { KEEP(*(.patch.camera2d_set_matrices)) }
   .patch.touch_in_rect kTouchInRect : { KEEP(*(.patch.touch_in_rect)) }
   .patch.skel_anime_update kSkelAnimeUpdate : { KEEP(*(.patch.skel_anime_update)) }
