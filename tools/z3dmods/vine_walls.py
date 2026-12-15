@@ -9,7 +9,9 @@ vines "regions", vines.region_rooms) is painted over with the wall beside it (`r
 
 Files, in the romfs:
 - `vines/scenes.bin`: a byte a scene id (vine_walls.cpp, SCENE_BYTES of them): HAS_IVY when ivy.py
-  grew ivy there and HAS_HANG when it hung stems there (ivy.py's `hang`).
+  grew ivy there, HAS_HANG when it hung stems there (ivy.py's `hang`) and HAS_LAWN when lawn.py
+  laid a lawn there (the patch draws the lawn's marker only there: elsewhere the core has no lawn
+  to draw in its place and would draw the marker's one white tuft).
 """
 
 from __future__ import annotations
@@ -28,6 +30,7 @@ SCENES_PATH = "vines/scenes.bin"
 SCENE_BYTES = 256
 HAS_IVY = 0x10
 HAS_HANG = 0x20
+HAS_LAWN = 0x40
 # A card's faces steeper than this (|normal.y|) are floors or ceilings, not the climbable wall.
 STEEP = 0.7
 
@@ -219,9 +222,11 @@ def cleared_images(rooms: dict[str, bytes], pattern: str, pack: TexturePack) -> 
     return out
 
 
-def scenes(ivy: set[int], hang: set[int]) -> bytes:
-    """The scenes table: whether each scene id has ivy or hanging stems."""
+def scenes(ivy: set[int], hang: set[int], lawn: set[int]) -> bytes:
+    """The scenes table: whether each scene id has ivy, hanging stems or a lawn."""
     out = bytearray(SCENE_BYTES)
+    for scene in lawn:
+        out[scene] |= HAS_LAWN
     for scene in ivy:
         out[scene] |= HAS_IVY
     for scene in hang:

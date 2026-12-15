@@ -56,6 +56,16 @@ User, 2026-12-02 (Fedora), after the grass blades landed: the grass may spread a
 the vegetation task. The blades are to grow beyond the game's own cards: spread over the
 grass ground as part of the vegetation work.
 
+### The cards go (2026-12-14)
+User, 2026-12-14 (Fedora, Kokiri Forest), in a bug report: the game's own grass can go, our lawn
+looks much better. `grass.py` now only drops the cards; the clumps are gone with them. Proof,
+harness on the Ally (`scratch/runs/grass1`): Kokiri Forest shows the lawn and no cards.
+
+The same day, a white tuft stood on the carpet in Mido's house: the patch drew the lawn's marker in
+every scene, and where the install laid no lawn the core had nothing to put in its place and drew
+the marker itself. The install now marks lawn scenes in `scenes.bin` (`vine_walls.HAS_LAWN`), and
+`lawn_grass.cpp` draws the marker only there. Mido's house shows no tuft (`grass1/13-mido.png`).
+
 ## Spread grass: built (2026-12-02)
 
 Tufts of 40 blades also stand over each room's repeating green ground (an opaque floor mapped by

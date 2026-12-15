@@ -87,6 +87,7 @@ public:
       slotLink().lawn_scene = static_cast<uint16_t>(guest::read<int16_t>(play, kPlaySceneNum) + 1);
     }
     const uint8_t scene = vineScene(play);
+    lawnHere_ = (scene & kSceneHasLawn) != 0;
     ivyTable_ = !ivy_.made()                                                     ? kNoIvy
                 : options().climbingVines == kIvyStyle && (scene & kSceneHasIvy) ? kIvyTable
                 : (scene & kSceneHasStems) != 0                                  ? kStemsTable
@@ -99,6 +100,7 @@ public:
     slotLink().lawn_scene = 0;
     slotLink().ivy_table = kNoIvy;
     ivyTable_ = kNoIvy;
+    lawnHere_ = false;
     for (Point &point : trail_) {
       point.press = 0.0F;
     }
@@ -131,7 +133,11 @@ public:
       link.lawn_trail[4 * i + 2] = point.z;
       link.lawn_trail[4 * i + 3] = point.press;
     }
-    marker_.draw(play);
+    // Where the install laid no lawn the core has none to draw in the marker's place, and would
+    // draw the marker itself: one white tuft (Mido's house, 2026-12-14).
+    if (lawnHere_) {
+      marker_.draw(play);
+    }
     if (ivyTable_ != kNoIvy) {
       ivy_.draw(play);
     }
@@ -206,6 +212,7 @@ private:
   }
 
   bool loaded_ = false;
+  bool lawnHere_ = false;
   MarkerModel marker_;
   MarkerModel ivy_;
   uint8_t ivyTable_ = kNoIvy;
