@@ -31,7 +31,7 @@ struct Game {
 
   static bool startDown(const void *play) {
     return guest::read<int32_t>(kCommonData + kGameMode) == kGameModeNormal &&
-           (guest::read<uint32_t>(play, kPlayInputHeld) & kButtonStart) != 0;
+           (guest::read<uint32_t>(play, kPlayInputHeld) & kButtonsSkip) != 0;
   }
 
   // Play_InCsMode's player terms, as Player_Update reads them: what holds the player in a

@@ -27,7 +27,7 @@ struct Game {
 
   static bool startDown(const void *play) {
     return guest::read<int32_t>(kSaveContext + kSaveGameMode) == kGameModeNormal &&
-           (guest::read<uint32_t>(play, kPlayInputHeld) & kButtonStart) != 0;
+           (guest::read<uint32_t>(play, kPlayInputHeld) & kButtonsSkip) != 0;
   }
 
   // Player_InBlockingCsMode's cutscene terms: what holds the player in a chest's opening, a

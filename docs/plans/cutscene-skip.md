@@ -3,7 +3,7 @@ id: 0020
 title: Press-Start cutscene skip (OoT3D and MM3D)
 status: done
 created: 2026-11-12
-updated: 2026-12-05
+updated: 2026-12-15
 ---
 
 # Press-Start cutscene skip (OoT3D and MM3D)
@@ -35,6 +35,12 @@ to the end (flags, items, time of day, entrance, music), with no other change.
   once it has printed, so the skip reads the held text entry from the script: its type on OoT3D
   (`patch/oot3d/cutscene_script.hpp`), its alternate texts on MM3D, whose scripts mark a question
   only by what follows an answer (`patch/mm3d/cutscene_script.hpp`).
+- The press: Start, or the D-pad's Up. In play the app's pad sends its Menu button (Start on an
+  Xbox pad) as the item screen's button, OoT3D's D-pad Up (Tab on the keyboard), and the patch
+  reports play to the app whenever no menu is up, which holds in every cutscene; so a pad's Start
+  never reached the game as Start (bug reports 20261214-175641, -175712). Both skips take either
+  (`kButtonsSkip`, `patch/oot3d/game.hpp`); Up does nothing in a cutscene or a held scene, and
+  outside them it opens the item screen as before.
 - Transitions: the skip refuses to start, and stops stepping, while a scene transition is requested.
 - `patch/common/cutscene_skip.hpp` is the skip; each game's `cutscene_skip.cpp` supplies only its
   layout as a `Game` trait. The functions, globals and offsets it uses are generated from the game's
@@ -84,6 +90,23 @@ to the end (flags, items, time of day, entrance, music), with no other change.
   waits. Yes ends the cutscene at 750 in the arrow minigame; No closes Cremia's reply and asks
   again, as watching does after her explanation. At the cutscene's end the save differs from
   watching only where two watched runs differ too (+0x1380..0x1393 and +0x1A88).
+
+- OoT3D Deku Tree's first speech (`Bg_Treemouth`'s script 0, decomp/oot3d `docs/cutscene.md`
+  "Where scripts come from"; File 1 respawned into Kokiri Forest room 1, walked to the tree) and
+  Inside the Deku Tree's first-visit pan (entrance 0x0000, the entrance cutscene table), 2026-12-15,
+  harness on the Ally: Up, as the pad's Menu sends it, did nothing before (both report states:
+  frame 224 held, the pan running on). After: Up in the speech's text (frame 224) ends it and the
+  mouth's script in the same frame, eventChkInf[0] 0x1000 -> 0x1020 and Link free; Up at the pan's
+  frame 120 ends it at its stop (247). Against watching (A through the text), each save context
+  differs only in +0x4C and +0x15B4, Link stands in the same place and the item screen stays shut
+  (`gHud.state` 2). Runs `ds-cmp`, `ds-pan-skip`, `ds-pan-watch`.
+
+- MM3D, a pad's Start, 2026-12-15: in play the app sends a pad's Start to MM3D as Select (the Items
+  screen, `app/src/pad_input.cpp` `kGames`), and the patch says it is in play during cutscenes, so
+  the skip never saw Start from a pad. `patch/mm3d/game.hpp` `kButtonsSkip` is Start or Select, as
+  OoT3D's is Start or Up. Harness on the Ally, new file from boot (`mm-select`): Select in the
+  narration (`legend.jdb`) lands in `lw_meetstk.jdb`, Select there in `losthorse.jdb`, as Start does
+  above, and the Items screen stays shut.
 
 ## Proof
 On real cutscenes in each game, reached through a warp from a copy of the save: one run watches to

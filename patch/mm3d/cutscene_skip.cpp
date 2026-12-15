@@ -53,7 +53,7 @@ struct Game {
     if (guest::read<int32_t>(common, kGameMode) != kGameModeNormal) {
       return false;
     }
-    if ((guest::read<uint32_t>(play, kPlayInputPressed) & kButtonStart) == 0) {
+    if ((guest::read<uint32_t>(play, kPlayInputPressed) & kButtonsSkip) == 0) {
       return false;
     }
     return !transitionStarted(play);

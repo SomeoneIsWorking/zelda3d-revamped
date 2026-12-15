@@ -16,6 +16,11 @@ inline constexpr int8_t kTransitionStart = 20;
 
 inline constexpr uint8_t kCsStateRunning = 2;
 
+// What skips a cutscene or a scene: Start, or Select, which is what the app makes of a pad's
+// Start in play (pad_input.cpp kGames: the Items screen). The patch tells the app it is in play
+// in every cutscene, so a pad's Start never reaches the game as Start there.
+inline constexpr uint32_t kButtonsSkip = kButtonStart | kButtonSelect;
+
 // Message_GetState() with no text box up, and while a choice waits for the player
 inline constexpr int32_t kMessageStateNone = 0;
 inline constexpr int32_t kMessageStateChoice = 4;

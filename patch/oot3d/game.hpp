@@ -15,6 +15,12 @@ inline constexpr int32_t kFileNumDebug = 0xFEDC;
 // sceneLoadFlag: 20 asks for an outgoing scene transition; -20 is the incoming fade, 0 none.
 inline constexpr int8_t kTransitionStart = 20;
 inline constexpr uint32_t kButtonStart = 1U << 3;
+// What skips a cutscene or a held scene: Start, and the D-pad's Up, which the app's pad presses
+// for its Menu button and the keyboard for Tab in play (Verb::ItemScreen, app/src/pad_input.cpp
+// kGames). The patch tells the app it is in play whenever no menu is up (gHud.state
+// HUD_STATE_GAMEPLAY, slot_items.cpp), which holds in every cutscene, so a pad's Start never
+// reaches the game as Start there.
+inline constexpr uint32_t kButtonsSkip = kButtonStart | kButtonUp;
 
 inline constexpr uint8_t kCsStateRunning = 2;
 

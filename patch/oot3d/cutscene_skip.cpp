@@ -55,7 +55,7 @@ struct Game {
     if (guest::read<int32_t>(save, kSaveFileNum) == kFileNumDebug) {
       return false;
     }
-    if ((guest::read<uint32_t>(play, kPlayInputPressed) & kButtonStart) == 0) {
+    if ((guest::read<uint32_t>(play, kPlayInputPressed) & kButtonsSkip) == 0) {
       return false;
     }
     if (frame(cutscene) <= minimumFrames()) {
