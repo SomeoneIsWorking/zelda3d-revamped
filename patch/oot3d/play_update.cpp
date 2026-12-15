@@ -16,6 +16,7 @@ public:
     updateDebugTools(play);
     updateSlotItems(play);
     updateAutosave(play);
+    updateMenuSave(play);
     updateActorReach(play);
     updateLawnGrass(play);
     updateVineWalls();

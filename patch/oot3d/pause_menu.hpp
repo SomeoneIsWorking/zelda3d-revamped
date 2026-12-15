@@ -20,6 +20,14 @@ inline constexpr size_t kMenuTabCount = 5;
 // The player's choice (options.toml menu_layout): the single-screen design over the game's screens.
 bool singleScreenMenus();
 
+// The single-screen menus over the scene: while the item, gear or map screen is up (its state word
+// not MENU_SCREEN_CLOSED) they are drawn over the game's own top screen, not swapped onto it
+// (top_touch_screen.cpp), and come in and go as the game's screens open and close.
+bool menusComposited();
+// How much of the menus shows, 0 to 1: up over the game's opening (state word 13, its top screen
+// dimming), down over its closing (14). 1 in the game-screens design.
+float menuPresence();
+
 // With the pause screens (pause_screens.cpp initItemMenu): the canvas's layouts are to be made
 // again.
 void buildPauseMenu();

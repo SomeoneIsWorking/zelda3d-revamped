@@ -32,6 +32,9 @@ inline constexpr MenuIcon kIconA{kMessageIconButtonsX, kMessageIconButtonsY};
 inline constexpr MenuIcon kIconB{kMessageIconButtonsX + kMessageIconCell, kMessageIconButtonsY};
 inline constexpr MenuIcon kIconL{kMessageIconButtonsX + 4 * kMessageIconCell, kMessageIconButtonsY};
 inline constexpr MenuIcon kIconR{kMessageIconButtonsX + 5 * kMessageIconCell, kMessageIconButtonsY};
+// START, in a cell the game leaves empty (sets/hud's "name start"): the game's own START glyph
+// (224, 32) is keyed to play's item screen.
+inline constexpr MenuIcon kIconStart{kMessageIconButtonsX + 5 * kMessageIconCell, 5 * kMessageIconCell};
 // The circle pad's cell, the left stick on the pad and the movement keys on the keyboard.
 inline constexpr MenuIcon kIconStick{kMessageIconButtonsX, 0};
 // Item slot n's label: the row at y 96 holds one a slot, its pad button or its key.

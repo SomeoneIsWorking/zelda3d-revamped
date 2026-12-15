@@ -1,5 +1,6 @@
 // Autosave: once a scene change has finished, save through the game's own routine, the one the
-// pause screen's Save runs. Off unless the option is on.
+// pause screen's Save runs. Off unless the option is on. The single-screen menus' Save
+// (pause_menu.cpp) writes through the same routine, here, so one write is queued at a time.
 #include "../common/guest.hpp"
 #include "game.hpp"
 #include "options.hpp"
@@ -40,11 +41,30 @@ public:
       return;
     }
     due_ = false;
+    write(play);
+  }
+
+  // A save asked for now, as the game's pause screen saves: refused while a write is queued, out of
+  // normal play or on the debug file.
+  bool saveNow(void *play) {
+    if (writing_ || guest::read<int32_t>(kSaveContext + kSaveGameMode) != kGameModeNormal ||
+        guest::read<int32_t>(kSaveContext + kSaveFileNum) == kFileNumDebug) {
+      return false;
+    }
+    write(play);
+    return true;
+  }
+
+  bool writing() const {
+    return writing_;
+  }
+
+private:
+  void write(void *play) {
     guest::function<WriteSaveFn>(kSramWriteSave)(play, 0);
     writing_ = true;
   }
 
-private:
   // A scene change started in play and no save has followed it yet.
   bool due_ = false;
   // Our write is queued and not yet finished.
@@ -57,6 +77,14 @@ constinit Autosave autosave;
 
 void updateAutosave(void *play) {
   autosave.update(play);
+}
+
+bool saveNow(void *play) {
+  return autosave.saveNow(play);
+}
+
+bool saveWriting() {
+  return autosave.writing();
 }
 
 } // namespace z3dmods::oot3d

@@ -9,6 +9,13 @@ void updateSlotItems(void *play);
 void updateDebugTools(void *play);
 void leaveDebugTools();
 void updateAutosave(void *play);
+// A save through the game's own routine now (autosave.cpp): false when refused (a write queued,
+// out of normal play, the debug file); whether a write is still queued.
+bool saveNow(void *play);
+bool saveWriting();
+// The single-screen menus' Save (pause_menu.cpp): START, or a click on its prompt, saves while
+// they are up.
+void updateMenuSave(void *play);
 void updateActorReach(void *play);
 void updateLawnGrass(void *play);
 void leaveLawnGrass();

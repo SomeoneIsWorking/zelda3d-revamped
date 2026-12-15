@@ -9,11 +9,13 @@
 
 #include "../common/guest.hpp"
 #include "../common/menu_frame.hpp"
+#include "game.hpp"
 #include "item_grid.hpp"
 #include "item_menu_nodes.hpp"
 #include "menu_layout.hpp"
 #include "options.hpp"
 #include "pause_screens.hpp"
+#include "play_update.hpp"
 #include "slot_link.hpp"
 #include "symbols.hpp"
 
@@ -33,6 +35,11 @@ using TouchPointFn = void (*)(uint16_t *x, uint16_t *y, uint8_t *down);
 
 // options.toml's menu_layout choices, in order.
 inline constexpr uint8_t kSingleScreen = 1;
+// A screen's state word while it closes (decomp docs/pause.md "Their state"; read each tick,
+// opening 13 13 13 13 1 2 while the top screen dims, closing 14 14 14 14 0, run st1).
+inline constexpr int32_t kMenuScreenClosing = 14;
+// The menus' presence a tick: in and out within the game's four ticks of opening and closing.
+inline constexpr float kPresenceStep = 0.25F;
 // GearMenu.state while the screen is up and takes the pad.
 inline constexpr int32_t kGearMenuUp = 2;
 inline constexpr int32_t kTabText[kMenuTabCount] = {
@@ -64,6 +71,14 @@ inline constexpr float kSlotItemSize = 13.0F;
 inline constexpr uint32_t kPadDirections = kButtonUp | kButtonDown | kButtonLeft | kButtonRight;
 // slot_items.cpp's songs: Minuet first; the item of song n is kItemSongMinuet + n.
 inline constexpr int32_t kSongs = 12;
+// The One Screen's (891b60e) pad as its bridge read it this tick (source/input/bridge.c `physical`,
+// a Physical: its pad's held, pressed and released words first): the pressed word. Its bridge runs
+// from Gameplay_Update before Play_Update, and in the pause screens turns START into B and a close.
+inline constexpr uintptr_t kTosPhysicalPressed = 0x64B654;
+// How long the footer says Saved once the write is done: two seconds of 30 ticks.
+inline constexpr int32_t kSavedTicks = 60;
+// The footer's prompts: the frame's Save first, then the tab's.
+inline constexpr size_t kFooterPromptsMost = kMenuPromptsMost + 1;
 
 constinit MenuCanvas canvas;
 
@@ -106,11 +121,20 @@ struct MenuInput {
 };
 constinit MenuInput input;
 
+// The menus' Save: asked for (START or a click on its prompt), the write queued, and the ticks
+// the footer still says Saved.
+struct MenuSave {
+  bool asked = false;
+  bool writing = false;
+  int32_t savedTicks = 0;
+};
+constinit MenuSave menuSave;
+
 // The footer's prompts and the slots as last drawn, which a click reads.
 struct Shown {
-  MenuPrompt prompts[kMenuPromptsMost]{};
-  float lefts[kMenuPromptsMost] = {};
-  float rights[kMenuPromptsMost] = {};
+  MenuPrompt prompts[kFooterPromptsMost]{};
+  float lefts[kFooterPromptsMost] = {};
+  float rights[kFooterPromptsMost] = {};
   size_t count = 0;
   float slotsX = 0.0F;
   float slotsY = 0.0F;
@@ -168,7 +192,13 @@ void click(Host host, float x, float y) {
   }
   if (y >= kPromptTop) {
     for (size_t i = 0; i < shown.count; ++i) {
-      if (x >= shown.lefts[i] && x < shown.rights[i]) {
+      if (x < shown.lefts[i] || x >= shown.rights[i]) {
+        continue;
+      }
+      // Save is ours: the screens are not given its START.
+      if (shown.prompts[i].button == kButtonStart) {
+        menuSave.asked = true;
+      } else {
         input.give |= shown.prompts[i].button;
       }
     }
@@ -311,17 +341,57 @@ bool singleScreenMenus() {
   return options().menuLayout == kSingleScreen;
 }
 
+namespace {
+
+constinit float presence = 0.0F;
+
+bool screenUp(uintptr_t state) {
+  return guest::read<int32_t>(state) != kMenuScreenClosed;
+}
+
+// Whether a screen is opening or up: a step between screens opens the next as the last closes.
+bool screenComing(uintptr_t state) {
+  const int32_t word = guest::read<int32_t>(state);
+  return word != kMenuScreenClosed && word != kMenuScreenClosing;
+}
+
+// Once a tick, from the item screen's update, which runs every tick.
+void stepPresence() {
+  const bool coming = screenComing(kItemMenuState) || screenComing(kGearMenuState) ||
+                      screenComing(kMapMenuState);
+  presence += coming ? kPresenceStep : -kPresenceStep;
+  presence = presence < 0.0F ? 0.0F : (presence > 1.0F ? 1.0F : presence);
+}
+
+} // namespace
+
+bool menusComposited() {
+  return singleScreenMenus() &&
+         (screenUp(kItemMenuState) || screenUp(kGearMenuState) || screenUp(kMapMenuState));
+}
+
+float menuPresence() {
+  return singleScreenMenus() ? presence : 1.0F;
+}
+
 void buildPauseMenu() {
   canvas.forget();
 }
 
 MenuCanvas &beginMenu(float alpha, MenuTab selected, bool slotsHint, const MenuPrompt *prompts,
                       size_t count) {
-  canvas.begin(alpha);
+  canvas.begin(alpha * presence);
   // The atlas's pieces, then the words: a layout a kind; the glyphs go over them at the end.
   drawFrame(kTopHeight, true);
   drawHeaderPieces(selected);
   count = count < kMenuPromptsMost ? count : kMenuPromptsMost;
+  shown.prompts[0] = {kIconStart, menuSave.savedTicks > 0 ? kMenuTextSaved : kMenuTextSave,
+                      kButtonStart};
+  for (size_t i = 0; i < count; ++i) {
+    shown.prompts[i + 1] = prompts[i];
+  }
+  count += 1;
+  prompts = shown.prompts;
   shown.count = count;
   shown.slots = false;
   // The prompts from the right, each its glyph and its words.
@@ -329,7 +399,6 @@ MenuCanvas &beginMenu(float alpha, MenuTab selected, bool slotsHint, const MenuP
   for (size_t i = count; i-- > 0;) {
     const float width = kPromptIcon + kPromptWordsGap + canvas.width(prompts[i].message,
                                                                      kFooterTextSize);
-    shown.prompts[i] = prompts[i];
     shown.rights[i] = right;
     shown.lefts[i] = right - width;
     right = shown.lefts[i] - kPromptGap;
@@ -425,6 +494,7 @@ int32_t menuSongShown() {
 
 // The screens' updates run every frame, each one's steps only while it is up.
 void updateItemMenu(void *menus) {
+  stepPresence();
   if (singleScreenMenus() && guest::read<int32_t>(kItemMenuState) != kMenuScreenClosed) {
     frame(Host::Items);
     const uint32_t pressed = padPressed();
@@ -464,6 +534,39 @@ void updateGearMenu() {
                           guest::read<int32_t>(kGearMenu + kGearMenuCursor));
   }
   gearMenuUpdateGame();
+}
+
+void updateMenuSave(void *play) {
+  if (menuSave.savedTicks > 0) {
+    --menuSave.savedTicks;
+  }
+  if (menuSave.writing && !saveWriting()) {
+    menuSave.writing = false;
+    menuSave.savedTicks = kSavedTicks;
+  }
+  if (!menusComposited()) {
+    menuSave.asked = false;
+    return;
+  }
+  const uint32_t pressed = guest::read<uint32_t>(kTosPhysicalPressed);
+  if ((pressed & kButtonStart) != 0 && (pressed & kButtonB) == 0) {
+    // START saves here: the B The One Screen made of it is taken back before the game's update.
+    constexpr uint32_t kFields[] = {kPlayInputHeld, kPlayInputPressed};
+    for (const uint32_t field : kFields) {
+      guest::write<uint32_t>(play, field, guest::read<uint32_t>(play, field) & ~kButtonB);
+    }
+    swallow(kButtonB);
+    menuSave.asked = true;
+  }
+  if (!menuSave.asked) {
+    return;
+  }
+  menuSave.asked = false;
+  if (!menuSave.writing && saveNow(play)) {
+    menuSave.writing = true;
+    menuSave.savedTicks = 0;
+    playMenuSound(kSfxMenuDecide);
+  }
 }
 
 void updateMapMenu(void *menus) {
@@ -554,7 +657,7 @@ void drawMapMenu() {
   if (!canvas.ready()) {
     return;
   }
-  canvas.begin(screenAlpha(kMapMenu, kMapMenuQuads, kMapMenuQuadTabs));
+  canvas.begin(screenAlpha(kMapMenu, kMapMenuQuads, kMapMenuQuadTabs) * presence);
   shown.count = 0;
   shown.slots = false;
   // The frame's top down to below the header's rule.

@@ -80,6 +80,18 @@ fr = "Fermer"
 es = "Cerrar"
 
 [[message]]
+name = "Save"
+en = "Save"
+fr = "Sauvegarder"
+es = "Guardar"
+
+[[message]]
+name = "Saved"
+en = "Saved"
+fr = "Sauvegardé"
+es = "Guardado"
+
+[[message]]
 name = "Select"
 en = "Select"
 fr = "Choisir"

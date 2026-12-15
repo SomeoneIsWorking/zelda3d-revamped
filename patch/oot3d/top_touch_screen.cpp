@@ -8,6 +8,7 @@
 #include "../common/guest.hpp"
 #include "game.hpp"
 #include "menu_quads.hpp"
+#include "pause_menu.hpp"
 #include "symbols.hpp"
 
 #include <stdint.h>
@@ -40,6 +41,14 @@ inline constexpr int kClipYOffset = 7;
 inline constexpr int kMatrixFloats = 16;
 // The touch screen's projection's clip y scale: clip y = 1 - x / 160.
 inline constexpr float kTouchClipYScale = -2.0F / kTouchWidth;
+// The One Screen's own state (its source at 891b60e, read against its code in the set): `closing`
+// (frontend/owner.c), which Frontend_RequestClose (0x6122C0) sets and which ends its swap of the
+// screens, and `foregroundFrame` (render/presentation.c), which Presentation_Target (0x616154)
+// writes at the top screen's target (0x6161E8, 0x616290) and which sends the touch screen's
+// pass over the top screen's own, as for file select.
+inline constexpr uintptr_t kTosClosing = 0x635A5C;
+inline constexpr uintptr_t kTosForegroundFrame = 0x64B828;
+inline constexpr uint32_t kTargetTop = 0x400;
 // The top screen's rows The One Screen gives a touch screen it draws there.
 inline constexpr int kTouchFirstRow = 40;
 inline constexpr int kTouchRows = 320;
@@ -95,11 +104,23 @@ void touchProjection(void *camera, float *projection, const float *view) {
 
 // The One Screen's Presentation_Target, overridden: the game's, binding rows 0 to 400 of the top
 // screen for a touch screen it draws there while widened, not 40 to 360.
+//
+// The single-screen menus are drawn over the top screen rather than in its place
+// (menusComposited): no swap, and the touch screen's pass goes over the game's own top screen,
+// which dims as the screens open and shows the scene as they close, under the menus fading in and
+// out (pause_menu.cpp menuPresence).
 void presentationTarget(void *renderer, uint32_t command) {
+  const bool composited = menusComposited();
+  if (composited) {
+    guest::write<uint8_t>(reinterpret_cast<void *>(kTosClosing), 0, 1);
+  }
   const Binding outer = binding;
   binding = Binding::Target;
   presentationTargetGame(renderer, command);
   binding = outer;
+  if (composited && command == kTargetTop) {
+    guest::write<uint32_t>(reinterpret_cast<void *>(kTosForegroundFrame), 0, 1);
+  }
 }
 
 // The One Screen's Presentation_DrawQueued, overridden: the game's, a file select fade it spreads
@@ -149,6 +170,10 @@ void fadePrimitive(void *queue, uint32_t lane, const float *rgba, uint32_t order
 // The One Screen's tos_common_backdrop, overridden: the touch screen's backdrop as it draws it,
 // over x -40 to 360 instead of 0 to 320 while widened.
 void drawBackdrop(void *model, void (*draw)(void *model)) {
+  // Over the scene the single-screen menus bring their own backdrop, faded with them.
+  if (menusComposited()) {
+    return;
+  }
   if (!widened()) {
     backdropGame(model, draw);
     return;

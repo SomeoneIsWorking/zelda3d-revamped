@@ -79,6 +79,25 @@ before) or "Single screen". Everything is drawn by the modded game in its own lo
     BACK; the grid is the game's own 42 pixel items 48 apart, centred left of the slot column.
   - Seen on the Ally at 9x (`mpx-final`, `mpx-fr` in French): both layouts, pad and keyboard,
     and a click on the Map tab and on the map's Gear tab.
+- User, 2026-12-15: in a build they tried, the menus seemed a still picture laid over the game that
+  took no input, with the game's own menu heard underneath; they want the menus part of the game,
+  coming and going with its own opening and closing, and a Save in them.
+  - Input: the current build's tabs, cursor and L/R all respond (run ss3, with items given); the
+    still picture was an older build.
+  - Built in: with Single screen the pause screens are no longer swapped onto the top screen.
+    The One Screen's `closing` is held while one is up and its `foregroundFrame` set for the top
+    screen's pass (`top_touch_screen.cpp`), so the game's own top screen (the scene dimmed, the
+    screen's name, the item's model) draws first and our menus over it, from the game's own
+    screen draws. The menus fade in over the four ticks the game's state words read 13 and out
+    over the four they read 14 (`menuPresence`), so they come and go with the game's own dim
+    and its ITEMS / GEAR / MAP name; the book backdrop is left out. Runs ss4 (open), ss5
+    (close).
+  - Save: the footer's first prompt is START Save (a cell of the prompt sheet the game leaves
+    empty, keyed to the app's Start key, Enter). START, or a click on it, saves through the game's
+    own `Sram_WriteSave`, the routine autosave and the game's save prompt run, and the menus stay
+    up; the prompt reads Saved for two seconds once the write is done. The One Screen makes START
+    in the pause screens a B and a close; while our menus are up that B is taken back
+    (`updateMenuSave`). Run sv1. Where the save puts Link on loading: `oot3d-resume-where-saved`.
 
 ## Left
 - The save prompt's BACK still shows the game's B with the keyboard.

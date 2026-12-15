@@ -64,6 +64,7 @@
     {"glyph": "lt", "box": [192, 32, 208, 48], "key": ["play target"]},
     {"glyph": "rt", "box": [208, 32, 224, 48], "key": ["mouse shield"]},
     {"glyph": "start", "box": [224, 32, 240, 48], "key": ["play item_screen"]},
+    {"glyph": "start", "box": [208, 80, 224, 96], "key": ["name start"]},
     {"glyph": "rb", "box": [192, 48, 208, 64], "key": ["slot 2"]},
     {"glyph": "rb", "box": [208, 48, 224, 64], "dimmed": true, "key": ["slot 2"]},
     {"glyph": "dpad", "box": [224, 48, 240, 64], "key": ["slot 3", "slot 4", "slot 5", "slot 6"]},
