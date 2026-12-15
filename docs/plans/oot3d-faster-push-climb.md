@@ -41,5 +41,14 @@ Pushing blocks and climbing (ladders, vines, ledges) at a faster rate, each an o
   top are the game's. The options menu lists both rows under Gameplay, on by default. Frames:
   `scratch/lanes/pushclimb/` (`push-20-off-vs-on.png`, `climb-10-off-vs-on.png`,
   `climb-20-off-vs-on.png`, `menu/`).
+- 2026-12-14, two reports from Fedora: chests in the Deku Tree and Kokiri Forest would not open,
+  and A read "Down". The override put the action's speed back after each step, so the game's
+  on-frame test, which looks back one step of the speed, saw half the step taken and missed the
+  frame where the pull onto a ledge (`Player_Action_ClimbOntoLedge`, 0x4C87F0) clears
+  stateFlags1's ledge bits (0x6000). Link stood idle with them set, and no chest offered its item.
+  The doubled speed now stays on the animation while the climb runs (`climb_speed.cpp`, `Doubled`).
+  Harness on the Ally, the Deku Tree lobby's ledge (teleport 309,308,-240): after hanging and
+  pulling up, stateFlags1 reads 0 and the lobby chest opens (`scratch/runs/ledge-open`). The
+  0x4000 way in was not reproduced directly.
 - Not shown in frames: a vine wall (the same `Player_Action_Climb`) and the pull up from a ledge
   (`Player_Action_ClimbOntoLedge`).
