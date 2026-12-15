@@ -162,6 +162,10 @@
     b _ZN7z3dmods5oot3d11drawMapMenuEv
 .section .expect.map_menu_draw, "", %progbits
     .word 0xE92D4010 @ push {r4, lr}
+.section .patch.save_menu_draw, "ax", %progbits
+    b _ZN7z3dmods5oot3d12drawSaveMenuEv
+.section .expect.save_menu_draw, "", %progbits
+    .word 0xE92D4010 @ push {r4, lr}
 .section .patch.item_menu_draw, "ax", %progbits
     b _ZN7z3dmods5oot3d12drawItemMenuEv
 .section .expect.item_menu_draw, "", %progbits
@@ -293,6 +297,10 @@ _ZN7z3dmods5oot3d16gearMenuDrawGameEv:
 _ZN7z3dmods5oot3d15mapMenuDrawGameEv:
     push {r4, lr}
     b kMapMenuDraw + 4
+.global _ZN7z3dmods5oot3d16saveMenuDrawGameEv
+_ZN7z3dmods5oot3d16saveMenuDrawGameEv:
+    push {r4, lr}
+    b kSaveMenuDraw + 4
 @ The game's builders: each one's first instruction, then the rest of it.
 .global _ZN7z3dmods5oot3d12itemMenuGameEv
 _ZN7z3dmods5oot3d12itemMenuGameEv:

@@ -43,6 +43,8 @@ void updateMapMenu(void *menus);
 // the gear screen's tab ours and the map under our header.
 void drawGearMenu();
 void drawMapMenu();
+// SaveMenu_Draw (0x425298), overridden: the game's, and the device's B over BACK's.
+void drawSaveMenu();
 // From ItemMenu_Draw (pause_screens.cpp): whether the Items tab was drawn in place of the screen.
 bool drawItemsTab();
 

@@ -102,6 +102,7 @@ before) or "Single screen". Everything is drawn by the modded game in its own lo
   own box. The canvas now breaks a message at its spaces to the panel's width
   (`MenuCanvas::wrappedText`): names up to two lines about their middle, descriptions and the
   songs' words down to the slots' label, smaller only when that is not enough (run wfr3).
+- The save prompt's BACK showed the game's B with the keyboard: `SaveMenu_Draw` is overridden to
+  cover it with the device's B, as the other screens' BACK (run svk2: Backspace's key).
 
 ## Left
-- The save prompt's BACK still shows the game's B with the keyboard.

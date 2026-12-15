@@ -27,6 +27,7 @@ void gearMenuUpdateGame();
 void mapMenuUpdateGame(void *menus);
 void gearMenuDrawGame();
 void mapMenuDrawGame();
+void saveMenuDrawGame();
 
 namespace {
 
@@ -667,6 +668,24 @@ void drawMapMenu() {
   drawHeaderText(MenuTab::Map);
   // The map's own BACK, below, closes the menus as B does.
   drawBackGlyph(pauseTabs(PauseScreen::Map).back);
+  canvas.end();
+}
+
+void drawSaveMenu() {
+  saveMenuDrawGame();
+  if (guest::read<int32_t>(kSaveMenuState) == kMenuScreenClosed || !canvas.ready()) {
+    return;
+  }
+  // BACK, two quads, moved into the corner as the other screens' (pause_screens.cpp
+  // initSaveMenu), its place from the layout's tables.
+  const auto *at = reinterpret_cast<const float *>(kSaveMenuQuadPositions);
+  const auto *size = reinterpret_cast<const float *>(kSaveMenuQuadSizes);
+  constexpr uint32_t kFirst = 2 * kSaveMenuQuadBack;
+  constexpr uint32_t kLast = 2 * (kSaveMenuQuadBack + 1);
+  const Box back{at[kFirst] + kCorneredBack, at[kFirst + 1],
+                 at[kLast] + size[kLast] - at[kFirst], size[kFirst + 1]};
+  canvas.begin(screenAlpha(kSaveMenu, kSaveMenuQuads, kSaveMenuQuadBack));
+  drawBackGlyph(back);
   canvas.end();
 }
 
