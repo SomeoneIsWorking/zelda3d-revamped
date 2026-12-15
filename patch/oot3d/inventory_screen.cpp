@@ -24,9 +24,9 @@ inline constexpr uint32_t kCells = kGridColumns * kItemMenuRows;
 // pixels.
 inline constexpr int32_t kSlices = 3;
 inline constexpr int32_t kPanelCorner = 12;
-inline constexpr int32_t kPanelPad = 6;
+inline constexpr int32_t kPanelPad = 5;
 // How far a cell reaches past its item, a side.
-inline constexpr int32_t kCellMargin = 3;
+inline constexpr int32_t kCellMargin = 2;
 
 // The grid's item `node`, from its icon's corners; empty until the screen's first update.
 Rect itemRect(int32_t node) {

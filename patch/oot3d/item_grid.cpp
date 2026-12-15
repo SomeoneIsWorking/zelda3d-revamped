@@ -1,5 +1,5 @@
-// The item screen's grid, placed between the tabs down the left edge (pause_screens.cpp) and the
-// slot column. The game's four functions that know where the grid is are ours (hooks.s
+// The item screen's grid, above the tabs along the bottom (pause_screens.cpp) and left of the slot
+// column, at the game's own size and place: centred in the room left of the column. The game's four functions that know where the grid is are ours (hooks.s
 // item_node_position, item_place_cursor, item_update_cursor, item_update_touch): the same steps
 // as the game's (decomp docs/pause.md), at our grid's place, and the cursor wrapping before the
 // buttons' column.
@@ -46,10 +46,11 @@ using ApplyLayoutFn = void (*)(int32_t);
 using CloseFn = void (*)(int32_t open, int32_t sound);
 using TouchPointFn = void (*)(uint16_t *x, uint16_t *y, uint8_t *down);
 
-// The grid: node (column, row) at left + pitch * column, top + pitch * row, its icon 42 px.
-inline constexpr float kGridLeft = 30.0F;
-inline constexpr float kGridTop = 21.0F;
-inline constexpr float kGridPitch = 52.0F;
+// The grid: node (column, row) at left + pitch * column, top + pitch * row, its icon 42 px: the
+// game's own (decomp docs/pause.md), so its last row ends above the Items tab.
+inline constexpr float kGridLeft = 11.0F;
+inline constexpr float kGridTop = 7.0F;
+inline constexpr float kGridPitch = 48.0F;
 inline constexpr int32_t kIconSide = 42;
 // The cursor's corners sit this far up and left of the node.
 inline constexpr int32_t kCornersOutside = 2;

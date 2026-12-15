@@ -1,7 +1,7 @@
 // The pause screens our way (pause_quads.hpp). Each screen's builder is overridden: the game's
 // own runs (hooks.s, the builder's first instruction and a branch back into it), then its quads
-// are placed ours: BACK cornered, the tabs' bar off the screen, the tabs down the left edge, and
-// on the item screen the panel and the button column off the screen for ours. Touch_InRect is ours
+// are placed ours: BACK cornered, the tabs' bar off the screen, the tabs along the bottom moved
+// right of BACK, and on the item screen the panel and the button column off the screen for ours. Touch_InRect is ours
 // too, so that while one of them is open BACK and the tabs answer where we draw them; the rest of
 // it is the game's: the stylus's point inside the rect, edges in, once its flag for the phase is
 // up.
@@ -141,13 +141,25 @@ void drawItemMenu() {
   if (itemMenuField<int32_t>(kItemMenuStateStep) >= 2) {
     draw(kMenuPartDraw, kItemMenuUnk28);
   }
+  drawScreenPrompts(PauseScreen::Items);
+}
+
+PauseTabs pauseTabs(PauseScreen screen) {
+  const PauseQuads &quads = screen == PauseScreen::Items  ? itemQuads
+                            : screen == PauseScreen::Gear ? gearQuads
+                                                          : mapQuads;
+  PauseTabs drawn;
+  for (uint32_t index = 0; index < PauseQuads::kTabs; ++index) {
+    drawn.tabs[index] = quads.face(index);
+  }
+  drawn.back = quads.back();
+  return drawn;
 }
 
 void initItemMenu() {
   itemMenuGame();
   const auto batch = guest::read<uintptr_t>(kItemMenu + kItemMenuQuads);
   const QuadTables tables{kItemMenuQuadPositions, kItemMenuQuadSizes};
-  // Before the tabs turn: setting a cell sets its quad's UVs as the game laid them, unturned.
   trimMapTabCell(batch);
   itemQuads.build(batch, {tables, kItemMenuQuadTabs, kItemMenuQuadTabFrames, kItemMenuQuadTabBar,
                           kItemMenuQuadBack, kItemMenuQuadBackLit, kBackLitQuads});

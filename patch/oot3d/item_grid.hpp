@@ -1,5 +1,5 @@
-// The item screen's grid between the tabs down the left edge and the slot column: where its nodes
-// sit, and the game's cursor and stylus on it (item_grid.cpp).
+// The item screen's grid above the tabs along the bottom and left of the slot column: where its
+// nodes sit, and the game's cursor and stylus on it (item_grid.cpp).
 #pragma once
 
 #include "symbols.hpp"

@@ -15,6 +15,8 @@ CELL_LIGHT = (120, 146, 162, 110)
 # Corner radii in the menu's pixels.
 PANEL_RADIUS = 10
 CELL_RADIUS = 7
+# Each piece drawn this many times larger and reduced, so its curves are smooth.
+SUPERSAMPLE = 4
 
 
 def _rounded(size: tuple[int, int], box: tuple[int, int, int, int], radius: int,
@@ -26,7 +28,12 @@ def _rounded(size: tuple[int, int], box: tuple[int, int, int, int], radius: int,
 
 def draw(edit: dict, size: tuple[int, int], scale: int) -> Image.Image:
     """The piece an edit names, `size` pixels, the sheet's pixels being `scale` of the menu's."""
-    name = edit["ui"]
+    large = _draw(edit["ui"], (size[0] * SUPERSAMPLE, size[1] * SUPERSAMPLE), scale * SUPERSAMPLE)
+    # Reduced with premultiplied colour, so the transparent edge's black does not darken it.
+    return large.convert("RGBa").reduce(SUPERSAMPLE).convert("RGBA")
+
+
+def _draw(name: str, size: tuple[int, int], scale: int) -> Image.Image:
     if name == "panel":
         return _rounded(size, (0, 0, size[0] - 1, size[1] - 1), PANEL_RADIUS * scale, SLATE, SLATE_EDGE, scale)
     if name == "cell":

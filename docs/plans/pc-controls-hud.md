@@ -75,11 +75,8 @@ And no fake overlays either: everything RE based. To build:
   screen is our inventory (a custom inventory UI that keeps the game's style, above all the
   game's own Back button): a slate panel with a rounded cell under each item,
   our pieces in the screen's own sheet, with the game's BACK, tabs, cursor and items on top
-  (`patch/oot3d/inventory_screen.cpp`, `tools/z3dmods/menu_art.py`). The book shows behind it, the tabs are turned a quarter down the left edge with their
-  open sides on the screen's edge (the bottom tabs turned 90 degrees and placed on the left;
-  hung along the top their open sides floated), the gear and map screens' tabs the same (the Map
-  takes the same tab layout; `patch/oot3d/pause_screens.cpp` overrides each screen's builder, runs the game's and then places its quads, an override of the function that builds the menu, `pause_quads.cpp`), BACK stays
-  in the bottom left corner and the grid fills the space up to the slot column (`item_grid.cpp` overrides the four functions that
+  (`patch/oot3d/inventory_screen.cpp`, `tools/z3dmods/menu_art.py`). The book shows behind it. The tabs were turned a quarter down the left edge for a while; the user, 2026-12-15, wanted them back: they run along the bottom as the game lays them, open sides on the screen's edge, moved 24 pixels right of BACK, on the gear and map screens the same (`patch/oot3d/pause_screens.cpp` overrides each screen's builder, runs the game's and then places its quads, `pause_quads.cpp`), BACK stays
+  in the bottom left corner and the grid is the game's own size and place again, 42 pixel items 48 apart, its last row above the Items tab and centred left of the slot column (`item_grid.cpp` overrides the four functions that
   know the grid's place, `ItemMenu_NodePosition`, `ItemMenu_PlaceCursor`, `ItemMenu_UpdateCursor`
   and `ItemMenu_UpdateTouch`; decomp `docs/pause.md`). `Touch_InRect`
   is overridden (`pause_screens.cpp`) so a pause screen's BACK and tabs answer where they are drawn, and the app

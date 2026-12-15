@@ -13,6 +13,7 @@
 #include "item_menu_nodes.hpp"
 #include "menu_layout.hpp"
 #include "options.hpp"
+#include "pause_screens.hpp"
 #include "slot_link.hpp"
 #include "symbols.hpp"
 
@@ -38,13 +39,21 @@ inline constexpr int32_t kTabText[kMenuTabCount] = {
     kMenuTextTabItems, kMenuTextTabGear, kMenuTextTabQuest, kMenuTextTabSongs, kMenuTextTabMap};
 inline constexpr float kTabTextSize = 13.0F;
 inline constexpr float kHeaderMiddle = 16.0F;
-// The footer: the hint at the left, the prompts' pills and words from the right.
+// The buttons that step between the tabs, either side of them: L's middle and R's past the last.
+inline constexpr float kStepLMiddle = 13.0F;
+inline constexpr float kStepRGap = 4.0F;
+inline constexpr float kStepIcon = 14.0F;
+inline constexpr float kTopHeight = 240.0F;
+// The footer: the hint at the left, the prompts' glyphs and words from the right.
 inline constexpr float kFooterMiddle = 229.0F;
 inline constexpr float kFooterTextSize = 12.0F;
+inline constexpr float kFooterRight = 386.0F;
 inline constexpr float kHintLeft = 14.0F;
 inline constexpr float kHintSize = 11.0F;
-inline constexpr float kPillTop = 223.0F;
-inline constexpr float kPillGap = 3.0F;
+inline constexpr float kPromptIcon = 13.0F;
+inline constexpr float kPromptTop = kFooterMiddle - kPromptIcon / 2.0F;
+inline constexpr float kPromptWordsGap = 3.0F;
+inline constexpr float kPromptGap = 10.0F;
 // The slots' label above the bar, and each slot's item over its circle.
 inline constexpr float kSlotsLabelSize = 10.0F;
 inline constexpr float kSlotsLabelMiddle = 5.0F;
@@ -100,6 +109,8 @@ constinit MenuInput input;
 // The footer's prompts and the slots as last drawn, which a click reads.
 struct Shown {
   MenuPrompt prompts[kMenuPromptsMost]{};
+  float lefts[kMenuPromptsMost] = {};
+  float rights[kMenuPromptsMost] = {};
   size_t count = 0;
   float slotsX = 0.0F;
   float slotsY = 0.0F;
@@ -138,6 +149,10 @@ void give(uint32_t buttons) {
 
 MenuSlotPlace slotPlace(float x, float y, uint32_t slot);
 
+float stepRLeft() {
+  return kMenuTabLeft + kMenuTabPitch * static_cast<float>(kMenuTabCount - 1) + kMenuTabWidth + kStepRGap;
+}
+
 // A press of the mouse at (x, y), top-screen pixels: a tab, a prompt, a slot or the tab's parts.
 void click(Host host, float x, float y) {
   if (y >= kMenuTabTop && y < kMenuTabTop + kAtlasTabOn.height && x >= kMenuTabLeft) {
@@ -151,10 +166,9 @@ void click(Host host, float x, float y) {
   if (host == Host::Map) {
     return;
   }
-  if (y >= kPillTop) {
+  if (y >= kPromptTop) {
     for (size_t i = 0; i < shown.count; ++i) {
-      const float right = i + 1 < shown.count ? shown.prompts[i + 1].left : kTopWidth;
-      if (x >= shown.prompts[i].left && x < right) {
+      if (x >= shown.lefts[i] && x < shown.rights[i]) {
         input.give |= shown.prompts[i].button;
       }
     }
@@ -229,10 +243,58 @@ float screenAlpha(uintptr_t menu, uint32_t quadsField, uint32_t quad) {
   return quadAlpha(guest::read<uintptr_t>(menu + quadsField), quad);
 }
 
-// The header's lit tab; its words go after, with the canvas's other words.
+// The frame from the screen's top down to `bottom`: the backdrop, the paper panel nine-sliced (its
+// foot drawn where `closed`, else running on past `bottom`), the header's rule and, closed, the
+// footer's.
+void drawFrame(float bottom, bool closed) {
+  canvas.piece(kAtlasDark, 0.0F, 0.0F, kTopWidth, bottom);
+  const float corner = kMenuPanelCorner;
+  const float right = kTopWidth - kMenuPanelInset;
+  const float foot = closed ? kTopHeight - kMenuPanelInset : bottom;
+  const float xs[] = {kMenuPanelInset, kMenuPanelInset + corner, right - corner, right};
+  const float ys[] = {kMenuPanelInset, kMenuPanelInset + corner, closed ? foot - corner : foot,
+                      foot};
+  const AtlasPiece *slices[3][3] = {{&kAtlasPanelTl, &kAtlasPanelT, &kAtlasPanelTr},
+                                    {&kAtlasPanelL, &kAtlasPanelC, &kAtlasPanelR},
+                                    {&kAtlasPanelBl, &kAtlasPanelB, &kAtlasPanelBr}};
+  for (size_t row = 0; row < (closed ? 3U : 2U); ++row) {
+    for (size_t column = 0; column < 3; ++column) {
+      canvas.piece(*slices[row][column], xs[column], ys[row], xs[column + 1] - xs[column],
+                   ys[row + 1] - ys[row]);
+    }
+  }
+  // A rule a point thick, its middle on the art's line.
+  constexpr float kRule = 1.0F;
+  canvas.piece(kAtlasRule, kMenuRuleLeft, kMenuHeaderRule - kRule / 2.0F,
+               kMenuRuleRight - kMenuRuleLeft, kRule);
+  if (closed) {
+    canvas.piece(kAtlasRule, kMenuRuleLeft, kMenuFooterRule - kRule / 2.0F,
+                 kMenuRuleRight - kMenuRuleLeft, kRule);
+  }
+}
+
+// The header's tabs, `selected` lit, and the buttons that step between them either side; the
+// tabs' words go after, with the canvas's other words.
 void drawHeaderPieces(MenuTab selected) {
-  canvas.piece(kAtlasTabOn, kMenuTabLeft + kMenuTabPitch * static_cast<float>(selected),
-               kMenuTabTop);
+  for (size_t i = 0; i < kMenuTabCount; ++i) {
+    canvas.piece(i == static_cast<size_t>(selected) ? kAtlasTabOn : kAtlasTabOff,
+                 kMenuTabLeft + kMenuTabPitch * static_cast<float>(i), kMenuTabTop);
+  }
+  canvas.icon(kIconL, kStepLMiddle - kStepIcon / 2.0F, kHeaderMiddle - kStepIcon / 2.0F, kStepIcon);
+  canvas.icon(kIconR, stepRLeft(), kHeaderMiddle - kStepIcon / 2.0F, kStepIcon);
+}
+
+// BACK's B: its art's circle, this far into BACK from its top left, covered by the device's glyph.
+void drawBackGlyph(const Box &back) {
+  constexpr float kBackIcon = 13.0F;
+  constexpr float kBackBadgeX = 26.0F;
+  constexpr float kBackBadgeY = 12.5F;
+  canvas.icon(kIconB, back.x + kWideMargin + kBackBadgeX - kBackIcon / 2.0F,
+              back.y + kBackBadgeY - kBackIcon / 2.0F, kBackIcon);
+}
+
+bool keyboardInUse() {
+  return static_cast<HostDevice>(slotLink().device) == HostDevice::Keyboard;
 }
 
 void drawHeaderText(MenuTab selected) {
@@ -256,23 +318,30 @@ void buildPauseMenu() {
 MenuCanvas &beginMenu(float alpha, MenuTab selected, bool slotsHint, const MenuPrompt *prompts,
                       size_t count) {
   canvas.begin(alpha);
-  // The atlas's pieces, then the words: a layout a kind.
-  canvas.piece(kAtlasChrome, 0.0F, 0.0F);
+  // The atlas's pieces, then the words: a layout a kind; the glyphs go over them at the end.
+  drawFrame(kTopHeight, true);
   drawHeaderPieces(selected);
   count = count < kMenuPromptsMost ? count : kMenuPromptsMost;
   shown.count = count;
   shown.slots = false;
-  for (size_t i = 0; i < count; ++i) {
+  // The prompts from the right, each its glyph and its words.
+  float right = kFooterRight;
+  for (size_t i = count; i-- > 0;) {
+    const float width = kPromptIcon + kPromptWordsGap + canvas.width(prompts[i].message,
+                                                                     kFooterTextSize);
     shown.prompts[i] = prompts[i];
-    canvas.piece(*prompts[i].pill, prompts[i].left, kPillTop);
+    shown.rights[i] = right;
+    shown.lefts[i] = right - width;
+    right = shown.lefts[i] - kPromptGap;
   }
   drawHeaderText(selected);
-  if (slotsHint) {
+  if (slotsHint && keyboardInUse()) {
     canvas.text(kMenuTextKeysHint, kHintLeft, kFooterMiddle, Align::Left, kHintSize, Ink::Faded);
   }
   for (size_t i = 0; i < count; ++i) {
-    canvas.text(prompts[i].message, prompts[i].left + prompts[i].pill->width + kPillGap,
-                kFooterMiddle, Align::Left, kFooterTextSize, Ink::Dark);
+    canvas.icon(prompts[i].icon, shown.lefts[i], kPromptTop, kPromptIcon);
+    canvas.text(prompts[i].message, shown.lefts[i] + kPromptIcon + kPromptWordsGap, kFooterMiddle,
+                Align::Left, kFooterTextSize, Ink::Dark);
   }
   return canvas;
 }
@@ -317,14 +386,18 @@ void drawMenuSlots(MenuCanvas &canvas, float x, float y, uint8_t item, int32_t s
   shown.slots = true;
   canvas.piece(kAtlasSlotBar, x, y + kSlotsTop);
   const volatile SlotLink &link = slotLink();
-  // The rings first, the items over them, then the label: a layout a kind.
+  // The rings first, the items over them, then the label: a layout a kind. Each slot's button
+  // hangs below its cell, the device's glyph, over the rest at the frame's end.
   for (uint32_t slot = 0; slot < kSlotCount; ++slot) {
+    const MenuSlotPlace place = slotPlace(x, y, slot);
+    canvas.icon(slotIcon(slot), place.left + kAtlasSlotRing.width / 2.0F - kMenuSlotRing -
+                                    kMenuSlotGlyphSize / 2.0F,
+                place.top + kMenuSlotGlyphY - kMenuSlotGlyphSize / 2.0F, kMenuSlotGlyphSize);
     const uint8_t heldSong = link.songs[slot];
     const bool ringed = heldSong != 0 ? static_cast<int32_t>(heldSong) - 1 == song
                                       : item != kItemNone && link.items[slot] == item;
     if (ringed) {
-      const MenuSlotPlace place = slotPlace(x, y, slot);
-      canvas.piece(kAtlasSlotRings[slot], place.left - kMenuSlotRing, place.top - kMenuSlotRing);
+      canvas.piece(kAtlasSlotRing, place.left - kMenuSlotRing, place.top - kMenuSlotRing);
     }
   }
   for (uint32_t slot = 0; slot < kSlotCount; ++slot) {
@@ -443,7 +516,14 @@ bool drawItemsTab() {
 }
 
 void drawGearMenu() {
-  if (!singleScreenMenus() || !canvas.ready()) {
+  if (!singleScreenMenus()) {
+    gearMenuDrawGame();
+    if (guest::read<int32_t>(kGearMenuState) != kMenuScreenClosed) {
+      drawScreenPrompts(PauseScreen::Gear);
+    }
+    return;
+  }
+  if (!canvas.ready()) {
     gearMenuDrawGame();
     return;
   }
@@ -451,8 +531,8 @@ void drawGearMenu() {
     return;
   }
   const float alpha = screenAlpha(kGearMenu, kGearMenuQuads, kGearMenuQuadTabs);
-  MenuPrompt prompts[2] = {kMenuClose, kMenuClose};
-  size_t count = 0;
+  MenuPrompt prompts[kMenuPromptsMost] = {kMenuSelect, kMenuClose, kMenuClose};
+  size_t count = 1;
   if (gearTabPrompt(tabs.gear, prompts[count])) {
     ++count;
   }
@@ -464,16 +544,88 @@ void drawGearMenu() {
 
 void drawMapMenu() {
   mapMenuDrawGame();
-  if (!singleScreenMenus() || !canvas.ready() ||
-      guest::read<int32_t>(kMapMenuState) == kMenuScreenClosed) {
+  if (guest::read<int32_t>(kMapMenuState) == kMenuScreenClosed) {
+    return;
+  }
+  if (!singleScreenMenus()) {
+    drawScreenPrompts(PauseScreen::Map);
+    return;
+  }
+  if (!canvas.ready()) {
     return;
   }
   canvas.begin(screenAlpha(kMapMenu, kMapMenuQuads, kMapMenuQuadTabs));
   shown.count = 0;
   shown.slots = false;
-  canvas.piece(kAtlasHeader, 0.0F, 0.0F);
+  // The frame's top down to below the header's rule.
+  constexpr float kHeaderBottom = kMenuHeaderRule + 2.0F;
+  drawFrame(kHeaderBottom, false);
   drawHeaderPieces(MenuTab::Map);
   drawHeaderText(MenuTab::Map);
+  // The map's own BACK, below, closes the menus as B does.
+  drawBackGlyph(pauseTabs(PauseScreen::Map).back);
+  canvas.end();
+}
+
+// The game's screens' prompts, in the touch screen's pixels widened to the top screen's: the step
+// buttons on the tabs they step to, the device's B over BACK's, and A's and the stick's words in
+// the room between BACK and the tabs, in the paper's colour over the book.
+void drawScreenPrompts(PauseScreen screen) {
+  if (!canvas.ready()) {
+    return;
+  }
+  // Each screen's alpha, the tabs it steps to with R and L (pause_quads.hpp's order: Gear, Map,
+  // Items) and what A does.
+  float alpha = 0.0F;
+  size_t stepR = 0;
+  size_t stepL = 0;
+  int32_t action = 0;
+  if (screen == PauseScreen::Items) {
+    alpha = screenAlpha(kItemMenu, kItemMenuQuads, kItemMenuQuadTabs);
+    stepR = 0;
+    stepL = 1;
+    action = itemMenuAction();
+  } else if (screen == PauseScreen::Gear) {
+    alpha = screenAlpha(kGearMenu, kGearMenuQuads, kGearMenuQuadTabs);
+    stepR = 1;
+    stepL = 2;
+    action = gearCellEquips(guest::read<int32_t>(kGearMenu + kGearMenuCursor)) ? kMenuTextEquip : 0;
+  } else {
+    alpha = screenAlpha(kMapMenu, kMapMenuQuads, kMapMenuQuadTabs);
+    stepR = 2;
+    stepL = 0;
+  }
+  const PauseTabs drawn = pauseTabs(screen);
+  canvas.begin(alpha);
+  // A step's glyph rides the top right corner of its tab, as BACK's B rides its top.
+  constexpr float kTabIcon = 14.0F;
+  constexpr float kTabIconInset = 4.0F;
+  auto onTab = [&](const MenuIcon &icon, const Box &tab) {
+    canvas.icon(icon, tab.x + kWideMargin + tab.width - kTabIcon - kTabIconInset,
+                tab.y - kTabIcon / 2.0F, kTabIcon);
+  };
+  onTab(kIconR, drawn.tabs[stepR]);
+  onTab(kIconL, drawn.tabs[stepL]);
+  drawBackGlyph(drawn.back);
+  // The words: A's above the stick's, from BACK's right edge; none over the map, which reaches
+  // down to the tabs.
+  constexpr float kWordsSize = 10.0F;
+  constexpr float kWordsIcon = 12.0F;
+  constexpr float kWordsGap = 2.0F;
+  constexpr float kBackGap = 6.0F;
+  constexpr float kLineMiddles[] = {213.0F, 229.0F};
+  const float left = drawn.back.x + kWideMargin + drawn.back.width + kBackGap;
+  const MenuPrompt lines[] = {{kIconA, action, kButtonA}, kMenuSelect};
+  size_t line = screen == PauseScreen::Map ? 2 : action != 0 ? 0 : 1;
+  for (const float middle : kLineMiddles) {
+    if (line >= 2) {
+      break;
+    }
+    canvas.icon(lines[line].icon, left, middle - kWordsIcon / 2.0F, kWordsIcon);
+    canvas.text(lines[line].message, left + kWordsIcon + kWordsGap, middle, Align::Left,
+                kWordsSize, Ink::Paper);
+    ++line;
+  }
   canvas.end();
 }
 

@@ -550,21 +550,35 @@ uint32_t clickTab(MenuTab tab, float x, float y) {
   return 0;
 }
 
+bool gearCellEquips(int32_t cell) {
+  return cell >= 0 && cell < kEquipCells && cellOwned(cell) != 0;
+}
+
 bool gearTabPrompt(MenuTab tab, MenuPrompt &prompt) {
-  constexpr float kActionLeft = 270.0F;
   if (tab == MenuTab::Songs) {
     if (songSlot(cursors.song) < 0) {
       return false;
     }
-    prompt = {&kAtlasPillA, kActionLeft, kMenuTextPlay, kButtonA};
+    prompt = {kIconA, kMenuTextPlay, kButtonA};
     return true;
   }
-  const int32_t cell = kGearCells[cursors.gear].cell;
-  if (tab != MenuTab::Gear || cell >= kEquipCells || cellOwned(cell) == 0) {
+  if (tab != MenuTab::Gear || !gearCellEquips(kGearCells[cursors.gear].cell)) {
     return false;
   }
-  prompt = {&kAtlasPillA, kActionLeft, kMenuTextEquip, kButtonA};
+  prompt = {kIconA, kMenuTextEquip, kButtonA};
   return true;
+}
+
+int32_t itemMenuAction() {
+  if (itemMovedFrom() >= 0) {
+    return kMenuTextPlace;
+  }
+  const int32_t cursor = guest::read<int32_t>(kItemMenuCursorNode);
+  if (cursor < 0 || cursor % kItemMenuColumns >= kGridColumns) {
+    return 0;
+  }
+  const uint8_t slot = itemMenuNodes(linkIsChild())[cursor];
+  return slot != kSlotNone && inventoryItem(slot) != kItemNone ? kMenuTextMove : 0;
 }
 
 void drawGearTabParts(MenuCanvas &canvas, MenuTab tab) {
@@ -578,7 +592,6 @@ void drawGearTabParts(MenuCanvas &canvas, MenuTab tab) {
 }
 
 void drawItemsTabParts() {
-  constexpr float kMoveLeft = 270.0F;
   const float alpha =
       quadAlpha(guest::read<uintptr_t>(kItemMenu + kItemMenuQuads), kItemMenuQuadTabs);
   const bool child = linkIsChild();
@@ -593,10 +606,14 @@ void drawItemsTabParts() {
   // The panel shows the item being moved while one is, else the cursor's.
   const int32_t shownNode = movedFrom >= 0 ? movedFrom : onGrid ? cursor : -1;
   const uint8_t shown = shownNode >= 0 ? nodeItem(shownNode) : static_cast<uint8_t>(kItemNone);
-  const MenuPrompt prompts[] = {{&kAtlasPillA, kMoveLeft, kMenuTextMove, kButtonA}, kMenuClose};
-  const bool movable = shown != kItemNone && movedFrom < 0;
-  MenuCanvas &menu =
-      beginMenu(alpha, MenuTab::Items, true, movable ? prompts : &kMenuClose, movable ? 2 : 1);
+  // While an item is being moved A puts it down and B puts it back.
+  const int32_t action = itemMenuAction();
+  const MenuPrompt prompts[] = {
+      kMenuSelect, {kIconA, action, kButtonA},
+      movedFrom >= 0 ? MenuPrompt{kIconB, kMenuTextCancel, kButtonB} : kMenuClose};
+  const MenuPrompt idle[] = {kMenuSelect, kMenuClose};
+  MenuCanvas &menu = beginMenu(alpha, MenuTab::Items, true, action != 0 ? prompts : idle,
+                               action != 0 ? 3 : 2);
   drawPanelPieces(menu, kItemsPanel);
   for (int32_t row = 0; row < kGridRows; ++row) {
     for (int32_t column = 0; column < kGridColumns; ++column) {

@@ -4,7 +4,12 @@ the parts placed over it (tab, cells, cursor, slot bar, button pills, clock digi
 
 The game draws it through its own pictures pointed at a texture the patch makes from the atlas's
 small copy (`menu_atlas.hpp`, RGBA4); the texture pack replaces that copy with the atlas drawn at
-PACK_SCALE pixels a point, so the menus are as sharp as the game's text at any resolution.
+the game's pack scale, pixels a point, so the menus are as sharp as the game's text. Each piece is
+drawn SUPERSAMPLE times larger and reduced, so its curves and edges are smooth rather than stepped.
+OoT3D's pack scale is the app's highest render scale (10x, a 4K screen's 9x and more), so the atlas is
+never enlarged on screen; to keep it small its frame is nine slices and a backdrop the patch
+stretches, not one screen-sized piece, and its button glyphs are the message text's prompt sheet's
+(device-aware: the pack's keyboard image while the keyboard is in use), not drawn here.
 The header also carries the menus' geometry, so the patch places each part where the art
 expects it.
 """
@@ -22,10 +27,10 @@ from z3dmods import ctxb, pica_texture
 
 # The games whose patch draws these menus.
 GAMES = ("mm3d", "oot3d")
-# The atlas in points; the guest's copy at GUEST_SCALE pixels a point, the pack's at PACK_SCALE.
-ATLAS = 512
+# The guest's copy of the atlas at GUEST_SCALE pixels a point.
 GUEST_SCALE = 0.25
-PACK_SCALE = 4
+# A piece's drawing passes no more pixels than this: a piece so large is supersampled less.
+SUPERSAMPLE_PIXELS = 24_000_000
 # Points between pieces, so a piece's edge never samples its neighbour.
 PAD = 4
 
@@ -129,6 +134,31 @@ def _chrome(d: ImageDraw.ImageDraw, s: float) -> None:
     d.line((10 * s, FOOTER_RULE * s, 390 * s, FOOTER_RULE * s), fill=GOLD, width=max(1, round(s)))
 
 
+# OoT3D's frame: the backdrop, the paper panel inset PANEL_INSET from the screen's edges, its
+# corners' and edges' slices PANEL_CORNER wide around a stretched middle, and the gold rules.
+PANEL_INSET = 4
+PANEL_RADIUS = 8
+PANEL_BORDER = 2
+PANEL_CORNER = 10
+PANEL_MIDDLE = 4
+RULE_LEFT = 10
+RULE_RIGHT = 390
+
+
+def _panel_slice(column: int, row: int) -> Piece:
+    """One of the panel's nine slices: a small panel drawn whole and cut, column and row 0 to 2."""
+    side = 2 * PANEL_CORNER + PANEL_MIDDLE
+    cuts = (0, PANEL_CORNER, PANEL_CORNER + PANEL_MIDDLE, side)
+    left, top = cuts[column], cuts[row]
+    width, height = cuts[column + 1] - left, cuts[row + 1] - top
+
+    def draw(d: ImageDraw.ImageDraw, s: float) -> None:
+        _box(d, s, (-left, -top, side - left, side - top), PANEL_RADIUS, PAPER, GOLD, PANEL_BORDER)
+
+    names = (("tl", "t", "tr"), ("l", "c", "r"), ("bl", "b", "br"))
+    return Piece(f"panel_{names[row][column]}", width, height, draw)
+
+
 def _glyph_kind(button: str) -> str:
     return "square" if button in "^>v<" else "pill" if button == "RB" else "round"
 
@@ -164,15 +194,28 @@ def slot_place(row: int, column: int) -> tuple[int, int]:
     return (SLOT_BADGE if row else 0) + column * SLOT_PITCH, row * SLOT_ROW_PITCH
 
 
-def _slot_bar(d: ImageDraw.ImageDraw, s: float) -> None:
-    _box(d, s, (0, SLOT_ROW_PITCH + 4, 20, SLOT_ROW_PITCH + 14), 4, DIM)
-    d.text((10 * s, (SLOT_ROW_PITCH + 9) * s), "LB+", font=_font(7, 700, s), fill=PAPER, anchor="mm")
-    for row, buttons in enumerate(SLOT_ROWS):
-        for column, button in enumerate(buttons):
-            x, y = slot_place(row, column)
-            _box(d, s, (x, y, x + SLOT_WIDTH, y + SLOT_HEIGHT), 3, CELL_FILL, CELL_EDGE, 1)
-            d.ellipse(((x + 4) * s, (y + 2) * s, (x + 16) * s, (y + 14) * s), outline=EMPTY_EDGE, width=max(1, round(s)))
-            _glyph(d, s, x + SLOT_WIDTH / 2, y + GLYPH_Y, button)
+def _slot_bar(glyphs: bool) -> Callable[[ImageDraw.ImageDraw, float], None]:
+    """The slots' cells with the chord's badge; with `glyphs` each its pad button drawn under it
+    (MM3D), else left for the patch to draw from the prompt sheet (OoT3D)."""
+    def draw(d: ImageDraw.ImageDraw, s: float) -> None:
+        _box(d, s, (0, SLOT_ROW_PITCH + 4, 20, SLOT_ROW_PITCH + 14), 4, DIM)
+        d.text((10 * s, (SLOT_ROW_PITCH + 9) * s), "LB+", font=_font(7, 700, s), fill=PAPER, anchor="mm")
+        for row, buttons in enumerate(SLOT_ROWS):
+            for column, button in enumerate(buttons):
+                x, y = slot_place(row, column)
+                _box(d, s, (x, y, x + SLOT_WIDTH, y + SLOT_HEIGHT), 3, CELL_FILL, CELL_EDGE, 1)
+                d.ellipse(((x + 4) * s, (y + 2) * s, (x + 16) * s, (y + 14) * s), outline=EMPTY_EDGE,
+                          width=max(1, round(s)))
+                if glyphs:
+                    _glyph(d, s, x + SLOT_WIDTH / 2, y + GLYPH_Y, button)
+
+    return draw
+
+
+def _slot_ring_box(d: ImageDraw.ImageDraw, s: float) -> None:
+    """The ring around a slot's cell and the glyph hanging below it, RING outside both, as one
+    rounded box: the glyph is a prompt sheet's cell of any shape (a key cap, a face button)."""
+    _box(d, s, (RING / 2, RING / 2, SLOT_WIDTH + 1.5 * RING, GLYPH_FOOT + 1.5 * RING), 4, None, GOLD, RING)
 
 
 def _slot_ring(kind: str) -> Piece:
@@ -214,10 +257,8 @@ def _digit(character: str, name: str) -> Piece:
     return Piece(name, CLOCK_DIGIT, CLOCK_HEIGHT, draw)
 
 
-PIECES = (
-    Piece("chrome", 400, 240, _chrome),
-    # The chrome's top down to its header rule, for a tab over a screen the game draws (the Map).
-    Piece("header", 400, HEADER_RULE + 2, _chrome),
+# Both games' pieces.
+COMMON = (
     Piece("tab_on", TAB_WIDTH, TAB_HEIGHT, lambda d, s: _box(d, s, (0, 0, TAB_WIDTH, TAB_HEIGHT), 4, INK)),
     Piece("cell", CELL, CELL, lambda d, s: _box(d, s, (0.5, 0.5, CELL - 0.5, CELL - 0.5), 4, CELL_FILL, CELL_EDGE, 1)),
     Piece("cell_empty", CELL, CELL, lambda d, s: _box(d, s, (0.5, 0.5, CELL - 0.5, CELL - 0.5), 4, None, EMPTY_EDGE, 1)),
@@ -226,8 +267,6 @@ PIECES = (
     Piece("cursor", CELL + 2 * CURSOR_GROW, CELL + 2 * CURSOR_GROW,
           lambda d, s: _box(d, s, (1, 1, CELL + 2 * CURSOR_GROW - 1, CELL + 2 * CURSOR_GROW - 1), 5, None, GOLD, 2)),
     Piece("rule", 4, 4, lambda d, s: d.rectangle((0, 0, 4 * s, 4 * s), fill=GOLD)),
-    Piece("slot_bar", 6 * SLOT_PITCH + SLOT_WIDTH, SLOT_ROW_PITCH + GLYPH_FOOT, _slot_bar),
-    *(_slot_ring(kind) for kind in ("round", "pill", "square")),
     Piece("row_on", ROW_WIDTH, ROW_HEIGHT,
           lambda d, s: _box(d, s, (0.5, 0.5, ROW_WIDTH - 0.5, ROW_HEIGHT - 0.5), 4, HI, GOLD, 1)),
     Piece("dot_on", DOT, DOT,
@@ -237,6 +276,17 @@ PIECES = (
           lambda d, s: d.ellipse((0.5 * s, 0.5 * s, (DOT - 0.5) * s, (DOT - 0.5) * s), outline=INK,
                                  width=max(1, round(0.75 * s)))),
     Piece("staff", STAFF_WIDTH, 2 * STAFF_TOP + (STAFF_LINES - 1) * STAFF_GAP, _staff),
+    *(_digit(str(n), f"digit{n}") for n in range(10)),
+    _digit(":", "colon"),
+    _digit("/", "slash"),
+)
+
+MM3D = (
+    Piece("chrome", 400, 240, _chrome),
+    # The chrome's top down to its header rule, for a tab over a screen the game draws (the Map).
+    Piece("header", 400, HEADER_RULE + 2, _chrome),
+    Piece("slot_bar", 6 * SLOT_PITCH + SLOT_WIDTH, SLOT_ROW_PITCH + GLYPH_FOOT, _slot_bar(True)),
+    *(_slot_ring(kind) for kind in ("round", "pill", "square")),
     Piece("dot_stamp", DOT, DOT, lambda d, s: d.ellipse((0, 0, DOT * s, DOT * s), fill=STAMP)),
     Piece("dot_failed", DOT, DOT,
           lambda d, s: (d.ellipse((0, 0, DOT * s, DOT * s), fill=DIM),
@@ -252,10 +302,29 @@ PIECES = (
           lambda d, s: _box(d, s, (0.75, 0.75, 11.25, BAR_HEIGHT + 3.25), 2, None, STAMP, 1.5)),
     Piece("now", 4, 4, lambda d, s: d.rectangle((0, 0, 4 * s, 4 * s), fill=STAMP)),
     _pill("Slot"), _pill("A"), _pill("B"), _pill("Y"),
-    *(_digit(str(n), f"digit{n}") for n in range(10)),
-    _digit(":", "colon"),
-    _digit("/", "slash"),
 )
+
+OOT3D = (
+    Piece("dark", 4, 4, lambda d, s: d.rectangle((0, 0, 4 * s, 4 * s), fill=DARK)),
+    *(_panel_slice(column, row) for row in range(3) for column in range(3)),
+    Piece("tab_off", TAB_WIDTH, TAB_HEIGHT, lambda d, s: _box(d, s, (0, 0, TAB_WIDTH, TAB_HEIGHT), 4, PAPER, INK, 1)),
+    Piece("slot_bar", 6 * SLOT_PITCH + SLOT_WIDTH, SLOT_ROW_PITCH + GLYPH_FOOT, _slot_bar(False)),
+    Piece("slot_ring", SLOT_WIDTH + 2 * RING, GLYPH_FOOT + 2 * RING, _slot_ring_box),
+)
+
+
+@dataclass(frozen=True)
+class Atlas:
+    """A game's atlas: its side in points, the pack's pixels a point, its pieces and how many times
+    larger each is drawn before it is reduced (its anti-aliasing; 1 draws it at its size)."""
+
+    side: int
+    pack_scale: int
+    pieces: tuple[Piece, ...]
+    supersample: int
+
+
+ATLASES = {"mm3d": Atlas(512, 4, COMMON + MM3D, 1), "oot3d": Atlas(256, 10, COMMON + OOT3D, 4)}
 
 
 @dataclass(frozen=True)
@@ -265,29 +334,43 @@ class Placed:
     y: int
 
 
-def _layout() -> list[Placed]:
-    """Shelves left to right, top to bottom, PAD apart."""
+def _layout(atlas: Atlas) -> list[Placed]:
+    """Shelves left to right, top to bottom, PAD apart, the tallest pieces first."""
     placed, x, y, shelf = [], 0, 0, 0
-    for piece in PIECES:
-        if x + piece.width > ATLAS:
+    for piece in sorted(atlas.pieces, key=lambda piece: -piece.height):
+        if x + piece.width > atlas.side:
             x, y, shelf = 0, y + shelf + PAD, 0
         placed.append(Placed(piece, x, y))
         x += piece.width + PAD
         shelf = max(shelf, piece.height)
-    if y + shelf > ATLAS:
+    if y + shelf > atlas.side:
         raise ValueError("the menu atlas is full")
     return placed
 
 
-def image(scale: float) -> Image.Image:
-    atlas = Image.new("RGBA", (round(ATLAS * scale),) * 2, (0, 0, 0, 0))
-    for at in _layout():
-        piece = Image.new("RGBA", (round(at.piece.width * scale), round(at.piece.height * scale)), (0, 0, 0, 0))
-        at.piece.draw(ImageDraw.Draw(piece), scale)
+def _drawn(piece: Piece, scale: float, supersample: int) -> Image.Image:
+    """The piece at `scale` pixels a point, drawn larger and reduced for smooth edges."""
+    size = (round(piece.width * scale), round(piece.height * scale))
+    times = supersample
+    while times > 1 and size[0] * size[1] * times * times > SUPERSAMPLE_PIXELS:
+        times -= 1
+    large = Image.new("RGBA", (size[0] * times, size[1] * times), (0, 0, 0, 0))
+    piece.draw(ImageDraw.Draw(large), scale * times)
+    if times == 1:
+        return large
+    # Reduced with premultiplied colour, so the transparent edge's black does not darken it.
+    premultiplied = large.convert("RGBa").reduce(times)
+    return premultiplied.convert("RGBA")
+
+
+def image(atlas: Atlas, scale: float) -> Image.Image:
+    out = Image.new("RGBA", (round(atlas.side * scale),) * 2, (0, 0, 0, 0))
+    for at in _layout(atlas):
+        piece = _drawn(at.piece, scale, atlas.supersample)
         edge = round(PAD / 2 * scale)
         left, top = round(at.x * scale) - edge, round(at.y * scale) - edge
-        atlas.alpha_composite(_bled(piece, edge), (max(left, 0), max(top, 0)), (max(-left, 0), max(-top, 0)))
-    return atlas
+        out.alpha_composite(_bled(piece, edge), (max(left, 0), max(top, 0)), (max(-left, 0), max(-top, 0)))
+    return out
 
 
 def _bled(piece: Image.Image, edge: int) -> Image.Image:
@@ -304,9 +387,9 @@ def _bled(piece: Image.Image, edge: int) -> Image.Image:
     return out
 
 
-def _guest() -> tuple[Image.Image, bytes]:
-    """The guest's copy and its `ctxb` file: one RGBA4 texture."""
-    small = image(PACK_SCALE).resize((round(ATLAS * GUEST_SCALE),) * 2, Image.LANCZOS)
+def _guest(atlas: Atlas, large: Image.Image) -> tuple[Image.Image, bytes]:
+    """The guest's copy of the pack's image and its `ctxb` file: one RGBA4 texture."""
+    small = large.resize((round(atlas.side * GUEST_SCALE),) * 2, Image.LANCZOS)
     return small, ctxb.single(pica_texture.encode_rgba4(small), small.width, small.height, pica_texture.RGBA4)
 
 
@@ -314,10 +397,12 @@ def pack_images(game: str, new_hash: bool) -> dict[str, bytes]:
     """The pack's replacement of the guest's copy, by its file name; none for another game."""
     if game not in GAMES:
         return {}
-    small, data = _guest()
+    atlas = ATLASES[game]
+    large = image(atlas, atlas.pack_scale)
+    small, data = _guest(atlas, large)
     pixels = data[0x48:]
     out = io.BytesIO()
-    image(PACK_SCALE).save(out, "PNG")
+    large.save(out, "PNG", compress_level=1)
     return {pica_texture.pack_name(pica_texture.decode(pixels, small.width, small.height, pica_texture.RGBA4),
                                    pixels, pica_texture.RGBA4, new_hash): out.getvalue()}
 
@@ -327,25 +412,40 @@ def generate(game: str, out: Path) -> Path | None:
     None for another game."""
     if game not in GAMES:
         return None
-    _, data = _guest()
+    atlas = ATLASES[game]
+    _, data = _guest(atlas, image(atlas, atlas.pack_scale))
     lines = ["// Generated by tools/z3dmods/menu_atlas.py; do not edit.", "#pragma once", "",
              "#include <stdint.h>", "", f"namespace z3dmods::{game} {{", "",
              "// A piece's texture rect (its top left u, v and its width and height in texture units) and its",
              "// size in the top screen's points.",
              "struct AtlasPiece {", "  float u;", "  float v;", "  float uWidth;", "  float vHeight;",
              "  float width;", "  float height;", "};", ""]
-    for at in _layout():
+    side = atlas.side
+    names = {p.name for p in atlas.pieces}
+    for at in sorted(_layout(atlas), key=lambda at: atlas.pieces.index(at.piece)):
         p = at.piece
         name = "".join(part.capitalize() for part in p.name.split("_"))
-        lines.append(f"inline constexpr AtlasPiece kAtlas{name} = {{{at.x / ATLAS}F, {at.y / ATLAS}F, "
-                     f"{p.width / ATLAS}F, {p.height / ATLAS}F, {p.width}.0F, {p.height}.0F}};")
+        lines.append(f"inline constexpr AtlasPiece kAtlas{name} = {{{at.x / side}F, {at.y / side}F, "
+                     f"{p.width / side}F, {p.height / side}F, {p.width}.0F, {p.height}.0F}};")
     lines += ["inline constexpr AtlasPiece kAtlasDigits[10] = {"
               + ", ".join(f"kAtlasDigit{n}" for n in range(10)) + "};"]
-    lines += ["inline constexpr AtlasPiece kAtlasLanes[3] = {kAtlasLane1, kAtlasLane2, kAtlasLane3};",
-              "inline constexpr AtlasPiece kAtlasDayHeads[3] = {kAtlasDayHead1, kAtlasDayHead2, kAtlasDayHead3};"]
-    rings = [f"kAtlasSlotRing{_glyph_kind(button).capitalize()}" for row in SLOT_ROWS for button in row]
-    lines += [f"// Each slot's ring, by slot.\ninline constexpr AtlasPiece kAtlasSlotRings[{len(rings)}] = {{"
-              + ", ".join(rings) + "};"]
+    if "lane1" in names:
+        lines += ["inline constexpr AtlasPiece kAtlasLanes[3] = {kAtlasLane1, kAtlasLane2, kAtlasLane3};",
+                  "inline constexpr AtlasPiece kAtlasDayHeads[3] = {kAtlasDayHead1, kAtlasDayHead2, kAtlasDayHead3};"]
+    if "slot_ring_round" in names:
+        rings = [f"kAtlasSlotRing{_glyph_kind(button).capitalize()}" for row in SLOT_ROWS for button in row]
+        lines += [f"// Each slot's ring, by slot.\ninline constexpr AtlasPiece kAtlasSlotRings[{len(rings)}] = {{"
+                  + ", ".join(rings) + "};"]
+    if "panel_tl" in names:
+        lines += ["// The frame's panel, its slices' corner side and the rules' ends; a slot's glyph's middle",
+                  "// down its cell and its side.",
+                  f"inline constexpr float kMenuPanelInset = {PANEL_INSET}.0F;",
+                  f"inline constexpr float kMenuPanelCorner = {PANEL_CORNER}.0F;",
+                  f"inline constexpr float kMenuRuleLeft = {RULE_LEFT}.0F;",
+                  f"inline constexpr float kMenuRuleRight = {RULE_RIGHT}.0F;",
+                  f"inline constexpr float kMenuSlotGlyphY = {GLYPH_Y}.0F;",
+                  f"inline constexpr float kMenuSlotGlyphSize = {2 * GLYPH_HALF + 2}.0F;",
+                  f"inline constexpr float kMenuTabWidth = {TAB_WIDTH}.0F;"]
     lines += ["", f"inline constexpr float kMenuTabLeft = {TAB_LEFT}.0F;",
               f"inline constexpr float kMenuTabPitch = {TAB_WIDTH + TAB_GAP}.0F;",
               f"inline constexpr float kMenuTabTop = {TAB_TOP}.0F;",

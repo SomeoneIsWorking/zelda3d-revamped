@@ -2,7 +2,18 @@
 // drawn (pause_screens.cpp).
 #pragma once
 
+#include "pause_menu.hpp"
+#include "pause_quads.hpp"
+
 namespace z3dmods::oot3d {
+
+// Where a pause screen draws its tabs' faces (Gear, Map, Items) and BACK, in the touch screen's
+// pixels.
+struct PauseTabs {
+  Box tabs[3];
+  Box back;
+};
+PauseTabs pauseTabs(PauseScreen screen);
 
 // ItemMenu_Init, GearMenu_Init, MapMenu_Init and SaveMenu_Init, overridden (hooks.s): the game's
 // build, then our layout.
@@ -11,7 +22,7 @@ void initGearMenu();
 void initMapMenu();
 void initSaveMenu();
 // ItemMenu_Draw, overridden (hooks.s): the game's pieces in its order, our inventory under the
-// screen's model and the slot column under the layout at +0x40.
+// screen's model, the slot column under the layout at +0x40 and the prompts over all of it.
 void drawItemMenu();
 // Touch_InRect, overridden (hooks.s touch_in_rect): whether the stylus is in the rect in the
 // phase; while a pause screen is open, BACK's and its tabs' rects are where we draw them.

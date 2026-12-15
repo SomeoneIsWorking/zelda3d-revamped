@@ -42,24 +42,30 @@ bool drawItemsTab();
 // the song is learned; -1 otherwise.
 int32_t menuSongShown();
 
-// A footer prompt: its button's pill, the pill's left, the words after it and the button a click
-// on it presses.
+// A prompt: its button's glyph, the words after it and the button a click on it presses (0 for
+// none).
 struct MenuPrompt {
-  const AtlasPiece *pill;
-  float left;
+  MenuIcon icon;
   int32_t message;
   uint32_t button;
 };
 inline constexpr size_t kMenuPromptsMost = 3;
-inline constexpr float kMenuCloseLeft = 338.0F;
-inline constexpr MenuPrompt kMenuClose{&kAtlasPillB, kMenuCloseLeft, kMenuTextClose, kButtonB};
+inline constexpr MenuPrompt kMenuSelect{kIconStick, kMenuTextSelect, 0};
+inline constexpr MenuPrompt kMenuClose{kIconB, kMenuTextClose, kButtonB};
 
-// Starts the frame's menu at `alpha`: the panel, the tabs with `selected` lit, and the footer: the
-// slots' keys hint where `slotsHint`, and `count` prompts. The tab's own parts go on the canvas
-// returned, over the frame; the frame ends with endMenu.
+// Starts the frame's menu at `alpha`: the panel, the tabs with `selected` lit and the buttons that
+// step between them, and the footer: the slots' keys hint where `slotsHint` and the keyboard is in
+// use, and `count` prompts from the right. The tab's own parts go on the canvas returned, over the
+// frame; the frame ends with endMenu.
 MenuCanvas &beginMenu(float alpha, MenuTab selected, bool slotsHint, const MenuPrompt *prompts,
                       size_t count);
 void endMenu();
+
+// The game's own pause screens (Game screens): the screen up, and its prompts drawn over it from
+// its draw (pause_screens.cpp): on each tab the button that steps to it, the device's B on BACK,
+// and what A and the stick do between BACK and the tabs.
+enum class PauseScreen : uint8_t { Items, Gear, Map };
+void drawScreenPrompts(PauseScreen screen);
 
 // "20" or "20 / 30" in the atlas's digits at `scale`, from x with its middle on `middle`; the x it
 // ends at.
@@ -90,6 +96,11 @@ void drawItemsTabParts();
 void drawGearTabParts(MenuCanvas &canvas, MenuTab tab);
 // The A prompt the gear screen's tab shows, or none.
 bool gearTabPrompt(MenuTab tab, MenuPrompt &prompt);
+// Whether A on the gear screen's cell `cell` (GEAR_MENU_CELL_*) equips it.
+bool gearCellEquips(int32_t cell);
+// What A does on the item screen's grid now: Place while an item is being moved, Move on an item,
+// else nothing (0); a menu text.
+int32_t itemMenuAction();
 int32_t songsTabShown();
 
 } // namespace z3dmods::oot3d

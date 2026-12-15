@@ -200,7 +200,14 @@ void MenuCanvas::begin(float alpha) {
     taken_[i] = false;
   }
   ordered_ = 0;
+  pendingCount_ = 0;
   alpha_ = alpha;
+}
+
+void MenuCanvas::icon(const MenuIcon &icon, float x, float y, float size) {
+  if (pendingCount_ < kPendingIcons) {
+    pending_[pendingCount_++] = {icon, x, y, size};
+  }
 }
 
 bool MenuCanvas::take(Kind kind, size_t &layout, uint32_t &quad) {
@@ -330,6 +337,12 @@ float MenuCanvas::text(int32_t message, float x, float y, Align align, float siz
 }
 
 void MenuCanvas::end() {
+  for (size_t i = 0; i < pendingCount_; ++i) {
+    const PendingIcon &at = pending_[i];
+    cell(Kind::Icons, static_cast<float>(at.icon.u), static_cast<float>(at.icon.v), kGlyphCell,
+         at.x, at.y, at.size, Ink::Dark);
+  }
+  pendingCount_ = 0;
   for (size_t i = 0; i < kLayouts; ++i) {
     if (!taken_[i]) {
       continue;

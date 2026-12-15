@@ -1,7 +1,8 @@
 // A pause screen layout's quads our way, once the game builds them (decomp docs/pause.md): BACK in
-// the top screen's corner, the tabs' bar off the screen and the tabs (Gear, Map, Items) turned a
-// quarter clockwise down the left edge, their open sides on the screen's edge; and where it draws
-// BACK and the tabs for its hit tests.
+// the top screen's corner, the tabs' bar off the screen and the tabs (Gear, Map, Items) along the
+// bottom as the game lays them, their open sides on the screen's edge, moved right to leave room
+// beside BACK for the screen's prompts (pause_menu.cpp drawScreenPrompts); and where it draws BACK
+// and the tabs for its hit tests.
 #pragma once
 
 #include "menu_quads.hpp"
@@ -54,15 +55,18 @@ public:
   [[nodiscard]] bool tab(const Rect &asked, Box &drawn) const;
   // Where we draw BACK.
   [[nodiscard]] Box back() const;
+  // Where we draw tab `index`'s face: Gear, Map, Items.
+  [[nodiscard]] Box face(uint32_t index) const {
+    return tabs_[index];
+  }
+
+  static constexpr uint32_t kTabs = 3;
 
 private:
-  static constexpr uint32_t kTabs = 3;
   static constexpr uint32_t kBarQuads = 3;
   static constexpr uint32_t kBackQuads = 2;
 
   [[nodiscard]] static Box tableQuad(const PauseLayout &layout, uint32_t quad);
-  static void turnQuad(uintptr_t batch, const PauseLayout &layout, uint32_t quad, const Box &tab,
-                       const Box &turned);
 
   PauseLayout layout_{};
   Box tabs_[kTabs] = {};

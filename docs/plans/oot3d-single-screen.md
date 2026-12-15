@@ -58,5 +58,27 @@ before) or "Single screen". Everything is drawn by the modded game in its own lo
   draws the equip flight from the cell to the big cell.
 - The keys hint says the truth in both games: keys 1-8 are slots 1-8, slots 9-11 are pad only.
 
+- User, 2026-12-15: the custom menus looked pixelated; more button prompts on both menu types
+  and on the game's own menus; the tabs back from turned to along the bottom, the inventory
+  smaller to fit, and prompts on the tabs.
+  - Pixelation: the menu atlas (`tools/z3dmods/menu_atlas.py`) was drawn at 4 pixels a point
+    without anti-aliasing (PIL's shapes have none), so at a 4K screen's 9x every edge was a
+    stepped one enlarged 2.25 times. OoT3D's atlas is now drawn at 10 pixels a point (the app's
+    highest render scale), each piece four times larger and reduced; to keep it 2560 pixels
+    square its screen-sized frame is a backdrop and nine panel slices the patch stretches, and
+    its button glyphs come from the prompt sheet instead. The game-screens inventory's panel and
+    cells (`menu_art.py`) are supersampled too. MM3D's atlas is as before.
+  - Prompts follow the device: every glyph is a cell of the message text's prompt sheet,
+    which the pack draws as the pad's button or, while the keyboard is in use, the key
+    (`MenuCanvas::icon`). Single screen: L and R beside the tabs, the footer's prompts laid out
+    from the right (stick Select, A Move / Place / Equip / Play, B Close / Cancel), each slot's
+    own button or key under its cell, and the "Slots 9-11: pad only" hint only on the keyboard.
+    Game screens (`drawScreenPrompts`): the button that steps to each tab on its corner, the
+    device's B over BACK's, and A's and the stick's words between BACK and the tabs.
+  - Game screens: the tabs are along the bottom as the game lays them, 24 pixels right of
+    BACK; the grid is the game's own 42 pixel items 48 apart, centred left of the slot column.
+  - Seen on the Ally at 9x (`mpx-final`, `mpx-fr` in French): both layouts, pad and keyboard,
+    and a click on the Map tab and on the map's Gear tab.
+
 ## Left
-- Nothing from the first list.
+- The save prompt's BACK still shows the game's B with the keyboard.

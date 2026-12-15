@@ -20,6 +20,25 @@ enum class Align : uint8_t { Left, Centre, Right };
 // The menus' text colours: dark ink, faded ink, the paper's own colour and gold.
 enum class Ink : uint8_t { Dark, Faded, Paper, Gold };
 
+// A button's glyph: a cell of the message text's prompt sheet (message/parts.ctxb, decomp
+// z3Dmessage.hpp MESSAGE_ICON_*), in its pixels. The texture pack draws each cell as the pad's
+// button, and while the keyboard is in use as the key the app binds there (sets/hud's table, its
+// "key"s), so a prompt drawn from it follows the device in use.
+struct MenuIcon {
+  int16_t u;
+  int16_t v;
+};
+inline constexpr MenuIcon kIconA{kMessageIconButtonsX, kMessageIconButtonsY};
+inline constexpr MenuIcon kIconB{kMessageIconButtonsX + kMessageIconCell, kMessageIconButtonsY};
+inline constexpr MenuIcon kIconL{kMessageIconButtonsX + 4 * kMessageIconCell, kMessageIconButtonsY};
+inline constexpr MenuIcon kIconR{kMessageIconButtonsX + 5 * kMessageIconCell, kMessageIconButtonsY};
+// The circle pad's cell, the left stick on the pad and the movement keys on the keyboard.
+inline constexpr MenuIcon kIconStick{kMessageIconButtonsX, 0};
+// Item slot n's label: the row at y 96 holds one a slot, its pad button or its key.
+constexpr MenuIcon slotIcon(uint32_t slot) {
+  return {static_cast<int16_t>(slot * kMessageIconCell), 6 * kMessageIconCell};
+}
+
 class MenuCanvas {
 public:
   // With the pause screens (pause_screens.cpp initItemMenu): the layouts made before are gone with
@@ -37,6 +56,9 @@ public:
   // A piece with its top left at (x, y), at its own size or stretched to width x height.
   void piece(const AtlasPiece &piece, float x, float y);
   void piece(const AtlasPiece &piece, float x, float y, float width, float height);
+  // A button's glyph, `size` square, with its top left at (x, y). Glyphs go over the rest of the
+  // frame, drawn together at its end.
+  void icon(const MenuIcon &icon, float x, float y, float size);
   // The item's icon, `size` across, centred on (x, y); its count when `count` is set.
   void item(uint8_t item, float x, float y, float size, bool count);
   // Message `message` in the game's font, its cells `size` high: its first line's middle at y,
@@ -50,14 +72,22 @@ public:
 private:
   enum class Kind : uint8_t { Atlas, Items, Glyphs, Icons };
   static constexpr size_t kKinds = 4;
-  static constexpr size_t kLayouts = 15;
+  static constexpr size_t kLayouts = 18;
   struct Pool {
     Kind kind;
     uint32_t quads;
     size_t layouts;
   };
   static constexpr Pool kPools[kKinds] = {
-      {Kind::Atlas, 48, 4}, {Kind::Items, 40, 2}, {Kind::Glyphs, 64, 8}, {Kind::Icons, 16, 1}};
+      {Kind::Atlas, 48, 5}, {Kind::Items, 40, 2}, {Kind::Glyphs, 64, 8}, {Kind::Icons, 24, 3}};
+  // The glyphs icon asked for this frame, drawn at its end.
+  struct PendingIcon {
+    MenuIcon icon;
+    float x;
+    float y;
+    float size;
+  };
+  static constexpr size_t kPendingIcons = 24;
 
   void build();
   // A quad from the kind's layout in use, or the kind's next free one; false when they are spent.
@@ -73,6 +103,8 @@ private:
   // The layouts in the order this frame took them.
   size_t order_[kLayouts] = {};
   size_t ordered_ = 0;
+  PendingIcon pending_[kPendingIcons] = {};
+  size_t pendingCount_ = 0;
   float alpha_ = 1.0F;
   bool built_ = false;
   bool wanted_ = false;
