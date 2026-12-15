@@ -139,6 +139,9 @@ struct Shown {
   float lefts[kFooterPromptsMost] = {};
   float rights[kFooterPromptsMost] = {};
   size_t count = 0;
+  // Their glyphs' top and their words' size: the footer's, or the Map tab's Save in the header.
+  float top = 0.0F;
+  float size = 0.0F;
   float slotsX = 0.0F;
   float slotsY = 0.0F;
   bool slots = false;
@@ -181,7 +184,30 @@ float stepRLeft() {
 }
 
 // A press of the mouse at (x, y), top-screen pixels: a tab, a prompt, a slot or the tab's parts.
+// A click on a prompt: Save asked for, or its button given.
+bool clickPrompt(float x, float y) {
+  if (y < shown.top || y >= shown.top + kPromptIcon) {
+    return false;
+  }
+  for (size_t i = 0; i < shown.count; ++i) {
+    if (x < shown.lefts[i] || x >= shown.rights[i]) {
+      continue;
+    }
+    // Save is ours: the screens are not given its START.
+    if (shown.prompts[i].button == kButtonStart) {
+      menuSave.asked = true;
+    } else {
+      input.give |= shown.prompts[i].button;
+    }
+    return true;
+  }
+  return false;
+}
+
 void click(Host host, float x, float y) {
+  if (clickPrompt(x, y)) {
+    return;
+  }
   if (y >= kMenuTabTop && y < kMenuTabTop + kAtlasTabOn.height && x >= kMenuTabLeft) {
     const auto tab = static_cast<size_t>((x - kMenuTabLeft) / kMenuTabPitch);
     const float left = kMenuTabLeft + kMenuTabPitch * static_cast<float>(tab);
@@ -190,22 +216,8 @@ void click(Host host, float x, float y) {
     }
     return;
   }
-  if (y >= kPromptTop) {
-    for (size_t i = 0; i < shown.count; ++i) {
-      if (x < shown.lefts[i] || x >= shown.rights[i]) {
-        continue;
-      }
-      // Save is ours: the screens are not given its START.
-      if (shown.prompts[i].button == kButtonStart) {
-        menuSave.asked = true;
-      } else {
-        input.give |= shown.prompts[i].button;
-      }
-    }
-    return;
-  }
   // Below its header the map takes its own clicks.
-  if (host == Host::Map) {
+  if (host == Host::Map || y >= kPromptTop) {
     return;
   }
   if (shown.slots) {
@@ -395,6 +407,8 @@ void layFooter(const MenuPrompt *prompts, size_t count) {
     shown.prompts[i + 1] = prompts[i];
   }
   shown.count = count + 1;
+  shown.top = kPromptTop;
+  shown.size = kFooterTextSize;
   float right = kFooterRight;
   for (size_t i = shown.count; i-- > 0;) {
     const float width = kPromptIcon + kPromptWordsGap +
@@ -405,11 +419,26 @@ void layFooter(const MenuPrompt *prompts, size_t count) {
   }
 }
 
+// The Map tab's Save, in the header right of R's glyph (the map reaches down to its own tabs),
+// its words as large as fit up to the footer's.
+void layHeaderSave() {
+  shown.prompts[0] = {kIconStart, menuSave.savedTicks > 0 ? kMenuTextSaved : kMenuTextSave,
+                      kButtonStart};
+  shown.count = 1;
+  shown.top = kHeaderMiddle - kPromptIcon / 2.0F;
+  const float left = stepRLeft() + kStepIcon + kPromptGap;
+  const float room = kFooterRight - left - kPromptIcon - kPromptWordsGap;
+  const float words = canvas.width(shown.prompts[0].message, kFooterTextSize);
+  shown.size = words > room ? kFooterTextSize * room / words : kFooterTextSize;
+  shown.lefts[0] = left;
+  shown.rights[0] = kFooterRight;
+}
+
 void drawFooter() {
   for (size_t i = 0; i < shown.count; ++i) {
-    canvas.icon(shown.prompts[i].icon, shown.lefts[i], kPromptTop, kPromptIcon);
+    canvas.icon(shown.prompts[i].icon, shown.lefts[i], shown.top, kPromptIcon);
     canvas.text(shown.prompts[i].message, shown.lefts[i] + kPromptIcon + kPromptWordsGap,
-                kFooterMiddle, Align::Left, kFooterTextSize, Ink::Dark);
+                shown.top + kPromptIcon / 2.0F, Align::Left, shown.size, Ink::Dark);
   }
 }
 
@@ -604,11 +633,8 @@ bool menuTakesTouch() {
   }
   const Host host = hostUp();
   if (host == Host::Map) {
-    // The header, and the footer's Save.
-    const auto x = static_cast<float>(guest::read<uint16_t>(kTouch + kTouchX)) + kWideMargin;
-    const auto y = static_cast<float>(guest::read<uint16_t>(kTouch + kTouchY));
-    return y < kMenuTabTop + kAtlasTabOn.height ||
-           (shown.count != 0 && y >= kPromptTop && x >= shown.lefts[0]);
+    return static_cast<float>(guest::read<uint16_t>(kTouch + kTouchY)) <
+           kMenuTabTop + kAtlasTabOn.height;
   }
   return host != Host::None;
 }
@@ -680,8 +706,8 @@ void drawMapMenu() {
   canvas.split();
   mapMenuDrawGame();
   drawHeaderPieces(MenuTab::Map);
-  // Save alone at the footer's right, past the map's own tabs; its BACK is Close.
-  layFooter(nullptr, 0);
+  // Save in the header; the map's own BACK is Close.
+  layHeaderSave();
   drawHeaderText(MenuTab::Map);
   drawFooter();
   // The map's own BACK, below, closes the menus as B does.
