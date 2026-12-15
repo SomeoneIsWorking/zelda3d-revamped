@@ -77,6 +77,9 @@ public:
   [[nodiscard]] float width(int32_t message, float size) const;
   // Draws the frame: every layout used, in the order used.
   void end();
+  // Draws what the frame holds so far, under whatever is drawn next (the game's own screen); the
+  // frame goes on in layouts not yet used, to end.
+  void split();
 
 private:
   enum class Kind : uint8_t { Atlas, Items, Glyphs, Icons };

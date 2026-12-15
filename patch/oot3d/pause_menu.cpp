@@ -36,9 +36,11 @@ using TouchPointFn = void (*)(uint16_t *x, uint16_t *y, uint8_t *down);
 
 // options.toml's menu_layout choices, in order.
 inline constexpr uint8_t kSingleScreen = 1;
-// A screen's state word while it closes (decomp docs/pause.md "Their state"; read each tick,
-// opening 13 13 13 13 1 2 while the top screen dims, closing 14 14 14 14 0, run st1).
-inline constexpr int32_t kMenuScreenClosing = 14;
+// The screens' state words while they close (decomp docs/pause.md "Their state"; read each tick:
+// the item screen's opening 13 13 13 13 1 2 while the top screen dims and closing 14 14 14 14 0,
+// run st1; the gear and map screens' closing 10 10 10 10 0, runs mst and gst).
+inline constexpr int32_t kItemMenuClosing = 14;
+inline constexpr int32_t kGearMapMenuClosing = 10;
 // The menus' presence a tick: in and out within the game's four ticks of opening and closing.
 inline constexpr float kPresenceStep = 0.25F;
 // GearMenu.state while the screen is up and takes the pad.
@@ -188,9 +190,6 @@ void click(Host host, float x, float y) {
     }
     return;
   }
-  if (host == Host::Map) {
-    return;
-  }
   if (y >= kPromptTop) {
     for (size_t i = 0; i < shown.count; ++i) {
       if (x < shown.lefts[i] || x >= shown.rights[i]) {
@@ -203,6 +202,10 @@ void click(Host host, float x, float y) {
         input.give |= shown.prompts[i].button;
       }
     }
+    return;
+  }
+  // Below its header the map takes its own clicks.
+  if (host == Host::Map) {
     return;
   }
   if (shown.slots) {
@@ -351,15 +354,16 @@ bool screenUp(uintptr_t state) {
 }
 
 // Whether a screen is opening or up: a step between screens opens the next as the last closes.
-bool screenComing(uintptr_t state) {
+bool screenComing(uintptr_t state, int32_t closing) {
   const int32_t word = guest::read<int32_t>(state);
-  return word != kMenuScreenClosed && word != kMenuScreenClosing;
+  return word != kMenuScreenClosed && word != closing;
 }
 
 // Once a tick, from the item screen's update, which runs every tick.
 void stepPresence() {
-  const bool coming = screenComing(kItemMenuState) || screenComing(kGearMenuState) ||
-                      screenComing(kMapMenuState);
+  const bool coming = screenComing(kItemMenuState, kItemMenuClosing) ||
+                      screenComing(kGearMenuState, kGearMapMenuClosing) ||
+                      screenComing(kMapMenuState, kGearMapMenuClosing);
   presence += coming ? kPresenceStep : -kPresenceStep;
   presence = presence < 0.0F ? 0.0F : (presence > 1.0F ? 1.0F : presence);
 }
@@ -379,40 +383,51 @@ void buildPauseMenu() {
   canvas.forget();
 }
 
-MenuCanvas &beginMenu(float alpha, MenuTab selected, bool slotsHint, const MenuPrompt *prompts,
-                      size_t count) {
-  canvas.begin(alpha * presence);
-  // The atlas's pieces, then the words: a layout a kind; the glyphs go over them at the end.
-  drawFrame(kTopHeight, true);
-  drawHeaderPieces(selected);
+namespace {
+
+// The footer's prompts: Save first, then `count` of `prompts`, laid out from the right and kept
+// for clicks; their words and glyphs drawn by drawFooter.
+void layFooter(const MenuPrompt *prompts, size_t count) {
   count = count < kMenuPromptsMost ? count : kMenuPromptsMost;
   shown.prompts[0] = {kIconStart, menuSave.savedTicks > 0 ? kMenuTextSaved : kMenuTextSave,
                       kButtonStart};
   for (size_t i = 0; i < count; ++i) {
     shown.prompts[i + 1] = prompts[i];
   }
-  count += 1;
-  prompts = shown.prompts;
-  shown.count = count;
-  shown.slots = false;
-  // The prompts from the right, each its glyph and its words.
+  shown.count = count + 1;
   float right = kFooterRight;
-  for (size_t i = count; i-- > 0;) {
-    const float width = kPromptIcon + kPromptWordsGap + canvas.width(prompts[i].message,
-                                                                     kFooterTextSize);
+  for (size_t i = shown.count; i-- > 0;) {
+    const float width = kPromptIcon + kPromptWordsGap +
+                        canvas.width(shown.prompts[i].message, kFooterTextSize);
     shown.rights[i] = right;
     shown.lefts[i] = right - width;
     right = shown.lefts[i] - kPromptGap;
   }
+}
+
+void drawFooter() {
+  for (size_t i = 0; i < shown.count; ++i) {
+    canvas.icon(shown.prompts[i].icon, shown.lefts[i], kPromptTop, kPromptIcon);
+    canvas.text(shown.prompts[i].message, shown.lefts[i] + kPromptIcon + kPromptWordsGap,
+                kFooterMiddle, Align::Left, kFooterTextSize, Ink::Dark);
+  }
+}
+
+} // namespace
+
+MenuCanvas &beginMenu(float alpha, MenuTab selected, bool slotsHint, const MenuPrompt *prompts,
+                      size_t count) {
+  canvas.begin(alpha * presence);
+  // The atlas's pieces, then the words: a layout a kind; the glyphs go over them at the end.
+  drawFrame(kTopHeight, true);
+  drawHeaderPieces(selected);
+  shown.slots = false;
+  layFooter(prompts, count);
   drawHeaderText(selected);
   if (slotsHint && keyboardInUse()) {
     canvas.text(kMenuTextKeysHint, kHintLeft, kFooterMiddle, Align::Left, kHintSize, Ink::Faded);
   }
-  for (size_t i = 0; i < count; ++i) {
-    canvas.icon(prompts[i].icon, shown.lefts[i], kPromptTop, kPromptIcon);
-    canvas.text(prompts[i].message, shown.lefts[i] + kPromptIcon + kPromptWordsGap, kFooterMiddle,
-                Align::Left, kFooterTextSize, Ink::Dark);
-  }
+  drawFooter();
   return canvas;
 }
 
@@ -589,8 +604,11 @@ bool menuTakesTouch() {
   }
   const Host host = hostUp();
   if (host == Host::Map) {
-    return static_cast<float>(guest::read<uint16_t>(kTouch + kTouchY)) <
-           kMenuTabTop + kAtlasTabOn.height;
+    // The header, and the footer's Save.
+    const auto x = static_cast<float>(guest::read<uint16_t>(kTouch + kTouchX)) + kWideMargin;
+    const auto y = static_cast<float>(guest::read<uint16_t>(kTouch + kTouchY));
+    return y < kMenuTabTop + kAtlasTabOn.height ||
+           (shown.count != 0 && y >= kPromptTop && x >= shown.lefts[0]);
   }
   return host != Host::None;
 }
@@ -647,25 +665,25 @@ void drawGearMenu() {
 }
 
 void drawMapMenu() {
-  mapMenuDrawGame();
-  if (guest::read<int32_t>(kMapMenuState) == kMenuScreenClosed) {
+  const bool up = guest::read<int32_t>(kMapMenuState) != kMenuScreenClosed;
+  if (!up || !singleScreenMenus() || !canvas.ready()) {
+    mapMenuDrawGame();
+    if (up && !singleScreenMenus()) {
+      drawScreenPrompts(PauseScreen::Map);
+    }
     return;
   }
-  if (!singleScreenMenus()) {
-    drawScreenPrompts(PauseScreen::Map);
-    return;
-  }
-  if (!canvas.ready()) {
-    return;
-  }
+  // The frame under the game's map, as the other tabs' under their parts, the header over it.
   canvas.begin(screenAlpha(kMapMenu, kMapMenuQuads, kMapMenuQuadTabs) * presence);
-  shown.count = 0;
   shown.slots = false;
-  // The frame's top down to below the header's rule.
-  constexpr float kHeaderBottom = kMenuHeaderRule + 2.0F;
-  drawFrame(kHeaderBottom, false);
+  drawFrame(kTopHeight, true);
+  canvas.split();
+  mapMenuDrawGame();
   drawHeaderPieces(MenuTab::Map);
+  // Save alone at the footer's right, past the map's own tabs; its BACK is Close.
+  layFooter(nullptr, 0);
   drawHeaderText(MenuTab::Map);
+  drawFooter();
   // The map's own BACK, below, closes the menus as B does.
   drawBackGlyph(pauseTabs(PauseScreen::Map).back);
   canvas.end();

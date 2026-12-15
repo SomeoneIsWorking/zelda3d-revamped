@@ -446,10 +446,8 @@ void MenuCanvas::end() {
          at.x, at.y, at.size, Ink::Dark);
   }
   pendingCount_ = 0;
-  for (size_t i = 0; i < kLayouts; ++i) {
-    if (!taken_[i]) {
-      continue;
-    }
+  for (size_t at = 0; at < ordered_; ++at) {
+    const size_t i = order_[at];
     const MenuLayout &layout = layouts_[i];
     for (uint32_t quad = used_[i]; quad < counts_[i]; ++quad) {
       if (kinds_[i] == Kind::Items) {
@@ -464,6 +462,12 @@ void MenuCanvas::end() {
   for (size_t i = 0; i < ordered_; ++i) {
     layouts_[order_[i]].draw();
   }
+}
+
+void MenuCanvas::split() {
+  end();
+  // The layouts drawn stay taken: what follows goes into others.
+  ordered_ = 0;
 }
 
 } // namespace z3dmods::oot3d

@@ -104,5 +104,11 @@ before) or "Single screen". Everything is drawn by the modded game in its own lo
   songs' words down to the slots' label, smaller only when that is not enough (run wfr3).
 - The save prompt's BACK showed the game's B with the keyboard: `SaveMenu_Draw` is overridden to
   cover it with the device's B, as the other screens' BACK (run svk2: Backspace's key).
+- The Map tab over the scene: the frame (backdrop and paper panel) is drawn under the game's map
+  (`MenuCanvas::split` draws what the frame holds so far before the game's draw), the header and
+  the footer's Save over it; Save sits right of the map's own tabs, its BACK is Close. The gear
+  and map screens' state words read 10 while they close (the item screen's 14), so the frame
+  fades with each screen's own closing (runs mst, gst, mapt3, mapt4). The game's map art is the
+  game's own and goes when its screen ends.
 
 ## Left
