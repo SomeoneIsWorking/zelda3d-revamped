@@ -142,6 +142,11 @@ def _python(out: Path, python: Python) -> Path:
               else ["--python", str(interpreter)])
     _run("uv", "pip", "install", *target, "--target", str(site), "--require-hashes", "-r", str(requirements))
     requirements.unlink()
+    # The wheels' console scripts (numpy's f2py) start with this interpreter's path, and the app
+    # runs none of them.
+    for scripts in (site / "bin", site / "Scripts"):
+        if scripts.is_dir():
+            shutil.rmtree(scripts)
     # uv runs the interpreter to ask what it is, which leaves bytecode naming this folder.
     for cache in list((out / "python").rglob("__pycache__")):
         shutil.rmtree(cache)

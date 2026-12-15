@@ -18,7 +18,11 @@ _pool: ProcessPoolExecutor | None = None
 
 
 def _workers() -> int:
-    return os.process_cpu_count() or 1
+    """The cores this process may run on (os.process_cpu_count from Python 3.13 on; the package
+    carries 3.12)."""
+    if hasattr(os, "sched_getaffinity"):
+        return len(os.sched_getaffinity(0)) or 1
+    return os.cpu_count() or 1
 
 
 def _executor() -> ProcessPoolExecutor | None:

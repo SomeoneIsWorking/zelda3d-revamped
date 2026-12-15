@@ -44,7 +44,7 @@ def setup(cfg: Config, rom: Path, user: Path) -> None:
         data = user / "Azahar"
         # The set's Azahar settings are standalone Azahar's; the app applies its own.
         target = replace(cfg, roms={game.title_id: rom}, azahar_data=data, azahar_config=data / "config")
-        print("Building the mods from your game: this takes a few minutes")
+        print("Building the mods from your game: this takes about half a minute")
         install.install(target, replace(game, azahar_global={}))
     except source_check.Refused as refusal:
         refuse(refusal)
