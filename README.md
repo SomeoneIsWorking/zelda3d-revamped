@@ -50,7 +50,7 @@ Captured from the app with each game's 4K texture pack.
 
 [The latest release](https://github.com/SomeoneIsWorking/zelda3d-revamped/releases/latest) has
 z3d for Linux as one file, `z3d-x86_64.AppImage`, and for macOS on Apple silicon as
-`z3d-macos-arm64.zip` (`z3d.app`): the app, our patches and the setup that builds each game from
+`z3d-macos-arm64.zip` (`z3d.app`): the app, the z3d patches and the setup that builds each game from
 your own dumps and your own downloads of the third-party mods. No game data and no
 third-party mod is in it; the release notes say what to bring and where to get it.
 
