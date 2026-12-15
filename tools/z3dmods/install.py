@@ -7,9 +7,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import re
 import shutil
 import struct
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -18,16 +21,17 @@ from z3dmods import (
     azahar_config,
     bgcheck,
     bps,
+    cores,
     ctr,
     debug_places,
     games,
     grass,
-    ivy,
     ground_blend,
     ground_uv,
     hud,
     hud_icons,
     ips,
+    ivy,
     lawn,
     lzs,
     menu_atlas,
@@ -171,12 +175,16 @@ def _write_record(folder: Path, sources: dict[str, str]) -> None:
 
 
 def _copy_tree(source: Path, dest: Path, replaced: frozenset[str] = frozenset()) -> None:
-    """Copies a folder; files named in `replaced` stay out."""
+    """Copies a folder; files named in `replaced` stay out. A file is linked where the folders
+    share a disk (the install writes new files and never into a copied one), else copied."""
     for path in source.rglob("*"):
         if path.is_file() and path.name not in replaced:
             target = dest / path.relative_to(source)
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(path, target)
+            try:
+                os.link(path, target)
+            except OSError:
+                shutil.copyfile(path, target)
 
 
 def _page(value: int) -> int:
@@ -211,33 +219,38 @@ def _layer(cfg: Config, game: GameSet, code: bytes, base_exheader: bytes, mods: 
                                                               debug_places.manifest(cfg.repo, game.patch, code)))
 
 
+def _base_or_rom(files: ctr.Romfs, base_romfs: Path | None, path: str) -> bytes:
+    """A RomFS file as stored, from the base mod's copy when it replaces it."""
+    base = base_romfs / path if base_romfs else None
+    return base.read_bytes() if base and base.exists() else files.read(path)
+
+
 def _read_romfs(files: ctr.Romfs, base_romfs: Path | None, path: str) -> bytes:
     """A RomFS file unpacked, from the base mod's copy when it replaces it."""
-    base = base_romfs / path if base_romfs else None
-    return lzs.unpacked(base.read_bytes() if base and base.exists() else files.read(path))
+    return lzs.unpacked(_base_or_rom(files, base_romfs, path))
 
 
 def _rooms(rom: ctr.Ncch, base_romfs: Path | None) -> dict[str, bytes]:
-    """Every room file, unpacked, the base mod's copy where it replaces one."""
+    """Every room and scene file, unpacked, the base mod's copy where it replaces one."""
     files = rom.romfs()
-    return {path: _read_romfs(files, base_romfs, path) for path in files.files if stairs.scene_of(path)}
+    paths = [path for path in files.files if stairs.scene_of(path)]
+    stored = [_base_or_rom(files, base_romfs, path) for path in paths]
+    return dict(zip(paths, cores.each(lzs.unpacked, stored), strict=True))
 
 
 def _floored_rooms(rooms: dict[str, bytes]) -> dict[str, bytes]:
     """Every room with a patchwork floor, its floors mapped by position (ground_uv)."""
-    out = {}
-    for path, data in rooms.items():
-        mapped, textures = ground_uv.room(data)
-        if textures:
-            out[path] = mapped
-    return out
+    return {path: mapped for path, (mapped, textures) in zip(rooms, cores.each(ground_uv.room, rooms.values()),
+                                                             strict=True) if textures}
 
 
 def _grassed_rooms(rooms: dict[str, bytes], pattern: str | None, label: str = "") -> dict[str, bytes]:
-    """Every room with grass cards (textures named by `pattern`), its cards stood up as blades (grass)."""
+    """Every room with grass cards (textures named by `pattern`), its cards dropped (grass)."""
+    if not pattern:
+        return {}
     out = {}
-    for path, data in rooms.items() if pattern else ():
-        grown, lines = grass.room(data, pattern)
+    for (path, data), (grown, lines) in zip(rooms.items(), cores.each(grass.room, rooms.values(), pattern),
+                                            strict=True):
         for line in lines:
             print(f"Grass{label}, {path}: {line}")
         if grown != data:
@@ -245,13 +258,23 @@ def _grassed_rooms(rooms: dict[str, bytes], pattern: str | None, label: str = ""
     return out
 
 
+def _vined(data: bytes, wanted: list[vines.Kind], cleared: vines.Cleared
+           ) -> tuple[bytes, list[str], dict[str, bytes]]:
+    """vines.room in a worker, with the pack images its copy of `cleared` holds after it."""
+    grown, lines = vines.room(data, wanted, cleared)
+    return grown, lines, cleared.pack_images
+
+
 def _vined_rooms(rooms: dict[str, bytes], kinds: dict[str, str] | None, cleared: vines.Cleared,
                  label: str = "") -> dict[str, bytes]:
     """Every room with vine cards, its cards stood out as 3D vines (vines)."""
-    out = {}
     wanted = [vines.Kind(name, pattern) for name, pattern in (kinds or {}).items() if name in vines.BAKED]
-    for path, data in rooms.items() if wanted else ():
-        grown, lines = vines.room(data, wanted, cleared)
+    if not wanted:
+        return {}
+    out = {}
+    for (path, data), (grown, lines, images) in zip(rooms.items(), cores.each(_vined, rooms.values(), wanted, cleared),
+                                                    strict=True):
+        cleared.pack_images.update(images)
         for line in lines:
             print(f"Vines{label}, {path}: {line}")
         if grown != data:
@@ -259,14 +282,19 @@ def _vined_rooms(rooms: dict[str, bytes], kinds: dict[str, str] | None, cleared:
     return out
 
 
-def _lawns(rooms: dict[str, bytes], rules: bgcheck.Rules | None) -> dict[str, bytes]:
-    """The files of the lawn grass the z3d app draws over the game's rooms (lawn)."""
+def _lawns(rooms: dict[str, bytes], rules: bgcheck.Rules | None) -> Callable[[], tuple[dict[str, bytes], set[int]]]:
+    """The files of the lawn grass the z3d app draws over the game's rooms (lawn), and the scene
+    ids with one: begun now, beside the other rooms; the returned call finishes it."""
     if rules is None:
-        return {}
-    out, lines = lawn.files(rooms, rules.scene_ids())
-    for line in lines:
-        print(f"Lawn, {line}")
-    return out
+        return lambda: ({}, set())
+    laying = lawn.files_later(rooms, rules.scene_ids())
+
+    def finish() -> tuple[dict[str, bytes], set[int]]:
+        out, laid, lines = laying()
+        for line in lines:
+            print(f"Lawn, {line}")
+        return out, laid
+    return finish
 
 
 def _either(first: str, second: str | None) -> str:
@@ -275,73 +303,108 @@ def _either(first: str, second: str | None) -> str:
 
 
 def _ivy(rooms: dict[str, bytes], pattern: str | None, kinds: dict[str, str] | None, rules: bgcheck.Rules | None
-         ) -> tuple[dict[str, bytes], set[int], set[int]]:
+         ) -> Callable[[], tuple[dict[str, bytes], set[int], set[int]]]:
     """The files of the ivy the z3d app draws over the climbable cards (and the climbable patches
     of opaque cards, the vines' "regions") and of the stems it hangs from the moss cards (the
-    vines' "stems", ivy), and the scene ids with each."""
+    vines' "stems", ivy), and the scene ids with each: begun now, beside the other rooms (the ivy's
+    cards are the install's longest pieces of work); the returned call finishes it."""
     if pattern is None or rules is None:
-        return {}, set(), set()
+        return lambda: ({}, set(), set())
     regions = (kinds or {}).get("regions")
-    out, grown, hung, lines = ivy.files(rooms, _either(pattern, regions), (kinds or {}).get("stems"),
-                                        rules.scene_ids(), regions)
-    for line in lines:
-        print(f"Ivy, {line}")
-    return out, grown, hung
+    growing = ivy.files_later(rooms, _either(pattern, regions), (kinds or {}).get("stems"), rules.scene_ids(),
+                              regions)
+
+    def finish() -> tuple[dict[str, bytes], set[int], set[int]]:
+        out, grown, hung, lines = growing()
+        for line in lines:
+            print(f"Ivy, {line}")
+        return out, grown, hung
+    return finish
 
 
 def _faded_rooms(rooms: dict[str, bytes], only: set[str] | None = None, label: str = "") -> dict[str, bytes]:
     """The rooms whose ground ground_blend faded over the floors it meets, each scene's rooms
     read together; with `only`, just the scenes of those rooms, and just those rooms."""
+    return _faded_later(rooms, only, label)()
+
+
+def _faded_later(rooms: dict[str, bytes], only: set[str] | None = None, label: str = ""
+                 ) -> Callable[[], dict[str, bytes]]:
+    """_faded_rooms begun now (cores.each_later); the returned call finishes it."""
     wanted = {stairs.scene_of(path) for path in only} if only is not None else None
     scenes: dict[str, dict[str, bytes]] = defaultdict(dict)
     for path, data in rooms.items():
         scene = stairs.scene_of(path)
         if wanted is None or scene in wanted:
             scenes[scene][path] = data
-    out = {}
-    for scene in scenes.values():
-        faded, lines = ground_blend.scene(scene)
-        out.update(faded)
-        for line in lines:
-            print(f"Ground faded{label}, {line}")
-    return out if only is None else {path: data for path, data in out.items() if path in only}
+    fading = cores.each_later(ground_blend.scene, scenes.values())
+
+    def finish() -> dict[str, bytes]:
+        out = {}
+        for faded, lines in fading():
+            out.update(faded)
+            for line in lines:
+                print(f"Ground faded{label}, {line}")
+        return out if only is None else {path: data for path, data in out.items() if path in only}
+    return finish
 
 
-def _stepped_rooms(rom: ctr.Ncch, base_romfs: Path | None, floored: dict[str, bytes], named: str,
-                   pack: TexturePack | None, rules: bgcheck.Rules,
-                   style) -> tuple[dict[str, bytes], dict[str, bgcheck.Use]]:
-    """Every room with stair ramps drawn in `style` (stairs.Painted or stairs_stone.Stone), and its
-    scene with the collision on those ramps stepped; a room is stepped from its `floored` copy, else
-    the base mod's, else the game's. With them, what each stepped scene's collision takes of the
-    game's room for it; a scene over that is refused."""
-    files = rom.romfs()
-
-    def read(path: str) -> bytes:
-        return floored[path] if path in floored else _read_romfs(files, base_romfs, path)
-
-    out = {}
-    drawn: dict[str, list[stairs.Ramp]] = {}
-    for path in files.files:
-        scene = stairs.scene_of(path)
-        if scene is None:
-            continue
-        data, stepped = stairs.room(read(path), named, pack, style)
-        if stepped:
-            out[path] = data
-            drawn.setdefault(scene, []).extend(stairs.room_ramps(read(path), named, pack, style.rise))
+def _stepped_rooms(rooms: dict[str, bytes], named: str, pack: TexturePack | None, rules: bgcheck.Rules,
+                   styles: list) -> list[tuple[dict[str, bytes], dict[str, bgcheck.Use]]]:
+    """For each style (stairs.Painted or stairs_stone.Stone), every room with stair ramps drawn in
+    it, and its scene with the collision on those ramps stepped; `rooms` are every room and scene
+    file as the stairs start from (floors mapped). With them, what each stepped scene's collision
+    takes of the game's room for it; a scene over that is refused."""
+    # A texture's name is in its room's file as it is: a room whose bytes never match has no stairs.
+    name = re.compile(named.encode(), re.IGNORECASE)
+    paths = [path for path in rooms if stairs.scene_of(path) and name.search(rooms[path])]
+    outs: list[dict[str, bytes]] = [{} for _ in styles]
+    drawn: list[dict[str, list[stairs.Ramp]]] = [{} for _ in styles]
+    jobs = [(rooms[path], styles[number]) for path in paths for number in range(len(styles))]
+    made = iter(cores.each(_stepped, jobs, named, pack))
+    for path in paths:
+        for number, style in enumerate(styles):
+            data, ramps, textures = next(made)
+            if textures is not None:
+                style.textures.pack_images.update(textures.pack_images)
+                style.textures.chosen.update(textures.chosen)
+            if ramps is not None:
+                outs[number][path] = data
+                drawn[number].setdefault(stairs.scene_of(path), []).extend(ramps)
     ids = rules.scene_ids()
-    uses = {}
-    for scene, ramps in drawn.items():
-        data = stairs.collision(zsi.Scene.parse(read(scene)), ramps, style)
-        if data is None:
-            continue
+    collisions = [(number, scene, ramps) for number, scenes in enumerate(drawn) for scene, ramps in scenes.items()]
+    for scene in {scene for _, scene, _ in collisions}:
         if scene not in ids:
             raise RuntimeError(f"{scene}: not in the game's scene table")
-        uses[scene] = rules.use(zsi.Scene.parse(data), ids[scene])
-        if (over := uses[scene].over()) is not None:
+    uses: list[dict[str, bgcheck.Use]] = [{} for _ in styles]
+    for (number, scene, _), (data, use) in zip(
+            collisions, cores.each(_collided, [(rooms[scene], ramps, styles[number], ids[scene])
+                                               for number, scene, ramps in collisions], rules), strict=True):
+        if data is None:
+            continue
+        if (over := use.over()) is not None:
             raise RuntimeError(f"{scene}: stepped, it has {over}")
-        out[scene] = data
-    return out, uses
+        uses[number][scene] = use
+        outs[number][scene] = data
+    return list(zip(outs, uses, strict=True))
+
+
+def _stepped(job: tuple, named: str, pack: TexturePack | None
+             ) -> tuple[bytes, list[stairs.Ramp] | None, stairs_stone.StoneTextures | None]:
+    """stairs.room in a worker, a room in a style: the room, its ramps when it was stepped (else
+    None), and what the worker's copy of the style's stone textures holds after it."""
+    data, style = job
+    stepped_data, stepped = stairs.room(data, named, pack, style)
+    ramps = stairs.room_ramps(data, named, pack, style.rise) if stepped else None
+    return stepped_data, ramps, getattr(style, "textures", None)
+
+
+def _collided(job: tuple, rules: bgcheck.Rules) -> tuple[bytes | None, bgcheck.Use | None]:
+    """stairs.collision in a worker: a scene file with its ramps' collision stepped, and what it
+    takes of the game's room for it; (None, None) when no triangle lies on a ramp."""
+    scene_data, ramps, style, scene_id = job
+    data = stairs.collision(zsi.Scene.parse(scene_data), ramps, style)
+    return (None, None) if data is None else (data, rules.use(zsi.Scene.parse(data), scene_id))
 
 
 def _made_rooms(game: GameSet, rom: ctr.Ncch, base_romfs: Path | None, pack: TexturePack | None, code: bytes,
@@ -350,6 +413,17 @@ def _made_rooms(game: GameSet, rom: ctr.Ncch, base_romfs: Path | None, pack: Tex
     """Every room the set changes: floors mapped, grounds faded, grass, lawns, and each stairs
     layer's stepped rooms with the stone's images."""
     game_rooms = _rooms(rom, base_romfs)
+    # The scene file of each room: its collision.
+    game_scenes = {scene: _read_romfs(rom.romfs(), base_romfs, scene)
+                   for scene in sorted({stairs.scene_of(path) for path in game_rooms})}
+    rules = bgcheck.Rules(game.patch, decomp, code) if decomp is not None else None
+    # The vines grow over the climbable patches' triangles alone; the game draws its cards whole.
+    regions = (game.vines or {}).get("regions")
+    climbing = {**game_rooms, **(vines.region_rooms(game_rooms, game_scenes, regions) if regions else {})}
+    ivy_grown = _ivy(climbing, game.ivy, game.vines, rules)
+    lawn_laid = _lawns(game_rooms, rules if game.grass else None)
+    cards_cleared = (cores.later(ivy.card_images, climbing, game.ivy, regions, (game.vines or {}).get("region_walls"),
+                                 pack) if game.ivy else None)
     floored = _floored_rooms(game_rooms)
     grounds = {**floored, **_faded_rooms({**game_rooms, **floored})}
     grounds = {**grounds, **_grassed_rooms({path: grounds.get(path, data) for path, data in game_rooms.items()},
@@ -357,37 +431,34 @@ def _made_rooms(game: GameSet, rom: ctr.Ncch, base_romfs: Path | None, pack: Tex
     cleared = vines.Cleared(pack)
     grounds = {**grounds, **_vined_rooms({path: grounds.get(path, data) for path, data in game_rooms.items()},
                                          game.vines, cleared)}
-    rules = bgcheck.Rules(game.patch, decomp, code) if decomp is not None else None
     # Each size of steps is a layer of its own.
     rooms: dict[str, dict[str, bytes]] = {}
     # Every stone size wears the same stone textures.
     stone = stairs_stone.StoneTextures(pack)
-    for layer in stairs_layers:
-        style = stairs_stone.Stone(layer.rise, stone) if layer.style == "stone" else stairs.Painted(layer.rise)
-        stepped, uses = _stepped_rooms(rom, base_romfs, floored, game.stairs, pack, rules, style)
-        # The ground fades after the stairs, in what room the stairs leave.
+    styles = [stairs_stone.Stone(layer.rise, stone) if layer.style == "stone" else stairs.Painted(layer.rise)
+              for layer in stairs_layers]
+    every = _stepped_rooms({**game_rooms, **floored, **game_scenes}, game.stairs, pack, rules, styles) if styles else []
+    # The ground fades after the stairs, in what room the stairs leave: every layer's at once.
+    fading = [_faded_later({**game_rooms, **floored, **stepped}, set(stepped), f" ({layer.label})")
+              for layer, (stepped, _) in zip(stairs_layers, every, strict=True)]
+    for layer, (stepped, uses), faded in zip(stairs_layers, every, fading, strict=True):
         label = f" ({layer.label})"
-        layered = {**stepped, **_faded_rooms({**game_rooms, **floored, **stepped}, set(stepped), label)}
+        layered = {**stepped, **faded()}
         rooms[layer.folder] = {**layered, **_grassed_rooms(
             {path: data for path, data in layered.items() if path in game_rooms}, game.grass, label)}
         rooms[layer.folder] = {**rooms[layer.folder], **_vined_rooms(
             {path: data for path, data in rooms[layer.folder].items() if path in game_rooms}, game.vines, cleared, label)}
         for scene, use in uses.items():
             print(f"{layer.label} {scene}: {use}")
-    grounds = {**grounds, **_lawns(game_rooms, rules if game.grass else None)}
-    # The vines grow over the climbable patches' triangles alone; the game draws its cards whole.
-    regions = (game.vines or {}).get("regions")
-    scenes = {stairs.scene_of(path) for path in game_rooms}
-    climbing = {**game_rooms, **(vines.region_rooms(
-        game_rooms, {scene: _read_romfs(rom.romfs(), base_romfs, scene) for scene in scenes if scene}, regions)
-        if regions else {})}
-    grown, with_ivy, with_stems = _ivy(climbing, game.ivy, game.vines, rules)
+    lawns, with_lawn = lawn_laid()
+    grounds = {**grounds, **lawns}
+    grown, with_ivy, with_stems = ivy_grown()
     grounds = {**grounds, **grown}
     variants = {}
     if with_ivy:
-        variants[ivy.VARIANT] = ivy.card_images(climbing, game.ivy, regions, (game.vines or {}).get("region_walls"), pack)
-    if with_ivy or with_stems:
-        grounds[vine_walls.SCENES_PATH] = vine_walls.scenes(with_ivy, with_stems)
+        variants[ivy.VARIANT] = cards_cleared.result()
+    if with_ivy or with_stems or with_lawn:
+        grounds[vine_walls.SCENES_PATH] = vine_walls.scenes(with_ivy, with_stems, with_lawn)
     for name, steps in sorted(stone.chosen.items()):
         print(f"Stone layers, {name}: {'stone' if stairs_stone.reads_as_stone(steps) else 'painted'}"
               f" (hue {steps.hue:.0f}, saturation {steps.saturation:.2f})")
@@ -417,6 +488,14 @@ def install(cfg: Config, game: GameSet) -> Path:
     stairs_layers = options.layers(cfg.repo, game.patch, STAIRS_OPTION) if game.stairs else ()
     code = _apply(game.base["code_patch"], code_patch.read_bytes(), vanilla) if game.patch else vanilla
     decomp = symbols.load(cfg.repo, game.patch) if game.stairs or game.grass or game.ivy else None
+    # The menus and the words need none of the rooms: each is made on a core of its own meanwhile.
+    menus_made = (cores.later(hud.build, rom.romfs(), base_romfs, pack, cfg.repo / "sets" / game.hud, cfg.key_font(),
+                              cfg.glyph_set(), cfg.hud_set(), AppKeys(cfg))
+                  if game.hud else None)
+    words_made = cores.later(_text, cfg, game, rom, base_romfs, pack, code)
+    icons_made = cores.later(hud_icons.build, cfg.repo, game.patch, rom.romfs(), pack, code) if game.patch else None
+    sheet_made = cores.later(hud_icons.cleaned_sheet, cfg.repo, game.patch, rom.romfs(), pack) if game.patch else None
+    ivy_made = cores.later(ivy.pack_images, pack.new_hash if pack else False) if game.ivy else None
     key = room_cache.digest(cfg.repo, game, stairs_layers, decomp)
     made = room_cache.load(cfg.app_data, game.title_id, key)
     if made is None:
@@ -425,14 +504,14 @@ def install(cfg: Config, game: GameSet) -> Path:
     else:
         print(f"{game.title_id}: rooms reused, their inputs unchanged")
     grounds, rooms = made.grounds, made.layers
-    menus, keyboard = (hud.build(rom.romfs(), base_romfs, pack, cfg.repo / "sets" / game.hud, cfg.key_font(),
-                                 cfg.glyph_set(), cfg.hud_set(), AppKeys(cfg))
-                       if game.hud else ({}, {}))
+    menus, keyboard = menus_made.result() if menus_made else ({}, {})
     menus = {**menus, **menu_atlas.pack_images(game.patch or "", pack.new_hash if pack else False)}
-    if game.ivy:
-        menus = {**menus, **ivy.pack_images(pack.new_hash if pack else False)}
+    if ivy_made:
+        menus = {**menus, **ivy_made.result()}
+    if sheet_made:
+        menus = {**menus, **sheet_made.result()}
 
-    words, letters = _text(cfg, game, rom, base_romfs, pack, code)
+    words, letters = words_made.result()
     fixes = (pack_fixes.build(texture_root, cfg.repo / "sets" / game.textures["fixes"])
              if texture_root and game.textures and "fixes" in game.textures else {})
 
@@ -440,7 +519,8 @@ def install(cfg: Config, game: GameSet) -> Path:
     textures = cfg.textures_dir(game.title_id) if game.textures or menus or letters or made.stone_images else None
     staged = [(folder, _staging(folder)) for folder in (mods, textures) if folder is not None]
     try:
-        _build_mods(cfg, game, rom, pack, code, root, base_romfs, staged[0][1], grounds, rooms, words)
+        _build_mods(cfg, game, rom, pack, code, root, base_romfs, staged[0][1], grounds, rooms, words,
+                    icons_made.result() if icons_made else {})
         if textures is not None:
             _build_textures(game, texture_root, menus, keyboard, letters, made.stone_images, fixes, staged[1][1],
                             made.variant_images)
@@ -480,9 +560,9 @@ def _text(cfg: Config, game: GameSet, rom: ctr.Ncch, base_romfs: Path | None,
 
 def _build_mods(cfg: Config, game: GameSet, rom: ctr.Ncch, pack: TexturePack | None, code: bytes, root: Path,
                 base_romfs: Path | None, mods: Path, grounds: dict[str, bytes], rooms: dict[str, dict[str, bytes]],
-                words: dict[str, bytes]) -> None:
+                words: dict[str, bytes], icons: dict[str, bytes]) -> None:
     """The game's mods folder, whole, with its record. `grounds` are the rooms whose ground changed
-    (ground_uv, ground_blend), `rooms` the stepped files by layer folder."""
+    (ground_uv, ground_blend), `rooms` the stepped files by layer folder, `icons` the HUD's (hud_icons)."""
     if game.patch:
         _layer(cfg, game, code, (root / game.base["exheader"]).read_bytes(), mods, set(rooms))
     else:
@@ -494,7 +574,7 @@ def _build_mods(cfg: Config, game: GameSet, rom: ctr.Ncch, pack: TexturePack | N
         target = mods / "romfs" / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
-    for item, png in (hud_icons.build(cfg.repo, game.patch, rom.romfs(), pack, code) if game.patch else {}).items():
+    for item, png in icons.items():
         target = mods / games.HUD_ICONS / f"{item}.png"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(png)

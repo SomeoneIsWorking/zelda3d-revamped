@@ -8,9 +8,13 @@ from __future__ import annotations
 import struct
 from dataclasses import dataclass
 
+import numpy as np
+
 from z3dmods import symbols, zsi
 
 SCENE_PATH_PREFIX = "rom:/"
+# Triangle and cell pairs tested together.
+_PAIRS_AT_ONCE = 1 << 18
 
 
 @dataclass(frozen=True)
@@ -132,28 +136,23 @@ class Rules:
         low, high = scene.bounds
         lengths = [max(int((high[axis] - low[axis]) / amounts[axis]) + 1, self._define("BGCHECK_SUBDIV_MIN"))
                    for axis in range(3)]
-        half = [length / 2 + overlap for length in lengths]
-        total = tested = 0
-        for polygon in scene.polygons:
-            corners = [scene.vertices[i] for i in polygon.vertices()]
-            first, last = [], []
-            for axis in range(3):
-                near = min(corner[axis] for corner in corners) - low[axis]
-                far = max(corner[axis] for corner in corners) - low[axis]
-                start, end = near // lengths[axis], far // lengths[axis]
-                if near % lengths[axis] < overlap and start > 0:
-                    start -= 1
-                if lengths[axis] - overlap < far % lengths[axis] and end < amounts[axis] - 1:
-                    end += 1
-                first.append(max(start, 0))
-                last.append(min(end, amounts[axis] - 1))
-            for x in range(first[0], last[0] + 1):
-                for y in range(first[1], last[1] + 1):
-                    for z in range(first[2], last[2] + 1):
-                        centre = [low[axis] + lengths[axis] * (cell + 0.5) for axis, cell in enumerate((x, y, z))]
-                        total += _triangle_meets_box(corners, centre, half)
-                        tested += 1
-        return total, tested
+        if not scene.polygons:
+            return 0, 0
+        # Triangle, corner, axis.
+        points = np.array([[scene.vertices[i] for i in polygon.vertices()] for polygon in scene.polygons], np.int64)
+        side, cells, origin = np.array(lengths), np.array(amounts), np.array(low)
+        near = points.min(axis=1) - origin
+        far = points.max(axis=1) - origin
+        start = near // side - ((near % side < overlap) & (near // side > 0))
+        end = far // side + ((side - overlap < far % side) & (far // side < cells - 1))
+        first = np.maximum(start, 0)
+        spans = np.maximum(np.minimum(end, cells - 1) - first + 1, 0)
+        counts = spans.prod(axis=1)
+        # A block of triangles at a time, its pairs in memory together.
+        blocks = np.cumsum(counts) // _PAIRS_AT_ONCE
+        total = sum(_touching(points[block], first[block], spans[block], counts[block], side, origin, overlap)
+                    for block in (blocks == number for number in np.unique(blocks)))
+        return total, int(counts.sum())
 
     def use(self, scene: zsi.Scene, scene_id: int) -> Use:
         budget = self.budget(scene_id, scene.camera_type_at_collision)
@@ -161,24 +160,27 @@ class Rules:
                    len(scene.polygons), self._define("BGCHECK_POLY_ID_MAX") + 1)
 
 
-def _triangle_meets_box(corners, centre, half) -> bool:
-    """Whether a triangle touches an axis-aligned box (separating axes, Akenine-Moller)."""
-    v = [[corner[axis] - centre[axis] for axis in range(3)] for corner in corners]
-    for axis in range(3):
-        if min(p[axis] for p in v) > half[axis] or max(p[axis] for p in v) < -half[axis]:
-            return False
-    edges = [[v[(i + 1) % 3][axis] - v[i][axis] for axis in range(3)] for i in range(3)]
-    normal = (edges[0][1] * edges[1][2] - edges[0][2] * edges[1][1],
-              edges[0][2] * edges[1][0] - edges[0][0] * edges[1][2],
-              edges[0][0] * edges[1][1] - edges[0][1] * edges[1][0])
-    if abs(sum(n * p for n, p in zip(normal, v[0]))) > sum(abs(n) * h for n, h in zip(normal, half)):
-        return False
-    for edge in edges:
+def _touching(points, first, spans, counts, side, origin, overlap: int) -> int:
+    """How many of the triangles' cells each touches (separating axes, Akenine-Moller), every
+    length doubled so a cell's centre and half side are whole and the test exact."""
+    pair = np.repeat(np.arange(len(points)), counts)
+    within = np.arange(len(pair)) - np.repeat(np.cumsum(counts) - counts, counts)
+    span_y, span_z = spans[pair, 1], spans[pair, 2]
+    cell = first[pair] + np.stack((within // (span_y * span_z), within // span_z % span_y, within % span_z), axis=1)
+    half = side + 2 * overlap
+    # Pair, corner, axis: the corners from the cell's centre.
+    v = 2 * points[pair] - (2 * origin + side * (2 * cell + 1))[:, None, :]
+    apart = (v.min(axis=1) > half).any(axis=1) | (v.max(axis=1) < -half).any(axis=1)
+    edges = np.roll(v, -1, axis=1) - v
+    e0, e1 = edges[:, 0], edges[:, 1]
+    normal = np.stack((e0[:, 1] * e1[:, 2] - e0[:, 2] * e1[:, 1], e0[:, 2] * e1[:, 0] - e0[:, 0] * e1[:, 2],
+                       e0[:, 0] * e1[:, 1] - e0[:, 1] * e1[:, 0]), axis=1)
+    apart |= np.abs((normal * v[:, 0]).sum(axis=1)) > (np.abs(normal) * half).sum(axis=1)
+    for edge in range(3):
         for axis in range(3):
             a, b = (axis + 1) % 3, (axis + 2) % 3
             # The box axis crossed with the edge.
-            along = [-edge[b] * p[a] + edge[a] * p[b] for p in v]
-            reach = abs(edge[b]) * half[a] + abs(edge[a]) * half[b]
-            if min(along) > reach or max(along) < -reach:
-                return False
-    return True
+            along = -edges[:, edge, b, None] * v[:, :, a] + edges[:, edge, a, None] * v[:, :, b]
+            reach = np.abs(edges[:, edge, b]) * half[a] + np.abs(edges[:, edge, a]) * half[b]
+            apart |= (along.min(axis=1) > reach) | (along.max(axis=1) < -reach)
+    return int(np.count_nonzero(~apart))

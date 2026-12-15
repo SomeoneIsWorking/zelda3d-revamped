@@ -12,10 +12,14 @@ the treads.
 
 from __future__ import annotations
 
+import bisect
 import cmath
+import collections
 import colorsys
+import functools
 import itertools
 import math
+import operator
 import re
 from dataclasses import dataclass, replace
 
@@ -144,7 +148,7 @@ def _curbs(gray: Image.Image, steps: int) -> tuple[float, float]:
     return first / width, last / width
 
 
-@dataclass
+@dataclass(slots=True)
 class Vertex:
     position: tuple[float, float, float]
     # The shape's other per-vertex attributes, flattened; interpolated along cuts.
@@ -157,7 +161,7 @@ class Vertex:
 
 
 def _lerp(a: tuple[float, ...], b: tuple[float, ...], f: float) -> tuple[float, ...]:
-    return tuple(x + (y - x) * f for x, y in zip(a, b))
+    return tuple([x + (y - x) * f for x, y in zip(a, b)])
 
 
 def _mix(a: Vertex, b: Vertex, f: float) -> Vertex:
@@ -166,11 +170,11 @@ def _mix(a: Vertex, b: Vertex, f: float) -> Vertex:
 
 
 def _sub(a, b):
-    return tuple(x - y for x, y in zip(a, b))
+    return tuple(map(operator.sub, a, b))
 
 
 def _dot(a, b):
-    return sum(x * y for x, y in zip(a, b))
+    return sum(map(operator.mul, a, b))
 
 
 def _cross(a, b):
@@ -211,7 +215,7 @@ def _climb(p: list[tuple[float, float, float]], v: list[float], steps: Profile) 
 
 
 def _key(position: tuple[float, ...]) -> tuple[int, ...]:
-    return tuple(round(x / KEY) for x in position)
+    return tuple([round(x / KEY) for x in position])
 
 
 def resized(positions, uvs, indices: list[int], steps: Profile, rise: float) -> list[tuple[float, float]]:
@@ -369,6 +373,7 @@ class Stairs:
         # different places share parts of an edge, not whole edges.
         lines: dict[tuple, list[tuple[float, float, Vertex, Vertex]]] = {}
         for piece in stepped:
+            inside = tuple(sum(v.position[axis] for v in piece) / len(piece) for axis in range(3))
             for a, b in zip(piece, piece[1:] + piece[:1]):
                 d = _sub(b.position, a.position)
                 length = math.sqrt(_dot(d, d))
@@ -380,7 +385,6 @@ class Stairs:
                 start = _dot(a.position, d)
                 nearest = tuple(p - start * x for p, x in zip(a.position, d))
                 line = (tuple(round(x / KEY) for x in d), tuple(round(x / LINE) for x in nearest))
-                inside = tuple(sum(v.position[axis] for v in piece) / len(piece) for axis in range(3))
                 lines.setdefault(line, []).append((start, start + length, a, b, inside))
         closing = []
         beyond = []
@@ -390,10 +394,12 @@ class Stairs:
             faces.append((corners[0], corners[1], corners[2]))
             faces.append((corners[0], corners[2], corners[3]))
 
-        def leaves(a: Vertex, b: Vertex, inside: tuple[float, float, float]) -> bool:
-            """Whether the edge a to b of a piece folds away from the piece, seen from above."""
+        def leaves(a: Vertex, b: Vertex, placed: list[tuple[float, float, float]],
+                   inside: tuple[float, float, float]) -> bool:
+            """Whether the edge a to b of a piece, folded to `placed`, folds away from the piece, seen
+            from above."""
             across = (b.position[2] - a.position[2], a.position[0] - b.position[0])
-            moved = [_sub(self._place(v), v.position) for v in (a, b)]
+            moved = [_sub(place, v.position) for place, v in zip(placed, (a, b))]
             out = sum(across[0] * m[0] + across[1] * m[2] for m in moved) / 2
             side = across[0] * (inside[0] - a.position[0]) + across[1] * (inside[2] - a.position[2])
             return out * side < -KEY * math.hypot(*across) * abs(side)
@@ -403,18 +409,26 @@ class Stairs:
         # An edge with no step beyond it is closed up to the ramp.
         for found in lines.values():
             cuts = sorted({s for start, end, *_ in found for s in (start, end)})
+            # The edges over each stretch between cuts, in the order found: those that start before
+            # it and end after it. The stretches run up the line, so an edge joins once and leaves once.
+            joining = collections.deque(sorted(range(len(found)), key=lambda n: found[n][0]))
+            over: list[int] = []
             for low, high in itertools.pairwise(cuts):
+                while joining and found[joining[0]][0] < low + KEY:
+                    bisect.insort(over, joining.popleft())
+                over = [n for n in over if found[n][1] > high - KEY]
                 if high - low < KEY:
                     continue
                 parts = [(_mix(a, b, (low - start) / (end - start)), _mix(a, b, (high - start) / (end - start)), inside)
-                         for start, end, a, b, inside in found if start < low + KEY and end > high - KEY]
+                         for start, end, a, b, inside in (found[n] for n in over)]
                 if len(parts) == 1:
                     a, b, inside = parts[0]
-                    if leaves(a, b, inside):
+                    placed = [self._place(a), self._place(b)]
+                    if leaves(a, b, placed, inside):
                         (a_low, a_high), (b_low, b_high) = self._riser_rows(a), self._riser_rows(b)
-                        close([a.position, b.position, self._place(b), self._place(a)], [a_high, b_high, b_low, a_low], beyond)
+                        close([a.position, b.position, placed[1], placed[0]], [a_high, b_high, b_low, a_low], beyond)
                     else:
-                        close([a.position, b.position, self._place(b), self._place(a)], [a.extra, b.extra, b.extra, a.extra])
+                        close([a.position, b.position, placed[1], placed[0]], [a.extra, b.extra, b.extra, a.extra])
                 for (a, b, _), (c, d, _) in itertools.pairwise(parts):
                     quad = [self._place(a), self._place(b), self._place(d), self._place(c)]
                     if _key(quad[0]) != _key(quad[3]) or _key(quad[1]) != _key(quad[2]):
@@ -453,29 +467,29 @@ def _levels(low: float, high: float, phases: tuple[float, ...]) -> list[float]:
 
 def _split(polygon: list[Vertex], coordinate, levels) -> list[list[Vertex]]:
     """A convex polygon cut into slabs at each level of a coordinate linear across it."""
-    values = [coordinate(v) for v in polygon]
+    # Corners with their coordinates.
+    rest = [(v, coordinate(v)) for v in polygon]
+    values = [c for _, c in rest]
     pieces = []
-    rest = polygon
     for level in levels(min(values), max(values)):
         below, above = [], []
-        for i, a in enumerate(rest):
-            b = rest[(i + 1) % len(rest)]
-            ca, cb = coordinate(a), coordinate(b)
+        for i, (a, ca) in enumerate(rest):
+            b, cb = rest[(i + 1) % len(rest)]
             if ca <= level + EPSILON:
                 below.append(a)
             if ca >= level - EPSILON:
-                above.append(a)
+                above.append((a, ca))
             if (ca - level) * (cb - level) < 0:
                 cut = _mix(a, b, (level - ca) / (cb - ca))
                 below.append(cut)
-                above.append(cut)
+                above.append((cut, coordinate(cut)))
         if len(below) >= 3:
             pieces.append(below)
         rest = above
         if len(rest) < 3:
             break
     if len(rest) >= 3:
-        pieces.append(rest)
+        pieces.append([v for v, _ in rest])
     return pieces
 
 
@@ -494,8 +508,9 @@ def _flat(triangles, extras: list[str]) -> tuple[dict[str, list[tuple[float, ...
         if math.sqrt(_dot(n, n)) < 1e-4:
             continue
         normal = _unit(n)
+        facing = tuple([round(x * NORMAL_STEPS) for x in normal])
         for position, extra in tri:
-            key = (_key(position), tuple(round(x * NORMAL_STEPS) for x in normal), _key(extra))
+            key = (_key(position), facing, _key(extra))
             if key not in seen:
                 seen[key] = len(columns["position"])
                 columns["position"].append(position)
@@ -509,13 +524,22 @@ def _flat(triangles, extras: list[str]) -> tuple[dict[str, list[tuple[float, ...
     return columns, indices
 
 
-def texture_image(model: cmb.Cmb, texture: cmb.Texture, pack: TexturePack | None) -> Image.Image:
-    """The texture as the player sees it: the pack's replacement when it has one. Azahar names it by
-    the first level alone."""
+def painted(model: cmb.Cmb, texture: cmb.Texture, pack: TexturePack | None) -> tuple[Image.Image, Profile]:
+    """The texture as the player sees it, the pack's replacement when it has one, and the steps it
+    paints. Azahar names it by the first level alone."""
     data = model.texture_data(texture)[:pica_texture.level_size(texture.width, texture.height, texture.format)]
-    image = pica_texture.decode(data, texture.width, texture.height, texture.format)
-    found = pack.replacement(image, data, texture.format) if pack else None
-    return found or image
+    return _painted(data, texture.width, texture.height, texture.format, pack)
+
+
+@functools.cache
+def _painted(data: bytes, width: int, height: int, gl_format: int,
+             pack: TexturePack | None) -> tuple[Image.Image, Profile]:
+    """`painted` by the texture's first level: every stairs layer, and the ramps read for its
+    collision, read the same few textures again."""
+    image = pica_texture.decode(data, width, height, gl_format)
+    found = pack.replacement(image, data, gl_format) if pack else None
+    image = found or image
+    return image, profile(image)
 
 
 def _stair_shapes(model: cmb.Cmb, named: str) -> list[tuple[int, int]]:
@@ -636,7 +660,7 @@ def shape_ramps(model: cmb.Cmb, shape_index: int, steps: Profile, rise: float) -
 def ramps(model: cmb.Cmb, named: str, pack: TexturePack | None, rise: float) -> list[Ramp]:
     """Every ramp triangle `rebuild` steps, its painted steps `rise` units high."""
     return [ramp for shape_index, slot in _stair_shapes(model, named)
-            for _, ramp in shape_ramps(model, shape_index, profile(texture_image(model, model.textures[slot], pack)), rise)]
+            for _, ramp in shape_ramps(model, shape_index, painted(model, model.textures[slot], pack)[1], rise)]
 
 
 @dataclass(frozen=True)
@@ -708,8 +732,9 @@ def rebuild(model: cmb.Cmb, named: str, pack: TexturePack | None, style) -> tupl
     stepped = []
     found = _stair_shapes(model, named)
     # Read before any shape or texture changes: two shapes can share one texture.
-    images = {slot: texture_image(model, model.textures[slot], pack) for _, slot in found}
-    profiles = {slot: profile(image) for slot, image in images.items()}
+    images, profiles = {}, {}
+    for _, slot in found:
+        images[slot], profiles[slot] = painted(model, model.textures[slot], pack)
     for shape_index, slot in found:
         current = cmb.Cmb.parse(data)
         texture = current.textures[slot]
@@ -756,13 +781,15 @@ def _joined(polygons: list[list[tuple[float, float, float]]], same) -> list[tupl
     """Convex polygons joined along shared edges wherever `same(i, j)` puts two of them in one
     surface and the two together are still convex seen from above. Each result comes with the
     indices of the polygons in it. Fewer, larger pieces mean fewer cuts later."""
-    live = {i: polygon for i, polygon in enumerate(polygons)}
+    # Corners as (position, key) pairs, and each polygon's edges by their corners' keys.
+    live = {i: [(v, _key(v)) for v in polygon] for i, polygon in enumerate(polygons)}
+    sides = {i: _sides(polygon) for i, polygon in live.items()}
     members = {i: [i] for i in live}
     while True:
         edges: dict[frozenset, list[tuple[int, int]]] = {}
-        for i, polygon in live.items():
-            for k, a in enumerate(polygon):
-                edges.setdefault(frozenset((_key(a), _key(polygon[(k + 1) % len(polygon)]))), []).append((i, k))
+        for i in live:
+            for k, side in enumerate(sides[i]):
+                edges.setdefault(side, []).append((i, k))
         touched: set[int] = set()
         for found in edges.values():
             if len(found) != 2:
@@ -772,7 +799,7 @@ def _joined(polygons: list[list[tuple[float, float, float]]], same) -> list[tupl
                 continue
             first, second = live[i], live[j]
             # The shared edge runs a to b in the first and b to a in the second.
-            if _key(first[k]) != _key(second[(m + 1) % len(second)]):
+            if first[k][1] != second[(m + 1) % len(second)][1]:
                 continue
             both = [first[(k + 1 + n) % len(first)] for n in range(len(first))]
             both += [second[(m + 2 + n) % len(second)] for n in range(len(second) - 2)]
@@ -781,18 +808,24 @@ def _joined(polygons: list[list[tuple[float, float, float]]], same) -> list[tupl
             while spike and len(both) > 3:
                 spike = False
                 for n in range(len(both)):
-                    if _key(both[n - 1]) == _key(both[(n + 1) % len(both)]):
+                    if both[n - 1][1] == both[(n + 1) % len(both)][1]:
                         both = [v for at, v in enumerate(both) if at not in (n, (n + 1) % len(both))]
                         spike = True
                         break
-            if len({_key(v) for v in both}) != len(both) or not _convex(both):
+            if len({key for _, key in both}) != len(both) or not _convex([v for v, _ in both]):
                 continue
             live[i] = both
+            sides[i] = _sides(both)
             members[i] += members[j]
             del live[j]
             touched |= {i, j}
         if not touched:
-            return [(polygon, members[i]) for i, polygon in live.items()]
+            return [([v for v, _ in polygon], members[i]) for i, polygon in live.items()]
+
+
+def _sides(polygon: list[tuple[tuple, tuple]]) -> list[frozenset]:
+    """A polygon's edges, each as the set of its two corners' keys, from (position, key) corners."""
+    return [frozenset((key, polygon[(k + 1) % len(polygon)][1])) for k, (_, key) in enumerate(polygon)]
 
 
 def _whole_faces(triangles: list[list[tuple[float, float, float]]]) -> list[list[tuple[int, int, int]]]:

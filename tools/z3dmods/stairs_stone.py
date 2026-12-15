@@ -401,7 +401,7 @@ class Stone:
 
     def __init__(self, rise: float, textures: StoneTextures) -> None:
         self.rise = rise
-        self._textures = textures
+        self.textures = textures
         self._painted = Painted(rise)
 
     def clears_under(self, ramp: Ramp) -> bool:
@@ -410,7 +410,7 @@ class Stone:
     def triangles(self, shape: Shape) -> list | None:
         """The shape's flights in stone, or folded when its paint is not stone; None for a shape
         with none, which keeps its paint."""
-        self._textures.chosen[shape.source.textures[shape.texture].name] = shape.steps
+        self.textures.chosen[shape.source.textures[shape.texture].name] = shape.steps
         if not reads_as_stone(shape.steps):
             return self._painted.triangles(shape)
         found = shape_ramps(shape.model, shape.index, shape.steps, self.rise)
@@ -456,7 +456,7 @@ class Stone:
     def retexture(self, data: bytes, source: cmb.Cmb, slot: int, steps: Profile, image: Image.Image) -> bytes:
         if not reads_as_stone(steps):
             return data
-        return self._textures.retexture(data, slot, stone_rect(source, slot, steps, self.rise), image)
+        return self.textures.retexture(data, slot, stone_rect(source, slot, steps, self.rise), image)
 
     def floor(self, pieces: list[tuple[int, list, Ramp]], drawn: list[Ramp]) -> list[tuple[int, list]]:
         """The flights' solid faces over each collision piece, cut at the piece's outline; the
@@ -552,7 +552,7 @@ class StoneTextures:
             width, height = texture.width, texture.height
             while sum(len(level) for level in levels) < texture.size:
                 small = self._composite(image, rect, width, height)
-                levels.append(etc1.encode(list(small.getdata()), width, height, alpha))
+                levels.append(etc1.encode(small, width, height, alpha))
                 width, height = width // 2, height // 2
             pixels = b"".join(levels)
             if len(pixels) != texture.size:

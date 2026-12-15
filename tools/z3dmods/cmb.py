@@ -8,7 +8,9 @@ contributors).
 from __future__ import annotations
 
 import struct
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+
+import numpy as np
 
 OCARINA = 6
 MAJORA = 10
@@ -176,6 +178,9 @@ class Cmb:
     # vatr slices: name -> (offset in data, size).
     vatr: dict[str, tuple[int, int]]
     index_offset: int
+    # Each slice read once at a scale and type from the earliest vertex asked for (shapes reading
+    # one slice share it), by (name, data type, scale, start's place within a vertex).
+    _read: dict = field(default_factory=dict, init=False, repr=False, compare=False)
 
     @classmethod
     def parse(cls, data: bytes) -> Cmb:
@@ -529,10 +534,19 @@ class Cmb:
         code, size = COMPONENTS[attribute.data_type]
         width = WIDTHS[name]
         offset, length = self.vatr[name]
-        count = (length - attribute.start) // (size * width)
-        raw = struct.unpack_from(f"<{count * width}{code}", self.data, offset + attribute.start)
-        scale = attribute.scale
-        return [tuple(v * scale for v in raw[i:i + width]) for i in range(0, len(raw), width)]
+        stride = size * width
+        first, phase = divmod(attribute.start, stride)
+        key = (name, attribute.data_type, attribute.scale, phase)
+        read_from, values = self._read.get(key, (first + 1, []))
+        if first < read_from:
+            count = (length - attribute.start) // stride
+            raw = np.frombuffer(self.data, f"<{code}", count * width, offset + attribute.start)
+            # One multiply per value, in doubles, as Python's own is; a NaN stays one.
+            with np.errstate(invalid="ignore"):
+                scaled = raw.astype(np.float64) * attribute.scale
+            read_from, values = first, list(map(tuple, scaled.reshape(-1, width).tolist()))
+            self._read[key] = read_from, values
+        return values[first - read_from:]
 
     def triangles(self, mesh: Mesh) -> list[tuple[tuple[float, ...], ...]]:
         """The mesh's triangles as world-space positions."""

@@ -3,7 +3,7 @@ id: 0010
 title: A line under the F key
 status: resolved
 created: 2026-11-27
-updated: 2026-12-05
+updated: 2026-12-15
 ---
 
 # A line under the F key
@@ -28,3 +28,12 @@ the pack's ink is grown by two pixels, flood-filled from each of the game's ink 
 rest is cleared. Removed pixels across both games' 443 pieces and icons are edge spills and
 isolated specks; Navi's glow, the sword's tip and the card's outline past the game's box stay.
 The report's state with the keyboard shows the eye without the line.
+
+## Again in the item menus (2026-12-14)
+User, 2026-12-14 (Fedora), a shot of the OoT3D menu: rogue pixels, a dark line along the bottom of
+an item's cell. The game's own menus draw the icons straight from the pack's copy of the icon
+sheet, which the fix above never touched: the pack's art of each row spills a 3-pixel band into the
+cells of the row below (the hammer's cell, rows 333 to 335; the green crystal's). The install now
+writes the pack's sheet with each icon cell cut the same way (`hud_icons.cleaned_sheet`, through
+`_Sheet.art`) as a texture of the set. Checked on the written sheet: the bands are gone and the
+icons' own ink is unchanged. Not yet seen in a menu with those items: the harness file holds none.

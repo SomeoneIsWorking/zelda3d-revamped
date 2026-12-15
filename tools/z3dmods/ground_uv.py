@@ -10,12 +10,13 @@ same texels on both sides, and the texture repeats across the floor as the hardw
 
 from __future__ import annotations
 
+import functools
 import math
 import statistics
 import struct
 from collections import defaultdict
 
-from PIL import Image, ImageChops, ImageStat
+import numpy as np
 
 from z3dmods import cmb, pica_texture, zsi
 
@@ -99,26 +100,36 @@ def ground(model: cmb.Cmb, texture: cmb.Texture) -> bool:
     if pixels is None or texture.format not in _DECODED:
         return False
     level = pixels[:pica_texture.level_size(texture.width, texture.height, texture.format)]
-    decoded = pica_texture.decode(level, texture.width, texture.height, texture.format)
-    clear = decoded.getchannel("A").point(lambda alpha: 255 if alpha < 128 else 0)
-    if ImageStat.Stat(clear).mean[0] / 255 > DECAL:
+    return _ground_of(bytes(level), texture.width, texture.height, texture.format)
+
+
+# Rooms share their ground textures, and each room's floors are read in several passes.
+@functools.cache
+def _ground_of(level: bytes, width: int, height: int, form: int) -> bool:
+    # Each mean is PIL's ImageStat's: the whole sum over the count, a crop past the edge reading 0s.
+    decoded = pica_texture.decode(level, width, height, form)
+    alpha = np.asarray(decoded.getchannel("A"))
+    if 255 * int(np.count_nonzero(alpha < 128)) / alpha.size / 255 > DECAL:
         return False
     image = decoded.convert("RGB")
-    spread = max(ImageStat.Stat(image.convert("L")).stddev[0], 1.0)
-    for turned in (image, image.transpose(Image.Transpose.TRANSPOSE)):
-        width, height = turned.size
-        band = max(1, width // 16)
-        means = [ImageStat.Stat(turned.convert("L").crop((x, 0, x + band, height))).mean[0]
-                 for x in range(0, width, band)]
+    grey = np.asarray(image.convert("L"), np.int64)
+    count = grey.size
+    total = int(grey.sum())
+    spread = max(math.sqrt((int((grey * grey).sum()) - total ** 2 / count) / count), 1.0)
+    for picture, lines in ((np.asarray(image, np.int64), grey), (np.asarray(image, np.int64).transpose(1, 0, 2),
+                                                                   grey.T)):
+        tall, wide = lines.shape
+        band = max(1, wide // 16)
+        means = [int(lines[:, x:x + band].sum()) / (band * tall) for x in range(0, wide, band)]
         if statistics.pstdev(means) >= UNIFORM * spread:
             return False
 
-        def apart(a: int, b: int, picture: Image.Image = turned, tall: int = height) -> float:
-            lines = (picture.crop((a, 0, a + 1, tall)), picture.crop((b, 0, b + 1, tall)))
-            return sum(ImageStat.Stat(ImageChops.difference(*lines)).mean) / 3
+        def apart(a: int, b: int, picture: np.ndarray = picture, tall: int = tall) -> float:
+            difference = np.abs(picture[:, a] - picture[:, b]).sum(axis=0)
+            return sum(int(channel) / tall for channel in difference) / 3
 
-        inside = statistics.median(apart(x, x + 1) for x in range(1, width - 2, max(1, width // 32)))
-        if apart(width - 1, 0) >= SEAMLESS * max(inside, 1.0):
+        inside = statistics.median(apart(x, x + 1) for x in range(1, wide - 2, max(1, wide // 32)))
+        if apart(wide - 1, 0) >= SEAMLESS * max(inside, 1.0):
             return False
     return True
 
@@ -153,13 +164,14 @@ def remap(model: bytearray, base: int) -> list[str]:
         if code not in _LIMITS and code != "f":
             continue
         texture = parsed.textures[slot]
+        # Its texture first: one image read for every mesh wearing it.
+        if not ground(parsed, texture):
+            continue
         texels = (texture.width, texture.height)
         positions = parsed.vertices(shape, "position")
         coordinates = parsed.vertices(shape, "tex0")
         faces = triangles(parsed, shape)
         if not floor(positions, faces) or _patchwork(positions, coordinates, faces, texels) < PATCHWORK:
-            continue
-        if not ground(parsed, texture):
             continue
         units = units_per_texel(positions, coordinates, faces, texels)
         if units is None:

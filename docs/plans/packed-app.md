@@ -64,7 +64,7 @@ runtime) beside the app, and the app runs them. The install is not rewritten in 
   and SVG rendering), the grown exheader, the hook checks. A C++ copy would be a second
   implementation of every one of those rules until the Python is deleted, and the tools
   (`run`, `inputtest`, the decomp readers) need the Python readers anyway.
-- It runs once per game, for minutes, on files on disk. Nothing in it is on the frame path, so
+- It runs once per game, on files on disk. Nothing in it is on the frame path, so
   C++ buys the player nothing.
 - The cost is package size: a Python runtime and the wheels (Pillow, the SVG and font
   renderers), tens of megabytes beside a core library of that order.
@@ -98,6 +98,24 @@ The C++ rewrite stays the fallback if a platform cannot carry a Python runtime (
   until A.
 - `z3dmods setup --user <folder> <dump>` (`tools/z3dmods/setup.py`) finds the set by the dump's
   title ID and runs `install` on that dump into `<folder>/Azahar/load`.
+
+### How long a setup takes
+User, 2026-12-14, after a first start on the Ally: the setup ran far too long, and one should take
+about 30 seconds at the most. The rooms (stairs, ivy, lawn, ground fades and textures) were built
+one after another on one core: 5 minutes 40 on the Ally's OoT3D. Asked whether it could be done
+ahead of time, the answer was that the rooms come from the player's dump and never ship (a set's
+diffs could, if the user allows it). What was done instead, 2026-12-15:
+- `tools/z3dmods/cores.py`, a process pool (forkserver; spawn on Windows) over every core:
+  `each` maps a step over its items, `each_later` and `later` start work whose result is taken
+  later. The rooms' steps run per room (stairs per room and style, their collision per scene),
+  and the HUD art, the text, the icons, the ivy's growth, the lawn and the fades start at once
+  and are collected when needed.
+- The hot loops in numpy (ETC1 and PICA texture codecs, CMB vertices, the ground and lawn sampling,
+  the icon clean-up), the ivy's cover check incremental, the stone's painting cached.
+- Proof: the built rooms are byte-identical to the serial build's (a pickle of `_made_rooms` for
+  OoT3D compared field by field), with 0.97 T instructions against 3.83 T.
+- The Ally (OoT3D, the room cache deleted, the `install` phases timed): 26.2 s, of which the rooms
+  are 17.9 s.
 
 ### The first run
 - A package's launcher lists the dumps in the folder `<user>/folders.json` names. With none

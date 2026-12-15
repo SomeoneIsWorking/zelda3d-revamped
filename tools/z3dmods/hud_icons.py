@@ -27,16 +27,17 @@ import io
 import tomllib
 from pathlib import Path
 
+import numpy as np
+from PIL import Image, ImageFilter
+
 from z3dmods import ctr, ctxb, gar, symbols, system_config
 from z3dmods.texture_pack import TexturePack
-
-from PIL import Image, ImageDraw, ImageFilter
 
 # Alpha above this is the pack's ink when telling a cell's art from a neighbour's spill, and how
 # far (an odd square, in the pack's pixels) ink reaches to join the ink near it and keep its fainter edge.
 SPILL_INK = 8
 SOFT_EDGE = 5
-_FILLED, _JOINED = 255, 128
+_FILLED = 255
 # Where the loader maps the code image.
 IMAGE_BASE = 0x00100000
 # An icon's longest side as installed; a HUD button is never drawn larger.
@@ -51,7 +52,10 @@ class _Sheet:
         file = gar.files(romfs.read(archive + ".gar"))[inside] if gar_mark else romfs.read(archive)
         vanilla, gl_format, data = ctxb.image(file)
         self.vanilla = vanilla.convert("RGBA")
-        self.image = ((pack.replacement(vanilla, data, gl_format) if pack else None) or vanilla).convert("RGBA")
+        replacement = pack.replacement(vanilla, data, gl_format) if pack else None
+        self.image = (replacement or vanilla).convert("RGBA")
+        # The pack's file name for the sheet; None when the pack has no copy.
+        self.pack_name = pack.name(vanilla, data, gl_format) if replacement is not None else None
         # How many of the image's pixels one of the game's is.
         self.scale = self.image.width / vanilla.width
 
@@ -64,16 +68,29 @@ class _Sheet:
         cell = self.cut(left, top, width, height)
         if self.scale == 1:
             return cell
-        ink = (cell.getchannel("A").point(lambda alpha: _FILLED if alpha > SPILL_INK else 0)
-               .filter(ImageFilter.MaxFilter(SOFT_EDGE)))
-        game = self.vanilla.crop((left, top, left + width, top + height)).getchannel("A")
-        for y in range(height):
-            for x in range(width):
-                at = (min(int((x + 0.5) * self.scale), cell.width - 1), min(int((y + 0.5) * self.scale), cell.height - 1))
-                if game.getpixel((x, y)) and ink.getpixel(at) == _FILLED:
-                    ImageDraw.floodfill(ink, at, _JOINED)
-        joined = ink.point(lambda value: 255 if value == _JOINED else 0)
-        return Image.composite(cell, Image.new("RGBA", cell.size, (0, 0, 0, 0)), joined)
+        ink = np.asarray(cell.getchannel("A").point(lambda alpha: _FILLED if alpha > SPILL_INK else 0)
+                         .filter(ImageFilter.MaxFilter(SOFT_EDGE))) == _FILLED
+        game = np.asarray(self.vanilla.crop((left, top, left + width, top + height)).getchannel("A")) != 0
+        # Each of the game's pixels samples the pack's pixel at its centre.
+        xs = np.minimum(((np.arange(width) + 0.5) * self.scale).astype(int), cell.width - 1)
+        ys = np.minimum(((np.arange(height) + 0.5) * self.scale).astype(int), cell.height - 1)
+        joined = np.zeros_like(ink)
+        sampled = game & ink[np.ix_(ys, xs)]
+        joined[ys[:, None].repeat(width, 1)[sampled], xs[None, :].repeat(height, 0)[sampled]] = True
+        joined &= ink
+        # The ink 4-connected to those seeds (a flood fill from each).
+        while True:
+            grown = joined.copy()
+            grown[1:] |= joined[:-1]
+            grown[:-1] |= joined[1:]
+            grown[:, 1:] |= joined[:, :-1]
+            grown[:, :-1] |= joined[:, 1:]
+            grown &= ink
+            if np.array_equal(grown, joined):
+                break
+            joined = grown
+        mask = Image.fromarray(np.where(joined, 255, 0).astype(np.uint8), "L")
+        return Image.composite(cell, Image.new("RGBA", cell.size, (0, 0, 0, 0)), mask)
 
 
 def _png(sheet: _Sheet, left: int, top: int, width: int, height: int) -> bytes:
@@ -82,6 +99,29 @@ def _png(sheet: _Sheet, left: int, top: int, width: int, height: int) -> bytes:
     buffer = io.BytesIO()
     icon.save(buffer, "PNG")
     return buffer.getvalue()
+
+
+def cleaned_sheet(repo: Path, game: str, romfs: ctr.Romfs, pack: TexturePack | None) -> dict[str, bytes]:
+    """The pack's copy of the icon sheet with each icon's cell cut as the HUD's icons are (`art`):
+    the game's menus draw the icons straight from the sheet, and the pack's upscaled art of one row
+    spills a line into the cells above and below it. Pack file name -> PNG; nothing without a pack
+    copy."""
+    path = repo / "patch" / game / "hud.toml"
+    table = tomllib.loads(path.read_text()).get("icons") if path.exists() else None
+    if table is None or pack is None:
+        return {}
+    sheet = _Sheet(romfs, pack, table["sheet"])
+    if sheet.pack_name is None:
+        return {}
+    width, height = table["frame"]
+    cleaned = sheet.image.copy()
+    for frame in range(table["icons"]):
+        left, top = frame % table["columns"] * width, frame // table["columns"] * height
+        box = tuple(round(side * sheet.scale) for side in (left, top, left + width, top + height))
+        cleaned.paste(sheet.art(left, top, width, height), box[:2])
+    buffer = io.BytesIO()
+    cleaned.save(buffer, "PNG")
+    return {sheet.pack_name: buffer.getvalue()}
 
 
 def build(repo: Path, game: str, romfs: ctr.Romfs, pack: TexturePack | None, code: bytes) -> dict[str, bytes]:

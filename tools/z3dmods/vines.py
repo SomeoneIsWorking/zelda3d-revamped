@@ -916,7 +916,7 @@ class Cleared:
             width, height = size
             while sum(len(level) for level in levels) < texture.size:
                 small = cleared if (width, height) == size else cleared.resize((width, height), Image.LANCZOS)
-                levels.append(etc1.encode(list(small.getdata()), width, height, True))
+                levels.append(etc1.encode(small, width, height, True))
                 width, height = width // 2, height // 2
             made = b"".join(levels)
             if len(made) != texture.size:

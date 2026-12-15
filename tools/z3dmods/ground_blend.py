@@ -11,9 +11,12 @@ material and texture copied into that model.
 
 from __future__ import annotations
 
+import functools
 import math
 from collections import defaultdict
 from dataclasses import dataclass
+
+import numpy as np
 
 from z3dmods import cmb, ground_uv, zsi
 
@@ -34,6 +37,8 @@ _ON_EDGE_HEIGHT = 4.0
 _SHORTEST_RUN = 1.0
 # Grid cell, in world units, for finding edges near each other.
 _CELL = 64.0
+# Point and triangle pairs `_containing` tests together.
+_TESTS_AT_ONCE = 1 << 18
 _ARRAYS = {"position", "normal", "color", "tex0"}
 
 
@@ -57,6 +62,25 @@ class _Floor:
     ground: bool
     # Only a ground's is known.
     units_per_texel: float | None
+
+    @functools.cached_property
+    def area(self) -> float:
+        """The floor's area seen from above."""
+        total = 0.0
+        for corners in self.triangles:
+            (x0, _, z0), (x1, _, z1), (x2, _, z2) = (self.positions[i] for i in corners)
+            total += abs((x1 - x0) * (z2 - z0) - (x2 - x0) * (z1 - z0)) / 2
+        return total
+
+    @functools.cached_property
+    def plan(self) -> tuple[np.ndarray, ...]:
+        """Every triangle seen from above: its first corner's x and z, the other two corners' x
+        and z from it, and the determinant `_containing` divides by."""
+        corners = np.array(self.positions)[np.array(self.triangles).reshape(-1, 3)][:, :, (0, 2)]
+        x0, z0 = corners[:, 0, 0], corners[:, 0, 1]
+        dx1, dz1 = corners[:, 1, 0] - x0, corners[:, 1, 1] - z0
+        dx2, dz2 = corners[:, 2, 0] - x0, corners[:, 2, 1] - z0
+        return x0, z0, dx1, dz1, dx2, dz2, dx1 * dz2 - dx2 * dz1
 
 
 def _key(point: tuple[float, ...]) -> tuple[int, ...]:
@@ -130,22 +154,28 @@ def _cells(a: tuple[float, ...], b: tuple[float, ...]):
             yield cx, cz
 
 
-def _runs(ground: _Floor, edges: list[tuple[int, int, int]], other: _Floor,
-          others: list[tuple[int, int, int]]) -> list[_Edge]:
-    """The runs where the ground's open edges lie on the other floor's."""
+def _grid(floor: _Floor, edges: list[tuple[int, int, int]]) -> dict[tuple[int, int], list[tuple[int, int, int]]]:
+    """The floor's open edges by the cells they cross."""
     grid: dict[tuple[int, int], list[tuple[int, int, int]]] = defaultdict(list)
-    for edge in others:
-        for cell in _cells(other.positions[edge[0]], other.positions[edge[1]]):
+    for edge in edges:
+        for cell in _cells(floor.positions[edge[0]], floor.positions[edge[1]]):
             grid[cell].append(edge)
+    return grid
+
+
+def _runs(ground: _Floor, edges: list[tuple[int, int, int]], crossed: list[list[tuple[int, int]]], other: _Floor,
+          grid: dict[tuple[int, int], list[tuple[int, int, int]]]) -> list[_Edge]:
+    """The runs where the ground's open edges, crossing the cells `crossed`, lie on the other
+    floor's (`_grid`)."""
     out = []
-    for i, j, third in edges:
+    for (i, j, third), cells in zip(edges, crossed, strict=True):
         a, b = ground.positions[i], ground.positions[j]
         dx, dz = b[0] - a[0], b[2] - a[2]
         length = math.hypot(dx, dz)
         if length < _SHORTEST_RUN:
             continue
         seen = set()
-        for cell in _cells(a, b):
+        for cell in cells:
             for k, l, far in grid.get(cell, ()):
                 if (k, l) in seen:
                     continue
@@ -190,17 +220,24 @@ def _affine(floor: _Floor, corners: tuple[int, int, int], values: list[tuple[flo
     return at
 
 
-def _containing(floor: _Floor, x: float, z: float) -> tuple[int, int, int] | None:
-    for corners in floor.triangles:
-        (x0, _, z0), (x1, _, z1), (x2, _, z2) = (floor.positions[i] for i in corners)
-        det = (x1 - x0) * (z2 - z0) - (x2 - x0) * (z1 - z0)
-        if abs(det) < 1e-9:
-            continue
-        b1 = ((x - x0) * (z2 - z0) - (x2 - x0) * (z - z0)) / det
-        b2 = ((x1 - x0) * (z - z0) - (x - x0) * (z1 - z0)) / det
-        if b1 >= -1e-6 and b2 >= -1e-6 and b1 + b2 <= 1 + 1e-6:
-            return corners
-    return None
+def _containing(floor: _Floor, points: list[tuple[float, float]]) -> list[tuple[int, int, int] | None]:
+    """The floor's first triangle under each point (x, z)."""
+    if not floor.triangles:
+        return [None] * len(points)
+    x0, z0, dx1, dz1, dx2, dz2, det = floor.plan
+    out: list[tuple[int, int, int] | None] = []
+    # Some points at a time, their tests against every triangle in memory together.
+    at_once = max(1, _TESTS_AT_ONCE // len(det))
+    for block in range(0, len(points), at_once):
+        # Point, triangle.
+        x, z = (np.array(axis)[:, None] for axis in zip(*points[block:block + at_once], strict=True))
+        with np.errstate(divide="ignore", invalid="ignore"):
+            b1 = ((x - x0) * dz2 - dx2 * (z - z0)) / det
+            b2 = (dx1 * (z - z0) - (x - x0) * dz1) / det
+            under = ~(np.abs(det) < 1e-9) & (b1 >= -1e-6) & (b2 >= -1e-6) & (b1 + b2 <= 1 + 1e-6)
+        out.extend(floor.triangles[i] if found else None
+                   for i, found in zip(np.argmax(under, axis=1).tolist(), under.any(axis=1).tolist(), strict=True))
+    return out
 
 
 def _flat(floor: _Floor, corners: tuple[int, int, int]) -> bool:
@@ -223,15 +260,6 @@ def _winding(positions: list[tuple[float, ...]], corners: tuple[int, int, int]) 
     """Which way the triangle turns, seen from above."""
     (x0, _, z0), (x1, _, z1), (x2, _, z2) = (positions[i] for i in corners)
     return (x1 - x0) * (z2 - z0) - (x2 - x0) * (z1 - z0) > 0
-
-
-def _area(floor: _Floor) -> float:
-    """The floor's area seen from above."""
-    total = 0.0
-    for corners in floor.triangles:
-        (x0, _, z0), (x1, _, z1), (x2, _, z2) = (floor.positions[i] for i in corners)
-        total += abs((x1 - x0) * (z2 - z0) - (x2 - x0) * (z1 - z0)) / 2
-    return total
 
 
 def _fade(step: int) -> float:
@@ -284,24 +312,27 @@ def _strip(ground: _Floor, edges: list[_Edge], arrays: set[str]):
         a, b = edge.start, edge.end
         pieces = max(1, math.ceil(math.dist(a, b) / width))
         first = len(vertices["position"])
+        points = []
         for piece in range(pieces + 1):
             t = piece / pieces
             base = tuple(p + t * (q - p) for p, q in zip(a, b, strict=True))
             out = (start[0] + t * (end[0] - start[0]), start[1] + t * (end[1] - start[1]))
             for step in range(ROWS + 1):
-                x = base[0] + out[0] * width * step / ROWS
-                z = base[2] + out[1] * width * step / ROWS
-                under = _containing(other, x, z) or edge.beyond
-                y = _affine(other, under, other.positions)(x, z)[1] if step else base[1]
-                normal = _affine(other, under, other.normals)(x, z)
-                if step:
-                    rgb = _affine(other, under, other.colors)(x, z)[:3]
-                else:
-                    rgb = tuple(p + t * (q - p) for p, q in zip(*edge.colors, strict=True))[:3]
-                vertices["position"].append((x, y, z))
-                vertices["normal"].append(normal)
-                vertices["color"].append((*(min(max(c, 0.0), 1.0) for c in rgb), _fade(step)))
-                vertices["tex0"].append(coordinates(x, z))
+                points.append((t, base, step, base[0] + out[0] * width * step / ROWS,
+                               base[2] + out[1] * width * step / ROWS))
+        for (t, base, step, x, z), under in zip(points, _containing(other, [(x, z) for *_, x, z in points]),
+                                                strict=True):
+            under = under or edge.beyond
+            y = _affine(other, under, other.positions)(x, z)[1] if step else base[1]
+            normal = _affine(other, under, other.normals)(x, z)
+            if step:
+                rgb = _affine(other, under, other.colors)(x, z)[:3]
+            else:
+                rgb = tuple(p + t * (q - p) for p, q in zip(*edge.colors, strict=True))[:3]
+            vertices["position"].append((x, y, z))
+            vertices["normal"].append(normal)
+            vertices["color"].append((*(min(max(c, 0.0), 1.0) for c in rgb), _fade(step)))
+            vertices["tex0"].append(coordinates(x, z))
         # The strip winds as the ground does: the copied material culls the other face.
         turned = (_winding(ground.positions, edge.inside)
                   != _winding(vertices["position"], (first, first + ROWS + 1, first + 1)))
@@ -319,16 +350,20 @@ def scene(rooms: dict[str, bytes]) -> tuple[dict[str, bytes], list[str]]:
     floors = [floor for room, data in rooms.items() for floor in _floors(room, data)]
     opened = [_open_edges(floor) for floor in floors]
     strips: dict[int, list] = defaultdict(list)
+    grids: dict[int, dict] = {}
     for g, ground in enumerate(floors):
         if not ground.ground:
             continue
+        crossed = [list(_cells(ground.positions[i], ground.positions[j])) for i, j, _ in opened[g]]
         for o, other in enumerate(floors):
             if o == g or other.texture == ground.texture:
                 continue
             # Two grounds meeting fade one way: the larger over the smaller.
-            if other.ground and (_area(other), -o) > (_area(ground), -g):
+            if other.ground and (other.area, -o) > (ground.area, -g):
                 continue
-            strips[g].extend(_runs(ground, opened[g], other, opened[o]))
+            if o not in grids:
+                grids[o] = _grid(other, opened[o])
+            strips[g].extend(_runs(ground, opened[g], crossed, other, grids[o]))
     # Each strip goes to the model of the floor it lies on: one per ground and floor.
     owned: dict[tuple[int, int], list[_Edge]] = defaultdict(list)
     index = {id(floor): number for number, floor in enumerate(floors)}

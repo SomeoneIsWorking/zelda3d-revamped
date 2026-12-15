@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import struct
 
+import numpy as np
 from PIL import Image
 
 from z3dmods import cityhash, etc1
@@ -38,29 +39,29 @@ def _morton(x: int, y: int) -> int:
     return (x & 1) | ((y & 1) << 1) | ((x & 2) << 1) | ((y & 2) << 2) | ((x & 4) << 2) | ((y & 4) << 3)
 
 
+def _tiled(width: int, height: int) -> np.ndarray:
+    """Each texel's index in the texture's tiled Morton order, as (height, width)."""
+    y, x = np.mgrid[0:height, 0:width]
+    morton = (x & 1) | ((y & 1) << 1) | ((x & 2) << 1) | ((y & 2) << 2) | ((x & 4) << 2) | ((y & 4) << 3)
+    return ((y // 8) * (width // 8) + x // 8) * 64 + morton
+
+
 def decode(data: bytes, width: int, height: int, gl_format: int) -> Image.Image:
     """The texture as an RGBA image, top row first."""
-    image = Image.new("RGBA", (width, height))
     if gl_format in (ETC1, ETC1A4):
-        rows = etc1.decode(data, width, height, gl_format == ETC1A4)
-        image.putdata([pixel for row in rows for pixel in row])
-        return image
-    tiles = width // 8
+        return Image.fromarray(etc1.decode(data, width, height, gl_format == ETC1A4), "RGBA")
+    rgba = np.zeros((height, width, 4), dtype=np.uint8)
     if gl_format == A4:
-        nibbles = [(data[i // 2] >> (4 * (i % 2))) & 15 for i in range(width * height)]
-        image.putdata([(0, 0, 0, nibbles[((y // 8) * tiles + x // 8) * 64 + _morton(x & 7, y & 7)] * 17)
-                       for y in range(height) for x in range(width)])
-        return image
+        packed = np.frombuffer(data, np.uint8, count=width * height // 2)
+        nibbles = np.stack([packed & 15, packed >> 4], axis=1).reshape(-1)
+        rgba[:, :, 3] = nibbles[_tiled(width, height)] * 17
+        return Image.fromarray(rgba, "RGBA")
     if gl_format != RGBA4:
         raise ValueError(f"texture format 0x{gl_format:08X} is not decoded")
-    words = struct.unpack_from(f"<{width * height}H", data)
-    pixels = []
-    for y in range(height):
-        for x in range(width):
-            v = words[((y // 8) * tiles + x // 8) * 64 + _morton(x & 7, y & 7)]
-            pixels.append((((v >> 12) & 15) * 17, ((v >> 8) & 15) * 17, ((v >> 4) & 15) * 17, (v & 15) * 17))
-    image.putdata(pixels)
-    return image
+    words = np.frombuffer(data, "<u2", count=width * height)[_tiled(width, height)]
+    for channel, shift in enumerate((12, 8, 4, 0)):
+        rgba[:, :, channel] = ((words >> shift) & 15) * 17
+    return Image.fromarray(rgba, "RGBA")
 
 
 def encode_a4(alpha: Image.Image) -> bytes:

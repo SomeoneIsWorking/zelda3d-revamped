@@ -22,17 +22,20 @@ import functools
 import math
 import random
 import struct
-from dataclasses import dataclass
+from collections.abc import Callable
 
+import numpy as np
 from PIL import ImageStat
 
-from z3dmods import cmb, etc1, grass, ground_uv, pica_texture, stairs, zsi
+from z3dmods import cmb, cores, etc1, grass, ground_uv, pica_texture, stairs, zsi
 
 MARKER_PATH = "grass/marker.cmb"
 # Ground (square world units) to a tuft.
 TUFT_AREA = 400.0
-TUFT = struct.Struct("<fffBBBB")
-TUFT_SIZE = TUFT.size
+TUFT = np.dtype([("x", "<f4"), ("y", "<f4"), ("z", "<f4"), ("color", "u1", 3), ("turn", "u1")])
+TUFT_SIZE = TUFT.itemsize
+# A tuft's root and colour, as tufts gives them.
+TUFT_VALUES = 6
 # Blades a tuft, standing within this radius in world units.
 BLADES = 80
 RADIUS = 9.0
@@ -50,15 +53,6 @@ FLAT_SIDE = 8
 MARKER_GREY = 1.0 / grass.TIP_LIGHT
 _DECODED = (pica_texture.ETC1, pica_texture.ETC1A4, pica_texture.RGBA4)
 _ARRAYS = {"position", "normal", "color", "tex0"}
-
-
-@dataclass(frozen=True)
-class Tuft:
-    x: float
-    y: float
-    z: float
-    # The ground's vertex colour times its texture's mean colour.
-    color: tuple[float, float, float]
 
 
 def _mean_rgb(model: cmb.Cmb, texture: cmb.Texture) -> tuple[float, float, float] | None:
@@ -88,11 +82,11 @@ def lawns(model: cmb.Cmb) -> list[int]:
             continue
         if not {"position", "tex0"} <= set(model.arrays(shape)) <= _ARRAYS:
             continue
-        if not ground_uv.floor(model.vertices(shape, "position"), ground_uv.triangles(model, shape)):
-            continue
         texture = model.textures[slot]
         mean = _mean_rgb(model, texture)
-        if mean and mean[1] > GREEN * mean[0] and mean[1] > GREEN * mean[2] and ground_uv.ground(model, texture):
+        if not (mean and mean[1] > GREEN * mean[0] and mean[1] > GREEN * mean[2] and ground_uv.ground(model, texture)):
+            continue
+        if ground_uv.floor(model.vertices(shape, "position"), ground_uv.triangles(model, shape)):
             out.append(number)
     return out
 
@@ -102,42 +96,49 @@ def _model(data: bytes) -> cmb.Cmb | None:
     return cmb.Cmb.parse(data[models[0]:]) if models else None
 
 
-def tufts(data: bytes, seed: str) -> list[Tuft]:
-    """The tufts over a room's lawns."""
+def tufts(data: bytes, seed: str) -> np.ndarray:
+    """The tufts over a room's lawns, one row each: x, y and z of its root, then its colour, the
+    ground's vertex colour times its texture's mean colour."""
     model = _model(data)
-    out: list[Tuft] = []
+    out = [np.empty((0, TUFT_VALUES))]
     pick = random.Random(seed)
     for number in lawns(model) if model else ():
         shape = model.shapes[model.meshes[number].shape]
         arrays = set(model.arrays(shape))
-        positions = model.vertices(shape, "position")
-        colors = model.vertices(shape, "color") if "color" in arrays else None
+        positions = np.array(model.vertices(shape, "position"))
+        colors = np.array(model.vertices(shape, "color")) if "color" in arrays else None
         mean = _mean_rgb(model, model.textures[model.materials[model.meshes[number].material][0]])
-        faces = []
-        for corners in ground_uv.triangles(model, shape):
-            a, b, c = (positions[i] for i in corners)
-            u = [b[k] - a[k] for k in range(3)]
-            v = [c[k] - a[k] for k in range(3)]
-            normal = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
-            area = math.hypot(*normal)
-            if area and abs(normal[1]) / area >= math.cos(STEEPEST):
-                faces.append((corners, abs(normal[1]) / 2))
+        triangles = ground_uv.triangles(model, shape)
+        if not triangles:
+            continue
+        points = positions[np.array(triangles)]
+        u, v = points[:, 1] - points[:, 0], points[:, 2] - points[:, 0]
+        normals = zip(*((u[:, 1] * v[:, 2] - u[:, 2] * v[:, 1]).tolist(), (u[:, 2] * v[:, 0] - u[:, 0] * v[:, 2]).tolist(),
+                        (u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]).tolist()), strict=True)
+        faces = [(corners, abs(normal[1]) / 2) for corners, normal in zip(triangles, normals, strict=True)
+                 if (area := math.hypot(*normal)) and abs(normal[1]) / area >= math.cos(STEEPEST)]
         if not faces:
             continue
         count = round(sum(seen for _, seen in faces) / TUFT_AREA)
+        chosen, across = [], []
         for corners, _ in pick.choices(faces, weights=[seen for _, seen in faces], k=count):
             b1, b2 = pick.random(), pick.random()
             if b1 + b2 > 1:
                 b1, b2 = 1 - b1, 1 - b2
+            chosen.append(corners)
+            across.append((b1, b2))
+        if not chosen:
+            continue
+        index = np.array(chosen)
+        b1, b2 = np.array(across).T[:, :, None]
 
-            def at(values, corners=corners, b1=b1, b2=b2) -> tuple[float, ...]:
-                p, q, r = (values[i] for i in corners)
-                return tuple(x + b1 * (y - x) + b2 * (z - x) for x, y, z in zip(p, q, r, strict=True))
+        def at(values: np.ndarray, index: np.ndarray = index, b1: np.ndarray = b1, b2: np.ndarray = b2) -> np.ndarray:
+            p, q, r = values[index[:, 0]], values[index[:, 1]], values[index[:, 2]]
+            return p + b1 * (q - p) + b2 * (r - p)
 
-            x, y, z = at(positions)
-            ground = at(colors)[:3] if colors else (1.0, 1.0, 1.0)
-            out.append(Tuft(x, y, z, tuple(g * m for g, m in zip(ground, mean, strict=True))))
-    return out
+        ground = at(colors)[:, :3] if colors is not None else np.ones((len(chosen), 3))
+        out.append(np.hstack((at(positions), ground * np.array(mean))))
+    return np.concatenate(out)
 
 
 def _lawn_material(template: bytes) -> tuple[cmb.Cmb, int, set[str], bytearray]:
@@ -170,50 +171,72 @@ def marker(template: bytes) -> bytes:
     return alone.with_image(0, FLAT_SIDE, FLAT_SIDE, 1, flat)
 
 
-def table(scene: list[Tuft], seed: str) -> bytes:
-    """A scene's table of its tufts."""
+def table(scene: np.ndarray, seed: str) -> bytes:
+    """A scene's table of its tufts (tufts' rows)."""
     pick = random.Random(seed)
-    low_x = min(t.x for t in scene)
-    low_z = min(t.z for t in scene)
-    columns = int((max(t.x for t in scene) - low_x) // CELL) + 1
-    rows = int((max(t.z for t in scene) - low_z) // CELL) + 1
-
-    def cell(t: Tuft) -> int:
-        return int((t.z - low_z) // CELL) * columns + int((t.x - low_x) // CELL)
-
-    ordered = sorted(scene, key=cell)
-    starts = [0] * (columns * rows + 1)
-    for t in ordered:
-        starts[cell(t) + 1] += 1
-    for i in range(1, len(starts)):
-        starts[i] += starts[i - 1]
+    x, z = scene[:, 0], scene[:, 2]
+    low_x, low_z = float(x.min()), float(z.min())
+    columns = int((float(x.max()) - low_x) // CELL) + 1
+    rows = int((float(z.max()) - low_z) // CELL) + 1
+    cells = ((z - low_z) // CELL).astype(np.int64) * columns + ((x - low_x) // CELL).astype(np.int64)
+    ordered = scene[np.argsort(cells, kind="stable")]
+    starts = np.concatenate(([0], np.cumsum(np.bincount(cells, minlength=columns * rows))))
     out = bytearray(struct.pack("<IHHfff", len(ordered), columns, rows, low_x, low_z, CELL))
-    out.extend(struct.pack(f"<{len(starts)}I", *starts))
-    for t in ordered:
-        out.extend(TUFT.pack(t.x, t.y, t.z, *(min(255, round(255 * c / MARKER_GREY)) for c in t.color),
-                             pick.randrange(256)))
+    out.extend(starts.astype("<u4").tobytes())
+    records = np.empty(len(ordered), TUFT)
+    for name, column in zip(("x", "y", "z"), ordered[:, :3].T, strict=True):
+        records[name] = column
+    records["color"] = np.minimum(255, np.round(255 * ordered[:, 3:] / MARKER_GREY))
+    records["turn"] = [pick.randrange(256) for _ in range(len(ordered))]
+    out.extend(records.tobytes())
     return bytes(out)
 
 
-def files(rooms: dict[str, bytes], ids: dict[str, int]) -> tuple[dict[str, bytes], list[str]]:
-    """The romfs files of the rooms' lawns, by path, and a line for each scene with one; `ids` are
-    the scene ids by scene file."""
-    by_scene: dict[str, list[Tuft]] = {}
+def _scene(item: tuple[str, list[tuple[str, bytes]]]) -> tuple[list[int], bytes, int]:
+    """A scene's tufts over its rooms (path and data): counted room by room, its table and its
+    tufts; an empty table without any."""
+    scene, rooms = item
+    found = [tufts(data, path) for path, data in rooms]
+    laid = np.concatenate(found)
+    return [len(room) for room in found], table(laid, scene) if len(laid) else b"", len(laid)
+
+
+def files(rooms: dict[str, bytes], ids: dict[str, int]) -> tuple[dict[str, bytes], set[int], list[str]]:
+    """The romfs files of the rooms' lawns, by path, the ids of the scenes with one, and a line for
+    each; `ids` are the scene ids by scene file."""
+    return files_later(rooms, ids)()
+
+
+def files_later(rooms: dict[str, bytes], ids: dict[str, int]
+                ) -> Callable[[], tuple[dict[str, bytes], set[int], list[str]]]:
+    """files() begun now (cores.each_later), beside the install's other rooms; the returned call
+    finishes it."""
+    by_scene: dict[str, list[tuple[str, bytes]]] = {}
+    for path, data in sorted(rooms.items()):
+        by_scene.setdefault(stairs.scene_of(path), []).append((path, data))
+    # Each scene's tufts are seeded by its rooms' paths alone: the scenes are made apart.
+    laying = cores.each_later(_scene, by_scene.items())
+    return lambda: _files(rooms, ids, by_scene, dict(zip(by_scene, laying(), strict=True)))
+
+
+def _files(rooms: dict[str, bytes], ids: dict[str, int], by_scene: dict[str, list[tuple[str, bytes]]],
+           made: dict) -> tuple[dict[str, bytes], set[int], list[str]]:
+    counts = {path: count for scene, (counted, _, _) in made.items()
+              for (path, _), count in zip(by_scene[scene], counted, strict=True)}
     template, most = None, 0
     for path, data in sorted(rooms.items()):
-        found = tufts(data, path)
-        if found:
-            by_scene.setdefault(stairs.scene_of(path), []).extend(found)
-        if len(found) > most:
-            template, most = data, len(found)
+        if counts[path] > most:
+            template, most = data, counts[path]
     if template is None:
-        return {}, []
+        return {}, set(), []
     out = {MARKER_PATH: marker(template)}
     lines = []
-    for scene, found in sorted(by_scene.items()):
+    laid = sorted(scene for scene, (_, _, count) in made.items() if count)
+    for scene in laid:
         if scene not in ids:
             raise RuntimeError(f"{scene}: not in the game's scene table")
-        data = table(found, scene)
+        _, data, count = made[scene]
         out[f"grass/{ids[scene]}.bin"] = data
-        lines.append(f"{scene} (scene {ids[scene]}): {len(found)} tufts, {len(data)} bytes")
-    return out, lines
+        lines.append(f"{scene} (scene {ids[scene]}): {count} tufts, {len(data)} bytes")
+    return out, {ids[scene] for scene in laid}, lines
+

@@ -29,9 +29,21 @@ import random
 import re
 import struct
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass
 
-from z3dmods import cmb, etc1, ground_blend, ground_uv, pica_texture, stairs, vine_walls, vines, zsi
+from z3dmods import (
+    cmb,
+    cores,
+    etc1,
+    ground_blend,
+    ground_uv,
+    pica_texture,
+    stairs,
+    vine_walls,
+    vines,
+    zsi,
+)
 from z3dmods.stairs import _cross, _dot, _sub, _unit
 from z3dmods.texture_pack import TexturePack
 
@@ -480,27 +492,33 @@ def _cover(grower: _Grower, faces: list[Face], pick: random.Random) -> None:
         for _ in range(max(1, round(surface.area(number) / COVER_SPACING ** 2))):
             points.append((number, *_sample(face, pick)))
     cell = COVER_REACH
-    near: dict[tuple[int, int, int], list] = {}
-    counted = 0
 
-    def add_nodes() -> None:
-        nonlocal counted
-        for stem in grower.stems[counted:]:
-            for node in stem:
-                key = tuple(math.floor(v / cell) for v in node.point)
-                near.setdefault(key, []).append(node.point)
-        counted = len(grower.stems)
+    def key_of(point) -> tuple[int, int, int]:
+        return (math.floor(point[0] / cell), math.floor(point[1] / cell), math.floor(point[2] / cell))
 
-    def covered(point) -> bool:
-        key = tuple(math.floor(v / cell) for v in point)
-        return any(_length(_sub(other, point)) <= COVER_REACH
-                   for dx in (-1, 0, 1) for dy in (-1, 0, 1) for dz in (-1, 0, 1)
-                   for other in near.get((key[0] + dx, key[1] + dy, key[2] + dz), ()))
+    def around(key):
+        return ((key[0] + dx, key[1] + dy, key[2] + dz) for dx in (-1, 0, 1) for dy in (-1, 0, 1) for dz in (-1, 0, 1))
 
-    add_nodes()
-    bare = [p for p in points if not covered(p[1])]
+    # A point is covered when a node lies within COVER_REACH of it; a cell is that reach, so only
+    # its own and the neighbouring cells' nodes can.
+    near: dict[tuple[int, int, int], list] = defaultdict(list)
+    for stem in grower.stems:
+        for node in stem:
+            near[key_of(node.point)].append(node.point)
+    first = [p for p in points
+             if not any(_length(_sub(other, p[1])) <= COVER_REACH
+                        for other_cell in around(key_of(p[1])) for other in near.get(other_cell, ()))]
+    # The bare points by cell; only a new stem's nodes can cover one more.
+    waiting: dict[tuple[int, int, int], list[int]] = defaultdict(list)
+    for index, p in enumerate(first):
+        waiting[key_of(p[1])].append(index)
+    gone: set[int] = set()
+    bare = list(range(len(first)))
+    counted = len(grower.stems)
     while len(bare) > COVER_BARE * len(points):
-        number, point, weights = bare.pop(pick.randrange(len(bare)))
+        index = bare.pop(pick.randrange(len(bare)))
+        gone.add(index)
+        number, point, weights = first[index]
         face = faces[number]
         start = _Node(point, face.normal, surface.color(number, weights), 0.0)
         up = _tangent((0.0, 1.0, 0.0), face.normal) or (1.0, 0.0, 0.0)
@@ -508,8 +526,14 @@ def _cover(grower: _Grower, faces: list[Face], pick: random.Random) -> None:
         # A seed nothing grows from (an edge its stem leaves at once) is dropped from the bare
         # points with the rest.
         grower.grow(start, heading, 0, pick.randint(*BRANCH_STEPS))
-        add_nodes()
-        bare = [p for p in bare if not covered(p[1])]
+        for stem in grower.stems[counted:]:
+            for node in stem:
+                for other_cell in around(key_of(node.point)):
+                    for other in waiting.get(other_cell, ()):
+                        if other not in gone and _length(_sub(node.point, first[other][1])) <= COVER_REACH:
+                            gone.add(other)
+        counted = len(grower.stems)
+        bare = [i for i in bare if i not in gone]
 
 
 # --- The cards ---------------------------------------------------------------------------------
@@ -704,7 +728,7 @@ def _template(rooms: dict[str, bytes], pattern: str) -> tuple[cmb.Cmb, int] | No
 
 def _guest_texture() -> bytes:
     image = texture(GUEST_SIZE)
-    return etc1.encode(list(image.getdata()), GUEST_SIZE, GUEST_SIZE, True)
+    return etc1.encode(image, GUEST_SIZE, GUEST_SIZE, True)
 
 
 def marker(model: cmb.Cmb, number: int) -> bytes:
@@ -813,6 +837,44 @@ def table(found: list[Instance]) -> bytes:
     return bytes(out)
 
 
+def _room(room: tuple[str, bytes], pattern: str, hanging: str | None, regions: str | None
+          ) -> tuple[list[list[Face]], list[Instance], list[Instance]]:
+    """A room's climbable cards, its hanging stems as ivy, and its hanging stems alone."""
+    path, data = room
+    found = cards(data, pattern, regions)
+    stems = vines.hanging_stems(data, hanging) if hanging else None
+    if not stems:
+        return found, [], []
+    return found, hang(stems, f"{path}:ivy", "ivy"), hang(stems, f"{path}:stems", "stems")
+
+
+def _grown(card: tuple[list[Face], str]) -> list[Instance]:
+    return grow(*card)
+
+
+def _area(faces: list[Face]) -> float:
+    return sum(_length(_cross(_sub(b, a), _sub(c, a))) for a, b, c in (face.corners for face in faces))
+
+
+def files_later(rooms: dict[str, bytes], pattern: str, hanging: str | None, ids: dict[str, int],
+                regions: str | None = None
+                ) -> Callable[[], tuple[dict[str, bytes], set[int], set[int], list[str]]]:
+    """files() with the cards' growing begun now (cores.each_later), the largest cards first, so it
+    runs beside the install's other rooms; the returned call finishes it."""
+    ordered = sorted(rooms.items())
+    found = cores.each(_room, ordered, pattern, hanging, regions)
+    # Each card grows on its own: a room's cards are seeded apart.
+    cards_ = [(faces, f"{path}:{number}") for (path, _), (room_cards, _, _) in zip(ordered, found, strict=True)
+              for number, faces in enumerate(room_cards)]
+    largest = sorted(range(len(cards_)), key=lambda i: -_area(cards_[i][0]))
+    growing = cores.each_later(_grown, [cards_[i] for i in largest])
+
+    def finish() -> tuple[dict[str, bytes], set[int], set[int], list[str]]:
+        by_place = dict(zip(largest, growing(), strict=True))
+        return _files(rooms, pattern, ids, ordered, found, iter(by_place[i] for i in range(len(cards_))))
+    return finish
+
+
 def files(rooms: dict[str, bytes], pattern: str, hanging: str | None, ids: dict[str, int],
           regions: str | None = None) -> tuple[dict[str, bytes], set[int], set[int], list[str]]:
     """The romfs files of the ivy over the rooms' climbable cards (textures named by `pattern`) and
@@ -820,17 +882,20 @@ def files(rooms: dict[str, bytes], pattern: str, hanging: str | None, ids: dict[
     ids with ivy and those with hanging stems; and a line for each. `ids` are the scene ids by scene
     file. A scene's ivy table (`ivy/<id>.bin`, the Ivy choice) holds its ivy and its stems as ivy;
     its stems table (`ivy/hang/<id>.bin`, every other choice) its stems alone."""
+    return files_later(rooms, pattern, hanging, ids, regions)()
+
+
+def _files(rooms: dict[str, bytes], pattern: str, ids: dict[str, int], ordered: list, found: list,
+           grown) -> tuple[dict[str, bytes], set[int], set[int], list[str]]:
     by_scene: dict[str, list[Instance]] = {}
     stems_by_scene: dict[str, list[Instance]] = {}
-    for path, data in sorted(rooms.items()):
+    for (path, _), (room_cards, as_ivy, hung) in zip(ordered, found, strict=True):
         scene = stairs.scene_of(path)
-        for number, faces in enumerate(cards(data, pattern, regions)):
-            by_scene.setdefault(scene, []).extend(grow(faces, f"{path}:{number}"))
-        if hanging:
-            stems = vines.hanging_stems(data, hanging)
-            if stems:
-                by_scene.setdefault(scene, []).extend(hang(stems, f"{path}:ivy", "ivy"))
-                stems_by_scene.setdefault(scene, []).extend(hang(stems, f"{path}:stems", "stems"))
+        # A room with a card has its scene's table even when nothing grew on it.
+        if room_cards or as_ivy:
+            by_scene.setdefault(scene, []).extend([instance for _ in room_cards for instance in next(grown)] + as_ivy)
+        if hung:
+            stems_by_scene.setdefault(scene, []).extend(hung)
     template = _template(rooms, pattern)
     if not by_scene or template is None:
         return {}, set(), set(), []
@@ -839,11 +904,13 @@ def files(rooms: dict[str, bytes], pattern: str, hanging: str | None, ids: dict[
     for scene in by_scene:
         if scene not in ids:
             raise RuntimeError(f"{scene}: not in the game's scene table")
-    for folder, tables in (("ivy", by_scene), ("ivy/hang", stems_by_scene)):
-        for scene, found in sorted(tables.items()):
-            data = table(found)
-            out[f"{folder}/{ids[scene]}.bin"] = data
-            leaves = sum(i.leaf_length > 0 for i in found)
-            lines.append(f"{folder}, {scene} (scene {ids[scene]}): {len(found)} stem steps, {leaves} leaves, "
-                         f"{len(data)} bytes")
+    ordered = [(folder, scene, instances)
+               for folder, tables in (("ivy", by_scene), ("ivy/hang", stems_by_scene))
+               for scene, instances in sorted(tables.items())]
+    made = cores.each(table, [instances for _, _, instances in ordered])
+    for (folder, scene, instances), data in zip(ordered, made, strict=True):
+        out[f"{folder}/{ids[scene]}.bin"] = data
+        leaves = sum(i.leaf_length > 0 for i in instances)
+        lines.append(f"{folder}, {scene} (scene {ids[scene]}): {len(instances)} stem steps, {leaves} leaves, "
+                     f"{len(data)} bytes")
     return out, {ids[scene] for scene in by_scene}, {ids[scene] for scene in stems_by_scene}, lines
