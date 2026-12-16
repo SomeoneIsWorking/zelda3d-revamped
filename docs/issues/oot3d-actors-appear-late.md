@@ -5,7 +5,7 @@ status: resolved
 symptom: Kokiri Forest's Kokiri and Mido are not drawn until about 1350 units ahead of the camera
 tags: oot3d,actors,patch
 created: 2026-12-03
-updated: 2026-12-08
+updated: 2026-12-16
 ---
 
 # Kokiri Forest's people appear too late
@@ -37,3 +37,16 @@ state with the installed patch written over it: Mido (0x16D, depth 1705) and the
 1639 go from not drawn to drawn, the zone 1000 to 4000; the ones behind the camera or off to the side
 stay undrawn. `view-before.png` and `view-after.png` are the frame they were read in (both far NPCs are
 hidden by the terrain from that camera).
+
+## Reopened, 2026-12-16
+
+User, 2026-12-16 (Fedora, from a run's screenshot of Kokiri Forest by the training ground): a Kokiri
+girl was missing from the pillar by the waterfall, and they doubted the far kids had been done.
+
+The uncull zone was only half of it. In Kokiri Forest and the Lost Woods `EnKo_Update`
+(0x1B5F14) fades each Kokiri's model to nothing while the player is farther than its
+`appearDist` (+0x2BC, 400 for every Kokiri in Kokiri Forest), however far its uncull zone reaches
+(decomp `z3Dactor.hpp` EnKo). `actor_reach.cpp` raises every En_Ko's `appearDist` to 4000 in those
+two scenes as well. Run kids7 (all eight at 400, alpha 0 at about 1000 units) against kids8 (4000,
+alpha 255, the girl drawn on the pillar from the same spot).
+
