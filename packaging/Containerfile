@@ -1,6 +1,7 @@
 # Where the package's app and core are built (tools/z3dmods/build_container.py). Ubuntu 24.04
-# sets the floor a desktop must meet: glibc 2.39 and GCC 14's libstdc++.
-FROM docker.io/library/ubuntu:24.04@sha256:534baea6a22c03a63003dbc8dbe78fe34bc0d7e595d9a9dc9834884ff530eb55
+# sets the floor a desktop must meet: glibc 2.39 and GCC 14's libstdc++. Pulled through Google's
+# Docker Hub mirror, the same digest: Docker Hub refuses CI runners past its pull limit.
+FROM mirror.gcr.io/library/ubuntu:24.04@sha256:534baea6a22c03a63003dbc8dbe78fe34bc0d7e595d9a9dc9834884ff530eb55
 
 ENV DEBIAN_FRONTEND=noninteractive
 # Clang 22 from apt.llvm.org, the release the checkout builds with; its key is pinned by sha256.
