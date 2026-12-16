@@ -22,7 +22,7 @@ prints the keyboard's and the mouse's.
 | Pad | Job |
 |---|---|
 | Left stick | Move |
-| Right stick | Free camera; aim in first person and aimed items (the mouse too) |
+| Right stick | Free camera; aim in first person and aimed items (the mouse too); while Z-targeting, a flick left or right switches target (OoT3D) |
 | R3 | First person; again to leave |
 | L3 | Nothing |
 | A | Context action (talk, open, climb, roll, put away) |

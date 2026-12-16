@@ -19,6 +19,12 @@
     b _ZN7z3dmods5oot3d10instantOffEPv
 .section .expect.instant_off, "", %progbits
     .word 0xE59010D8 @ ldr r1, [r0, #216]
+@ Player_UpdateCommon overridden: the right stick's switch of Z-target, then the game's
+@ (target_switch.cpp).
+.section .patch.player_update_common, "ax", %progbits
+    b _ZN7z3dmods5oot3d18updatePlayerCommonEPvS1_S1_
+.section .expect.player_update_common, "", %progbits
+    .word 0xE92D4FF0 @ push {r4-r11, lr}
 @ Camera_Update overridden: the free camera after the game's update (free_camera.cpp).
 .section .patch.camera_update, "ax", %progbits
     b _ZN7z3dmods5oot3d12updateCameraEPvS1_
@@ -342,6 +348,10 @@ _ZN7z3dmods5oot3d13skelAnimeGameEPvS1_:
 _ZN7z3dmods5oot3d15destroyPlayGameEPv:
     push {r4, lr}
     b kGameplayDestroy + 4
+.global _ZN7z3dmods5oot3d16playerCommonGameEPvS1_S1_
+_ZN7z3dmods5oot3d16playerCommonGameEPvS1_S1_:
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b kPlayerUpdateCommon + 4
 .global _ZN7z3dmods5oot3d10cameraGameEPvS1_
 _ZN7z3dmods5oot3d10cameraGameEPvS1_:
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}

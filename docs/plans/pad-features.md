@@ -65,6 +65,22 @@ Built (`patch/oot3d/free_camera.cpp`). Seen on the harness, File 1 as a child:
 - Not seen in a run: the horse and a crawlspace (their settings run other camera functions in
   the game's table, so the orbit cannot hold there), a Master Quest file, and the options menu.
 
+## Target switch on the right stick
+- Asked for on 2026-12-17: while Z-targeting holds an actor, the right stick should switch targets.
+- OoT3D (patch/oot3d/target_switch.cpp, decomp/oot3d docs/player.md "Z-targeting"): a flick of
+  the C-stick left or right, past about 90 of its 156 and more across than up or down, picks the
+  targetable actor nearest the held one on that side of the screen. It uses the game's tests
+  (targetable flag, `sTargetRanges` by targetMode, on screen, line of sight). The pick goes into
+  `TargetContext.nextTargetActor` and L into that tick's pressed word, so `Player_UpdateCommon`
+  switches with its own lock sound, Navi and camera. The next flick needs the stick back near
+  its middle. The free camera hands the stick back while Z-targeting, so the stick does nothing
+  else then.
+- Runs ts1 (Switch targeting) and ts2 (Hold, `SaveContext.zTargetingSetting` 1): in Kokiri
+  Forest, with a second Kokiri placed beside the one held, right takes the second and left the
+  first back. In Hold, letting go of L still lets go.
+- MM3D: not yet (its decomp is being worked on by another session).
+- Not seen in a run: Master Quest, whose picture is mirrored; the pick goes by the projected x.
+
 ## Chord item buttons
 Replaced by our own item slots, where LB with A, B, X and Y are slots 8 to 11
 ([pc-controls-hud.md](pc-controls-hud.md)); `chord_items.cpp` is gone from both patches.

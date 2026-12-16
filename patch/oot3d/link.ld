@@ -5,6 +5,7 @@ INCLUDE symbols.ld
 SECTIONS {
   /* Fixed sites in address order. */
   .patch.player_push_block kPlayerActionPushBlock : { KEEP(*(.patch.player_push_block)) }
+  .patch.player_update_common kPlayerUpdateCommon : { KEEP(*(.patch.player_update_common)) }
   .patch.add_glyph kTextRendererAddGlyph : { KEEP(*(.patch.add_glyph)) }
   .patch.default_char kQbfGetDefaultChar : { KEEP(*(.patch.default_char)) }
   .patch.find_glyph kQbfFindGlyph : { KEEP(*(.patch.find_glyph)) }
