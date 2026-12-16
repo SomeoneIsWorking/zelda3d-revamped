@@ -7,6 +7,7 @@
 #include "../common/guest.hpp"
 #include "../common/slots.hpp"
 #include "game.hpp"
+#include "item_grid.hpp"
 #include "item_menu_nodes.hpp"
 #include "play_update.hpp"
 #include "pause_menu.hpp"
@@ -82,17 +83,35 @@ public:
     Slots table(store->table);
     const uint32_t first = child ? 0 : kSlotCount;
     // The single-screen menus' clicks on their slots assign as the keys do (pause_menu.cpp).
-    const uint32_t assigning = pressed | takeMenuSlotClicks();
-    if (guest::read<int32_t>(kItemMenuState) != kMenuScreenClosed) {
+    const uint32_t clicks = takeMenuSlotClicks();
+    const uint32_t assigning = pressed | clicks;
+    if (guest::read<int32_t>(kItemMenuState) != kMenuScreenClosed && !singleScreenMenus()) {
       mode = PadMode::Assign;
       table.assign(first, kSlotCount, assigning, itemUnderCursor(child));
+    } else if (guest::read<int32_t>(kItemMenuState) != kMenuScreenClosed) {
+      // The Items tab reads the pad as the other tabs do; A takes the cursor's item, and while it
+      // is taken a slot's button assigns it (issue 0061).
+      const int32_t taken = itemMovedFrom();
+      mode = taken >= 0 ? PadMode::Assign : PadMode::Menu;
+      const uint8_t value = taken >= 0 ? itemOn(taken, child) : itemUnderCursor(child);
+      if (assigning != 0 && value != kNoValue) {
+        table.assign(first, kSlotCount, assigning, value);
+        finishItemAssign();
+      }
     } else if (guest::read<int32_t>(kOcarinaScreenState) == kOcarinaScreenSongList) {
       mode = PadMode::Assign;
       table.assign(first, kSlotCount, pressed, songOnShow());
     } else if (const int32_t song = menuSongShown(); song >= 0) {
-      // The single-screen menus' Songs tab (pause_menu.cpp).
-      mode = PadMode::Assign;
-      table.assign(first, kSlotCount, assigning, static_cast<uint8_t>(kFirstSong + song));
+      // The single-screen menus' Songs tab (pause_menu.cpp): A takes the song, as on Items.
+      const int32_t taken = menuSongTaken();
+      mode = taken >= 0 ? PadMode::Assign : PadMode::Menu;
+      if (assigning != 0) {
+        table.assign(first, kSlotCount, assigning,
+                     static_cast<uint8_t>(kFirstSong + (taken >= 0 ? taken : song)));
+        dropMenuSong();
+      }
+    } else if (menusComposited()) {
+      mode = PadMode::Menu;
     } else if (const uint32_t hud = guest::read<uint32_t>(kHud + kHudState);
                hud == kHudStateGameplay || hud == kHudStateView) {
       // Looking through View is still play: the held key that opened it keeps its meaning. Link
@@ -150,7 +169,11 @@ private:
 
   // The item screen: the slot value of the item under the cursor; none on an empty cell.
   static uint8_t itemUnderCursor(bool child) {
-    const int32_t node = guest::read<int32_t>(kItemMenuCursorNode);
+    return itemOn(itemCursorNode(), child);
+  }
+
+  // The slot value of the item on the item screen's node; none on an empty one.
+  static uint8_t itemOn(int32_t node, bool child) {
     if (node < 0 || node >= kItemMenuNodes) {
       return kNoValue;
     }

@@ -11,6 +11,7 @@
 #include <bit>
 #include <cmath>
 #include <optional>
+#include <span>
 #include <ostream>
 #include <string>
 
@@ -83,7 +84,8 @@ constexpr std::array kPlayMouse{PlayMouse{SDL_BUTTON_LEFT, Verb::Sword},
                                 PlayMouse{SDL_BUTTON_RIGHT, Verb::Shield},
                                 PlayMouse{SDL_BUTTON_MIDDLE, Verb::Target}};
 
-// 1 to 8 are slots 0 to 7; the slots behind the pad's chord have no key.
+// 1 to 8 are slots 0 to 7; the slots behind the pad's chord have no key, and the menus show them
+// only while the pad is in use.
 constexpr std::array kSlotKeys{SDL_SCANCODE_1, SDL_SCANCODE_2, SDL_SCANCODE_3, SDL_SCANCODE_4,
                                SDL_SCANCODE_5, SDL_SCANCODE_6, SDL_SCANCODE_7, SDL_SCANCODE_8};
 
@@ -112,6 +114,24 @@ constexpr std::array kNameKeys{
     KeyBinding{SDL_SCANCODE_3, Settings::NativeButton::Y},
     KeyBinding{SDL_SCANCODE_4, Settings::NativeButton::X},
     KeyBinding{SDL_SCANCODE_5, Settings::NativeButton::A},
+};
+
+// The pause menus' keys (PadMode::Menu), a 3DS button each: the tabs step on Q and E as a PC
+// game's do, Space confirms, Backspace and Tab (the key that opened the menus) go back, Enter
+// saves, X is the menus' second action, the arrows are the D-pad. A button's first key is the one
+// its prompt shows (listKeys' "pause" table).
+constexpr std::array kPauseKeys{
+    KeyBinding{SDL_SCANCODE_SPACE, Settings::NativeButton::A},
+    KeyBinding{SDL_SCANCODE_BACKSPACE, Settings::NativeButton::B},
+    KeyBinding{SDL_SCANCODE_TAB, Settings::NativeButton::B},
+    KeyBinding{SDL_SCANCODE_X, Settings::NativeButton::X},
+    KeyBinding{SDL_SCANCODE_Q, Settings::NativeButton::L},
+    KeyBinding{SDL_SCANCODE_E, Settings::NativeButton::R},
+    KeyBinding{SDL_SCANCODE_RETURN, Settings::NativeButton::Start},
+    KeyBinding{SDL_SCANCODE_UP, Settings::NativeButton::Up},
+    KeyBinding{SDL_SCANCODE_DOWN, Settings::NativeButton::Down},
+    KeyBinding{SDL_SCANCODE_LEFT, Settings::NativeButton::Left},
+    KeyBinding{SDL_SCANCODE_RIGHT, Settings::NativeButton::Right},
 };
 
 struct MouseBinding {
@@ -388,7 +408,10 @@ void PadInput::readHost() {
   PadState state;
   state.gyro = state_->gyro;
   state.gyroSource = state_->gyroSource;
-  const bool play = game_ != nullptr && mode_ != PadMode::ByName;
+  const bool play = game_ != nullptr && (mode_ == PadMode::Play || mode_ == PadMode::Assign);
+  // The pause menus read the pad by name and the keyboard through their own keys; the left mouse
+  // button is the stylus, the others nothing.
+  const bool pause = game_ != nullptr && mode_ == PadMode::Menu;
   uint32_t held = 0;
   uint16_t slots = 0;
   // The left mouse button or RT while an item is aimed.
@@ -415,6 +438,11 @@ void PadInput::readHost() {
         slots |= static_cast<uint16_t>(1U << i);
       }
     }
+    // A screen that assigns slots goes back on Backspace, as the menus do.
+    if (mode_ == PadMode::Assign && keys[SDL_SCANCODE_BACKSPACE] && !windowChord) {
+      keyHeld = true;
+      held |= bit(Settings::NativeButton::B);
+    }
     // A screen that assigns slots keeps the left button as the stylus.
     const SDL_MouseButtonFlags stylus = mode_ == PadMode::Assign ? SDL_BUTTON_LMASK : 0;
     const SDL_MouseButtonFlags mouse = SDL_GetMouseState(nullptr, nullptr) & ~stylus;
@@ -429,13 +457,14 @@ void PadInput::readHost() {
       }
     }
   } else {
-    for (const KeyBinding &binding : kNameKeys) {
+    for (const KeyBinding &binding : pause ? std::span<const KeyBinding>(kPauseKeys)
+                                           : std::span<const KeyBinding>(kNameKeys)) {
       if (keys[binding.key] && !windowChord) {
         keyHeld = true;
         held |= bit(binding.button);
       }
     }
-    const SDL_MouseButtonFlags mouse = SDL_GetMouseState(nullptr, nullptr);
+    const SDL_MouseButtonFlags mouse = pause ? 0 : SDL_GetMouseState(nullptr, nullptr);
     for (const MouseBinding &binding : kNameMouse) {
       if ((mouse & SDL_BUTTON_MASK(binding.mouse)) != 0) {
         keyHeld = true;
@@ -636,6 +665,12 @@ void PadInput::listKeys(std::ostream &out) {
   }
   for (const KeyBinding &binding : kNameKeys) {
     line("name",
+         std::string_view(Settings::NativeButton::mapping[binding.button])
+             .substr(kButtonPrefix.size()),
+         SDL_GetScancodeName(binding.key));
+  }
+  for (const KeyBinding &binding : kPauseKeys) {
+    line("pause",
          std::string_view(Settings::NativeButton::mapping[binding.button])
              .substr(kButtonPrefix.size()),
          SDL_GetScancodeName(binding.key));

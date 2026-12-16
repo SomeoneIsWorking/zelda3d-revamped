@@ -211,14 +211,14 @@ void refuse() {
   guest::function<ApplyLayoutFn>(kItemMenuApplyLayout)(1);
 }
 
-// The moved item back on its node, the move dropped.
-void dropBack(bool announce) {
+// The moved item back on its node, the move dropped with `sound`.
+void dropBack(bool announce, uint32_t sound = kSfxMenuCancel) {
   guest::function<SetRectFn>(kHudItemButtonsSetRect2D)(
       layoutAt(kItemMenuItems), field<int32_t>(kItemMenuFromNode), field<uint16_t>(kItemMenuFromX),
       field<uint16_t>(kItemMenuFromY), kIconSide, kIconSide);
   hideTarget();
   setState(kStateSelecting);
-  playMenuSound(kSfxMenuCancel);
+  playMenuSound(sound);
   aimCorners(announce);
   heldAlpha(kHidden);
   fadeCursor();
@@ -457,6 +457,16 @@ void placeItemCursorAt(int32_t column, int32_t row) {
   playMenuSound(kSfxMenuCursor);
   aimCorners(true);
   setField(kItemMenuCursorTimer, 0);
+}
+
+void finishItemAssign() {
+  if (state() == kStateMoving) {
+    dropBack(true, kSfxMenuDecide);
+  }
+}
+
+int32_t itemCursorNode() {
+  return cursorNode();
 }
 
 int32_t itemMovedFrom() {

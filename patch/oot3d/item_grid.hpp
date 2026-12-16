@@ -16,6 +16,12 @@ void playMenuSound(uint32_t sfx);
 // The cursor put on the grid's node at (column, row), as the pad moves it (the single-screen
 // menus' click on a cell).
 void placeItemCursorAt(int32_t column, int32_t row);
+// The node under the item screen's cursor: its column and row, which the game's cursor update
+// steps (every reader of the cursor reads this, so all follow the one the game moves).
+int32_t itemCursorNode();
+// The item being moved assigned to a slot (the single-screen menus, slot_items.cpp): it goes back
+// to its node and the move ends.
+void finishItemAssign();
 // The node an item is being moved from while one is, else -1.
 int32_t itemMovedFrom();
 // ItemMenu_NodePosition, overridden: node's place, its icon's top left.

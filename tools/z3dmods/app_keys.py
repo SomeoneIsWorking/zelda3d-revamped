@@ -12,7 +12,7 @@ from z3dmods import app
 from z3dmods.config import Config
 
 # SDL's names that are not the X keysym: every other key is its name, a letter in lower case.
-KEYSYMS = {"Space": "space", "Backspace": "BackSpace"}
+KEYSYMS = {"Space": "space", "Backspace": "BackSpace", "Tab": "Tab", "Return": "Return"}
 # The table of mouse buttons: its "keys" are SDL's button numbers, which are X's too.
 MOUSE = "mouse"
 

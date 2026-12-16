@@ -21,16 +21,18 @@ Box PauseQuads::tableQuad(const PauseLayout &layout, uint32_t quad) {
   return {at[2 * quad], at[2 * quad + 1], size[2 * quad], size[2 * quad + 1]};
 }
 
-void PauseQuads::build(uintptr_t batch, const PauseLayout &layout) {
+void PauseQuads::build(uintptr_t batch, const PauseLayout &layout, bool hidden) {
   layout_ = layout;
-  shiftQuads(batch, layout.tables, {layout.back, kBackQuads}, kCorneredBack);
-  shiftQuads(batch, layout.tables, {layout.backLit, layout.backLitQuads}, kCorneredBack);
+  const float back = hidden ? kOffScreen : kCorneredBack;
+  const float tabs = hidden ? kOffScreen : kTabsShift;
+  shiftQuads(batch, layout.tables, {layout.back, kBackQuads}, back);
+  shiftQuads(batch, layout.tables, {layout.backLit, layout.backLitQuads}, back);
   shiftQuads(batch, layout.tables, {layout.bar, kBarQuads}, kOffScreen);
-  shiftQuads(batch, layout.tables, {layout.faces, kTabs}, kTabsShift);
-  shiftQuads(batch, layout.tables, {layout.frames, kTabs * kTabFrames}, kTabsShift);
+  shiftQuads(batch, layout.tables, {layout.faces, kTabs}, tabs);
+  shiftQuads(batch, layout.tables, {layout.frames, kTabs * kTabFrames}, tabs);
   for (uint32_t index = 0; index < kTabs; ++index) {
     Box face = tableQuad(layout, layout.faces + index);
-    face.x += kTabsShift;
+    face.x += tabs;
     tabs_[index] = face;
   }
 }

@@ -202,6 +202,7 @@ void MenuCanvas::begin(float alpha) {
   ordered_ = 0;
   pendingCount_ = 0;
   alpha_ = alpha;
+  scale_ = 1.0F;
 }
 
 void MenuCanvas::icon(const MenuIcon &icon, float x, float y, float size) {
@@ -243,7 +244,7 @@ void MenuCanvas::piece(const AtlasPiece &piece, float x, float y, float width, f
   }
   const MenuLayout &at = layouts_[layout];
   at.cell(quad, {piece.u, piece.v}, {piece.uWidth, piece.vHeight});
-  at.place(quad, x - kWideMargin, y, width, height);
+  at.place(quad, atX(x - kWideMargin), atY(y), width / scale_, height / scale_);
   at.tint(quad, kWhite.red, kWhite.green, kWhite.blue);
 }
 
@@ -256,11 +257,12 @@ void MenuCanvas::item(uint8_t item, float x, float y, float size, bool count) {
   const MenuLayout &at = layouts_[layout];
   guest::function<SetIconFn>(kHudItemButtonsSetIcon)(reinterpret_cast<void *>(at.address()),
                                                      static_cast<int32_t>(quad), item);
-  const float left = x - size / 2.0F - kWideMargin;
-  const float top = y - size / 2.0F;
-  at.place(quad, static_cast<int32_t>(left), static_cast<int32_t>(top), static_cast<int32_t>(size),
-           static_cast<int32_t>(size));
-  at.placeCount(quad, left + size, top + size, count ? size : 0.0F);
+  const float left = atX(x - size / 2.0F - kWideMargin);
+  const float top = atY(y - size / 2.0F);
+  const float side = size / scale_;
+  at.place(quad, static_cast<int32_t>(left), static_cast<int32_t>(top), static_cast<int32_t>(side),
+           static_cast<int32_t>(side));
+  at.placeCount(quad, left + side, top + side, count ? side : 0.0F);
 }
 
 void MenuCanvas::cell(Kind kind, float u, float v, float cellSide, float x, float y, float size,
@@ -272,7 +274,7 @@ void MenuCanvas::cell(Kind kind, float u, float v, float cellSide, float x, floa
   }
   const MenuLayout &at = layouts_[layout];
   at.cell(quad, {u, v}, {cellSide, cellSide});
-  at.place(quad, x - kWideMargin, y, size, size);
+  at.place(quad, atX(x - kWideMargin), atY(y), size / scale_, size / scale_);
   const Rgb &rgb = kind == Kind::Glyphs ? kInks[static_cast<size_t>(ink)] : kWhite;
   at.tint(quad, rgb.red, rgb.green, rgb.blue);
 }

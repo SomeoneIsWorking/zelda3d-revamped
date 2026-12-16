@@ -37,6 +37,13 @@ inline constexpr MenuIcon kIconR{kMessageIconButtonsX + 5 * kMessageIconCell, kM
 inline constexpr MenuIcon kIconStart{kMessageIconButtonsX + 5 * kMessageIconCell, 5 * kMessageIconCell};
 // The circle pad's cell, the left stick on the pad and the movement keys on the keyboard.
 inline constexpr MenuIcon kIconStick{kMessageIconButtonsX, 0};
+// The single-screen menus' A, X, L and R, after the slots' labels (sets/hud's "pause" keys): the
+// pad's buttons, and the keys the app's pause menus table binds there (Space, X, Q and E), which
+// differ from the text's by-name keys.
+inline constexpr MenuIcon kIconMenuA{11 * kMessageIconCell, 6 * kMessageIconCell};
+inline constexpr MenuIcon kIconMenuX{12 * kMessageIconCell, 6 * kMessageIconCell};
+inline constexpr MenuIcon kIconMenuL{13 * kMessageIconCell, 6 * kMessageIconCell};
+inline constexpr MenuIcon kIconMenuR{14 * kMessageIconCell, 6 * kMessageIconCell};
 // Item slot n's label: the row at y 96 holds one a slot, its pad button or its key.
 constexpr MenuIcon slotIcon(uint32_t slot) {
   return {static_cast<int16_t>(slot * kMessageIconCell), 6 * kMessageIconCell};
@@ -56,6 +63,14 @@ public:
   bool ready();
   // Starts a frame of the menus at `alpha`.
   void begin(float alpha);
+  // From here the frame is drawn for a projection that scales the touch screen by `scale` about
+  // (x, y), its pixels (the Map tab, top_touch_screen.cpp): each place is taken back by as much,
+  // so it shows where it is asked for. 1 for none; begin puts it back to none.
+  void undoScale(float scale, float x, float y) {
+    scale_ = scale;
+    aboutX_ = x;
+    aboutY_ = y;
+  }
   // A piece with its top left at (x, y), at its own size or stretched to width x height.
   void piece(const AtlasPiece &piece, float x, float y);
   void piece(const AtlasPiece &piece, float x, float y, float width, float height);
@@ -121,6 +136,16 @@ private:
   PendingIcon pending_[kPendingIcons] = {};
   size_t pendingCount_ = 0;
   float alpha_ = 1.0F;
+  float scale_ = 1.0F;
+  float aboutX_ = 0.0F;
+  float aboutY_ = 0.0F;
+  // A place in the touch screen's pixels taken back by undoScale's.
+  [[nodiscard]] float atX(float x) const {
+    return aboutX_ + (x - aboutX_) / scale_;
+  }
+  [[nodiscard]] float atY(float y) const {
+    return aboutY_ + (y - aboutY_) / scale_;
+  }
   bool built_ = false;
   bool wanted_ = false;
 };

@@ -132,6 +132,8 @@ struct Cursors {
   int32_t gear = 0;
   int32_t quest = 0;
   int32_t song = 0;
+  // The Songs tab's song taken with A, for a slot's button to assign.
+  bool songTaken = false;
 };
 constinit Cursors cursors;
 
@@ -466,7 +468,7 @@ uint32_t clickItems(float x, float y) {
       }
       const int32_t node = row * kItemMenuColumns + column;
       const bool moving = itemMovedFrom() >= 0;
-      if (node == guest::read<int32_t>(kItemMenuCursorNode) && !moving) {
+      if (node == itemCursorNode() && !moving) {
         return kButtonA;
       }
       placeItemCursorAt(column, row);
@@ -533,17 +535,37 @@ uint32_t updateGearTab(MenuTab tab, uint32_t pressed, uint32_t repeated) {
                                            : cursors.song;
     if (next != cursors.song) {
       cursors.song = next;
+      cursors.songTaken = false;
       playMenuSound(kSfxMenuCursor);
     }
-    // A plays the song: the menus close, and its slot is pressed once play is back, which takes
+    // A takes a learned song for a slot's button to assign, as on the Items tab, and A again or B
+    // puts it back (pause_menu.cpp).
+    if ((pressed & kButtonA) != 0 && songLearned(rowSong(cursors.song))) {
+      cursors.songTaken = !cursors.songTaken;
+      playMenuSound(cursors.songTaken ? kSfxMenuDecide : kSfxMenuCancel);
+      return 0;
+    }
+    // X plays the song: the menus close, and its slot is pressed once play is back, which takes
     // the ocarina out on the slot's button and plays the notes (slot_items.cpp, song_player.cpp).
-    if (const int32_t slot = songSlot(cursors.song); (pressed & kButtonA) != 0 && slot >= 0) {
+    if (const int32_t slot = songSlot(cursors.song);
+        (pressed & kButtonX) != 0 && slot >= 0 && !cursors.songTaken) {
       pressSlotInPlay(static_cast<uint32_t>(slot));
       playMenuSound(kSfxMenuDecide);
       return kButtonB;
     }
   }
   return 0;
+}
+
+int32_t menuSongTaken() {
+  return cursors.songTaken && menuSongShown() >= 0 ? menuSongShown() : -1;
+}
+
+void dropMenuSong(bool sound) {
+  if (cursors.songTaken && sound) {
+    playMenuSound(kSfxMenuCancel);
+  }
+  cursors.songTaken = false;
 }
 
 uint32_t clickTab(MenuTab tab, float x, float y) {
@@ -567,31 +589,41 @@ bool gearCellEquips(int32_t cell) {
   return cell >= 0 && cell < kEquipCells && cellOwned(cell) != 0;
 }
 
-bool gearTabPrompt(MenuTab tab, MenuPrompt &prompt) {
+size_t gearTabPrompts(MenuTab tab, MenuPrompt *prompts) {
   if (tab == MenuTab::Songs) {
-    if (songSlot(cursors.song) < 0) {
-      return false;
+    if (cursors.songTaken) {
+      prompts[0] = {kIconMenuA, kMenuTextCancel, kButtonA};
+      return 1;
     }
-    prompt = {kIconA, kMenuTextPlay, kButtonA};
-    return true;
+    size_t count = 0;
+    if (songLearned(rowSong(cursors.song))) {
+      prompts[count++] = {kIconMenuA, kMenuTextTake, kButtonA};
+    }
+    if (songSlot(cursors.song) >= 0) {
+      prompts[count++] = {kIconMenuX, kMenuTextPlay, kButtonX};
+    }
+    return count;
   }
   if (tab != MenuTab::Gear || !gearCellEquips(kGearCells[cursors.gear].cell)) {
-    return false;
+    return 0;
   }
-  prompt = {kIconA, kMenuTextEquip, kButtonA};
-  return true;
+  prompts[0] = {kIconMenuA, kMenuTextEquip, kButtonA};
+  return 1;
 }
 
 int32_t itemMenuAction() {
   if (itemMovedFrom() >= 0) {
     return kMenuTextPlace;
   }
-  const int32_t cursor = guest::read<int32_t>(kItemMenuCursorNode);
+  const int32_t cursor = itemCursorNode();
   if (cursor < 0 || cursor % kItemMenuColumns >= kGridColumns) {
     return 0;
   }
   const uint8_t slot = itemMenuNodes(linkIsChild())[cursor];
-  return slot != kSlotNone && inventoryItem(slot) != kItemNone ? kMenuTextMove : 0;
+  if (slot == kSlotNone || inventoryItem(slot) == kItemNone) {
+    return 0;
+  }
+  return singleScreenMenus() ? kMenuTextTake : kMenuTextMove;
 }
 
 void drawGearTabParts(MenuCanvas &canvas, MenuTab tab) {
@@ -609,7 +641,7 @@ void drawItemsTabParts() {
       quadAlpha(guest::read<uintptr_t>(kItemMenu + kItemMenuQuads), kItemMenuQuadTabs);
   const bool child = linkIsChild();
   const volatile uint8_t *nodes = itemMenuNodes(child);
-  const int32_t cursor = guest::read<int32_t>(kItemMenuCursorNode);
+  const int32_t cursor = itemCursorNode();
   const int32_t movedFrom = itemMovedFrom();
   auto nodeItem = [&](int32_t node) {
     const uint8_t slot = nodes[node];
@@ -619,14 +651,18 @@ void drawItemsTabParts() {
   // The panel shows the item being moved while one is, else the cursor's.
   const int32_t shownNode = movedFrom >= 0 ? movedFrom : onGrid ? cursor : -1;
   const uint8_t shown = shownNode >= 0 ? nodeItem(shownNode) : static_cast<uint8_t>(kItemNone);
-  // While an item is being moved A puts it down and B puts it back.
+  // A takes the cursor's item; while it is taken A puts it down on the cursor's cell (back on its
+  // own, which cancels) and a slot's button assigns it (slot_items.cpp).
   const int32_t action = itemMenuAction();
-  const MenuPrompt prompts[] = {
-      kMenuSelect, {kIconA, action, kButtonA},
-      movedFrom >= 0 ? MenuPrompt{kIconB, kMenuTextCancel, kButtonB} : kMenuClose};
+  const bool back = movedFrom >= 0 && movedFrom == cursor;
+  const MenuPrompt taken[] = {kMenuSelect,
+                              {kIconMenuA, back ? kMenuTextCancel : kMenuTextPlace, kButtonA}};
+  const MenuPrompt prompts[] = {kMenuSelect, {kIconMenuA, action, kButtonA}, kMenuClose};
   const MenuPrompt idle[] = {kMenuSelect, kMenuClose};
-  MenuCanvas &menu = beginMenu(alpha, MenuTab::Items, true, action != 0 ? prompts : idle,
-                               action != 0 ? 3 : 2);
+  MenuCanvas &menu =
+      movedFrom >= 0 ? beginMenu(alpha, MenuTab::Items, kMenuTextAssignHint, taken, 2)
+      : action != 0  ? beginMenu(alpha, MenuTab::Items, 0, prompts, 3)
+                     : beginMenu(alpha, MenuTab::Items, 0, idle, 2);
   drawPanelPieces(menu, kItemsPanel);
   for (int32_t row = 0; row < kGridRows; ++row) {
     for (int32_t column = 0; column < kGridColumns; ++column) {

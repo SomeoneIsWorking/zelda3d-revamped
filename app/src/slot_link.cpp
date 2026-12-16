@@ -74,7 +74,7 @@ void SlotLink::update() {
       !emulator_.read(layout_->mode, mode) ||
       !emulator_.read(layout_->items, items) || !emulator_.read(layout_->songs, songs) ||
       !emulator_.read(layout_->lanes, lanes) || !emulator_.read(layout_->beat, beat) ||
-      !emulator_.read(layout_->charge, charge) || !emulator_.read(layout_->slotsDrawn, drawn) || mode[0] > static_cast<uint8_t>(PadMode::Assign)) {
+      !emulator_.read(layout_->charge, charge) || !emulator_.read(layout_->slotsDrawn, drawn) || mode[0] > static_cast<uint8_t>(PadMode::Menu)) {
     alive_.reset();
   } else if (beat[0] != beat_ || !alive_) {
     alive_ = beat[0] != beat_ ? std::optional(emulator_.framesRun()) : alive_;

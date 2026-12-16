@@ -194,22 +194,33 @@ def slot_place(row: int, column: int) -> tuple[int, int]:
     return (SLOT_BADGE if row else 0) + column * SLOT_PITCH, row * SLOT_ROW_PITCH
 
 
-def _slot_bar(glyphs: bool) -> Callable[[ImageDraw.ImageDraw, float], None]:
-    """The slots' cells with the chord's badge; with `glyphs` each its pad button drawn under it
-    (MM3D), else left for the patch to draw from the prompt sheet (OoT3D)."""
-    def draw(d: ImageDraw.ImageDraw, s: float) -> None:
-        _box(d, s, (0, SLOT_ROW_PITCH + 4, 20, SLOT_ROW_PITCH + 14), 4, DIM)
-        d.text((10 * s, (SLOT_ROW_PITCH + 9) * s), "LB+", font=_font(7, 700, s), fill=PAPER, anchor="mm")
-        for row, buttons in enumerate(SLOT_ROWS):
-            for column, button in enumerate(buttons):
-                x, y = slot_place(row, column)
-                _box(d, s, (x, y, x + SLOT_WIDTH, y + SLOT_HEIGHT), 3, CELL_FILL, CELL_EDGE, 1)
-                d.ellipse(((x + 4) * s, (y + 2) * s, (x + 16) * s, (y + 14) * s), outline=EMPTY_EDGE,
-                          width=max(1, round(s)))
-                if glyphs:
-                    _glyph(d, s, x + SLOT_WIDTH / 2, y + GLYPH_Y, button)
+# The chord's badge left of the second row, "LB+": its box in the slot bar.
+CHORD_BADGE = (0, SLOT_ROW_PITCH + 4, 20, SLOT_ROW_PITCH + 14)
 
-    return draw
+
+def _chord_badge(d: ImageDraw.ImageDraw, s: float, top: float) -> None:
+    x0, y0, x1, y1 = CHORD_BADGE
+    _box(d, s, (x0, top, x1, top + y1 - y0), 4, DIM)
+    d.text(((x0 + x1) / 2 * s, (top + (y1 - y0) / 2) * s), "LB+", font=_font(7, 700, s), fill=PAPER,
+           anchor="mm")
+
+
+def _slot_cell(d: ImageDraw.ImageDraw, s: float, x: float = 0, y: float = 0) -> None:
+    """A slot's cell with its empty ring, its corner at (x, y)."""
+    _box(d, s, (x, y, x + SLOT_WIDTH, y + SLOT_HEIGHT), 3, CELL_FILL, CELL_EDGE, 1)
+    d.ellipse(((x + 4) * s, (y + 2) * s, (x + 16) * s, (y + 14) * s), outline=EMPTY_EDGE, width=max(1, round(s)))
+
+
+def _slot_bar(d: ImageDraw.ImageDraw, s: float) -> None:
+    """The slots' cells and the chord's badge, each its pad button drawn under it (MM3D). OoT3D
+    draws its cells one by one (slot_cell, slot_chord): the keyboard shows only its eight, and the
+    patch labels each from the prompt sheet."""
+    _chord_badge(d, s, CHORD_BADGE[1])
+    for row, buttons in enumerate(SLOT_ROWS):
+        for column, button in enumerate(buttons):
+            x, y = slot_place(row, column)
+            _slot_cell(d, s, x, y)
+            _glyph(d, s, x + SLOT_WIDTH / 2, y + GLYPH_Y, button)
 
 
 def _slot_ring_box(d: ImageDraw.ImageDraw, s: float) -> None:
@@ -285,7 +296,7 @@ MM3D = (
     Piece("chrome", 400, 240, _chrome),
     # The chrome's top down to its header rule, for a tab over a screen the game draws (the Map).
     Piece("header", 400, HEADER_RULE + 2, _chrome),
-    Piece("slot_bar", 6 * SLOT_PITCH + SLOT_WIDTH, SLOT_ROW_PITCH + GLYPH_FOOT, _slot_bar(True)),
+    Piece("slot_bar", 6 * SLOT_PITCH + SLOT_WIDTH, SLOT_ROW_PITCH + GLYPH_FOOT, _slot_bar),
     *(_slot_ring(kind) for kind in ("round", "pill", "square")),
     Piece("dot_stamp", DOT, DOT, lambda d, s: d.ellipse((0, 0, DOT * s, DOT * s), fill=STAMP)),
     Piece("dot_failed", DOT, DOT,
@@ -308,7 +319,9 @@ OOT3D = (
     Piece("dark", 4, 4, lambda d, s: d.rectangle((0, 0, 4 * s, 4 * s), fill=DARK)),
     *(_panel_slice(column, row) for row in range(3) for column in range(3)),
     Piece("tab_off", TAB_WIDTH, TAB_HEIGHT, lambda d, s: _box(d, s, (0, 0, TAB_WIDTH, TAB_HEIGHT), 4, PAPER, INK, 1)),
-    Piece("slot_bar", 6 * SLOT_PITCH + SLOT_WIDTH, SLOT_ROW_PITCH + GLYPH_FOOT, _slot_bar(False)),
+    Piece("slot_cell", SLOT_WIDTH, SLOT_HEIGHT, _slot_cell),
+    Piece("slot_chord", CHORD_BADGE[2] - CHORD_BADGE[0], CHORD_BADGE[3] - CHORD_BADGE[1],
+          lambda d, s: _chord_badge(d, s, 0)),
     Piece("slot_ring", SLOT_WIDTH + 2 * RING, GLYPH_FOOT + 2 * RING, _slot_ring_box),
 )
 

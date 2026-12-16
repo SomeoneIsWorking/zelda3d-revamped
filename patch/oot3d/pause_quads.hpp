@@ -48,8 +48,9 @@ struct Box {
 
 class PauseQuads {
 public:
-  // Places the quads of `batch`, built from `layout`'s tables, our way.
-  void build(uintptr_t batch, const PauseLayout &layout);
+  // Places the quads of `batch`, built from `layout`'s tables, our way; where `hidden`, its tabs
+  // and BACK off the screen (the single-screen menus' Map tab: the header's tabs and B do theirs).
+  void build(uintptr_t batch, const PauseLayout &layout, bool hidden = false);
   // Whether `asked`, a hit test's rect, is a tab's where the game drew it, and then where we draw
   // that tab, in `drawn`.
   [[nodiscard]] bool tab(const Rect &asked, Box &drawn) const;

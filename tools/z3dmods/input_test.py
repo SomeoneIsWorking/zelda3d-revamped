@@ -1588,6 +1588,52 @@ def _pause_wide(session: Session, pad: Gamepad) -> None:
     session.shot("gear")
 
 
+def _menus_keys(session: Session, pad: Gamepad) -> None:
+    """OoT3D's single-screen menus from the keyboard and the pad (issues 0055, 0058, 0059, 0061,
+    0062): Tab opens the Items tab, its slots the keyboard's eight; E and Q step to Gear and
+    back; Space takes the cursor's item and 8 assigns it to its slot; Backspace closes. On the pad X leaves the menus
+    open and B closes them."""
+    _oot3d_file_1(session)
+    session.key("play", "item_screen")
+    session.wait(2)
+    session.shot("items")
+    session.key("pause", "r")
+    session.wait(1)
+    session.shot("gear")
+    session.key("pause", "l")
+    session.wait(1)
+    session.shot("items-again")
+    session.key("pause", "a")
+    session.wait(0.5)
+    session.shot("taken")
+    session.key("slot", "7")
+    session.wait(0.5)
+    session.shot("assigned")
+    session.key("pause", "r")
+    session.wait(1)
+    session.key("pause", "r")
+    session.wait(1)
+    session.key("pause", "r")
+    session.wait(1)
+    session.shot("songs")
+    session.key("pause", "b")
+    session.wait(1.5)
+    session.shot("closed")
+    pad.button("start")
+    session.wait(2)
+    pad.button("x")
+    session.wait(1)
+    session.shot("pad-x")
+    pad.button("b")
+    session.wait(1.5)
+    session.shot("pad-b")
+
+
+def _menus_keys_file(cfg: Config, user: Path, out: Path) -> None:
+    _oot3d_slots_file(cfg, user, out)
+    _store_options(cfg, user, "oot3d", {"menu_layout": 1})
+
+
 def _files_mm3d(session: Session, pad: Gamepad) -> None:
     """MM3D's title and file select on the single screen, the game's touch menus drawn on the top
     screen: PRESS START under the logo, the list in the middle; a click on File 1 opens its Start
@@ -1974,6 +2020,7 @@ DIRECT = {"oot3d": _oot3d, "mm3d": _mm3d, "verbs-mm3d": _verbs_mm3d, "gaps": _ga
           "settings": _settings,
           "file-fade": _file_fade,
           "pause-wide": _pause_wide,
+          "menus-keys": _menus_keys,
           "files-mm3d": _files_mm3d,
           "interp-turn-mm3d": lambda session, pad: _interp_turn(session, _mm3d_file_1),
           "debug": lambda session, pad: _debug(session, pad, "oot3d", _oot3d_file_1),
@@ -1988,20 +2035,20 @@ DIRECT_GAME = {"hotswap": "mm3d", "slots": "oot3d", "slots-small": "oot3d", "slo
                "camera-fast": "oot3d", "camera-mq": "oot3d", "fire": "oot3d", "fire-mm3d": "mm3d",
                "interp": "oot3d", "interp-off": "oot3d", "interp-mm3d": "mm3d", "interp-textures": "oot3d",
                "interp-textures-mm3d": "mm3d", "interp-turn": "oot3d", "interp-turn-mm3d": "mm3d", "aim-smooth": "oot3d", "report": "oot3d", "settings": "oot3d", "file-fade": "oot3d", "pause-wide": "oot3d", "files-mm3d": "mm3d",
-               "interp-scenes": "oot3d", "interp-scenes-mm3d": "mm3d", "debug": "oot3d", "debug-mm3d": "mm3d"}
+               "menus-keys": "oot3d", "interp-scenes": "oot3d", "interp-scenes-mm3d": "mm3d", "debug": "oot3d", "debug-mm3d": "mm3d"}
 # The direct scenarios that record every present into presents/ (app --record).
 # Scenarios that judge states by log lines and shots alone, not by how far the game ran in a time:
 # the app runs them as fast as it can.
 UNPACED = ("report", "settings", "options", "options-oot3d", "menu-pad", "picker", "setup", "setup-archive",
            "setup-different-mod", "setup-missing-mod", "setup-wrong-dump", "first-run", "hotswap", "slots",
-           "slots-small", "slots-mm3d", "slots-mm3d-small", "oot3d", "mm3d", "pause-wide",
+           "slots-small", "slots-mm3d", "slots-mm3d-small", "oot3d", "mm3d", "pause-wide", "menus-keys",
            "masks-mm3d", "notebook-mm3d")
 RECORDED = ("interp-textures", "interp-textures-mm3d", "interp-turn", "interp-turn-mm3d", "aim-smooth", "interp-scenes",
             "interp-scenes-mm3d")
 # The window of a scenario that is not WIDTH by HEIGHT.
 SIZES = {"slots-small": SMALL, "slots-mm3d-small": SMALL}
 # What a scenario puts in its user folder before the app starts.
-PREPARE = {"slots": _oot3d_slots_file, "slots-small": _oot3d_slots_file, "slots-mm3d": _mm3d_slots_file,
+PREPARE = {"slots": _oot3d_slots_file, "menus-keys": _menus_keys_file, "slots-small": _oot3d_slots_file, "slots-mm3d": _mm3d_slots_file,
            "slots-mm3d-small": _mm3d_slots_file, "aim": _oot3d_slots_file, "view-hold": _oot3d_slots_file, "shield-key": lambda cfg, user, out: _oot3d_slots_file(cfg, user, out, aimed_on_y=True), "aim-mm3d": _mm3d_slots_file, "verbs-mm3d": _mm3d_slots_file, "masks-mm3d": _mm3d_slots_file, "gaps": _oot3d_slots_file,
            "notebook-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, notebook=True),
            "map-zoom-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, maps=True),

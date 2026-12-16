@@ -111,5 +111,12 @@ before) or "Single screen". Everything is drawn by the modded game in its own lo
   and map screens' state words read 10 while they close (the item screen's 14), so the frame
   fades with each screen's own closing (runs mst, gst, mapt3, mapt4). The game's map art is the
   game's own and goes when its screen ends.
+- The menus are the game's, input and all (issues 0055 to 0062): they read the pad by name and a
+  keyboard table of their own (Q and E tabs, Space, Backspace or Tab, Enter, X), and the cursor is
+  the game's own column and row. A takes an item or a song and a slot button assigns it; B closes
+  on every tab. Save steps through Saving... and Saved on a dark pill. The Map tab hides the
+  game's tabs and BACK and draws the map scaled into the panel. With the keyboard the slots show
+  1 to 8 in one row; the chord's four only with the pad (input test `menus-keys`, runs mn7, mn8).
 
 ## Left
+- The Map tab's area-name box shows thin lines at its slices' joins, also with the texture pack off (issue 0060).

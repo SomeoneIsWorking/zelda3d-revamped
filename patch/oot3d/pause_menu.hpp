@@ -43,6 +43,10 @@ void updateMapMenu(void *menus);
 // the gear screen's tab ours and the map under our header.
 void drawGearMenu();
 void drawMapMenu();
+// The single-screen Map tab's scale of the game's map and the point it is scaled about, in the
+// touch screen's pixels, while the tab is up: the touch screen's projection is scaled by it
+// (top_touch_screen.cpp), and the menus' frame and the stylus's hit tests undo it.
+bool mapTabScale(float &scale, float &x, float &y);
 // SaveMenu_Draw (0x425298), overridden: the game's, and the device's B over BACK's.
 void drawSaveMenu();
 // From ItemMenu_Draw (pause_screens.cpp): whether the Items tab was drawn in place of the screen.
@@ -51,6 +55,10 @@ bool drawItemsTab();
 // The song the Songs tab shows, as slot_items.cpp numbers songs (Minuet first), while it is up and
 // the song is learned; -1 otherwise.
 int32_t menuSongShown();
+// The song the Songs tab's A took for a slot's button to assign, the same numbering, or -1; and
+// the taken song put back (assigned, or B), with the cancel sound where `sound`.
+int32_t menuSongTaken();
+void dropMenuSong(bool sound = false);
 
 // A prompt: its button's glyph, the words after it and the button a click on it presses (0 for
 // none).
@@ -59,15 +67,15 @@ struct MenuPrompt {
   int32_t message;
   uint32_t button;
 };
-inline constexpr size_t kMenuPromptsMost = 3;
+inline constexpr size_t kMenuPromptsMost = 4;
 inline constexpr MenuPrompt kMenuSelect{kIconStick, kMenuTextSelect, 0};
 inline constexpr MenuPrompt kMenuClose{kIconB, kMenuTextClose, kButtonB};
 
 // Starts the frame's menu at `alpha`: the panel, the tabs with `selected` lit and the buttons that
-// step between them, and the footer: the slots' keys hint where `slotsHint` and the keyboard is in
-// use, and `count` prompts from the right. The tab's own parts go on the canvas returned, over the
-// frame; the frame ends with endMenu.
-MenuCanvas &beginMenu(float alpha, MenuTab selected, bool slotsHint, const MenuPrompt *prompts,
+// step between them, and the footer: message `hint` at the left (0 for none) and `count` prompts
+// from the right. The tab's own parts go on the canvas returned, over the frame; the frame ends
+// with endMenu.
+MenuCanvas &beginMenu(float alpha, MenuTab selected, int32_t hint, const MenuPrompt *prompts,
                       size_t count);
 void endMenu();
 
@@ -104,11 +112,12 @@ uint32_t updateGearTab(MenuTab tab, uint32_t pressed, uint32_t repeated);
 uint32_t clickTab(MenuTab tab, float x, float y);
 void drawItemsTabParts();
 void drawGearTabParts(MenuCanvas &canvas, MenuTab tab);
-// The A prompt the gear screen's tab shows, or none.
-bool gearTabPrompt(MenuTab tab, MenuPrompt &prompt);
+// The prompts the gear screen's tab adds (A's and X's), up to two, into `prompts`: how many.
+size_t gearTabPrompts(MenuTab tab, MenuPrompt *prompts);
 // Whether A on the gear screen's cell `cell` (GEAR_MENU_CELL_*) equips it.
 bool gearCellEquips(int32_t cell);
-// What A does on the item screen's grid now: Place while an item is being moved, Move on an item,
+// What A does on the item screen's grid now: Place while an item is being moved, on an item Take
+// in the single-screen menus (a slot's button then assigns it) and Move on the game's screens,
 // else nothing (0); a menu text.
 int32_t itemMenuAction();
 int32_t songsTabShown();

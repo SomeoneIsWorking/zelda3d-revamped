@@ -44,10 +44,22 @@ fr = "BOUTONS"
 es = "BOTONES"
 
 [[message]]
-name = "KeysHint"
-en = "Slots 9-11: pad only"
-fr = "Emplacements 9-11 : manette"
-es = "Ranuras 9-11: solo mando"
+name = "AssignHint"
+en = "Press a button to assign it"
+fr = "Appuyez sur un bouton pour l'assigner"
+es = "Pulsa un botón para asignarlo"
+
+[[message]]
+name = "Take"
+en = "Take"
+fr = "Prendre"
+es = "Coger"
+
+[[message]]
+name = "Saving"
+en = "Saving..."
+fr = "Sauvegarde..."
+es = "Guardando..."
 
 [[message]]
 name = "Assign"

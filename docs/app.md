@@ -89,9 +89,15 @@ laid out by `tools/z3dmods/slot_link.py`), and `PadInput` reads the host through
   (`kGames`), and the eleven item slots, which go to the patch as bits of the link's `held`, not
   as 3DS buttons. LB (Shift on the keyboard) is the chord: held, A, B, X and Y are slots 8 to 11
   and Menu is Pause.
-- Assign (an item screen, the ocarina's song list): the play table with the left mouse button
-  left as the stylus (the right one is still the shield's R, OoT3D's next item-screen page);
-  Menu leaves the screen (`GameVerbs::leave`).
+- Assign (an item screen, the ocarina's song list, an item or song taken on OoT3D's single-screen
+  menus): the play table with the left mouse button left as the stylus (the right one is still
+  the shield's R, OoT3D's next item-screen page); Menu and Backspace leave the screen
+  (`GameVerbs::leave`).
+- Menu (OoT3D's single-screen menus with nothing taken): a pad's buttons by name, as in By name;
+  the keys are `pause` in `z3d --keys`: Q and E the tabs, Space confirms, Backspace or Tab goes
+  back, Enter saves, X is the tab's second action, the arrows and WASD move. The mouse is the
+  stylus. The menus show the keyboard's eight slots (1 to 8) and, with the pad, the chord's four
+  as well.
 The left mouse button on the bottom screen is the stylus where it shows. `z3d --keys` prints
 every key and mouse binding, a `<table>\t<name>\t<key>` line each; the tools read their keys
 from it (`tools/z3dmods/app_keys.py`). In the window F10 or Guide returns to the picker, F5

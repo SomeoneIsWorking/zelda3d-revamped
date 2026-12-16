@@ -50,7 +50,7 @@ FIELDS = (
 )
 
 # PadMode, in the app's order (app/src/pad_input.hpp).
-MODES = ("ByName", "Play", "Assign")
+MODES = ("ByName", "Play", "Assign", "Menu")
 # HostDevice, in the app's order (app/src/pad_input.hpp).
 DEVICES = ("Pad", "Keyboard")
 # DebugState and DebugAsk, in the app's order (app/src/debug_tools.hpp). NotInPlay is 0, what the

@@ -184,6 +184,8 @@ void initGearMenu() {
 
 void initMapMenu() {
   mapMenuGame();
+  // The single-screen menus' Map tab has the header's tabs and B for the map's own.
+  const bool hidden = singleScreenMenus();
   mapQuads.build(guest::read<uintptr_t>(kMapMenu + kMapMenuQuads),
                  {{kMapMenuQuadPositions, kMapMenuQuadSizes},
                   kMapMenuQuadTabs,
@@ -191,7 +193,8 @@ void initMapMenu() {
                   kMapMenuQuadTabBar,
                   kMapMenuQuadBack,
                   kMapMenuQuadBackLit,
-                  kMapBackLitQuads});
+                  kMapBackLitQuads},
+                 hidden);
   otherMapQuads.build(guest::read<uintptr_t>(kMapMenu + kMapMenuOtherQuads),
                       {{kMapMenuOtherQuadPositions, kMapMenuOtherQuadSizes},
                        kMapMenuOtherQuadTabs,
@@ -199,7 +202,8 @@ void initMapMenu() {
                        kMapMenuOtherQuadTabBar,
                        kMapMenuOtherQuadBack,
                        kMapMenuOtherQuadBackLit,
-                       kBackLitQuads});
+                       kBackLitQuads},
+                      hidden);
 }
 
 void initSaveMenu() {
@@ -222,8 +226,15 @@ int touchInRect(int x, int y, int width, int height, int phase) {
   const Rect rect = drawnRect({x, y, width, height});
   const auto left = static_cast<uint32_t>(rect.x);
   const auto top = static_cast<uint32_t>(rect.y);
-  const uint32_t touchX = guest::read<uint16_t>(kTouch + kTouchX);
-  const uint32_t touchY = guest::read<uint16_t>(kTouch + kTouchY);
+  uint32_t touchX = guest::read<uint16_t>(kTouch + kTouchX);
+  uint32_t touchY = guest::read<uint16_t>(kTouch + kTouchY);
+  // The Map tab draws the map smaller: a touch on it is where it would be at the game's size.
+  if (float scale = 1.0F, aboutX = 0.0F, aboutY = 0.0F; mapTabScale(scale, aboutX, aboutY)) {
+    const float atX = aboutX + (static_cast<float>(touchX) - aboutX) / scale;
+    const float atY = aboutY + (static_cast<float>(touchY) - aboutY) / scale;
+    touchX = atX > 0.0F ? static_cast<uint32_t>(atX) : 0;
+    touchY = atY > 0.0F ? static_cast<uint32_t>(atY) : 0;
+  }
   return static_cast<int>(touchX >= left && left + static_cast<uint32_t>(rect.width) >= touchX &&
                           touchY >= top && top + static_cast<uint32_t>(rect.height) >= touchY);
 }
