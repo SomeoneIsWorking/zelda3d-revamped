@@ -334,7 +334,7 @@ relief and the designed vines are gone with their files: `vine_tubes.py`, the re
 scenes table), the patch's vine marker and the link block's `vine_scene`, `vine_marker` and
 `vine_player`; `vine_host` only selects the `vines-ivy` variant. The fork's vine pass
 (`vk_vine_pass`, `video_core/vines.h`), its relief and tube shaders and the vine user config
-are removed too (fork `video_core: the relief and tube climbing vines removed`, 7f5291d51). A saved choice of the old "Inflated"
+are removed too (fork `video_core: the relief and tube climbing vines removed`, 4e5ce8b20). A saved choice of the old "Inflated"
 (1) now reads as Ivy, and "Custom" (2) as the card. What follows is the history.
 
 
