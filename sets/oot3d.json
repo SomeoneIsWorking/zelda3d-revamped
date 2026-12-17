@@ -12,13 +12,34 @@
       "exefs/code.ips": "10cf910aceb3f7d6fdaf138d53fa813a2f63d4040fdb2dc4ea8a3a514a3a8026",
       "exheader.bin": "81d21ba83495f6226b6955eda6fd9be7ae44aefdf3585b3ae789285a51208740",
       "romfs": "b2a859edbc14bafe635acb7e35bfe2ad9dff8fb009b0dea1dd0361aef3a056e8"
+    },
+    "download": {
+      "files": {
+        "exefs/code.ips": "https://raw.githubusercontent.com/toadalle/The-One-Screen/891b60e364cc660b2d1edfd7916ec01e3bb0cadf/load/mods/0004000000033500/exefs/code.ips",
+        "exheader.bin": "https://raw.githubusercontent.com/toadalle/The-One-Screen/891b60e364cc660b2d1edfd7916ec01e3bb0cadf/load/mods/0004000000033500/exheader.bin",
+        "romfs/menu/01_US_ENGLISH/hud_all00.ctxb": "https://raw.githubusercontent.com/toadalle/The-One-Screen/891b60e364cc660b2d1edfd7916ec01e3bb0cadf/load/mods/0004000000033500/romfs/menu/01_US_ENGLISH/hud_all00.ctxb",
+        "romfs/menu/01_US_ENGLISH/menu_cursor00.ctxb": "https://raw.githubusercontent.com/toadalle/The-One-Screen/891b60e364cc660b2d1edfd7916ec01e3bb0cadf/load/mods/0004000000033500/romfs/menu/01_US_ENGLISH/menu_cursor00.ctxb",
+        "romfs/menu/01_US_ENGLISH/menu_file_select_parts00.ctxb": "https://raw.githubusercontent.com/toadalle/The-One-Screen/891b60e364cc660b2d1edfd7916ec01e3bb0cadf/load/mods/0004000000033500/romfs/menu/01_US_ENGLISH/menu_file_select_parts00.ctxb",
+        "romfs/menu/01_US_ENGLISH/menu_file_select_parts01.ctxb": "https://raw.githubusercontent.com/toadalle/The-One-Screen/891b60e364cc660b2d1edfd7916ec01e3bb0cadf/load/mods/0004000000033500/romfs/menu/01_US_ENGLISH/menu_file_select_parts01.ctxb",
+        "romfs/menu/01_US_ENGLISH/menu_okarina_parts00.ctxb": "https://raw.githubusercontent.com/toadalle/The-One-Screen/891b60e364cc660b2d1edfd7916ec01e3bb0cadf/load/mods/0004000000033500/romfs/menu/01_US_ENGLISH/menu_okarina_parts00.ctxb",
+        "romfs/menu/01_US_ENGLISH/menu_top_parts00.ctxb": "https://raw.githubusercontent.com/toadalle/The-One-Screen/891b60e364cc660b2d1edfd7916ec01e3bb0cadf/load/mods/0004000000033500/romfs/menu/01_US_ENGLISH/menu_top_parts00.ctxb",
+        "romfs/menu/01_US_ENGLISH/name_entry00_parts00.ctxb": "https://raw.githubusercontent.com/toadalle/The-One-Screen/891b60e364cc660b2d1edfd7916ec01e3bb0cadf/load/mods/0004000000033500/romfs/menu/01_US_ENGLISH/name_entry00_parts00.ctxb",
+        "romfs/menu/01_US_ENGLISH/name_entry00_parts01.ctxb": "https://raw.githubusercontent.com/toadalle/The-One-Screen/891b60e364cc660b2d1edfd7916ec01e3bb0cadf/load/mods/0004000000033500/romfs/menu/01_US_ENGLISH/name_entry00_parts01.ctxb",
+        "romfs/message/parts.ctxb": "https://raw.githubusercontent.com/toadalle/The-One-Screen/891b60e364cc660b2d1edfd7916ec01e3bb0cadf/load/mods/0004000000033500/romfs/message/parts.ctxb"
+      }
     }
   },
   "patch": "oot3d",
   "payload": "0x64C000",
   "stairs": "kaidan",
   "grass": "^s\\d\\d_kusa_\\d\\d$",
-  "vines": {"stems": "^dg01_tuta_02", "regions": "^(s04_ie_01x|s04_02_en_01)$", "region_walls": {"s04_ie_01x": "s04_kabe_01r"}},
+  "vines": {
+    "stems": "^dg01_tuta_02",
+    "regions": "^(s04_ie_01x|s04_02_en_01)$",
+    "region_walls": {
+      "s04_ie_01x": "s04_kabe_01r"
+    }
+  },
   "ivy": "^(dg01_tuta_01|frs_(00_)?tuta_01$|dg_dod_02tuta_0$|jab_05_tuta_01$|s12_tuta_01$|s15_tuta_01$)",
   "hud": "hud/the-one-screen-891b60e.json",
   "text": "text/oot3d-usa.json",

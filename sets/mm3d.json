@@ -10,6 +10,11 @@
     "sha256": {
       "code.bps": "972972f445d61e24c87c97c29c2057dff9461647492307cb3ac6d65385db7258",
       "exheader.bin": "1da15cfe8b1878bd0e3005e55e7caef643b31e345128ed75aea88fdec482996c"
+    },
+    "download": {
+      "archive": "https://github.com/leoetlino/project-restoration/releases/download/v1.5.9/mm3d_project_restoration_v1.5.9-0-ge099fcc.7z",
+      "sha256": "c575c1beeae8f7c68fc1126061b0f70d29cd9d0f5dd5697f53b83835638eca32",
+      "folder": "v110/citra"
     }
   },
   "patch": "mm3d",

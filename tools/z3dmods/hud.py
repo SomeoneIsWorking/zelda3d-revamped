@@ -42,6 +42,8 @@ EDIT_THRESHOLD = 24
 STYLES = {"white": (255, 255, 255), "yellow": (255, 255, 0)}
 OUTLINE = (0, 0, 0)
 SUPERSAMPLE = 4
+# Without a texture pack the edits are drawn on the game's own texture at this many times its size.
+NO_PACK_SCALE = 4
 
 
 @dataclass(frozen=True)
@@ -431,10 +433,17 @@ def _png(image: Image.Image) -> bytes:
     return buffer.getvalue()
 
 
-def build(romfs: ctr.Romfs, base_romfs: Path | None, pack: TexturePack, table: Path, font: Path,
+def _vanilla_scaled(image: Image.Image) -> Image.Image:
+    """The game's own texture at NO_PACK_SCALE, for a set made without a texture pack."""
+    return image.convert("RGBA").resize((image.width * NO_PACK_SCALE, image.height * NO_PACK_SCALE),
+                                        Image.BICUBIC)
+
+
+def build(romfs: ctr.Romfs, base_romfs: Path | None, pack: TexturePack | None, table: Path, font: Path,
           glyphs: Path, art: Path, keys: AppKeys) -> tuple[dict[str, bytes], dict[str, bytes]]:
     """Pack file name -> PNG for every texture in the edit table, and for the keyboard images of
-    those whose prompts name keys."""
+    those whose prompts name keys. Without a pack the edits go on the game's own textures, scaled
+    up (`_vanilla_scaled`), and the names are Azahar's for a pack without a config."""
     document = json.loads(table.read_text())
     edits = _per_language(document)
     stand_ins = _stand_ins(document)
@@ -450,6 +459,9 @@ def build(romfs: ctr.Romfs, base_romfs: Path | None, pack: TexturePack, table: P
             modded, modded_format, modded_data = ctxb.image(_bundle(base, path))
         if modded_format != gl_format or modded.size != vanilla.size:
             raise ValueError(f"{path}: the base mod changed the texture's format or size")
+        if pack is None:
+            textures[path] = Texture(vanilla, modded, modded_data, gl_format, _vanilla_scaled(vanilla))
+            continue
         hires = pack.replacement(vanilla, data, gl_format)
         if hires is None and path in stand_ins:
             other, other_format, other_data = ctxb.image(_bundle(romfs.read, stand_ins[path]))
@@ -464,7 +476,8 @@ def build(romfs: ctr.Romfs, base_romfs: Path | None, pack: TexturePack, table: P
         textures[path] = Texture(vanilla, modded, modded_data, gl_format, hires)
     out, keyboard = {}, {}
     for path, texture in textures.items():
-        name = pack.name(texture.modded, texture.modded_data, texture.gl_format)
+        name = (pack.name(texture.modded, texture.modded_data, texture.gl_format) if pack else
+                pica_texture.pack_name(texture.modded, texture.modded_data, texture.gl_format, False))
         try:
             out[name] = _png(compose(texture, edits[path], textures, font, glyphs, art))
             if _keyed(edits[path]):

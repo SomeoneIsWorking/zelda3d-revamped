@@ -36,6 +36,7 @@ from z3dmods import (
     lzs,
     menu_atlas,
     menu_text,
+    mod_download,
     options,
     pack_fixes,
     patch_build,
@@ -114,14 +115,21 @@ class GameSet:
 
 def _sources(cfg: Config, game: GameSet) -> tuple[Path, Path | None]:
     """The base mod's folder and the texture pack's among the player's downloads: the copies
-    the set names by hash (source_check.py)."""
+    the set names by hash (source_check.py). The pack is None when the player has none; a base mod
+    the player has no copy of is downloaded (mod_download.py)."""
     used = {game.base[key] for key in ("code_patch", "exheader", "romfs") if key in game.base}
     if used != set(game.base["sha256"]):
         raise RuntimeError(f"{game.title_id}: the set's base hashes do not cover exactly {sorted(used)}")
-    source_check.unpack(cfg.mod_sources)
-    base = source_check.find_files(cfg.mod_sources, game.base["name"], game.base["from"],
-                                   game.base["code_patch"], game.base["sha256"])
-    textures = game.textures and source_check.find_folder(
+    if cfg.mod_sources.is_dir():
+        source_check.unpack(cfg.mod_sources)
+    try:
+        base = source_check.find_files(cfg.mod_sources, game.base["name"], game.base["from"],
+                                       game.base["code_patch"], game.base["sha256"])
+    except source_check.Refused:
+        if "download" not in game.base:
+            raise
+        base = mod_download.base(cfg.app_data, game.title_id, game.base)
+    textures = game.textures and source_check.find_pack(
         cfg.mod_sources, game.textures["name"], game.textures["from"], game.textures["folder"],
         game.textures["sha256"])
     return base, textures
@@ -481,8 +489,6 @@ def install(cfg: Config, game: GameSet) -> Path:
 
     base_romfs = root / game.base["romfs"] if "romfs" in game.base else None
     pack = TexturePack(texture_root) if texture_root else None
-    if game.hud and not pack:
-        raise RuntimeError(f"{game.title_id}: the menu textures are built on a texture pack, and the set has none")
     if game.stairs and not game.patch:
         raise RuntimeError(f"{game.title_id}: stairs want the patch whose options.toml switches them")
     stairs_layers = options.layers(cfg.repo, game.patch, STAIRS_OPTION) if game.stairs else ()

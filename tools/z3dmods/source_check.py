@@ -4,7 +4,7 @@ A file's digest is its SHA-256. A folder's is the SHA-256 of its `sha256sum` lis
 "<file digest>  <path>" line per file, paths relative to the folder, sorted.
 
 The player keeps their downloads in one folder, each unpacked wherever they like inside it; a
-`.zip` or `.tar` archive left there is unpacked beside itself first. A source is the copy whose
+`.zip`, `.tar` or `.7z` archive left there is unpacked beside itself first. A source is the copy whose
 digest is the set's, wherever it sits; one that is missing or different is refused with its
 name and where to get it.
 """
@@ -17,10 +17,12 @@ import tarfile
 import zipfile
 from pathlib import Path
 
+from z3dmods import sevenzip
+
 CHUNK = 1 << 20
 # Archive formats this reads; others are named for the player to unpack.
-UNPACKED = (".zip", ".tar", ".tar.gz", ".tgz", ".tar.xz", ".tar.bz2")
-OTHER_ARCHIVES = (".7z", ".rar")
+UNPACKED = (".zip", ".tar", ".tar.gz", ".tgz", ".tar.xz", ".tar.bz2", ".7z")
+OTHER_ARCHIVES = (".rar",)
 PARTIAL = ".partial"
 
 
@@ -58,7 +60,14 @@ def unpack(folder: Path) -> None:
         partial = target.with_name(target.name + PARTIAL)
         if partial.exists():
             shutil.rmtree(partial)
-        if zipfile.is_zipfile(archive):
+        if archive.name.lower().endswith(".7z"):
+            try:
+                sevenzip.extract(archive, partial)
+            except sevenzip.Unreadable:
+                # Left for the player to unpack (_unread_archives).
+                shutil.rmtree(partial, ignore_errors=True)
+                continue
+        elif zipfile.is_zipfile(archive):
             with zipfile.ZipFile(archive) as opened:
                 opened.extractall(partial)
         else:
@@ -68,13 +77,14 @@ def unpack(folder: Path) -> None:
 
 
 def _unread_archives(folder: Path) -> list[str]:
-    return sorted(p.name for p in folder.rglob("*") if p.is_file() and _suffix(p, OTHER_ARCHIVES))
+    return sorted(p.name for p in folder.rglob("*") if p.is_file() and (
+        _suffix(p, OTHER_ARCHIVES) or _suffix(p, UNPACKED) and not p.with_name(p.name[:-len(_suffix(p, UNPACKED))]).exists()))
 
 
 def _advice(folder: Path, name: str, origin: str) -> list[str]:
     lines = [f"Get it from {origin}", f"Unpack it into {folder}"]
     if archives := _unread_archives(folder):
-        lines.append(f"This setup cannot open .7z or .rar: unpack {', '.join(archives)} there yourself")
+        lines.append(f"This setup cannot open {', '.join(archives)}: unpack them there yourself")
     return lines
 
 
@@ -106,9 +116,26 @@ def find_files(folder: Path, name: str, origin: str, anchor: str, expected: dict
     raise Refused("\n".join(lines + _advice(folder, name, origin)))
 
 
-def find_folder(folder: Path, name: str, origin: str, named: str, expected: str) -> Path:
-    """The folder called `named` under `folder` whose digest is the set's."""
+# A texture pack's images, as Azahar names them.
+PACK_IMAGES = "tex1_*.png"
+
+
+def find_pack(folder: Path, name: str, origin: str, named: str, expected: str) -> Path | None:
+    """The texture pack called `named` under `folder` whose digest is the set's, or None when the
+    folder holds no texture pack of that name: a pack is the player's choice, and a set is made
+    without one. Another folder of the name (a base mod's own) is no pack."""
     found = [p for p in sorted(folder.rglob(named)) if p.is_dir()] if folder.is_dir() else []
+    packs = [p for p in found if next(p.rglob(PACK_IMAGES), None) is not None]
+    if not packs:
+        return None
+    return find_folder(folder, name, origin, named, expected, packs)
+
+
+def find_folder(folder: Path, name: str, origin: str, named: str, expected: str,
+                found: list[Path] | None = None) -> Path:
+    """The folder called `named` under `folder` whose digest is the set's; among `found` when given."""
+    if found is None:
+        found = [p for p in sorted(folder.rglob(named)) if p.is_dir()] if folder.is_dir() else []
     for candidate in found:
         if digest(candidate) == expected:
             return candidate

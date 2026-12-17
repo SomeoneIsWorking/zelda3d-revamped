@@ -79,10 +79,13 @@ The C++ rewrite stays the fallback if a platform cannot carry a Python runtime (
 3. Built: our patch ships prebuilt, so the player's machine needs no ARM compiler.
 4. Built: the package folder (`z3dmods package`), installed on the Ally by
    `z3dmods shortcut --host ally`.
-5. Built: the first run asks for the dump folder and the mods folder in the window.
+5. Built: the first run asks for the dump folder in the window; the mods folder only from the
+   options.
 6. Built: the menu textures' glyphs ship drawn, so a setup needs no ImageMagick.
 7. Built: a set made by another package is made again.
 8. Built: the AppImage of the package folder.
+9. Built: a setup with nothing in the mods folder: the base mods downloaded, no texture pack
+   (asked for in GitHub issue 1 on 2026-12-17).
 
 ### The picker's setup
 - The app is told the tools with `--tools <program> [<argument>]...` (the rest of the command
@@ -120,8 +123,8 @@ diffs could, if the user allows it). What was done instead, 2026-12-15:
 ### The first run
 - A package's launcher lists the dumps in the folder `<user>/folders.json` names. With none
   (no file yet, an empty or unplugged folder) the library it writes is empty and the picker
-  opens the folder questions instead of its tiles (`app/src/folder_setup`): the dump folder,
-  then the mods folder.
+  opens the folder question instead of its tiles (`app/src/folder_setup`): the dump folder. The
+  mods folder is the player's to add things to and is asked only from the options.
 - Each is the shared setup screen (`shared/setup-ui`, one requirement, the player's own
   location adopted) drawn with the picker's renderer; its button opens the app's folder browser
   (`app/src/folder_browser`), which a pad, the keyboard or the mouse walks. No system dialog,
@@ -139,10 +142,17 @@ diffs could, if the user allows it). What was done instead, 2026-12-15:
   and `"sha256"` under `base` and `textures`), never by a path. `source_check.py` looks through
   one folder for them: the base mod is the folder holding the set's code patch whose every
   entry has the set's digest, the texture pack the folder named after the title ID with the
-  set's digest. A `.zip` or `.tar` left in the folder is unpacked beside itself first; a `.7z`
-  or `.rar` is named for the player to unpack.
-- The folder is `env-assets/downloads` in a checkout, and in a package the one the first run
-  asked for (`"mods"` in `folders.json`), `<user>/mods` without one.
+  set's digest. A `.zip` or `.tar` left in the folder is unpacked beside itself first.
+- The folder is `env-assets/downloads` in a checkout, and in a package the one the options
+  took (`"mods"` in `folders.json`), `<user>/mods` without one.
+- Nothing in it is needed. A base mod the folder has no right copy of is downloaded from where
+  its authors publish it (`mod_download.py`, `base.download` in the set: The One Screen's files
+  from its repository at the set's commit, Project Restoration's release `.7z`, read by
+  `sevenzip.py` with Python's own LZMA) into `<app data>/downloads/<title id>` and checked by the
+  same hashes. A set made without a texture pack draws the menu edits on the game's own
+  textures, four times their size (`hud.py`), with Azahar's names for a pack without a config.
+- A `.7z` packed with LZMA or LZMA2 alone is unpacked too; a `.rar`, or a `.7z` with filters,
+  is named for the player to unpack.
 - Refusals are written for the player: a file that is not a decrypted dump, a dump of another
   revision ("It needs Majora's Mask 3D (USA) (Rev 1)"), a mod that is missing, a mod with a
   file that differs.
@@ -301,11 +311,15 @@ maintainer's:
 - The glyph textures of that run against the ones the older package made with ImageMagick on
   the Ally (16 files under `z3dmods-hud/` differ in bytes): MM3D's and OoT3D's HUD sheets side
   by side show the same pad glyphs in the same places.
-- The failure screen (`z3dmods inputtest setup-wrong-dump`, `setup-missing-mod`,
-  `setup-different-mod`): "Setup failed" over "... is not the dump this setup was made for /
-  It needs Majora's Mask 3D (USA) (Rev 1)"; over "Project Restoration ... is missing from your
-  mods folder / Get it from <its releases page> / Unpack it into <the folder>"; over "... is not
-  the version this setup was made for / Different: exheader.bin". A goes back to the tiles.
+- The failure screen (`z3dmods inputtest setup-wrong-dump`): "Setup failed" over "... is not the
+  dump this setup was made for / It needs Majora's Mask 3D (USA) (Rev 1)". A goes back to the
+  tiles.
+- Nothing in the mods folder (`z3dmods inputtest setup-missing-mod`, and `setup-different-mod`
+  with a changed copy, each on app data of its own): the setup screen reads "Downloading Project
+  Restoration v1.5.9 v110/citra" and Majora's Mask 3D boots. `packed setup` on an empty mods
+  folder and fresh app data: Ocarina of Time 3D in 25 s, Majora's Mask 3D in 16 s, both
+  downloads included; harness runs `nopack`/`nopack3` on that OoT3D set show the HUD's and the
+  pause map's pad prompts drawn on the game's own art.
 
 ## Not built
 Hotswap of `romfs/` files and of a pack changed on disk needs the core to drop what it listed at

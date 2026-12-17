@@ -43,15 +43,15 @@ Captured from the app with each game's 4K texture pack.
   and aims; a right-stick free camera in Ocarina of Time 3D.
 - **Quick Text and autosave** after each scene change, each optional.
 - **Title picker.** Both games running live side by side; each game's options on X.
-- **Setup from your own files.** The app builds each game's set from your own dumps and your own
-  downloads of the third-party mods it uses.
+- **Setup from your own dumps.** The app builds each game's set from your own dumps, downloading
+  the base mods it uses from their authors' releases; a texture pack is optional.
 
 ## Download
 
 [The latest release](https://github.com/SomeoneIsWorking/zelda3d-revamped/releases/latest) has
 z3d for Linux as one file, `z3d-x86_64.AppImage`, and for macOS on Apple silicon as
 `z3d-macos-arm64.zip` (`z3d.app`): the app, the z3d patches and the setup that builds each game from
-your own dumps and your own downloads of the third-party mods. No game data and no
-third-party mod is in it; the release notes say what to bring and where to get it.
+your own dumps. No game data and no third-party mod is in it: the setup downloads the base mods
+from their authors' releases, and a texture pack you add yourself is optional.
 
 Built with AI assistance (Claude and other LLMs).

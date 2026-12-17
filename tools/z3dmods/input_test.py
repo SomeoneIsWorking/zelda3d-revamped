@@ -1115,6 +1115,25 @@ def _setup_refused(session: Session, pad: Gamepad) -> None:
     session.shot("back")
 
 
+def _setup_download(session: Session, pad: Gamepad) -> None:
+    """A game whose base mod the mods folder has no right copy of: the setup downloads it, shows
+    so, and the game boots on the set it made."""
+    session.expect("picker: on")
+    session.wait(2)
+    pad.stick(32767, 0, 0.3)
+    session.expect("picker: on Majora")
+    pad.button("a")
+    session.expect("Downloading", 120)
+    session.wait(1)
+    session.shot("downloading")
+    session.expect("the set is in place", 1200)
+    session.expect("booting")
+    session.wait(40)
+    session.key("name", "start")
+    session.wait(12)
+    session.shot("booted")
+
+
 def _wrong_dump(cfg: Config, out: Path) -> Config:
     """SETUP_GAME's dump with nothing after its ExeFS and one byte of its code changed: the
     game's title and icon, not the revision the set is made for."""
@@ -1138,7 +1157,7 @@ def _base_mod(cfg: Config) -> Path:
 
 
 def _missing_mod(cfg: Config, out: Path) -> Config:
-    """A mods folder with nothing in it."""
+    """A mods folder with nothing in it: no texture pack, the base mod to be downloaded."""
     (out / "mods").mkdir(parents=True)
     return replace(cfg, mod_sources=out / "mods")
 
@@ -1222,9 +1241,9 @@ def _browse_to(session: Session, pad: Gamepad, *names: str) -> None:
 
 
 def _first_run(session: Session, pad: Gamepad) -> None:
-    """A package started with nothing known: the window asks for the dump folder and the mods
-    folder, each chosen in its folder browser, and the picker opens over the dumps found. A
-    folder without a dump is refused on the screen. The options then ask for both again."""
+    """A package started with nothing known: the window asks for the dump folder alone, chosen in
+    its folder browser, and the picker opens over the dumps found. A folder without a dump is
+    refused on the screen. The options then ask for it and the mods folder."""
     session.expect("folders: asking --roms")
     session.wait(2)
     session.shot("ask-roms")
@@ -1243,17 +1262,7 @@ def _first_run(session: Session, pad: Gamepad) -> None:
     session.wait(1)
     session.shot("browser-dumps")
     pad.button("a")
-    session.expect("folders: asking --mods")
-    session.wait(2)
-    session.shot("ask-mods")
-    session.press([SETUP_UI_CONFIRM])
-    session.expect("folders: in")
-    _browse_to(session, pad, "Mods")
-    session.wait(1)
-    session.shot("browser-mods")
-    # The first row, "Use this folder", with the mouse.
-    session.click(0.5, 0.255)
-    session.expect("folders: took --mods")
+    session.expect("folders: took --roms")
     session.expect("picker: on")
     session.wait(2)
     session.shot("picker")
@@ -1261,7 +1270,7 @@ def _first_run(session: Session, pad: Gamepad) -> None:
     session.expect("picker: on Majora")
     session.wait(1)
     session.shot("picker-second")
-    # The options' System row asks again: the dump folder is kept, the mods folder changed.
+    # The options' System row asks again: the dump folder is kept, the mods folder chosen.
     pad.button("x")
     def stick(way: str) -> None:
         pad.stick(*_STICK_WAYS[way], 0.12)
@@ -1278,10 +1287,14 @@ def _first_run(session: Session, pad: Gamepad) -> None:
     session.expect("folders: kept --roms")
     session.expect("folders: asking --mods")
     session.wait(1)
-    pad.button("a")
+    session.shot("ask-mods")
+    session.press([SETUP_UI_CONFIRM])
     session.expect("folders: in")
-    _browse_to(session, pad, "Empty")
-    pad.button("x")
+    _browse_to(session, pad, "Mods")
+    session.wait(1)
+    session.shot("browser-mods")
+    # The first row, "Use this folder", with the mouse.
+    session.click(0.5, 0.255)
     session.expect("folders: took --mods")
     session.expect("picker: on")
     session.wait(2)
@@ -2070,8 +2083,11 @@ PREPARE = {"slots": _oot3d_slots_file, "menus-keys": _menus_keys_file, "slots-sm
            "setup-wrong-dump": _without_set, "setup-missing-mod": _without_set, "setup-different-mod": _without_set,
            "setup-archive": _without_archive_set}
 # Scenarios on the picker as `z3dmods play` starts it, on the test's own user folder.
-PICKER = {"menu-pad": _menu_pad, "setup": _setup, "setup-wrong-dump": _setup_refused, "setup-missing-mod": _setup_refused,
-          "setup-different-mod": _setup_refused, "setup-archive": _setup_archive}
+PICKER = {"menu-pad": _menu_pad, "setup": _setup, "setup-wrong-dump": _setup_refused, "setup-missing-mod": _setup_download,
+          "setup-different-mod": _setup_download, "setup-archive": _setup_archive}
+# The picker scenarios whose tools start on app data of their own, so that nothing was
+# downloaded before them.
+FRESH_DOWNLOADS = ("setup-missing-mod", "setup-different-mod")
 # The player's files a picker scenario runs on, when they are not the config's.
 FILES = {"setup-wrong-dump": _wrong_dump, "setup-missing-mod": _missing_mod, "setup-different-mod": _different_mod,
          "setup-archive": _archived_mod}
@@ -2119,7 +2135,10 @@ def _session(cfg: Config, scenario: str, out: Path) -> Session:
     if scenario in PICKER:
         files = FILES[scenario](cfg, out) if scenario in FILES else cfg
         # The picker's tools are a program of their own: they are told the test's downloads.
-        return Session(out, play.launch_args(files, None, user), keys, {config.MOD_SOURCES_ENV: str(files.mod_sources)}, unpaced=scenario in UNPACED)
+        env = {config.MOD_SOURCES_ENV: str(files.mod_sources)}
+        if scenario in FRESH_DOWNLOADS:
+            env[config.APP_DATA_ENV] = str(out / "data")
+        return Session(out, play.launch_args(files, None, user), keys, env, unpaced=scenario in UNPACED)
     entry = Path.home() / ".local/share/applications" / f"{play.DESKTOP_ID}.desktop"
     if not entry.exists():
         raise RuntimeError(f"{entry} is missing; run z3dmods shortcut")

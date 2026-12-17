@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <array>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -42,8 +43,9 @@ constexpr std::array kAsks{
         "z3d plays Ocarina of Time 3D and Majora's Mask 3D from your own dumps.",
         "Your games folder"},
     Ask{"--mods", "mods", "Where are your mod downloads?", "The folder with your mod downloads",
-        "Setting a game up reads its mods from here and names any that is missing. "
-        "A .zip or .tar left there is unpacked for you.",
+        "Optional: a texture pack, or a base mod you downloaded yourself. Setting a game up "
+        "downloads the base mods it has no copy of. A .zip, .tar or .7z left there is unpacked "
+        "for you.",
         "Your mods folder"},
 };
 
@@ -144,7 +146,9 @@ bool ask(const Ask &what, FolderSetup::Asking asking, GameWindow &window, const 
 } // namespace
 
 bool FolderSetup::run(Asking asking) {
-  return std::ranges::all_of(kAsks, [this, asking](const Ask &what) {
+  // The first run asks for the dumps alone: the mods folder holds only what the player adds.
+  const std::span asks = asking == Asking::First ? std::span(kAsks).first(1) : std::span(kAsks);
+  return std::ranges::all_of(asks, [this, asking](const Ask &what) {
     return ask(what, asking, window_, pad_, config_);
   });
 }

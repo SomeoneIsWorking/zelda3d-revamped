@@ -65,7 +65,8 @@ printed lines it reads (`src/tool_process`); a tool's refusal is its lines that 
 - `<tools> folders --user <user> --roms <folder>` and `--mods <folder>` take the player's
   folders. With an empty library the picker opens `FolderSetup` (`src/folder_setup`) first: the
   shared setup screen (`shared/setup-ui`, drawn with the picker's renderer and fed the window's
-  events) asks for the dump folder, then the mods folder. Its button opens `FolderBrowser`
+  events) asks for the dump folder (the mods folder only from the options: a setup downloads the
+  base mods it has no copy of, docs/plans/packed-app.md). Its button opens `FolderBrowser`
   (`src/folder_browser`): the folders of one place as rows with its files listed under them; Up
   and Down pick a row, A opens it, B goes to the parent, X or Start takes the folder shown, a
   click opens a row, F10 or Guide gives up. A name too long for its line loses its middle. A folder
