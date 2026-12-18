@@ -10,6 +10,11 @@ stairs, unskippable cutscenes and chest openings.
 S001 to S007, the user's active list, 2026-12-05 (Fedora): the active issues they
 named from memory. The rest is not active until the user raises it.
 
+S016 and S017, 2026-12-17 (Fedora): the user asked for the Windows and macOS packages on a
+release; only the Linux AppImage was published. 2026-12-18: v0.8.5 carries the Windows zip; the
+release workflow builds macOS on a hosted runner from the next tag. The user asked the same day
+that the rename to zelda3d-revamped reach every name the player sees, the saves folder `z3d` kept.
+
 ## Capability inventory
 
 | ID | Capability or outcome | State | Record |
@@ -29,8 +34,8 @@ named from memory. The rest is not active until the user raises it.
 | S013 | Quick Text and autosave | verified | docs/plans/oot3d-qol.md, docs/plans/mm3d-qol.md |
 | S014 | 3D grass (host lawn, sway, bending) | verified | S007, docs/plans/3d-vegetation.md |
 | S015 | High-resolution HUD | partial | docs/plans/hires-hud.md (MM3D's uncovered sheets) |
-| S016 | Linux and macOS releases | verified | docs/releases, docs/plans/packed-app.md |
-| S017 | Windows release | partial | docs/plans/all-platforms.md |
+| S016 | Linux and macOS releases | partial: Linux on every release; the macOS `.app` is built by the tag's workflow on a hosted runner (`macos` job), not run there yet | docs/releases, docs/plans/packed-app.md |
+| S017 | Windows release | verified: v0.8.5's `z3d-windows-x86_64.zip`, cross-built here from the tag, the app and the tools run under Wine, attached by hand (2026-12-18) | docs/plans/all-platforms.md |
 | S018 | Android | missing | docs/plans/all-platforms.md |
 | S019 | Real shadows | missing | docs/plans/real-shadows.md |
 | S020 | Smooth ground where faces join | missing | docs/plans/smooth-ground.md |

@@ -1,4 +1,4 @@
-// The Windows package's z3d.exe: starts python\pythonw.exe -I -X utf8 -m z3dmods.packed play from the
+// The Windows package's zelda3d-revamped.exe: starts python\pythonw.exe -I -X utf8 -m z3dmods.packed play from the
 // folder it sits in, which opens the title picker, and returns its exit status.
 #include <string>
 
@@ -30,7 +30,8 @@ int WINAPI wWinMain(HINSTANCE /*instance*/, HINSTANCE /*previous*/, PWSTR /*argu
   PROCESS_INFORMATION process{};
   if (CreateProcessW(nullptr, command.data(), nullptr, nullptr, FALSE, 0, nullptr, folder.c_str(), &startup,
                      &process) == 0) {
-    MessageBoxW(nullptr, L"z3d could not start its bundled Python (python\\pythonw.exe).", L"z3d", MB_ICONERROR);
+    MessageBoxW(nullptr, L"Zelda3D: Revamped could not start its bundled Python (python\\pythonw.exe).",
+                L"Zelda3D: Revamped", MB_ICONERROR);
     return 1;
   }
   WaitForSingleObject(process.hProcess, INFINITE);

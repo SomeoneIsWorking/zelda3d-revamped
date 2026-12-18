@@ -43,9 +43,9 @@ struct AppConfig {
   std::filesystem::path assets;
   // Holds Azahar/ in the core's user layout (nand, sdmc, sysdata, load).
   std::filesystem::path userDir;
-  std::string title = "z3d";
+  std::string title = "Zelda3D: Revamped";
   // The desktop entry the window takes its icon from.
-  std::string appId = "z3d";
+  std::string appId = "zelda3d-revamped";
   // The tools' mode: unmapped window, no sound, unpaced, driven by stdin lines.
   bool hidden = false;
   // Render scale; 1 is the 3DS's own 400x240 top screen, 0 follows the window's size. A hidden

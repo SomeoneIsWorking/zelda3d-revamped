@@ -1,8 +1,9 @@
 """The z3d package for Linux: one folder that plays and sets games up with nothing else installed
 but the desktop's own libraries (docs/plans/packed-app.md).
 
-    z3d                 the launcher: `python/bin/python3 -I -m z3dmods.packed play`
-    AppRun, z3d.desktop what makes the folder an AppDir; `appimage` packs it into one file
+    zelda3d-revamped    the launcher: `python/bin/python3 -I -m z3dmods.packed play`
+    AppRun, zelda3d-revamped.desktop, zelda3d-revamped.svg
+                        what makes the folder an AppDir; `appimage` packs it into one file
     bin/z3d, lib/       the app and every library it links but the C and C++ runtimes, built
                         in a container of an older distribution (build_container.py)
     python/             a relocatable CPython (uv's), with the locked wheels in its site-packages
@@ -60,9 +61,9 @@ DESKTOP_LIBRARIES = ("linux-vdso", "ld-linux", "libc.", "libm.", "libgcc_s", "li
 # What python-build-standalone's sysconfig names as its prefix, where uv writes the folder it
 # installed into.
 PYTHON_PREFIX = "/install"
-APPIMAGE = "z3d-x86_64.AppImage"
+APPIMAGE = f"{config.PRODUCT}-x86_64.AppImage"
 LAUNCHER = """#!/bin/sh
-# z3d: opens the title picker, which asks for your folders on its first run.
+# Zelda3D: Revamped: opens the title picker, which asks for your folders on its first run.
 here=$(dirname "$(readlink -f "$0")")
 exec "$here/python/bin/python3" -I -m z3dmods.packed play "$@"
 """
@@ -268,7 +269,7 @@ def appimage(cfg: Config, built: Path) -> Path:
 
 def folder(cfg: Config) -> Path:
     """Where `z3dmods package` makes the package."""
-    return cfg.repo / "build" / "package" / "z3d"
+    return cfg.repo / "build" / "package" / config.PRODUCT
 
 
 def contents(cfg: Config, out: Path, python: Python = HOST_PYTHON) -> Path:
@@ -296,7 +297,7 @@ def contents(cfg: Config, out: Path, python: Python = HOST_PYTHON) -> Path:
     (out / "fonts").mkdir()
     shutil.copyfile(cfg.ui_font(), out / "fonts" / cfg.ui_font().name)
     shutil.copyfile(cfg.ui_font().with_name("OpenSans-OFL.txt"), out / "fonts" / "OFL.txt")
-    shutil.copyfile(cfg.repo / "app" / "icon" / "z3d.svg", out / "z3d.svg")
+    shutil.copyfile(cfg.repo / "app" / "icon" / "z3d.svg", out / shortcut.ICON)
     shutil.copyfile(cfg.repo / "LICENSE", out / "LICENSE")
     built_from = "\n".join(f"  {source.url} at {sources.built_from(source.folder(cfg))}" for source in sources.SOURCES)
     (out / "SOURCE.txt").write_text(SOURCE.format(revision=sources.built_from(cfg.repo), sources=built_from))
@@ -323,10 +324,10 @@ def build(cfg: Config, out: Path) -> Path:
     shutil.copy2(binary, out / "bin" / binary.name)
     core = next(app.core_prefix(cfg, build_container.BUILDER).glob("lib*/libazahar_core.so"))
     _libraries(cfg, binary, core, out / "lib", out / "licenses")
-    launcher = out / "z3d"
+    launcher = out / config.PRODUCT
     launcher.write_text(LAUNCHER)
     launcher.chmod(0o755)
-    # What makes the folder an AppDir: its entry point, desktop entry and icon (z3d.svg).
+    # What makes the folder an AppDir: its entry point, desktop entry and icon.
     (out / "AppRun").symlink_to(launcher.name)
     (out / f"{play.DESKTOP_ID}.desktop").write_text(shortcut.desktop_entry(launcher.name))
     interpreter = contents(cfg, out)

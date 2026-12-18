@@ -1,9 +1,9 @@
 """Where a harness run's app runs and a set is built: this machine, or another over ssh (`--host`).
 
-Each checkout (the main one or a worktree) gets its own mirror under agents/z3d-mods/remote/<checkout
+Each checkout (the main one or a worktree) gets its own mirror under agents/zelda3d-revamped/remote/<checkout
 folder name> of the host's home folder, so checkouts working at once never run each other's build:
 the app in bin/, the libraries it lacks in lib/, port-assets, the checkout's sources in src/ with
-the mod downloads (one copy in agents/z3d-mods/remote/downloads, linked into each), the
+the mod downloads (one copy in agents/zelda3d-revamped/remote/downloads, linked into each), the
 sets it installs from them in data/load, and the checkout's run folders at their paths relative to
 the repo. The game's dump is the host's own ROM/3DS file of the same name, copied there when
 missing. A set is installed there by this program run in src/, inside the host's distrobox where
@@ -24,7 +24,10 @@ from z3dmods import app, config
 from z3dmods.config import Config
 from z3dmods.install import GameSet
 
-ROOT = "agents/z3d-mods/remote"
+ROOT = f"agents/{config.PRODUCT}/remote"
+# The mirrors from before the repository was renamed, and the main checkout's old folder name.
+OLD_ROOT = "agents/z3d-mods/remote"
+OLD_CHECKOUT = "z3d-mods"
 # The mod downloads, the same for every checkout, sent once.
 DOWNLOADS = "downloads"
 # The mirror's checkout, and the data and settings folders its installs write in place of the player's.
@@ -68,6 +71,7 @@ class RemoteHost:
         self._home = Path(self._ssh("echo $HOME"))
         self._root = self._home / ROOT / cfg.repo.name
         self._downloads = self._home / ROOT / DOWNLOADS
+        self._adopt_old_mirrors()
         self._pid: int | None = None
 
     def _ssh(self, command: str) -> str:
@@ -76,6 +80,16 @@ class RemoteHost:
         if done.returncode != 0:
             raise RuntimeError(f"{self._name}: {command}: {done.stderr.strip()}")
         return done.stdout.strip()
+
+    def _adopt_old_mirrors(self) -> None:
+        """Moves the mirrors made under the repository's old name to the new root, once, so the
+        mod downloads and the installed sets are not sent and made again."""
+        old, new = self._home / OLD_ROOT, self._home / ROOT
+        old_main, main = new / OLD_CHECKOUT, new / config.PRODUCT
+        q = shlex.quote
+        self._ssh(f"if [ -d {q(str(old))} ] && [ ! -e {q(str(new))} ]; then "
+                  f"mkdir -p {q(str(new.parent))} && mv {q(str(old))} {q(str(new))}; fi; "
+                  f"if [ -d {q(str(old_main))} ] && [ ! -e {q(str(main))} ]; then mv {q(str(old_main))} {q(str(main))}; fi")
 
     def _send(self, source: Path, target: Path, *flags: str) -> None:
         """A folder's contents become the target's."""

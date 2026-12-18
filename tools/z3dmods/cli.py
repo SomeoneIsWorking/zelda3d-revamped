@@ -1,4 +1,4 @@
-"""Maintainer commands for z3d-mods."""
+"""Maintainer commands for zelda3d-revamped."""
 
 from __future__ import annotations
 
@@ -166,7 +166,7 @@ def main() -> None:
     played = commands.add_parser("play", help="the z3d app's title picker, or one game directly, with the installed mods")
     played.add_argument("game", nargs="?", choices=["oot3d", "mm3d"])
     played.set_defaults(run=play_game)
-    packed = commands.add_parser("package", help="build the z3d package: on Linux its folder and the AppImage of it, on macOS z3d.app and its zip; --windows cross-builds the Windows one")
+    packed = commands.add_parser("package", help="build the z3d package: on Linux its folder and the AppImage of it, on macOS zelda3d-revamped.app and its zip; --windows cross-builds the Windows one")
     packed.add_argument("--out", type=Path, help="the folder to make; build/package/z3d without it")
     packed.add_argument("--jobs", type=int, default=0, help="parallel build jobs; ninja's own count without it")
     packed.add_argument("--windows", action="store_true",

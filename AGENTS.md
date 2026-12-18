@@ -35,30 +35,30 @@ Ocarina of Time 3D (USA, 0004000000033500) and Majora's Mask 3D (USA, 0004000000
   game run goes (the user, 2026-12-05, Fedora desktop: no game runs on Fedora), and
   where the sets are built too (the user, the same day: building on the Ally is fine; Fedora is
   short on RAM). Each checkout's app, sets and run folders are mirrored to
-  `~/agents/z3d-mods/remote/<checkout folder>` there and the run folder comes back.
+  `~/agents/zelda3d-revamped/remote/<checkout folder>` there and the run folder comes back.
   `... z3dmods install <game> --host ally` builds the set there, in the Ally's one shared
   container (`"build_boxes"` in `env-assets/local.json`; re-harness `machines`). The app builds against the pinned Azahar fork's
   core (`"azahar_source"` in `env-assets/local.json`), installed once per revision under
   `azahar-core/` in the shared dependency prefix (`Config.dependencies`); see [docs/app.md](docs/app.md). Rebuild the app: `ninja -C build/app`.
 - `... z3dmods play [game]`: the z3d app in a window with the installed sets: its title picker, or
-  one game directly; its saves live in `~/.local/share/z3d-mods/`, apart from standalone Azahar's.
+  one game directly; its saves live in `~/.local/share/zelda3d-revamped/` (moved from `z3d-mods/` on first use), apart from standalone Azahar's.
   `... z3dmods shortcut` adds the per-machine desktop shortcut (the picker); `--host ally` builds the
   package and installs it in `~/Games/z3d` on the Ally with its own shortcuts; the player's data there stays.
 - macOS (Apple silicon): the same checkout builds and plays. Needs Homebrew's `cmake ninja
   sdl3 sdl3_ttf sdl3_image molten-vk vulkan-loader vulkan-headers llvm lld librsvg` (the patch is built
   with Homebrew's LLVM, not Apple's clang; glyphs are drawn by rsvg-convert, since Homebrew's
   ImageMagick has no librsvg); the core draws through MoltenVK on the window's
-  CAMetalLayer. `z3dmods shortcut` there builds the package and installs it as `/Applications/z3d.app`
+  CAMetalLayer. `z3dmods shortcut` there builds the package and installs it as `/Applications/zelda3d-revamped.app`
   (and removes the old checkout launcher in `~/Applications`). `run --harness` works there
   (hidden window, shots, watches, states); `inputtest` and `run` without `--harness` stay
   Linux-only (Gamescope, XTest).
 - `uv run --frozen z3dmods package`: the package for the machine it runs on
   ([docs/plans/packed-app.md](docs/plans/packed-app.md), [docs/plans/all-platforms.md](docs/plans/all-platforms.md);
-  "The release" in packed-app is how one is published). Linux: `build/package/z3d` (a folder) and
-  `build/package/z3d-x86_64.AppImage`. macOS: `build/package/z3d.app` and `z3d-macos-arm64.zip`,
+  "The release" in packed-app is how one is published). Linux: `build/package/zelda3d-revamped` (a folder) and
+  `build/package/zelda3d-revamped-x86_64.AppImage`. macOS: `build/package/zelda3d-revamped.app` and `zelda3d-revamped-macos-arm64.zip`,
   runs with no Homebrew. `--windows`, on Linux: the Windows package cross-built with
   llvm-mingw from `~/repo/shared/target-platform` (pinned in `sources.py`; its libraries under
-  `~/dev/target-platform`), `build/package/windows/z3d` and `z3d-windows-x86_64.zip`; its tools'
+  `~/dev/target-platform`), `build/package/windows/zelda3d-revamped` and `zelda3d-revamped-windows-x86_64.zip`; its tools'
   import check runs under Wine.
   `--jobs N` sets its ninja jobs.
 - `uv run --frozen z3dmods sources`: on a machine without them, clones the checkouts a package is

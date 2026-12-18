@@ -142,7 +142,12 @@ def _session_env() -> dict[str, str]:
 
 # A package's folder of what a checkout builds from source: each game's patch and names, the glyphs.
 PREBUILT = "prebuilt"
-# The app's file name.
+# The product's name in every file and folder the player sees: the downloads, the package's
+# folder and launcher, the desktop entry and its icon, the macOS bundle.
+PRODUCT = "zelda3d-revamped"
+# The players' data folder keeps the name the first releases gave it, so their saves stay.
+PLAYER_DATA = "z3d"
+# The app's file name inside a package (bin/), which the player never starts.
 APP_FILE = "z3d.exe" if sys.platform == "win32" else "z3d"
 # What marks REPO as a package (package.py) and not a checkout.
 PACKAGE_MARK = "package.json"
@@ -154,7 +159,7 @@ def _packaged(data_home: Path) -> Config:
     """A package's layout (package.py): everything beside the tools, the player's data in
     `user/` inside it when that exists (a portable install), else in their data folder."""
     portable = REPO / "user"
-    app_data = Path(os.environ.get(APP_DATA_ENV) or (portable if portable.is_dir() else data_home / "z3d"))
+    app_data = Path(os.environ.get(APP_DATA_ENV) or (portable if portable.is_dir() else data_home / PLAYER_DATA))
     folders = json.loads((app_data / FOLDERS).read_text()) if (app_data / FOLDERS).exists() else {}
     return Config(
         repo=REPO,
@@ -175,6 +180,16 @@ def _packaged(data_home: Path) -> Config:
         libraries=REPO / "lib",
         packaged=True,
     )
+
+
+def _checkout_data(data_home: Path) -> Path:
+    """A checkout's app data, apart from a package's; the folder it had under the repository's
+    old name (z3d-mods) is moved there the first time."""
+    folder = data_home / PRODUCT
+    old = data_home / "z3d-mods"
+    if old.is_dir() and not folder.exists():
+        old.rename(folder)
+    return folder
 
 
 def load() -> Config:
@@ -202,9 +217,9 @@ def load() -> Config:
         azahar_source=Path(local["azahar_source"]) if "azahar_source" in local else None,
         dependencies=home / "dev",
         app_binary=Path(os.environ.get(APP_BINARY_ENV) or REPO / "build" / "app" / APP_FILE),
-        app_data=Path(os.environ.get(APP_DATA_ENV) or data_home / "z3d-mods"),
+        app_data=Path(os.environ.get(APP_DATA_ENV) or _checkout_data(data_home)),
         session_env=_session_env(),
-        port_assets=Path(os.environ.get("PORT_ASSETS_DIR") or _main_checkout(REPO).parent.parent / "shared" / "port-assets"),
+        port_assets=Path(os.environ.get("PORT_ASSETS_DIR") or home / "repo" / "shared" / "port-assets"),
         tool_command=(uv, "--directory", str(REPO), "run", "--frozen", "z3dmods"),
         bundled_font=REPO / UI_FONT,
         build_boxes=local.get("build_boxes", {}),

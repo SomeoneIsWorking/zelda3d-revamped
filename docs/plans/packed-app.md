@@ -186,8 +186,8 @@ diffs could, if the user allows it). What was done instead, 2026-12-15:
 - A checkout's library names no digest: its sets are the maintainer's to install.
 
 ### The package
-`z3dmods package` makes `build/package/z3d` (`tools/z3dmods/package.py`, 171 MB) and
-`build/package/z3d-x86_64.AppImage` (53 MB):
+`z3dmods package` makes `build/package/zelda3d-revamped` (`tools/z3dmods/package.py`, 171 MB) and
+`build/package/zelda3d-revamped-x86_64.AppImage` (53 MB):
 - `z3d`, the launcher; `bin/z3d`; `lib/`: the core and every library the app links (SDL3,
   SDL3_ttf, SDL3_image, freetype, harfbuzz, png and what they need) but the C and C++
   runtimes. Vulkan is the desktop's loader, which the core opens itself;
@@ -242,7 +242,7 @@ maintainer's:
   12, Ubuntu 22.04) lacks.
 
 ### The release
-- A release is a tag `v<version>` (`pyproject.toml`'s) with `z3d-x86_64.AppImage` and its
+- A release is a tag `v<version>` (`pyproject.toml`'s) with `zelda3d-revamped-x86_64.AppImage` (before v0.8.6 `z3d-x86_64.AppImage`) and its
   `.sha256` on its GitHub Release, and notes in `docs/releases/<tag>.md`. The README links the
   latest one.
 - `v0.1.0` was published from the maintainer's build: a clean worktree of the tagged commit,

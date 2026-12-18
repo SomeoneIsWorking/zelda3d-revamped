@@ -570,7 +570,7 @@ objects. Rebuild the app: `ninja -C build/app`.
   stale offsets and the game faults (`ZAR_SetupZARInfo`, then an FS fatal error); make the state
   again from a boot. A state also keeps the current room's model in RAM, so a changed room file
   shows only after a warp into another scene and back.
-  `z3dmods play` seeds `~/.local/share/z3d-mods/` once and keeps
+  `z3dmods play` seeds `~/.local/share/zelda3d-revamped/` once and keeps
   it: the app's saves are its own, apart from standalone Azahar's. The core's log is
   `<user>/Azahar/log/z3d_core.log`.
 - Applets: the core's default ones (the software keyboard enters the console's user name).
@@ -662,7 +662,7 @@ runs, plus `savestate:<name>`, `loadstate:<name>`, `watch:<addr>,<size>`, `hits`
 (waits for that cutscene script, pressing the button meanwhile to advance text).
 `--host <ssh host>` runs the app there (`tools/z3dmods/harness_host.py`): the binary, the libraries
 the host lacks or that come from a build prefix, port-assets and the game's installed set go to
-`agents/z3d-mods/remote/<checkout folder>` in its home folder, one mirror per checkout so worktrees
+`agents/zelda3d-revamped/remote/<checkout folder>` in its home folder, one mirror per checkout so worktrees
 working at once never run each other's build (the mod downloads are one shared copy beside them).
 The dump is its own `ROM/3DS` file of the same name, and the user folder is seeded here and sent.
 Paths in commands are the mirror's; the run folder (shots, recordings, the log) comes back when

@@ -11,14 +11,14 @@ import json
 import subprocess
 from pathlib import Path
 
-from z3dmods import app, ctr, set_inputs
+from z3dmods import app, config, ctr, set_inputs
 from z3dmods.app_keys import AppKeys
 from z3dmods.config import Config
 from z3dmods.install import GameSet
 
 TITLES = {"oot3d": "Ocarina of Time 3D", "mm3d": "Majora's Mask 3D"}
 # The desktop entry (shortcut.py) and window app id, so the window gets its icon.
-DESKTOP_ID = "z3d"
+DESKTOP_ID = config.PRODUCT
 
 
 DUMP_SUFFIXES = (".3ds", ".cci")

@@ -2094,7 +2094,7 @@ FILES = {"setup-wrong-dump": _wrong_dump, "setup-missing-mod": _missing_mod, "se
 # Scenarios on the package `z3dmods package` built, started with nothing known: by the folder's
 # launcher, and as the AppImage.
 PACKAGE = {"first-run": _first_run, "first-run-appimage": _first_run, "appimage-older-desktop": _older_desktop}
-PACKAGE_PROGRAM = {"first-run": lambda cfg: package.folder(cfg) / "z3d",
+PACKAGE_PROGRAM = {"first-run": lambda cfg: package.folder(cfg) / config.PRODUCT,
                    "first-run-appimage": lambda cfg: package.folder(cfg).with_name(package.APPIMAGE),
                    "appimage-older-desktop": lambda cfg: package.folder(cfg).with_name(package.APPIMAGE)}
 # The package scenarios that run in the older desktop's container.

@@ -49,9 +49,10 @@ Captured from the app with each game's 4K texture pack.
 ## Download
 
 [The latest release](https://github.com/SomeoneIsWorking/zelda3d-revamped/releases/latest) has
-z3d for Linux as one file, `z3d-x86_64.AppImage`, and for macOS on Apple silicon as
-`z3d-macos-arm64.zip` (`z3d.app`): the app, the z3d patches and the setup that builds each game from
-your own dumps. No game data and no third-party mod is in it: the setup downloads the base mods
+the app for Linux as one file, `zelda3d-revamped-x86_64.AppImage`; for Windows as
+`zelda3d-revamped-windows-x86_64.zip` (start `zelda3d-revamped.exe` in it); and for macOS on Apple
+silicon as `zelda3d-revamped-macos-arm64.zip` (`zelda3d-revamped.app`): the app, the z3d patches and
+the setup that builds each game from your own dumps. No game data and no third-party mod is in it: the setup downloads the base mods
 from their authors' releases, and a texture pack you add yourself is optional.
 
 Built with AI assistance (Claude and other LLMs).

@@ -9,13 +9,15 @@ import sys
 import tempfile
 from pathlib import Path
 
-from z3dmods import play
+from z3dmods import config, play
 from z3dmods.config import Config
 
 # The product's name as the player sees it in menus and launchers.
 DISPLAY_NAME = "Zelda3D: Revamped"
-# Per-game entries from before the picker.
-RETIRED = ("z3d-oot3d.desktop", "z3d-mm3d.desktop")
+# Per-game entries from before the picker, and the picker's from before the rename.
+RETIRED = ("z3d-oot3d.desktop", "z3d-mm3d.desktop", "z3d.desktop")
+# The app icon's file, beside the desktop entry that names it.
+ICON = f"{config.PRODUCT}.svg"
 
 
 def folders() -> list[Path]:
@@ -35,14 +37,15 @@ def desktop_entry(exec_: str, folder: Path | None = None) -> str:
     return (f"[Desktop Entry]\nType=Application\nName={DISPLAY_NAME}\n"
             "Comment=Ocarina of Time 3D and Majora's Mask 3D with their mods\n"
             f"Exec={exec_}\n" + (f"Path={folder}\n" if folder else "") +
-            "Icon=z3d\nTerminal=false\nCategories=Game;\n"
+            f"Icon={config.PRODUCT}\nTerminal=false\nCategories=Game;\n"
             f"X-PaintedWall-BoxArt={BOX_ART}\n")
 
 
 # macOS: the packaged app (package_mac), installed for every account. The launcher that ran the
 # checkout lived in the player's own Applications folder; an install removes it.
-MAC_APP = Path("/Applications") / "z3d.app"
-RETIRED_MAC_APP = Path.home() / "Applications" / "z3d.app"
+MAC_APP = Path("/Applications") / f"{config.PRODUCT}.app"
+# The checkout's launcher, and the packaged app under its name from before the rename.
+RETIRED_MAC_APPS = (Path.home() / "Applications" / "z3d.app", Path("/Applications") / "z3d.app")
 MAC_BUNDLE_ID = "io.github.someoneisworking.z3d"
 
 
@@ -70,27 +73,28 @@ def mac_bundle(bundle: Path, svg: Path, launcher: str) -> Path:
         shutil.rmtree(bundle)
     (contents / "MacOS").mkdir(parents=True)
     (contents / "Resources").mkdir()
-    _mac_icon(svg, contents / "Resources" / "z3d.icns")
+    _mac_icon(svg, contents / "Resources" / f"{config.PRODUCT}.icns")
     (contents / "Info.plist").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
         '<plist version="1.0"><dict>\n'
-        "<key>CFBundleName</key><string>z3d</string>\n"
+        f"<key>CFBundleName</key><string>{DISPLAY_NAME}</string>\n"
+        f"<key>CFBundleDisplayName</key><string>{DISPLAY_NAME}</string>\n"
         f"<key>CFBundleIdentifier</key><string>{MAC_BUNDLE_ID}</string>\n"
-        "<key>CFBundleExecutable</key><string>z3d</string>\n"
-        "<key>CFBundleIconFile</key><string>z3d</string>\n"
+        f"<key>CFBundleExecutable</key><string>{config.PRODUCT}</string>\n"
+        f"<key>CFBundleIconFile</key><string>{config.PRODUCT}</string>\n"
         "<key>CFBundlePackageType</key><string>APPL</string>\n"
         "<key>LSApplicationCategoryType</key><string>public.app-category.games</string>\n"
         "<key>NSHighResolutionCapable</key><true/>\n"
         "</dict></plist>\n")
-    executable = contents / "MacOS" / "z3d"
+    executable = contents / "MacOS" / config.PRODUCT
     executable.write_text(launcher)
     executable.chmod(0o755)
     return contents / "Resources"
 
 
 def _mac_install(cfg: Config) -> list[Path]:
-    """Builds the self-contained z3d.app from this checkout and puts it in /Applications."""
+    """Builds the self-contained app bundle from this checkout and puts it in /Applications."""
     from z3dmods import package_mac  # package_mac builds its bundle with mac_bundle above.
 
     built = package_mac.folder(cfg)
@@ -98,8 +102,9 @@ def _mac_install(cfg: Config) -> list[Path]:
     if MAC_APP.exists():
         shutil.rmtree(MAC_APP)
     subprocess.run(["ditto", str(built), str(MAC_APP)], check=True)
-    if RETIRED_MAC_APP.exists():
-        shutil.rmtree(RETIRED_MAC_APP)
+    for retired in RETIRED_MAC_APPS:
+        if retired.exists():
+            shutil.rmtree(retired)
     return [MAC_APP]
 
 
@@ -108,7 +113,7 @@ def install(cfg: Config) -> list[Path]:
         return _mac_install(cfg)
     icons = Path.home() / ".local/share/icons/hicolor/scalable/apps"
     icons.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(cfg.repo / "app" / "icon" / "z3d.svg", icons / "z3d.svg")
+    shutil.copyfile(cfg.repo / "app" / "icon" / "z3d.svg", icons / ICON)
     entry = desktop_entry(exec_line(cfg))
     written = []
     folders()[0].mkdir(parents=True, exist_ok=True)

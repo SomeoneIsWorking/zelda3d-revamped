@@ -1,7 +1,7 @@
 """The z3d package for Windows (x86-64), cross-built here with llvm-mingw from the shared
 target-platform checkout, and the zip of it a release carries.
 
-    z3d.exe             the launcher (app/launcher): python\\pythonw.exe -I -m z3dmods.packed play
+    zelda3d-revamped.exe  the launcher (app/launcher): python\\pythonw.exe -I -m z3dmods.packed play
     bin/z3d.exe         the app, with the core, SDL3, SDL3_ttf, SDL3_image, FreeType and the C++
                         runtime linked in, so it imports only DLLs Windows ships
     python/             uv's relocatable CPython for Windows, with the locked wheels for Windows
@@ -16,10 +16,10 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from z3dmods import app, package, sources
+from z3dmods import app, config, package, sources
 from z3dmods.config import Config
 
-ZIP = "z3d-windows-x86_64.zip"
+ZIP = f"{config.PRODUCT}-windows-x86_64.zip"
 # The target-platform libraries the app links (shared/target-platform's libraries.json).
 LIBRARIES = ("SDL3", "SDL3_image", "freetype", "SDL3_ttf")
 # What a cross find_package searches: the core's prefix joins the libraries'.
@@ -62,7 +62,7 @@ def _licenses(cfg: Config, licenses: Path) -> None:
 
 
 def folder(cfg: Config) -> Path:
-    return cfg.repo / "build" / "package" / "windows" / "z3d"
+    return cfg.repo / "build" / "package" / "windows" / config.PRODUCT
 
 
 def build(cfg: Config, out: Path) -> Path:
@@ -72,8 +72,9 @@ def build(cfg: Config, out: Path) -> Path:
     (out / "bin").mkdir(parents=True)
     built = app.current_binary(cfg, BUILDER)
     shutil.copy2(built, out / "bin" / built.name)
-    shutil.copy2(built.with_name("z3d_launcher.exe"), out / "z3d.exe")
-    print(_platform(cfg, "audit-windows", str(out / "z3d.exe"), str(out / "bin" / built.name)), end="")
+    launcher = out / f"{config.PRODUCT}.exe"
+    shutil.copy2(built.with_name("z3d_launcher.exe"), launcher)
+    print(_platform(cfg, "audit-windows", str(launcher), str(out / "bin" / built.name)), end="")
     interpreter = package.contents(cfg, out, package.WINDOWS_PYTHON)
     _licenses(cfg, out / "licenses")
     package.finish(cfg, out, interpreter, package.WINDOWS_PYTHON)

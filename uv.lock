@@ -152,7 +152,7 @@ wheels = [
 ]
 
 [[package]]
-name = "z3d-mods"
+name = "zelda3d-revamped"
 version = "0.8.5"
 source = { editable = "." }
 dependencies = [

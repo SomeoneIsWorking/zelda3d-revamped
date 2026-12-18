@@ -1,7 +1,7 @@
-"""The z3d package for macOS (Apple silicon): `z3d.app`, whose Contents/Resources is the package
+"""The z3d package for macOS (Apple silicon): `zelda3d-revamped.app`, whose Contents/Resources is the package
 folder package.py describes, and the zip of it a release carries.
 
-    Contents/MacOS/z3d          the launcher: Resources/python/bin/python3 -I -m z3dmods.packed play
+    Contents/MacOS/zelda3d-revamped  the launcher: Resources/python/bin/python3 -I -m z3dmods.packed play
     Contents/Resources/bin/z3d  the app, built on this Mac against Homebrew's libraries
     Contents/Resources/lib/     the core, the Vulkan loader, MoltenVK and every Homebrew library they
                                 and the app link, each named @rpath/<file> so the bundle needs no Homebrew
@@ -18,10 +18,10 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from z3dmods import app, package, shortcut, sources
+from z3dmods import app, config, package, shortcut, sources
 from z3dmods.config import Config
 
-ZIP = "z3d-macos-arm64.zip"
+ZIP = f"{config.PRODUCT}-macos-arm64.zip"
 # Where Homebrew installs on Apple silicon; a library linked from anywhere else is the system's.
 HOMEBREW = "/opt/homebrew"
 LAUNCHER = """#!/bin/sh
@@ -145,11 +145,11 @@ def _sign(bundle: Path) -> None:
 
 
 def folder(cfg: Config) -> Path:
-    return cfg.repo / "build" / "package" / "z3d.app"
+    return cfg.repo / "build" / "package" / f"{config.PRODUCT}.app"
 
 
 def build(cfg: Config, bundle: Path) -> Path:
-    """Builds `bundle` (z3d.app) from this checkout, replacing an earlier one, and the zip beside it."""
+    """Builds `bundle` (the .app) from this checkout, replacing an earlier one, and the zip beside it."""
     resources = shortcut.mac_bundle(bundle, cfg.repo / "app" / "icon" / "z3d.svg", LAUNCHER)
     (resources / "bin").mkdir()
     binary = resources / "bin" / "z3d"

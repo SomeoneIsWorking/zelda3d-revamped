@@ -69,7 +69,7 @@ def _setup(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="z3d")
+    parser = argparse.ArgumentParser(prog=config.PRODUCT)
     commands = parser.add_subparsers(required=True)
     app = commands.add_parser("play", help="open the title picker")
     app.add_argument("--roms", type=Path, help="the folder of your 3DS dumps, instead of choosing it in the window")

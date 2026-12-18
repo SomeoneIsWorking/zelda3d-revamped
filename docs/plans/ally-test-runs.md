@@ -14,7 +14,7 @@ session relayed the user's wish that heavy runs move to the Ally while Fedora me
 ## Design
 `z3dmods run --harness` (and the runs built on it) can run on the second machine (`ssh ally`): the
 build stays on Fedora; the app, its libraries, the installed mods and the game's files go to
-`~/agents/z3d-mods/` there; the run's shots and log come back to the run's folder here.
+`~/agents/zelda3d-revamped/` there; the run's shots and log come back to the run's folder here.
 
 ## State
 - 2026-12-04: built (`z3dmods run ... --harness --host ally`, `tools/z3dmods/harness_host.py`).

@@ -61,15 +61,18 @@ def install(cfg: Config, host: str) -> list[Path]:
         folders.write_text(json.dumps({"roms": str(home / ROMS)}, indent=2) + "\n")
         _rsync([folders], host, user / folders.name)
     entry = staging / f"{play.DESKTOP_ID}.desktop"
-    entry.write_text(shortcut.desktop_entry(shlex.quote(str(root / "z3d")), root))
+    entry.write_text(shortcut.desktop_entry(shlex.quote(str(root / config.PRODUCT)), root))
     entry.chmod(0o755)
-    _rsync([built / "z3d.svg"], host, icons / "z3d.svg")
+    _rsync([built / shortcut.ICON], host, icons / shortcut.ICON)
+    # The entries from before the rename.
+    _ssh(host, " ".join(["rm -f", *(shlex.quote(str(folder / old)) for folder in (applications, home / "Desktop")
+                                    for old in shortcut.RETIRED)]))
     written = [applications / entry.name, home / "Desktop" / entry.name]
     for path in written:
         _rsync([entry], host, path)
-    steam_shortcut = cfg.repo / ".." / ".." / "shared" / "re-harness" / "tools" / "steam_shortcut.py"
+    steam_shortcut = Path.home() / "repo" / "shared" / "re-harness" / "tools" / "steam_shortcut.py"
     steam = subprocess.run([sys.executable, "-I", str(steam_shortcut), "--host", host, "add", "--name", STEAM_NAME,
-                            "--exe", str(root / "z3d")], text=True, capture_output=True, check=False)
+                            "--exe", str(root / config.PRODUCT)], text=True, capture_output=True, check=False)
     if steam.returncode != 0:
         print(f"{host}: no Steam shortcut: {steam.stderr.strip()}")
     return [*written, backup]

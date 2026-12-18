@@ -1,7 +1,8 @@
-# The Linux package, built the way the maintainer builds it (`z3dmods package`), from public
-# sources only: no game data and no mod is fetched or needed. Started by hand it keeps the
-# AppImage as a run artifact; from a release tag it attaches it to that tag's release, unless
-# the release already holds one (a package published from the maintainer's build).
+# The Linux and macOS packages, built the way the maintainer builds them (`z3dmods package`), from
+# public sources only: no game data and no mod is fetched or needed. Started by hand it keeps them
+# as run artifacts; from a release tag it attaches them to that tag's release, skipping each one
+# the release already holds (a package published from the maintainer's build). The Windows
+# package is cross-built on the maintainer's Linux machine and attached from there (release skill).
 name: release
 
 on:
@@ -12,6 +13,11 @@ on:
 permissions:
   contents: read
 
+# port-assets beside the checkout, under work/, which the glyphs' container mounts; a Mac's
+# default (~/repo/shared/port-assets) serves the macOS job.
+env:
+  PORT_ASSETS_DIR: ${{ github.workspace }}/../../shared/port-assets
+
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
@@ -21,23 +27,29 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      held: ${{ steps.release.outputs.held }}
+      linux: ${{ steps.release.outputs.linux }}
+      macos: ${{ steps.release.outputs.macos }}
     steps:
       - id: release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          held=false
-          if [ "$GITHUB_REF_TYPE" = tag ] && gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" \
-              --json assets -q '.assets[].name' | grep -qx z3d-x86_64.AppImage; then
-            held=true
-            echo "::notice::release $GITHUB_REF_NAME already holds z3d-x86_64.AppImage; nothing is built"
+          assets=""
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            assets=$(gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' || true)
           fi
-          echo "held=$held" >> "$GITHUB_OUTPUT"
+          for pair in linux=zelda3d-revamped-x86_64.AppImage macos=zelda3d-revamped-macos-arm64.zip; do
+            held=false
+            if printf '%s\n' "$assets" | grep -qx "${pair#*=}"; then
+              held=true
+              echo "::notice::release $GITHUB_REF_NAME already holds ${pair#*=}; it is not built"
+            fi
+            echo "${pair%%=*}=$held" >> "$GITHUB_OUTPUT"
+          done
 
   package:
     needs: published
-    if: needs.published.outputs.held != 'true'
+    if: needs.published.outputs.linux != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
@@ -78,20 +90,61 @@ jobs:
       - name: Checksum
         working-directory: build/package
         run: |
-          cat z3d/SOURCE.txt
-          if grep -q "uncommitted changes" z3d/SOURCE.txt; then exit 1; fi
-          sha256sum z3d-x86_64.AppImage | tee z3d-x86_64.AppImage.sha256
+          cat zelda3d-revamped/SOURCE.txt
+          if grep -q "uncommitted changes" zelda3d-revamped/SOURCE.txt; then exit 1; fi
+          sha256sum zelda3d-revamped-x86_64.AppImage | tee zelda3d-revamped-x86_64.AppImage.sha256
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: z3d-x86_64
+          name: zelda3d-revamped-x86_64
           path: |
-            build/package/z3d-x86_64.AppImage
-            build/package/z3d-x86_64.AppImage.sha256
+            build/package/zelda3d-revamped-x86_64.AppImage
+            build/package/zelda3d-revamped-x86_64.AppImage.sha256
+          if-no-files-found: error
+
+  macos:
+    needs: published
+    if: needs.published.outputs.macos != 'true'
+    runs-on: macos-15
+    timeout-minutes: 180
+    env:
+      PORT_ASSETS_DIR: ""
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.7"
+      - name: Build tools
+        run: |
+          # The libraries the .app bundles and the tools AGENTS.md lists for a Mac. The app is built
+          # with Apple's clang; the patch with Homebrew's LLVM, which patch_build.py finds off PATH.
+          # The glyphs are drawn by rsvg-convert.
+          brew install cmake ninja sdl3 sdl3_ttf sdl3_image molten-vk vulkan-loader vulkan-headers llvm lld librsvg
+      - name: Sources
+        run: uv run --frozen z3dmods sources
+      - name: Package
+        run: uv run --frozen z3dmods package
+      - name: Checksum
+        working-directory: build/package
+        run: |
+          cat zelda3d-revamped.app/Contents/Resources/SOURCE.txt
+          if grep -q "uncommitted changes" zelda3d-revamped.app/Contents/Resources/SOURCE.txt; then exit 1; fi
+          shasum -a 256 zelda3d-revamped-macos-arm64.zip | tee zelda3d-revamped-macos-arm64.zip.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zelda3d-revamped-macos-arm64
+          path: |
+            build/package/zelda3d-revamped-macos-arm64.zip
+            build/package/zelda3d-revamped-macos-arm64.zip.sha256
           if-no-files-found: error
 
   attach:
-    needs: package
-    if: github.ref_type == 'tag'
+    needs: [published, package, macos]
+    # A package job is skipped when the release holds its file, and one that fails fails the run;
+    # what the others built is attached either way.
+    if: always() && github.ref_type == 'tag' && needs.published.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -102,14 +155,17 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: z3d-x86_64
+          pattern: zelda3d-revamped-*
           path: package
+          merge-multiple: true
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if ! gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release create "$GITHUB_REF_NAME" --verify-tag --title "z3d $GITHUB_REF_NAME" \
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "Zelda3D: Revamped $GITHUB_REF_NAME" \
                 --notes-file "docs/releases/$GITHUB_REF_NAME.md"
           fi
-          gh release upload "$GITHUB_REF_NAME" package/z3d-x86_64.AppImage package/z3d-x86_64.AppImage.sha256
+          shopt -s nullglob
+          files=(package/*)
+          if [ ${#files[@]} -gt 0 ]; then gh release upload "$GITHUB_REF_NAME" "${files[@]}"; fi

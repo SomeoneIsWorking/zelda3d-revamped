@@ -30,7 +30,7 @@ struct Ask {
   const char *browserHeading;
 };
 
-constexpr const char *kTitle = "z3d";
+constexpr const char *kTitle = "Zelda3D: Revamped";
 constexpr const char *kNow = "Now: ";
 constexpr const char *kBrowse = "Choose the folder";
 constexpr const char *kAgain = "Choose another folder";
@@ -40,7 +40,7 @@ constexpr const char *kFooterAgain =
 constexpr std::array kAsks{
     Ask{"--roms", "roms", "Where are your 3DS games?",
         "The folder with your game dumps (.3ds or .cci)",
-        "z3d plays Ocarina of Time 3D and Majora's Mask 3D from your own dumps.",
+        "Zelda3D: Revamped plays Ocarina of Time 3D and Majora's Mask 3D from your own dumps.",
         "Your games folder"},
     Ask{"--mods", "mods", "Where are your mod downloads?", "The folder with your mod downloads",
         "Optional: a texture pack, or a base mod you downloaded yourself. Setting a game up "
