@@ -229,9 +229,11 @@ def _check_floor(out: Path) -> None:
 
 def _check_private(cfg: Config, out: Path) -> None:
     """Refuses a package that names this machine: a file holding the home folder's path, the
-    dump folder's or a download's, or bytecode, which records where it was compiled."""
-    private = [str(Path.home()).encode(), *(str(rom.parent).encode() for rom in cfg.roms.values()),
-               str(cfg.mod_sources).encode()]
+    dump folder's or a download's, or bytecode, which records where it was compiled. A GitHub
+    runner's home folder names no one, and the wheels built on those runners (Pillow's macOS
+    libraries) hold it, so there it is left out."""
+    home = [] if os.environ.get("GITHUB_ACTIONS") == "true" else [str(Path.home()).encode()]
+    private = [*home, *(str(rom.parent).encode() for rom in cfg.roms.values()), str(cfg.mod_sources).encode()]
     found = []
     for path in sorted(p for p in out.rglob("*") if p.is_file() and not p.is_symlink()):
         if path.suffix == ".pyc" or any(word in path.read_bytes() for word in private):
