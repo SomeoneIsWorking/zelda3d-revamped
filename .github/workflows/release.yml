@@ -104,7 +104,8 @@ jobs:
   macos:
     needs: published
     if: needs.published.outputs.macos != 'true'
-    runs-on: macos-15
+    # The app uses std::jthread, which Xcode 16's libc++ keeps experimental; the newest Xcode has it.
+    runs-on: macos-26
     timeout-minutes: 180
     env:
       PORT_ASSETS_DIR: ""
@@ -118,6 +119,8 @@ jobs:
           version: "0.13.7"
       - name: Build tools
         run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          clang++ --version
           # The libraries the .app bundles and the tools AGENTS.md lists for a Mac. The app is built
           # with Apple's clang; the patch with Homebrew's LLVM, which patch_build.py finds off PATH.
           # The glyphs are drawn by rsvg-convert.
