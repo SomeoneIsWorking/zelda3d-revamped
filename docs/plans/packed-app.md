@@ -258,6 +258,14 @@ maintainer's:
 - Not run on a runner: anything that needs a dump (the setup, the input tests, the harness).
   Those stay on the maintainer's machines.
 
+### Seen (2026-12-18)
+- `v0.8.6` (commit 8e52b34): the AppImage from the tag's run (50247213304), its checksum and its
+  first run (`inputtest first-run-appimage` on the downloaded file) shown; the Windows zip built
+  here from the tag, the app and the tools run under Wine. The tag's macOS job failed (Xcode 16's
+  libc++ has no std::jthread; then Pillow's macOS wheels hold the runner's home folder, which the
+  private check refused); the zip from the dispatched run 50255310811 on 5ba800a, which differs
+  from the tag only by those two fixes, is attached by hand.
+
 ### Seen (2026-12-10)
 - The release, `v0.6.0` (commit 86d2949): built by the tag's workflow run (48622590668), which
   made the release from `docs/releases/v0.6.0.md`. The downloaded AppImage matches its
