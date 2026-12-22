@@ -36,6 +36,10 @@ PythonRandom::PythonRandom(std::string_view seed) {
   this->seed(key);
 }
 
+PythonRandom::PythonRandom(uint32_t seed) {
+  this->seed(std::span(&seed, 1));
+}
+
 void PythonRandom::seed(std::span<const uint32_t> key) {
   state_[0] = 19650218U;
   for (size_t i = 1; i < kState; ++i) {
@@ -101,6 +105,10 @@ size_t PythonRandom::below(size_t count) {
     value = next() >> (32U - bits);
   }
   return value;
+}
+
+int PythonRandom::between(int low, int high) {
+  return low + static_cast<int>(below(static_cast<size_t>(high - low) + 1));
 }
 
 size_t PythonRandom::weighted(std::span<const double> sums) {

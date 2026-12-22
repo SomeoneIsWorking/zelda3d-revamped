@@ -64,3 +64,4 @@ switches the picker over.
 ## Progress
 
 - 2026-12-22: `base`; the random numbers match Python's for string seeds.
+- 2026-12-22: `vegetation` begun: `base/vectors.hpp` sums as Python does (compensated), which the plants branch on.
