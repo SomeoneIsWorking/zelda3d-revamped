@@ -168,9 +168,11 @@ the host pass removes that work.
 Built the same day (fork `video_core: a lawn drawn at its marker's draw`, `app/src/lawn_host.cpp`,
 `patch/oot3d/lawn_grass.cpp`, `tools/z3dmods/lawn.py`):
 
-- Every tuft of every lawn scene is kept (Hyrule Field 349142, 5.7 MB on the host). Cells within
-  450 units of the eye draw all 80 blades, within 900 half, within 1500 a quarter; cells more than
-  about 66° off the camera's heading are skipped.
+- Every tuft of every lawn scene is kept (Hyrule Field 349142, 5.7 MB on the host). Each
+  blade goes at a distance of its own: all 80 stand to 370 units of the eye, then a share that falls
+  with the distance squared, none from 2600 (until 2026-12-22 whole cells stepped at 450, 900 and
+  1500: [issue 0086](../issues/0086-distant-grass-pops-in.md)); cells more than about 66° off the
+  camera's heading are skipped.
 - The marker's blades are grey (1 / `grass.TIP_LIGHT`) so the blade's lit tip stays under the
   vertex colour's clamp at 1; white blades drew the lawn a quarter darker at the tips.
 - Sway: two waves across the lawn per blade, in ticks, so in-betweens move with the draw fraction.
