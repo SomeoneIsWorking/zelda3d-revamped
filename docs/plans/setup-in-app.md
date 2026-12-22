@@ -74,7 +74,7 @@ switches the picker over.
 
 ### Formats
 
-- 2026-12-22: `formats`: the headers of the containers, textures, packs, fonts and messages.
+- 2026-12-22: `formats`: the containers, patches, textures, packs, fonts and messages, equal to Python's on a sample of both dumps. Archives, source checks and downloads next.
 
 ### Imaging
 
