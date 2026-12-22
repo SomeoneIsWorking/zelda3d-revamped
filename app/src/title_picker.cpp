@@ -93,7 +93,12 @@ TitlePicker::TitlePicker(const MenuCanvas &canvas, GameWindow &window, PadInput 
   TTF_SetFontWrapAlignment(font_, TTF_HORIZONTAL_ALIGN_CENTER);
   for (size_t i = 0; i < sides_.size(); ++i) {
     const GameSetup &game = library_.games()[i].setup;
-    sides_[i].item = std::make_unique<TitleItem>(renderer_, game.name, game.rom);
+    try {
+      sides_[i].item = std::make_unique<TitleItem>(renderer_, game.name, game.rom);
+    } catch (const std::exception &e) {
+      // The game stays on the picker by its name: its setup says what is wrong with the dump.
+      lucent::error("menu", "picker: no item for {}: {}", library_.games()[i].title, e.what());
+    }
   }
   // The input is the picker's.
   window_.setMenuPumps(true);
@@ -252,19 +257,30 @@ void TitlePicker::draw() {
     const float share = kStill + (kSelected - kStill) * side.chosen;
     const float radius = std::min(window.y, window.x * kWidest / kSelected) * share;
     const float swell = 0.5F - 0.5F * std::cos(glow_ * kCircle);
+    if (!side.item) {
+      continue;
+    }
     side.item->glow(middleOf(i, window), radius,
                     side.chosen * (kGlowLeast + (kGlowMost - kGlowLeast) * swell));
     side.item->draw(middleOf(i, window), radius, {side.turn, i != selected_}, side.shown);
   }
   if (!picking_) {
-    TTF_Text *const name = canvas_.label(canvas_.font(window.y * kNameShare),
-                                         library_.games()[selected_].title, kText);
-    TTF_SetTextWrapWidth(name, 0);
-    canvas_.draw(name, middleOf(selected_, window).x - textSize(name).x / 2.0F,
-                 window.y * kNameTop);
+    for (size_t i = 0; i < sides_.size(); ++i) {
+      if (i == selected_ || !sides_[i].item) {
+        drawName(i, window);
+      }
+    }
     hintLine(window, hints());
   }
   canvas_.present();
+}
+
+void TitlePicker::drawName(size_t index, SDL_FPoint window) const {
+  TTF_Text *const name =
+      canvas_.label(canvas_.font(window.y * kNameShare), library_.games()[index].title,
+                    index == selected_ ? kText : kDim);
+  TTF_SetTextWrapWidth(name, 0);
+  canvas_.draw(name, middleOf(index, window).x - textSize(name).x / 2.0F, window.y * kNameTop);
 }
 
 bool TitlePicker::setUp(size_t index) {

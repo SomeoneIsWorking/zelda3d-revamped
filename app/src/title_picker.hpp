@@ -49,6 +49,7 @@ public:
 
 private:
   struct Side {
+    // None for a dump it cannot be read from.
     std::unique_ptr<TitleItem> item;
     float turn = 0.0F;
     // How far it has come to being the selected one, 0 to 1.
@@ -62,6 +63,8 @@ private:
   // Moves the items on by the time since the last frame.
   void advance();
   void draw();
+  // The game's title under its item.
+  void drawName(size_t index, SDL_FPoint window) const;
   [[nodiscard]] SDL_FPoint middleOf(size_t index, SDL_FPoint window) const;
   [[nodiscard]] size_t sideAt(SDL_FPoint window, SDL_FPoint at) const;
   // What the bottom line says about the game the picker is on.

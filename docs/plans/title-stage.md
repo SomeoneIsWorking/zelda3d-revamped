@@ -19,6 +19,8 @@ Each game is shown by an item of its own, read from the player's dump and drawn 
 - Left and right (pad, keys) or a click on the other side select. A, Start, Enter or a click on the
   selected side picks: the other item fades, then the game starts. One game: its item in the middle.
 - X opens the selected game's options. A game not set up yet shows its item too; picking it sets it up.
+- A dump its item cannot be read from shows the game's title in its place, selected or not; picking it says what
+  is wrong with the dump (`inputtest setup-wrong-dump`).
 
 ## Design
 
