@@ -102,6 +102,7 @@
   - `folder_browser`: the in-window folder chooser, by pad, keys or mouse.
   - `mod_swap`: the running game's patch put in, taken out or read again from disk, and its texture pack turned on and off.
   - `options_menu`: one game's options screen, its categories down the left, on the picker and over a game.
+  - `keyboard_applet`, `keyboard_screen`: the console's software keyboard held for the player, and the screen that asks for the text (a file's name), typed or picked from a grid of keys.
   - `debug_tools`: the options' Debug category over a running game: the warp's places and times from the manifest asked of the patch through the link block, and one saved emulator state a game.
   - `title_picker`: the in-window title picker, both games running side by side on a slanted stage (menu canvas), pad and click.
   - `game_window`: the SDL3 window as the core's `EmuWindow`: native Vulkan surface, per-frame event pump, mouse touch, the menu request, fullscreen; the picker's pump.

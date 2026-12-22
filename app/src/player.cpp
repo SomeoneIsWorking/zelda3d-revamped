@@ -3,6 +3,7 @@
 #include "emulator.hpp"
 #include "game_options.hpp"
 #include "game_window.hpp"
+#include "keyboard_applet.hpp"
 #include "mod_swap.hpp"
 #include "pad_input.hpp"
 #include "slot_link.hpp"
@@ -43,6 +44,10 @@ Player::Left Player::run() {
     }
     if (settings || link_.takeOptionsRequest()) {
       left = Left::Settings;
+      break;
+    }
+    if (keyboard_.waiting()) {
+      left = Left::Keyboard;
       break;
     }
     if (window_.takeReportRequest()) {

@@ -22,6 +22,9 @@ namespace Core {
 class SectionReplay;
 class System;
 } // namespace Core
+namespace Frontend {
+class SoftwareKeyboard;
+}
 namespace VideoCore {
 class GPU;
 }
@@ -64,6 +67,10 @@ public:
   Emulator &operator=(const Emulator &) = delete;
   Emulator(Emulator &&) = delete;
   Emulator &operator=(Emulator &&) = delete;
+
+  // What answers when the game opens the console's keyboard; the core's own stand-in, which gives
+  // the console's user name, until one is set.
+  void setKeyboard(std::shared_ptr<Frontend::SoftwareKeyboard> keyboard);
 
   // What runFrames keeps of the last frame in frame(): nothing, both screens at the render scale,
   // or the top screen alone.

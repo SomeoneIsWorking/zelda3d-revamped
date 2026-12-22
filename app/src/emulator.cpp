@@ -131,6 +131,10 @@ Emulator::Emulator(const std::filesystem::path &rom, GameWindow &window)
   watches_ = std::make_unique<WriteWatches>(system_);
 }
 
+void Emulator::setKeyboard(std::shared_ptr<Frontend::SoftwareKeyboard> keyboard) {
+  system_.RegisterSoftwareKeyboard(std::move(keyboard));
+}
+
 uint8_t Emulator::systemLanguage() const {
   return static_cast<uint8_t>(Service::CFG::GetModule(system_)->GetSystemLanguage());
 }

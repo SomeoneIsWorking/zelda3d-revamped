@@ -13,6 +13,8 @@
 #include "game_options.hpp"
 #include "game_window.hpp"
 #include "hud.hpp"
+#include "keyboard_applet.hpp"
+#include "keyboard_screen.hpp"
 #include "lawn_host.hpp"
 #include "vine_host.hpp"
 #include "menu_canvas.hpp"
@@ -78,7 +80,7 @@ std::filesystem::path debugState(const AppConfig &config, const GameSetup &game)
 }
 
 // Plays a running game until the window closes or the menu is asked for. The game's options and
-// a bug report hold it for their screen on the menu canvas, then the same game plays on; options
+// a bug report, and a text the game asks for, hold it for their screen on the menu canvas, then the same game plays on; options
 // that change its screens make them again around it.
 void play(const AppConfig &config, GameWindow &window, PadInput &pad, Emulator &emulator,
           GameOptions &options, const std::string &title, const GameSetup &game) {
@@ -87,17 +89,22 @@ void play(const AppConfig &config, GameWindow &window, PadInput &pad, Emulator &
   const LawnHost lawn(emulator, manifest);
   const VineHost vines(emulator, manifest);
   DebugTools debug(emulator, manifest, debugState(config, game));
+  const auto keyboard = std::make_shared<KeyboardApplet>();
+  if (!config.font.empty()) {
+    emulator.setKeyboard(keyboard);
+  }
   while (!window.closeRequested()) {
     const GameScreens screens(window, emulator, manifest);
     SlotLink link(emulator, pad, manifest);
     const Hud hud(window, emulator, pad, link, screens, options, config.assets, manifest);
     const MouseAim aim(window, emulator, pad, link, manifest);
     FrameInterpolation interpolation(emulator, manifest);
-    Player player(emulator, window, mods, options, pad, link, interpolation, config.record);
+    Player player(emulator, window, mods, options, pad, link, interpolation, *keyboard,
+                  config.record);
     bool remake = false;
     while (!remake) {
       const Player::Left left = player.run();
-      if (left != Player::Left::Report && left != Player::Left::Settings) {
+      if (left == Player::Left::Closed || left == Player::Left::Menu) {
         return;
       }
       if (config.font.empty()) {
@@ -110,6 +117,8 @@ void play(const AppConfig &config, GameWindow &window, PadInput &pad, Emulator &
       if (left == Player::Left::Report) {
         const ReportedRun run{title, game, options, mods.patchOn(), mods.texturesOn()};
         (void)BugReportScreen(canvas, window, pad, emulator, config, run).run();
+      } else if (left == Player::Left::Keyboard) {
+        KeyboardScreen(canvas, window, pad, *keyboard).run();
       } else {
         const GameSetup before = options.setup();
         (void)OptionsMenu(canvas, window, pad, options, title, false, &debug).run();
