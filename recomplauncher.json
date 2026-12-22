@@ -1,0 +1,356 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Zelda 3D: Revamped",
+  "repo": "SomeoneIsWorking/zelda3d-revamped",
+  "inputs": [
+    {
+      "id": "oot3d",
+      "role": "game",
+      "label": "Your Ocarina of Time 3D dump (.3ds or .cci, USA)",
+      "help": "A decrypted dump of your own cartridge.",
+      "formats": [{"type": "file", "extensions": ["3ds", "cci"]}],
+      "check": {"ids": ["0004000000033500"]},
+      "dumps": [{"name": "USA", "size": 536870912, "crc32": "2AC8AA30"}]
+    },
+    {
+      "id": "mm3d",
+      "role": "game",
+      "label": "Your Majora's Mask 3D dump (.3ds or .cci, USA, Rev 1)",
+      "help": "A decrypted dump of your own cartridge.",
+      "formats": [{"type": "file", "extensions": ["3ds", "cci"]}],
+      "check": {"ids": ["0004000000125500"]},
+      "dumps": [{"name": "USA, Rev 1", "size": 1073741824, "crc32": "391E9FBE"}]
+    },
+    {
+      "id": "mods",
+      "role": "other",
+      "optional": true,
+      "label": "Your texture packs folder",
+      "help": "Optional: the folder your texture pack downloads are in. An archive in it is unpacked beside itself.",
+      "formats": [{"type": "folder"}]
+    }
+  ],
+  "start": {
+    "program": ["zelda3d-revamped.exe", "zelda3d-revamped.app", "zelda3d-revamped-x86_64.AppImage"],
+    "args": ["--mods={input:mods}"]
+  },
+  "prepare": {
+    "program": ["zelda3d-revamped.exe", "zelda3d-revamped.app", "zelda3d-revamped-x86_64.AppImage"],
+    "args": ["--prepare", "--oot3d={input:oot3d}", "--mm3d={input:mm3d}", "--mods={input:mods}"],
+    "label": "The game's world, text and menus, made from your dump"
+  },
+  "games": [
+    {
+      "id": "oot3d",
+      "name": "Ocarina of Time 3D",
+      "console": "3ds",
+      "args": ["--play=oot3d", "--oot3d={input:oot3d}"],
+      "inputs": ["oot3d"],
+      "saves": [
+        "{data}/Azahar/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00033500/data"
+      ]
+    },
+    {
+      "id": "mm3d",
+      "name": "Majora's Mask 3D",
+      "console": "3ds",
+      "args": ["--play=mm3d", "--mm3d={input:mm3d}"],
+      "inputs": ["mm3d"],
+      "saves": [
+        "{data}/Azahar/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00125500/data"
+      ]
+    }
+  ],
+  "saves": [
+    "{data}/Azahar/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00033500/data",
+    "{data}/Azahar/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00125500/data"
+  ],
+  "config": [
+    {"id": "window", "format": "json", "file": [{"path": "{data}/window.json"}]},
+    {"id": "oot3d", "format": "json", "file": [{"path": "{data}/options/oot3d.json"}]},
+    {"id": "mm3d", "format": "json", "file": [{"path": "{data}/options/mm3d.json"}]}
+  ],
+  "settings": [
+    {
+      "id": "window",
+      "label": "Window",
+      "group": "Window",
+      "in": "window",
+      "help": "F11 changes it in the game too.",
+      "choices": [
+        {"label": "Full screen", "set": {"fullscreen": "true"}},
+        {"label": "Window", "set": {"fullscreen": "false"}}
+      ],
+      "defaults": {"fullscreen": "true"}
+    },
+    {
+      "id": "oot3d_resolution",
+      "label": "Resolution",
+      "group": "Ocarina of Time 3D",
+      "in": "oot3d",
+      "help": "What the game is drawn at. Auto follows the window's size.",
+      "choices": [
+        {"label": "Auto", "set": {"resolution": "0"}},
+        {"label": "1x (240p)", "set": {"resolution": "1"}},
+        {"label": "2x (480p)", "set": {"resolution": "2"}},
+        {"label": "3x (720p)", "set": {"resolution": "3"}},
+        {"label": "4x (960p)", "set": {"resolution": "4"}},
+        {"label": "5x (1200p)", "set": {"resolution": "5"}},
+        {"label": "6x (1440p)", "set": {"resolution": "6"}},
+        {"label": "7x (1680p)", "set": {"resolution": "7"}},
+        {"label": "8x (1920p)", "set": {"resolution": "8"}},
+        {"label": "9x (2160p)", "set": {"resolution": "9"}},
+        {"label": "10x (2400p)", "set": {"resolution": "10"}}
+      ],
+      "defaults": {"resolution": "0"}
+    },
+    {
+      "id": "oot3d_frame_interpolation",
+      "label": "Frame interpolation",
+      "group": "Ocarina of Time 3D",
+      "in": "oot3d",
+      "help": "60 frames a second over the game's own 30. Off: the original rate.",
+      "choices": [
+        {"label": "Off", "set": {"frame_interpolation": "0"}},
+        {"label": "On", "set": {"frame_interpolation": "1"}}
+      ],
+      "defaults": {"frame_interpolation": "1"}
+    },
+    {
+      "id": "oot3d_textures",
+      "label": "Texture pack",
+      "group": "Ocarina of Time 3D",
+      "in": "oot3d",
+      "help": "The images of your texture pack and of the menus. Off: the 3DS's own.",
+      "choices": [{"label": "Off", "set": {"textures": "0"}}, {"label": "On", "set": {"textures": "1"}}],
+      "defaults": {"textures": "1"}
+    },
+    {
+      "id": "oot3d_stair_steps",
+      "label": "Stepped stairs",
+      "group": "Ocarina of Time 3D",
+      "in": "oot3d",
+      "help": "Real steps in place of the painted ramps.",
+      "choices": [
+        {"label": "Off", "set": {"stair_steps": "0"}},
+        {"label": "Stone small", "set": {"stair_steps": "1"}},
+        {"label": "Stone medium", "set": {"stair_steps": "2"}},
+        {"label": "Stone large", "set": {"stair_steps": "3"}},
+        {"label": "Painted small", "set": {"stair_steps": "4"}},
+        {"label": "Painted medium", "set": {"stair_steps": "5"}},
+        {"label": "Painted large", "set": {"stair_steps": "6"}}
+      ],
+      "defaults": {"stair_steps": "2"}
+    },
+    {
+      "id": "oot3d_climbing_vines",
+      "label": "Climbing vines",
+      "group": "Ocarina of Time 3D",
+      "in": "oot3d",
+      "help": "Ivy grown over the climbing walls, or the flat vines with their seams fixed.",
+      "choices": [
+        {"label": "Seam fix", "set": {"climbing_vines": "0"}},
+        {"label": "Ivy", "set": {"climbing_vines": "1"}}
+      ],
+      "defaults": {"climbing_vines": "1"}
+    },
+    {
+      "id": "oot3d_cutscene_skip",
+      "label": "Cutscene skip (Start)",
+      "group": "Ocarina of Time 3D",
+      "in": "oot3d",
+      "help": "Start ends a cutscene where watching it would.",
+      "choices": [{"label": "Off", "set": {"cutscene_skip": "0"}}, {"label": "On", "set": {"cutscene_skip": "1"}}],
+      "defaults": {"cutscene_skip": "1"}
+    },
+    {
+      "id": "oot3d_quick_text",
+      "label": "Quick Text",
+      "group": "Ocarina of Time 3D",
+      "in": "oot3d",
+      "help": "Text boxes fill at once.",
+      "choices": [{"label": "Off", "set": {"quick_text": "0"}}, {"label": "On", "set": {"quick_text": "1"}}],
+      "defaults": {"quick_text": "1"}
+    },
+    {
+      "id": "oot3d_autosave",
+      "label": "Autosave after each scene change",
+      "group": "Ocarina of Time 3D",
+      "in": "oot3d",
+      "help": "Saves after each scene change.",
+      "choices": [{"label": "Off", "set": {"autosave": "0"}}, {"label": "On", "set": {"autosave": "1"}}],
+      "defaults": {"autosave": "0"}
+    },
+    {
+      "id": "oot3d_resume_where_saved",
+      "label": "Resume where you saved",
+      "group": "Ocarina of Time 3D",
+      "in": "oot3d",
+      "help": "A loaded save starts where you saved. Off: at the game's own entrance.",
+      "choices": [
+        {"label": "Off", "set": {"resume_where_saved": "0"}},
+        {"label": "On", "set": {"resume_where_saved": "1"}}
+      ],
+      "defaults": {"resume_where_saved": "1"}
+    },
+    {
+      "id": "oot3d_faster_push",
+      "label": "Faster block pushing",
+      "group": "Ocarina of Time 3D",
+      "in": "oot3d",
+      "help": "Blocks are pushed at twice the speed.",
+      "choices": [{"label": "Off", "set": {"faster_push": "0"}}, {"label": "On", "set": {"faster_push": "1"}}],
+      "defaults": {"faster_push": "1"}
+    },
+    {
+      "id": "oot3d_faster_climb",
+      "label": "Faster climbing",
+      "group": "Ocarina of Time 3D",
+      "in": "oot3d",
+      "help": "Link climbs at twice the speed.",
+      "choices": [{"label": "Off", "set": {"faster_climb": "0"}}, {"label": "On", "set": {"faster_climb": "1"}}],
+      "defaults": {"faster_climb": "1"}
+    },
+    {
+      "id": "oot3d_faster_crawl",
+      "label": "Faster crawling",
+      "group": "Ocarina of Time 3D",
+      "in": "oot3d",
+      "help": "Link crawls at twice the speed.",
+      "choices": [{"label": "Off", "set": {"faster_crawl": "0"}}, {"label": "On", "set": {"faster_crawl": "1"}}],
+      "defaults": {"faster_crawl": "1"}
+    },
+    {
+      "id": "oot3d_mouse_sensitivity",
+      "label": "Mouse sensitivity",
+      "group": "Ocarina of Time 3D",
+      "in": "oot3d",
+      "help": "How fast the mouse turns the camera and aims.",
+      "choices": [
+        {"label": "0.25x", "set": {"mouse_sensitivity": "0"}},
+        {"label": "0.5x", "set": {"mouse_sensitivity": "1"}},
+        {"label": "0.75x", "set": {"mouse_sensitivity": "2"}},
+        {"label": "1x", "set": {"mouse_sensitivity": "3"}},
+        {"label": "1.5x", "set": {"mouse_sensitivity": "4"}},
+        {"label": "2x", "set": {"mouse_sensitivity": "5"}},
+        {"label": "3x", "set": {"mouse_sensitivity": "6"}},
+        {"label": "4x", "set": {"mouse_sensitivity": "7"}}
+      ],
+      "defaults": {"mouse_sensitivity": "3"}
+    },
+    {
+      "id": "mm3d_resolution",
+      "label": "Resolution",
+      "group": "Majora's Mask 3D",
+      "in": "mm3d",
+      "help": "What the game is drawn at. Auto follows the window's size.",
+      "choices": [
+        {"label": "Auto", "set": {"resolution": "0"}},
+        {"label": "1x (240p)", "set": {"resolution": "1"}},
+        {"label": "2x (480p)", "set": {"resolution": "2"}},
+        {"label": "3x (720p)", "set": {"resolution": "3"}},
+        {"label": "4x (960p)", "set": {"resolution": "4"}},
+        {"label": "5x (1200p)", "set": {"resolution": "5"}},
+        {"label": "6x (1440p)", "set": {"resolution": "6"}},
+        {"label": "7x (1680p)", "set": {"resolution": "7"}},
+        {"label": "8x (1920p)", "set": {"resolution": "8"}},
+        {"label": "9x (2160p)", "set": {"resolution": "9"}},
+        {"label": "10x (2400p)", "set": {"resolution": "10"}}
+      ],
+      "defaults": {"resolution": "0"}
+    },
+    {
+      "id": "mm3d_frame_interpolation",
+      "label": "Frame interpolation",
+      "group": "Majora's Mask 3D",
+      "in": "mm3d",
+      "help": "60 frames a second over the game's own 30. Off: the original rate.",
+      "choices": [
+        {"label": "Off", "set": {"frame_interpolation": "0"}},
+        {"label": "On", "set": {"frame_interpolation": "1"}}
+      ],
+      "defaults": {"frame_interpolation": "1"}
+    },
+    {
+      "id": "mm3d_textures",
+      "label": "Texture pack",
+      "group": "Majora's Mask 3D",
+      "in": "mm3d",
+      "help": "The images of your texture pack and of the menus. Off: the 3DS's own.",
+      "choices": [{"label": "Off", "set": {"textures": "0"}}, {"label": "On", "set": {"textures": "1"}}],
+      "defaults": {"textures": "1"}
+    },
+    {
+      "id": "mm3d_stair_steps",
+      "label": "Stepped stairs",
+      "group": "Majora's Mask 3D",
+      "in": "mm3d",
+      "help": "Real steps in place of the painted ramps.",
+      "choices": [
+        {"label": "Off", "set": {"stair_steps": "0"}},
+        {"label": "Stone small", "set": {"stair_steps": "1"}},
+        {"label": "Stone medium", "set": {"stair_steps": "2"}},
+        {"label": "Stone large", "set": {"stair_steps": "3"}},
+        {"label": "Painted small", "set": {"stair_steps": "4"}},
+        {"label": "Painted medium", "set": {"stair_steps": "5"}},
+        {"label": "Painted large", "set": {"stair_steps": "6"}}
+      ],
+      "defaults": {"stair_steps": "2"}
+    },
+    {
+      "id": "mm3d_cutscene_skip",
+      "label": "Cutscene skip (Start)",
+      "group": "Majora's Mask 3D",
+      "in": "mm3d",
+      "help": "Start ends a cutscene where watching it would.",
+      "choices": [{"label": "Off", "set": {"cutscene_skip": "0"}}, {"label": "On", "set": {"cutscene_skip": "1"}}],
+      "defaults": {"cutscene_skip": "1"}
+    },
+    {
+      "id": "mm3d_quick_text",
+      "label": "Quick Text",
+      "group": "Majora's Mask 3D",
+      "in": "mm3d",
+      "help": "Text boxes fill at once.",
+      "choices": [{"label": "Off", "set": {"quick_text": "0"}}, {"label": "On", "set": {"quick_text": "1"}}],
+      "defaults": {"quick_text": "1"}
+    },
+    {
+      "id": "mm3d_autosave",
+      "label": "Autosave after each scene change",
+      "group": "Majora's Mask 3D",
+      "in": "mm3d",
+      "help": "Saves after each scene change.",
+      "choices": [{"label": "Off", "set": {"autosave": "0"}}, {"label": "On", "set": {"autosave": "1"}}],
+      "defaults": {"autosave": "0"}
+    },
+    {
+      "id": "mm3d_mouse_sensitivity",
+      "label": "Mouse sensitivity",
+      "group": "Majora's Mask 3D",
+      "in": "mm3d",
+      "help": "How fast the mouse turns the camera and aims.",
+      "choices": [
+        {"label": "0.25x", "set": {"mouse_sensitivity": "0"}},
+        {"label": "0.5x", "set": {"mouse_sensitivity": "1"}},
+        {"label": "0.75x", "set": {"mouse_sensitivity": "2"}},
+        {"label": "1x", "set": {"mouse_sensitivity": "3"}},
+        {"label": "1.5x", "set": {"mouse_sensitivity": "4"}},
+        {"label": "2x", "set": {"mouse_sensitivity": "5"}},
+        {"label": "3x", "set": {"mouse_sensitivity": "6"}},
+        {"label": "4x", "set": {"mouse_sensitivity": "7"}}
+      ],
+      "defaults": {"mouse_sensitivity": "3"}
+    }
+  ],
+  "folders": {"logs": [{"path": "{data}/Azahar/log"}]},
+  "exit_codes": {
+    "3": "That game file isn't the dump this plays. It needs the decrypted USA release of Ocarina of Time 3D, or the USA Rev 1 release of Majora's Mask 3D. Pick it again on the game's page.",
+    "4": "Your saves from the app outside RecompLauncher could not be copied, so the game was not started without them. Free some space on the drive and press Play again."
+  },
+  "system": {
+    "windows": {"version": "10", "graphics": {"vulkan": "1.1"}},
+    "linux": {"glibc": "2.39", "graphics": {"vulkan": "1.1"}}
+  }
+}

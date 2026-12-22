@@ -16,7 +16,12 @@ Your computer needs Vulkan (on a Mac, Apple silicon is enough).
      start it.
    - **macOS**, Apple silicon: `zelda3d-revamped-macos-arm64.zip`. Unzip it; the first time,
      right-click `zelda3d-revamped.app` and choose Open.
-2. Choose the folder that holds your dumps.
+2. Choose the folder that holds your dumps. To check a dump first, compare its CRC32, taken of the whole
+   decrypted `.3ds` or `.cci` file:
+   - Ocarina of Time 3D (USA): `2AC8AA30`
+   - Majora's Mask 3D (USA) (Rev 1): `391E9FBE`
+
+   A trimmed or otherwise different file of the same edition has another CRC32 and still works.
 3. Pick a game. The first time, the app sets it up and downloads the base mods it uses from their
    authors' releases, so be online.
 

@@ -13,6 +13,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace z3d::setup {
 
@@ -29,6 +30,9 @@ inline constexpr std::array kGames{
     GameName{"oot3d", "Ocarina of Time 3D", bgcheck::Game::Ocarina, "Arimo-Medium.ttf"},
     GameName{"mm3d", "Majora's Mask 3D", bgcheck::Game::Majora, "Jost-SemiBold.ttf"},
 };
+
+// The game of that name; throws for another.
+[[nodiscard]] const GameName &gameNamed(std::string_view name);
 
 // The mod a set stands on: whole files the player has or the setup downloads.
 struct BaseMod {
@@ -51,11 +55,19 @@ struct PackOf {
   std::optional<std::string> fixes;
 };
 
+// A whole decrypted dump of the set's edition, told to the player so they can compare theirs. It is
+// not what a dump is judged by: another file of the same code plays too.
+struct KnownDump {
+  int64_t size = 0;
+  std::string crc32;
+};
+
 struct GameSet {
   const GameName *game = nullptr;
   std::string titleId;
   // The dump the set is made for, in the player's words.
   std::string dump;
+  std::vector<KnownDump> knownDumps;
   std::string codeDigest;
   BaseMod base;
   std::optional<PackOf> textures;

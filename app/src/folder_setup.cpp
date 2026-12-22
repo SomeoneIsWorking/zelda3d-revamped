@@ -30,6 +30,8 @@ struct Ask {
   const char *label;
   const char *hint;
   const char *browserHeading;
+  // Whether the dumps we know are listed under the hint.
+  bool listsDumps;
 };
 
 constexpr const char *kTitle = "Zelda3D: Revamped";
@@ -42,15 +44,27 @@ constexpr const char *kFooterAgain =
 constexpr std::array kAsks{
     Ask{"--roms", &setup::PlayerFiles::roms, &setup::PlayerFiles::takeRoms,
         "Where are your 3DS games?", "The folder with your game dumps (.3ds or .cci)",
-        "Zelda3D: Revamped plays Ocarina of Time 3D and Majora's Mask 3D from your own dumps.",
-        "Your games folder"},
+        "Plays these, from your own dumps (CRC32 of the whole decrypted file):",
+        "Your games folder", true},
     Ask{"--mods", &setup::PlayerFiles::mods, &setup::PlayerFiles::takeMods,
         "Where are your mod downloads?", "The folder with your mod downloads",
         "Optional: a texture pack, or a base mod you downloaded yourself. Setting a game up "
         "downloads the base mods it has no copy of. A .zip, .tar or .7z left there is unpacked "
         "for you.",
-        "Your mods folder"},
+        "Your mods folder", false},
 };
+
+// Each game's edition with the CRC32 of its dump, a line each.
+std::string knownDumps(const setup::Kit &kit) {
+  std::string lines;
+  for (const setup::GameName &game : setup::kGames) {
+    const setup::GameSet set = setup::GameSet::load(kit, game);
+    for (const setup::KnownDump &dump : set.knownDumps) {
+      lines += "\n" + set.dump + ": " + dump.crc32;
+    }
+  }
+  return lines;
+}
 
 // Where the browser opens.
 std::filesystem::path home() {
@@ -72,6 +86,9 @@ bool ask(const Ask &what, FolderSetup::Asking asking, GameWindow &window, const 
   screen.message = what.message;
   const std::string now = lucent::text::utf8((player.*what.kept)());
   screen.hint = now.empty() ? std::string(what.hint) : kNow + now + "\n" + what.hint;
+  if (what.listsDumps) {
+    screen.hint += knownDumps(player.kit());
+  }
   lucent::info("menu", "folders: {} is {}", what.flag, now.empty() ? "not set" : now);
   screen.footer = asking == FolderSetup::Asking::Again ? kFooterAgain : kFooter;
   screen.files = {setup_ui::FileSpec{what.flag, "", what.label}};

@@ -1,6 +1,7 @@
 {
   "title_id": "0004000000033500",
   "dump": "Ocarina of Time 3D (USA)",
+  "dumps": [{"size": 536870912, "crc32": "2AC8AA30"}],
   "code_sha256": "ef210566e1d9d16879a746dfb063fcbad232f0171d860de906531ecc526cc020",
   "base": {
     "name": "The One Screen alpha 1.1.12 (toadalle, MIT code)",

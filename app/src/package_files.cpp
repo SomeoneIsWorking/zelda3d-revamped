@@ -22,15 +22,14 @@ fs::path programFolder() {
   return folder == nullptr ? fs::path() : setup::utf8Path(folder);
 }
 
-fs::path dataFolder() {
+// The players' data folder on this system, made or not; nothing when the system names none.
+std::optional<fs::path> dataFolder() {
 #ifdef _WIN32
-  char *folder = SDL_GetPrefPath(nullptr, kPlayerData);
-  if (folder == nullptr) {
-    throw std::runtime_error(std::string("no folder for the player's data: ") + SDL_GetError());
+  const wchar_t *data = _wgetenv(L"APPDATA");
+  if (data == nullptr || *data == L'\0') {
+    return std::nullopt;
   }
-  const fs::path path = setup::utf8Path(folder);
-  SDL_free(folder);
-  return path;
+  return fs::path(data) / kPlayerData;
 #else
   // On macOS too, where the first releases kept it.
   if (const char *data = std::getenv("XDG_DATA_HOME"); data != nullptr && *data != '\0') {
@@ -38,7 +37,7 @@ fs::path dataFolder() {
   }
   const char *home = std::getenv("HOME");
   if (home == nullptr || *home == '\0') {
-    throw std::runtime_error("no folder for the player's data: HOME is not set");
+    return std::nullopt;
   }
   return fs::path(home) / ".local" / "share" / kPlayerData;
 #endif
@@ -51,11 +50,42 @@ std::optional<PackageFiles> PackageFiles::beside() {
   if (folder.empty() || !fs::is_directory(folder / "kit")) {
     return std::nullopt;
   }
-  const fs::path portable = folder / "user";
   return PackageFiles{.kit = folder / "kit",
                       .font = folder / "fonts" / "OpenSans-Bold.ttf",
                       .assets = folder / "assets",
-                      .user = fs::is_directory(portable) ? portable : dataFolder()};
+                      .portable = folder / "user"};
+}
+
+fs::path PackageFiles::user() const {
+  if (fs::is_directory(portable)) {
+    return portable;
+  }
+#ifdef _WIN32
+  char *folder = SDL_GetPrefPath(nullptr, kPlayerData);
+  if (folder == nullptr) {
+    throw std::runtime_error(std::string("no folder for the player's data: ") + SDL_GetError());
+  }
+  const fs::path path = setup::utf8Path(folder);
+  SDL_free(folder);
+  return path;
+#else
+  const std::optional<fs::path> data = dataFolder();
+  if (!data) {
+    throw std::runtime_error("no folder for the player's data: HOME is not set");
+  }
+  return *data;
+#endif
+}
+
+std::vector<fs::path> PackageFiles::usersThere() const {
+  std::vector<fs::path> there;
+  if (fs::is_directory(portable)) {
+    there.push_back(portable);
+  }
+  if (const std::optional<fs::path> data = dataFolder(); data && fs::is_directory(*data)) {
+    there.push_back(*data);
+  }
+  return there;
 }
 
 void PackageFiles::offerVulkan() {

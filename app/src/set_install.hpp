@@ -79,7 +79,14 @@ private:
 // Makes the set of the game `config` names, a line a stage on standard output (--set-up); the
 // process's exit status.
 [[nodiscard]] int setUpAlone(const AppConfig &config);
+// The same for every dump `config` was handed (--prepare), as a launcher's setup step: its lines
+// are "progress <0..1> <text>", and "wrong-input <game> <why>" for a dump that is another. A set
+// that is there and made from the same is left alone.
+[[nodiscard]] int prepareAlone(const AppConfig &config);
 // The player's folders as they are kept, with those `config` was given.
 void takeFolders(setup::PlayerFiles &player, const AppConfig &config);
+// The dumps and mods folder `config` was handed for --play. A dump that is not its game's is
+// Refused; with another mods folder than the last, the sets are missing until made again from it.
+void takeHanded(const setup::Kit &kit, setup::PlayerFiles &player, const AppConfig &config);
 
 } // namespace z3d::app

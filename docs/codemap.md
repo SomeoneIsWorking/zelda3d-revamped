@@ -32,6 +32,7 @@
 - `tools/z3dmods/desktop_container.py`: a container of the oldest distribution the package runs on (`packaging/Containerfile.desktop`), where the input test starts the AppImage.
 - `tools/z3dmods/host_install.py`: `z3dmods shortcut --host`: the package in another machine's `~/Games/z3d`, the player's data there kept and copied aside, with its shortcuts.
 - `tools/z3dmods/package.py`: `z3dmods package`: the Linux package folder (an AppDir): app, every library it links but the C and C++ runtimes, the kit, assets, the source's commits (`SOURCE.txt`) and the licences of what is not ours (`licenses/`); and the AppImage of that folder. Refuses a package that needs a newer glibc than the container's or names this machine's folders.
+- `tools/z3dmods/launcher_file.py`: `recomplauncher.json` (repository root, what RecompLauncher and Quiver Launcher read) into every package, refused when a setting of it no longer matches the games' options.
 - `tools/z3dmods/sources.py`: the checkouts the app is built from besides this one (the core, Lucent, setup-ui, bug-report, RmlUi, port-assets) and the AppImage runtime: where each lives, the revision `z3dmods sources` fetches where one is missing, and the commit a build names as its source.
 - `.github/workflows/release.yml`: the hosted build of the package, by hand or from a release tag (plans/packed-app.md, "The release"); `packaging/Containerfile.glyphs` is its ImageMagick.
 - `docs/releases/<tag>.md`: a release's notes.
@@ -61,7 +62,7 @@
   - `imaging`: images and their filters, outline-font text, the menu textures' edits and prompts, the HUD's icons, the games' text and fonts, the pack's moved images.
   - `models`: CMB models, ZSI rooms and collision, the stairs and their stone, the ground, grass and lawns.
   - `vegetation`: ivy, moss and its hanging stems, chains, chests.
-  - `install`: the player's folders and dumps, and `setUp`, the one call that makes a set and swaps it in.
+  - `install`: the player's folders and dumps (`dump`: one read and checked against its set), and `setUp`, the one call that makes a set and swaps it in.
 - `app/`: `z3d`, a frontend linked to Azahar's core (the fork's installed `AzaharCore` package): a window to play in, or hidden and driven by stdin lines.
   - `app_config`: the typed command line; a game's setup (ROM, layout, textures).
   - `core_settings`: the core's settings and user path from the config, applied first; a game's settings before it loads.
@@ -72,12 +73,13 @@
   - `hud`: the play HUD for every game: element kinds (hearts, meter, counter, button, prompt, panel) read from guest memory and the item slots by the game's table (`patch/<game>/hud.toml`) and drawn as quads of the atlas.
   - `hud_atlas`: port-assets SVGs, lettering and item icons rasterized at the window's size into the image the core draws.
   - `prompt_art`: the port-assets set and file of each pad glyph, key cap and mouse button a prompt draws, and their loader.
-  - `set_install`: whether a game's set in the user folder is the one the setup makes now (missing, or made from other inputs), and the setup run on a thread of its own when it is not; `--set-up`, the same without a window.
+  - `set_install`: whether a game's set in the user folder is the one the setup makes now (missing, or made from other inputs), and the setup run on a thread of its own when it is not; `--set-up` and a launcher's `--prepare`, the same without a window.
   - `bug_report_screen`: B's bug report: holds the game, captures screens, state, log and facts into a `lucent::bug_report` draft, the state on a worker, and the shared RmlUi form (`shared/bug-report`) for the player's words.
   - `rml_host`: RmlUi on the menu canvas's renderer (RmlUi's own SDL backends), a context the window's size, the menu font.
   - `menu_canvas`: the SDL renderer and outline font the picker and its screens draw with between games, the font per size and the labels kept between frames, and their hint lines (pad glyphs or key caps by the last device); `MenuMeter`, a screen's cost a frame.
   - `folder_setup`: the first run's questions (dump folder, mods folder) on the shared setup screen (`shared/setup-ui`), answered in the folder browser and kept by `setup::PlayerFiles`.
   - `package_files`: what a package's app finds beside itself: the kit, the fonts, port-assets, and where the player's data is.
+  - `saves_copy`: each game's saves copied from the app's ordinary user folder into a launcher's empty one.
   - `folder_browser`: the in-window folder chooser, by pad, keys or mouse.
   - `mod_swap`: the running game's patch put in, taken out or read again from disk, and its texture pack turned on and off.
   - `options_menu`: one game's options screen, its categories down the left, on the picker and over a game.

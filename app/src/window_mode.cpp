@@ -16,8 +16,9 @@ constexpr const char *kFullscreen = "fullscreen";
 
 } // namespace
 
-WindowMode::WindowMode(std::filesystem::path stored) : stored_(std::move(stored)) {
-  if (stored_.empty()) {
+WindowMode::WindowMode(std::filesystem::path stored, bool startFullscreen)
+    : stored_(std::move(stored)) {
+  if (stored_.empty() || startFullscreen) {
     return;
   }
   std::ifstream file(stored_);

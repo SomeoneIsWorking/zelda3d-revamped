@@ -15,9 +15,10 @@ from __future__ import annotations
 import re
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
-from z3dmods import app, config, package, shortcut, sources
+from z3dmods import app, config, launcher_file, package, shortcut, sources
 from z3dmods.config import Config
 
 ZIP = f"{config.PRODUCT}-macos-arm64.zip"
@@ -163,5 +164,10 @@ def build(cfg: Config, bundle: Path) -> Path:
     archive = bundle.with_name(ZIP)
     archive.unlink(missing_ok=True)
     print(f"package: zipping {archive.name}", flush=True)
-    _run("ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", str(bundle), str(archive))
+    # The app with the launcher's file beside it, both at the top of the zip.
+    with tempfile.TemporaryDirectory(dir=bundle.parent) as staged:
+        top = Path(staged)
+        launcher_file.place(cfg, resources / "kit", top)
+        _run("ditto", str(bundle), str(top / bundle.name))
+        _run("ditto", "-c", "-k", "--sequesterRsrc", str(top), str(archive))
     return archive

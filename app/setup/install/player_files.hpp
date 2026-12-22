@@ -1,4 +1,5 @@
-// The player's folders, kept in their user folder's folders.json, and the dumps in one of them.
+// The player's folders, kept in their user folder's folders.json, and the dumps in one of them or
+// handed over one by one.
 #pragma once
 
 #include "base/kit.hpp"
@@ -19,6 +20,9 @@ public:
   // `user` is the app's user folder.
   PlayerFiles(const Kit &kit, std::filesystem::path user);
 
+  [[nodiscard]] const Kit &kit() const {
+    return kit_;
+  }
   // The folder of the player's dumps; empty until it is set.
   [[nodiscard]] const std::filesystem::path &roms() const {
     return roms_;
@@ -33,6 +37,9 @@ public:
   // Each keeps the folder; one without a dump of ours is Refused.
   void takeRoms(const std::filesystem::path &folder);
   void takeMods(const std::filesystem::path &folder);
+  // Keeps the file as the dump of that game, wherever it lies, until another folder is taken; one
+  // that is not the dump its set is made from is Refused.
+  void takeDump(const GameName &game, const std::filesystem::path &file);
 
 private:
   void keep() const;
@@ -41,6 +48,8 @@ private:
   std::filesystem::path user_;
   std::filesystem::path roms_;
   std::filesystem::path mods_;
+  // The dumps handed over, by title; dumps_ holds them too.
+  std::map<std::string, std::filesystem::path> handed_;
   std::map<std::string, std::filesystem::path> dumps_;
 };
 

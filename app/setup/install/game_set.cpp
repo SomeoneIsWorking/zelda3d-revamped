@@ -1,5 +1,6 @@
 #include "install/game_set.hpp"
 
+#include <algorithm>
 #include <charconv>
 #include <stdexcept>
 
@@ -37,6 +38,15 @@ source_check::Source sourceOf(const json::Value &table) {
           .origin = json::string(json::at(table, "from"))};
 }
 
+std::vector<KnownDump> dumpsOf(const json::Value &table) {
+  std::vector<KnownDump> found;
+  for (const json::Value &dump : json::array(table)) {
+    found.push_back({.size = json::integer(json::at(dump, "size")),
+                     .crc32 = json::string(json::at(dump, "crc32"))});
+  }
+  return found;
+}
+
 BaseMod baseMod(const json::Value &table) {
   BaseMod base{.source = sourceOf(table),
                .codePatch = json::string(json::at(table, "code_patch")),
@@ -60,11 +70,20 @@ BaseMod baseMod(const json::Value &table) {
 
 } // namespace
 
+const GameName &gameNamed(std::string_view name) {
+  const auto *const found = std::ranges::find(kGames, name, &GameName::name);
+  if (found == kGames.end()) {
+    throw std::invalid_argument("no set for a game named " + std::string(name));
+  }
+  return *found;
+}
+
 GameSet GameSet::load(const Kit &kit, const GameName &game) {
   const json::Value table = kit.table("sets/" + std::string(game.name) + ".json");
   GameSet set{.game = &game,
               .titleId = json::string(json::at(table, "title_id")),
               .dump = json::string(json::at(table, "dump")),
+              .knownDumps = dumpsOf(json::at(table, "dumps")),
               .codeDigest = json::string(json::at(table, "code_sha256")),
               .base = baseMod(json::at(table, "base")),
               .textures = {},

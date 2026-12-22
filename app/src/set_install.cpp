@@ -1,5 +1,6 @@
 #include "set_install.hpp"
 
+#include "game_library.hpp"
 #include "game_window.hpp"
 #include "pad_input.hpp"
 
@@ -12,26 +13,20 @@
 #include <lucent/text.h>
 
 #include <algorithm>
+#include <format>
 #include <fstream>
 #include <iostream>
 #include <iterator>
 #include <sstream>
 #include <stdexcept>
 #include <string_view>
+#include <vector>
 
 namespace z3d::app {
 namespace {
 
 // The manifest's key for what the set was made from (tools/z3dmods/set_inputs.py KEY).
 constexpr std::string_view kInputs = "inputs";
-
-const setup::GameName &gameNamed(std::string_view name) {
-  const auto *const game = std::ranges::find(setup::kGames, name, &setup::GameName::name);
-  if (game == setup::kGames.end()) {
-    throw std::invalid_argument("no set for a game named " + std::string(name));
-  }
-  return *game;
-}
 
 setup::AppKeys appKeys() {
   std::ostringstream listing;
@@ -82,7 +77,7 @@ std::string SetInstall::lastLine() const {
 
 void SetInstall::work(const std::string &name) {
   try {
-    setup::setUp(kit_, gameNamed(name), player_, userDir_, appKeys(),
+    setup::setUp(kit_, setup::gameNamed(name), player_, userDir_, appKeys(),
                  [this](const std::string &line) {
                    say(line);
                  });
@@ -133,12 +128,86 @@ void takeFolders(setup::PlayerFiles &player, const AppConfig &config) {
   }
 }
 
+void takeHanded(const setup::Kit &kit, setup::PlayerFiles &player, const AppConfig &config) {
+  for (const auto &[game, dump] : config.dumps) {
+    player.takeDump(setup::gameNamed(game), dump);
+  }
+  if (config.mods.empty() || config.mods == player.mods()) {
+    return;
+  }
+  // Before the folder is kept: ended in between, the sets are still made from it.
+  for (const setup::GameName &game : setup::kGames) {
+    std::filesystem::remove(config.userDir /
+                            setup::manifestOf(setup::GameSet::load(kit, game).titleId));
+  }
+  player.takeMods(config.mods);
+}
+
+namespace {
+
+// A launcher reads a line at a time.
+std::string oneLine(std::string text) {
+  for (size_t end = text.find('\n'); end != std::string::npos; end = text.find('\n', end)) {
+    text.replace(end, 1, ". ");
+  }
+  return text;
+}
+
+} // namespace
+
+int prepareAlone(const AppConfig &config) {
+  const setup::Kit kit(config.kit);
+  setup::PlayerFiles player(kit, config.userDir);
+  for (const auto &[game, dump] : config.dumps) {
+    try {
+      player.takeDump(setup::gameNamed(game), dump);
+    } catch (const setup::Refused &refused) {
+      std::cout << "wrong-input " << game << ' ' << oneLine(refused.what()) << '\n' << std::flush;
+      return 1;
+    }
+  }
+  takeHanded(kit, player, config);
+  const SetInstall install(kit, player, config.userDir);
+  std::vector<std::string> wanted;
+  for (const auto &[game, dump] : config.dumps) {
+    if (install.wanted(GameLibrary::setupOf(kit, setup::gameNamed(game), dump))) {
+      wanted.push_back(game);
+    }
+  }
+  if (wanted.empty()) {
+    std::cout << "progress 1 Already built\n" << std::flush;
+    return 0;
+  }
+  // How many lines a setup says depends on what it downloads: each takes this share of what is
+  // left.
+  constexpr double kStage = 0.2;
+  const double share = 1.0 / static_cast<double>(wanted.size());
+  double left = 1.0;
+  try {
+    for (const std::string &game : wanted) {
+      const double after = left - share;
+      setup::setUp(kit, setup::gameNamed(game), player, config.userDir, appKeys(),
+                   [&](const std::string &line) {
+                     left -= (left - after) * kStage;
+                     std::cout << std::format("progress {:.2f} {}\n", 1.0 - left, oneLine(line))
+                               << std::flush;
+                   });
+      left = after;
+    }
+  } catch (const setup::Refused &refused) {
+    std::cout << refused.what() << '\n' << std::flush;
+    return 1;
+  }
+  std::cout << "progress 1 Ready to play\n" << std::flush;
+  return 0;
+}
+
 int setUpAlone(const AppConfig &config) {
   try {
     const setup::Kit kit(config.kit);
     setup::PlayerFiles player(kit, config.userDir);
     takeFolders(player, config);
-    setup::setUp(kit, gameNamed(config.setUp), player, config.userDir, appKeys(),
+    setup::setUp(kit, setup::gameNamed(config.setUp), player, config.userDir, appKeys(),
                  [](const std::string &line) {
                    std::cout << line << '\n' << std::flush;
                  });

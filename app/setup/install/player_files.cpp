@@ -3,6 +3,8 @@
 #include "base/file.hpp"
 #include "base/refused.hpp"
 #include "formats/ctr.hpp"
+#include "formats/utf8_path.hpp"
+#include "install/dump.hpp"
 
 #include <lucent/text.h>
 
@@ -18,6 +20,7 @@ namespace {
 namespace fs = std::filesystem;
 
 constexpr std::string_view kFolders = "folders.json";
+constexpr std::string_view kDumps = "dumps";
 
 bool dumpNamed(const fs::path &file) {
   std::string suffix = lucent::text::utf8(file.extension());
@@ -28,8 +31,7 @@ bool dumpNamed(const fs::path &file) {
 }
 
 fs::path folderOf(const json::Value &folders, std::string_view key) {
-  const std::string text = json::string(folders, key, "");
-  return {std::u8string(text.begin(), text.end())};
+  return utf8Path(json::string(folders, key, ""));
 }
 
 } // namespace
@@ -72,6 +74,15 @@ PlayerFiles::PlayerFiles(const Kit &kit, fs::path user) : kit_(kit), user_(std::
   roms_ = folderOf(folders, "roms");
   mods_ = folderOf(folders, "mods");
   dumps_ = dumpsIn(kit_, roms_);
+  if (const json::Value *handed = folders.find(kDumps)) {
+    for (const auto &[title, file] : json::object(*handed)) {
+      const fs::path dump = utf8Path(json::string(file));
+      if (fs::exists(dump)) {
+        handed_.insert_or_assign(title, dump);
+        dumps_.insert_or_assign(title, dump);
+      }
+    }
+  }
 }
 
 void PlayerFiles::takeRoms(const fs::path &folder) {
@@ -85,12 +96,25 @@ void PlayerFiles::takeRoms(const fs::path &folder) {
                   "\nChoose the folder that holds your .3ds or .cci files");
   }
   roms_ = folder;
+  handed_.clear();
   dumps_ = std::move(dumps);
   keep();
 }
 
 void PlayerFiles::takeMods(const fs::path &folder) {
   mods_ = folder;
+  keep();
+}
+
+void PlayerFiles::takeDump(const GameName &game, const fs::path &file) {
+  const GameSet set = GameSet::load(kit_, game);
+  if (const auto known = handed_.find(set.titleId);
+      known != handed_.end() && known->second == file) {
+    return;
+  }
+  (void)readDump(set, file);
+  handed_.insert_or_assign(set.titleId, file);
+  dumps_.insert_or_assign(set.titleId, file);
   keep();
 }
 
@@ -101,6 +125,15 @@ void PlayerFiles::keep() const {
       text += (text.size() > 1 ? ",\n  " : "\n  ") + lucent::text::json_quote(key) + ": " +
               lucent::text::json_quote(lucent::text::utf8(*folder));
     }
+  }
+  if (!handed_.empty()) {
+    std::string files;
+    for (const auto &[title, file] : handed_) {
+      files += (files.empty() ? "" : ", ") + lucent::text::json_quote(title) + ": " +
+               lucent::text::json_quote(lucent::text::utf8(file));
+    }
+    text += (text.size() > 1 ? ",\n  " : "\n  ") + lucent::text::json_quote(kDumps) + ": {" +
+            files + "}";
   }
   text += "\n}\n";
   writeFile(user_ / kFolders, {reinterpret_cast<const uint8_t *>(text.data()), text.size()});

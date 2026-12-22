@@ -8,8 +8,9 @@ namespace z3d::app {
 
 class WindowMode {
 public:
-  // An empty path keeps the default and saves nothing (hidden runs).
-  explicit WindowMode(std::filesystem::path stored);
+  // An empty path keeps the default and saves nothing (hidden runs). `startFullscreen` opens this
+  // run full screen whatever the player keeps, and saves nothing by itself.
+  WindowMode(std::filesystem::path stored, bool startFullscreen);
 
   [[nodiscard]] bool fullscreen() const {
     return fullscreen_;

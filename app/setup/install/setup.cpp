@@ -3,8 +3,6 @@
 #include "base/file.hpp"
 #include "base/heap.hpp"
 #include "base/refused.hpp"
-#include "formats/ctr.hpp"
-#include "formats/digest.hpp"
 #include "formats/texture_pack.hpp"
 #include "imaging/hud.hpp"
 #include "imaging/hud_icons.hpp"
@@ -14,6 +12,7 @@
 #include "imaging/text.hpp"
 #include "install/code_layer.hpp"
 #include "install/debug_places.hpp"
+#include "install/dump.hpp"
 #include "install/game_files.hpp"
 #include "install/placed_folder.hpp"
 #include "install/player_mods.hpp"
@@ -53,37 +52,18 @@ constexpr const char *kFixedImages = "z3dmods-pack-fixes";
 constexpr const char *kVariants = "variants";
 constexpr const char *kKeyboard = "keyboard";
 
-struct Dump {
-  ctr::Ncch game;
-  Bytes code;
-};
-
 Dump dumpOf(const GameSet &set, const PlayerFiles &player) {
   const auto found = player.dumps().find(set.titleId);
   if (found == player.dumps().end()) {
     throw Refused("Your folder has no dump of " + set.dump);
   }
-  ctr::Ncch game = ctr::Ncch::open(found->second);
-  Bytes code = game.code();
-  if (sha256(code) != set.codeDigest) {
-    throw Refused(found->second.filename().string() +
-                  " is not the dump this setup was made for\nIt needs " + set.dump);
-  }
-  return {std::move(game), std::move(code)};
+  return readDump(set, found->second);
 }
 
 void add(Files &files, Files more) {
   for (auto &[path, data] : more) {
     files.insert_or_assign(path, std::move(data));
   }
-}
-
-const GameName &gameNamed(std::string_view name) {
-  const auto *const found = std::ranges::find(kGames, name, &GameName::name);
-  if (found == kGames.end()) {
-    throw std::runtime_error("no set is named " + std::string(name));
-  }
-  return *found;
 }
 
 // The optional find() gives, or none where it refuses what the player has.
@@ -177,6 +157,10 @@ void writeTextures(const PlacedFolder &textures, const TexturePack *pack, const 
 }
 
 } // namespace
+
+fs::path manifestOf(const std::string &titleId) {
+  return fs::path(kModsFolder) / titleId / kOptions;
+}
 
 void setUp(const Kit &kit, const GameName &game, const PlayerFiles &player, const fs::path &user,
            const AppKeys &keys, const Say &say) {

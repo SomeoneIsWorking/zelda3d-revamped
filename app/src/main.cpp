@@ -25,6 +25,7 @@
 #include "pad_input.hpp"
 #include "player.hpp"
 #include "repl.hpp"
+#include "saves_copy.hpp"
 #include "game_screens.hpp"
 #include "set_install.hpp"
 #include "slot_link.hpp"
@@ -32,9 +33,12 @@
 #include "test_pad.hpp"
 #include "title_picker.hpp"
 
+#include "base/refused.hpp"
+
 #include <SDL3/SDL_main.h>
 #include <lucent/log.h>
 
+#include <algorithm>
 #include <exception>
 #include <filesystem>
 #include <iostream>
@@ -46,9 +50,17 @@
 namespace z3d::app {
 namespace {
 
+// Exit statuses recomplauncher.json has words for.
+constexpr int kDumpRefused = 3;
+constexpr int kSavesNotCopied = 4;
+
 // The player's choices for a game, kept in the user folder under the dump's name.
 std::filesystem::path storedOptions(const AppConfig &config, const GameSetup &game) {
-  return config.userDir / "options" / game.rom.stem().concat(".json");
+  // A launcher writes its settings there too, by a name that no dump's changes
+  // (recomplauncher.json).
+  const std::filesystem::path name =
+      config.launched && !game.name.empty() ? std::filesystem::path(game.name) : game.rom.stem();
+  return config.userDir / "options" / std::filesystem::path(name).concat(".json");
 }
 
 GameOptions loadOptions(const AppConfig &config, const GameSetup &game, bool setReady = true) {
@@ -175,6 +187,49 @@ int direct(const AppConfig &config, const GameSetup &game, PadInput &pad) {
   return 0;
 }
 
+// Plays a game of the library until the player leaves it.
+void playGame(const AppConfig &config, GameWindow &window, PadInput &pad, const Game &game,
+              GameOptions &options) {
+  lucent::info("z3d", "booting {}", game.title);
+  applyGameSettings(options.setup());
+  window.boot(game.title);
+  const auto running = std::make_unique<Emulator>(game.setup.rom, window);
+  options.apply(*running, pad);
+  play(config, window, pad, *running, options, game.title, game.setup);
+}
+
+// --play: one game, without the picker; leaving it ends the app.
+int straight(const AppConfig &config, PadInput &pad) {
+  const setup::Kit kit(config.kit);
+  setup::PlayerFiles player(kit, config.userDir);
+  takeHanded(kit, player, config);
+  GameWindow window(config, pad);
+  const std::unique_ptr<TestPad> test = testPad(config);
+  if (player.dumps().empty() &&
+      !FolderSetup(window, pad, config, player).run(FolderSetup::Asking::First)) {
+    return 0;
+  }
+  const GameLibrary library = GameLibrary::load(kit, player);
+  const auto game = std::ranges::find(library.games(), config.play, [](const Game &known) {
+    return known.setup.name;
+  });
+  if (game == library.games().end()) {
+    throw setup::Refused("No dump of " + std::string(setup::gameNamed(config.play).title));
+  }
+  const auto index = static_cast<size_t>(game - library.games().begin());
+  SetInstall install(kit, player, config.userDir);
+  std::vector<GameOptions> options = loadAll(config, library, install);
+  if (install.wanted(game->setup)) {
+    const MenuCanvas canvas(window, config);
+    if (!TitlePicker(canvas, window, pad, library, options, install).setUp(index)) {
+      return 0;
+    }
+    options[index] = loadOptions(config, game->setup);
+  }
+  playGame(config, window, pad, *game, options[index]);
+  return 0;
+}
+
 int picker(const AppConfig &config, PadInput &pad) {
   GameWindow window(config, pad);
   const std::unique_ptr<TestPad> test = testPad(config);
@@ -212,14 +267,7 @@ int picker(const AppConfig &config, PadInput &pad) {
       // The picker has just set the game up: its options exist now.
       options[*chosen] = loadOptions(config, game.setup);
     }
-    lucent::info("z3d", "booting {}", game.title);
-    applyGameSettings(options[*chosen].setup());
-    window.boot(game.title);
-    {
-      const auto running = std::make_unique<Emulator>(game.setup.rom, window);
-      options[*chosen].apply(*running, pad);
-      play(config, window, pad, *running, options[*chosen], game.title, game.setup);
-    }
+    playGame(config, window, pad, game, options[*chosen]);
     if (window.closeRequested()) {
       return 0;
     }
@@ -244,8 +292,20 @@ int main(int argc, char **argv) {
       z3d::app::GameWindow::listKeys(std::cout);
       return 0;
     }
+    if (config.launched) {
+      try {
+        z3d::app::copySaves(config.ownUserDirs, config.userDir);
+      } catch (const std::exception &error) {
+        // Not played without them: a new save would keep the player's own out for good.
+        lucent::error("z3d", "saves: {}", error.what());
+        return z3d::app::kSavesNotCopied;
+      }
+    }
     if (!config.setUp.empty()) {
       return z3d::app::setUpAlone(config);
+    }
+    if (config.prepare) {
+      return z3d::app::prepareAlone(config);
     }
     z3d::app::PackageFiles::offerVulkan();
     const z3d::app::TermSignal signals;
@@ -255,7 +315,13 @@ int main(int argc, char **argv) {
     if (config.game) {
       return z3d::app::direct(config, *config.game, pad);
     }
+    if (!config.play.empty()) {
+      return z3d::app::straight(config, pad);
+    }
     return z3d::app::picker(config, pad);
+  } catch (const z3d::setup::Refused &refused) {
+    lucent::error("z3d", "{}", refused.what());
+    return z3d::app::kDumpRefused;
   } catch (const std::exception &error) {
     lucent::error("z3d", "{}", error.what());
     return 1;

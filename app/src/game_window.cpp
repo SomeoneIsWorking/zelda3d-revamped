@@ -76,7 +76,7 @@ Frontend::EmuWindow::WindowSystemInfo nativeSurface(SDL_Window *window, SDL_Meta
 
 GameWindow::GameWindow(const AppConfig &config, PadInput &pad)
     : pad_(pad), hidden_(config.hidden),
-      mode_(hidden_ ? std::filesystem::path() : config.userDir / "window.json") {
+      mode_(hidden_ ? std::filesystem::path() : config.userDir / "window.json", config.bigPicture) {
   SDL_SetHint(SDL_HINT_APP_ID, config.appId.c_str());
   if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
     throw sdlError("SDL_Init");

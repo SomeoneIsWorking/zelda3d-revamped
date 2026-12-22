@@ -46,6 +46,8 @@ public:
   };
   // What the player picked, or nothing when the window closes.
   [[nodiscard]] std::optional<Picked> run();
+  // Sets the game up on a screen of its own; false when the set is still missing afterwards.
+  [[nodiscard]] bool setUp(size_t index);
 
 private:
   struct Side {
@@ -71,8 +73,6 @@ private:
   [[nodiscard]] std::vector<Hint> hints() const;
   // A line of hints at the bottom, for the device the player used last.
   void hintLine(SDL_FPoint window, std::span<const Hint> line) const;
-  // Sets the game up on a screen of its own; false when the set is still missing afterwards.
-  [[nodiscard]] bool setUp(size_t index);
   void drawSetUp(const std::string &heading, const std::string &line, std::span<const Hint> below);
 
   const MenuCanvas &canvas_;

@@ -68,7 +68,11 @@ Setup (`app/setup/`, [plans/setup-in-app.md](plans/setup-in-app.md)):
   and Down pick a row, A opens it, B goes to the parent, X or Start takes the folder shown, a
   click opens a row, F10 or Guide gives up. A name too long for its line loses its middle. A folder
   without a dump of either game stays on the screen with the reason. `setup::PlayerFiles` keeps the
-  answers in `<user>/folders.json`.
+  answers in `<user>/folders.json`. Under the question the screen lists each game's edition with the CRC32 of its
+  whole decrypted dump, for the player to compare; the app never computes it, and judges a dump by its title
+  and its code's SHA-256 (`setup/install/dump`), so a trimmed file plays too. The CRC32s are `dumps` in
+  `sets/<game>.json`; the README and `recomplauncher.json` repeat them, and a package is refused when either
+  differs (`tools/z3dmods/launcher_file.py`).
 - The options' rows scroll to keep the selected one above the footer. Display ends with
   "Fullscreen" (`WindowMode`, `<user>/window.json`, on unless the player turned it off), the
   same switch F11 and Alt+Enter flip anywhere in the window.
@@ -301,6 +305,36 @@ The options' last category, Debug, is in every build (`debug_tools`, `options_me
   decomp), which writing the age alone leaves wrong; the Temple of Time warp is the way there.
 - The tools reach the same through the REPL: `debug state`, `debug warp <entrance>`,
   `debug refill`, `debug time <clock> <day>` (hex; the harness's `debug(...)`).
+
+## Started by a launcher
+RecompLauncher installs a release, asks for the player's dumps and starts the app; the tracked
+`recomplauncher.json` tells it how, and lies at the top of every download and in the AppImage
+(`tools/z3dmods/launcher_file.py`). On Linux it runs the unpacked AppImage's `AppRun`, without `APPIMAGE`.
+
+- `--play <oot3d|mm3d>` goes straight into that game, without the picker; its set is made first, on
+  the picker's setup screen, when it is missing. Leaving the game (F10, the guide button) ends the app.
+- `--oot3d <file>` and `--mm3d <file>` hand over a dump, wherever it lies. It is checked against its set
+  and kept in `folders.json` ("dumps"), so each game knows the other's. A flag and its value may be one argument
+  (`--oot3d=<file>`), which is how the launcher leaves out what the player did not pick.
+- `--prepare` makes the set of each dump handed over, without a window: `progress <0..1> <text>`
+  lines, `wrong-input <game> <why>` for a wrong dump, `progress 1 Already built` when there is
+  nothing to do. Another `--mods` folder than the last makes the sets again.
+- `RECOMPLAUNCHER_DATA` is the user folder of a package's app, before `user/` beside it and the player's
+  data folder, and nothing is written outside it; the core's shaders go in its `cache/`. (A mods folder the
+  player names is still unpacked in place, as always.) The options are kept as `options/<game>.json` there, not under the
+  dump's name, since the launcher writes the same file.
+- A game with no save in that folder starts from a copy of the one in the app's ordinary user
+  folder, `user/` beside the program first (`src/saves_copy`). It is done before anything else runs, `--set-up` and
+  `--prepare` too. The copy is made whole beside its place, then renamed; a save that is there is never
+  touched, nor are the originals. When it fails the app ends with status 4 and plays nothing: a new save would keep
+  the player's own out.
+- `RECOMPLAUNCHER_MODE=bigpicture` opens full screen, whatever `window.json` says, without changing it.
+- `RECOMPLAUNCHER_PAD` is not read: prompts start as a pad's either way, and the only pad pictures
+  there are, in the app and in the sets' images, are Xbox ones.
+- Status 3 is a dump that is not the one a set is made from. The launcher has words for 3 and 4.
+- The ids and order in `recomplauncher.json` (`games`, `inputs`, `saves`, `settings`) stay as they are for good: installs, saves
+  and picks follow them. A new one goes at the end, a setting at the end of its game's. A setting writes a choice's number, so an
+  option's choices only grow at the end too; the package is refused when they differ.
 
 ## Hotswap
 `ModSwap` changes a running game's mods without a reboot, between two frames:

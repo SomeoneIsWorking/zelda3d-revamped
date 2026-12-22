@@ -14,7 +14,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from z3dmods import app, config, package, sources
+from z3dmods import app, config, launcher_file, package, sources
 from z3dmods.config import Config
 
 ZIP = f"{config.PRODUCT}-windows-x86_64.zip"
@@ -74,6 +74,7 @@ def build(cfg: Config, out: Path) -> Path:
     package.app_contents(cfg, out)
     _licenses(cfg, out / "licenses")
     package.finish(cfg, out, ["wine", str(program)])
+    launcher_file.place(cfg, out / "kit", out)
     archive = out.with_name(ZIP)
     archive.unlink(missing_ok=True)
     shutil.make_archive(str(archive.with_suffix("")), "zip", out.parent, out.name)

@@ -8,6 +8,7 @@ but the desktop's own libraries (docs/plans/packed-app.md).
                         of an older distribution (build_container.py)
     kit/                what the app's own setup takes from us (kit.py)
     assets/, fonts/     port-assets' glyphs and key typeface, the menus' fonts
+    recomplauncher.json what RecompLauncher reads (launcher_file.py), at the AppImage's root too
     SOURCE.txt          the commit of every checkout the build was made from (the GPL's source)
     licenses/           the licence of everything in it that is not ours
 
@@ -25,7 +26,16 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from z3dmods import app, build_container, config, kit, play, shortcut, sources
+from z3dmods import (
+    app,
+    build_container,
+    config,
+    kit,
+    launcher_file,
+    play,
+    shortcut,
+    sources,
+)
 from z3dmods.config import Config
 
 # The libraries the app takes from the desktop: the C and C++ runtimes, which a package cannot
@@ -230,4 +240,5 @@ def build(cfg: Config, out: Path) -> Path:
     app_contents(cfg, out)
     _check_floor(out)
     finish(cfg, out, [str(program)])
+    launcher_file.place(cfg, out / "kit", out)
     return out

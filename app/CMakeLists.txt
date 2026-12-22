@@ -54,6 +54,7 @@ add_executable(z3d
   src/folder_setup.cpp
   src/folder_browser.cpp
   src/package_files.cpp
+  src/saves_copy.cpp
   src/set_install.cpp
   src/game_window.cpp
   src/window_mode.cpp

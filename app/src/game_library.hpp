@@ -20,6 +20,9 @@ struct Game {
 
 class GameLibrary {
 public:
+  // What booting `game` from `dump` needs.
+  [[nodiscard]] static GameSetup setupOf(const setup::Kit &kit, const setup::GameName &game,
+                                         const std::filesystem::path &dump);
   // It is empty until the player has said where their dumps are (folder_setup.hpp).
   static GameLibrary load(const setup::Kit &kit, const setup::PlayerFiles &player);
 

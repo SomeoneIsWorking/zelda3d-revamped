@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -41,6 +42,19 @@ struct AppConfig {
   // The player's folders when they are given here and not chosen in the window.
   std::filesystem::path roms;
   std::filesystem::path mods;
+  // --play <game>: straight into that game, its set made first when it is missing.
+  std::string play;
+  // --oot3d <file>, --mm3d <file>: the player's dump of that game (setup::GameName::name).
+  std::map<std::string, std::filesystem::path> dumps;
+  // --prepare: make the set of each game in `dumps` that is not there yet, and leave.
+  bool prepare = false;
+  // A launcher started the app and gave it a folder for all it writes (docs/app.md): userDir,
+  // with caches in its cache/.
+  bool launched = false;
+  // Then: the user folders of the app on its own, whose saves an empty one starts from.
+  std::vector<std::filesystem::path> ownUserDirs;
+  // The launcher is in its full-screen mode, so the window opens full screen.
+  bool bigPicture = false;
   // --set-up <game>: make that game's set, a line a stage, and leave.
   std::string setUp;
   // A port-assets copy (sets/, fonts/), which the play HUD and the picker's hints draw from; a
@@ -81,8 +95,12 @@ struct AppConfig {
   // <id>=<value>]... [--assets <dir>] | --kit <dir> --font <ttf> --assets <dir> [--roms <dir>]
   // [--mods <dir>])
   //     [--title t] [--app-id id] [--resolution n] [--hidden] [--dump-textures] [--record <dir>]
+  // z3d --play <oot3d|mm3d> [--oot3d <dump>] [--mm3d <dump>] [--mods <dir>]
+  // z3d --prepare [--oot3d <dump>] [--mm3d <dump>] [--mods <dir>]
   // z3d --set-up <oot3d|mm3d> --user <dir> --kit <dir> [--roms <dir>] [--mods <dir>]
-  // Environment: Z3D_APP_DATA (a package's data folder), Z3D_TEST_PAD, Z3D_SILENT, Z3D_UNPACED.
+  // A flag and its value may be one argument: --play=oot3d.
+  // Environment: Z3D_APP_DATA (a package's data folder), Z3D_TEST_PAD, Z3D_SILENT, Z3D_UNPACED;
+  // a launcher's RECOMPLAUNCHER_DATA and RECOMPLAUNCHER_MODE.
   [[nodiscard]] static AppConfig parse(int argc, char **argv);
 };
 

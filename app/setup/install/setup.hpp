@@ -8,8 +8,12 @@
 #include "install/player_files.hpp"
 
 #include <filesystem>
+#include <string>
 
 namespace z3d::setup {
+
+// A set's options manifest in the user folder, which is there when the set is.
+[[nodiscard]] std::filesystem::path manifestOf(const std::string &titleId);
 
 // Makes `game`'s set from the player's dump and mods and puts it in `user`, the app's user folder,
 // in place of the last one. `keys` are the app's bindings, which the keyboard's prompts show. `say`

@@ -3,6 +3,7 @@
 
 #include <filesystem>
 #include <optional>
+#include <vector>
 
 namespace z3d::app {
 
@@ -13,11 +14,15 @@ struct PackageFiles {
   std::filesystem::path font;
   // port-assets' glyphs and key typeface.
   std::filesystem::path assets;
-  // The player's data: user/ in the package when that exists, else in their data folder.
-  std::filesystem::path user;
+  // user/ in the package, which holds the player's data when it exists.
+  std::filesystem::path portable;
 
   // The package this program is in; nothing for a checkout's build.
   [[nodiscard]] static std::optional<PackageFiles> beside();
+  // The player's data: the portable folder when that exists, else in their data folder.
+  [[nodiscard]] std::filesystem::path user() const;
+  // Both of those that exist, the one the app takes first.
+  [[nodiscard]] std::vector<std::filesystem::path> usersThere() const;
   // macOS: hands the Vulkan loader the package's own driver, before anything opens it.
   static void offerVulkan();
 };

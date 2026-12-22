@@ -12,6 +12,7 @@
 #include <lucent/text.h>
 
 #include <algorithm>
+#include <filesystem>
 #include <stdexcept>
 #include <string>
 
@@ -37,6 +38,12 @@ void setRealTimePacing(bool realTime) {
 
 void applyCoreSettings(const AppConfig &config) {
   FileUtil::SetUserPath(userPath(config.userDir));
+  if (config.launched) {
+    // A launcher's backups leave out its data folder's cache/.
+    const std::filesystem::path shaders = config.userDir / "cache" / "shaders";
+    std::filesystem::create_directories(shaders);
+    FileUtil::UpdateUserPath(FileUtil::UserPath::ShaderDir, lucent::text::utf8(shaders));
+  }
   auto &values = Settings::values;
   values.graphics_api = Settings::GraphicsAPI::Vulkan;
   values.dump_textures = config.dumpTextures;
