@@ -12,6 +12,7 @@ The core and SDL open Vulkan as libvulkan.dylib, which dyld finds in lib/ on the
 
 from __future__ import annotations
 
+import plistlib
 import re
 import shutil
 import subprocess
@@ -24,6 +25,8 @@ from z3dmods.config import Config
 ZIP = f"{config.PRODUCT}-macos-arm64.zip"
 # Where Homebrew installs on Apple silicon; a library linked from anywhere else is the system's.
 HOMEBREW = "/opt/homebrew"
+# The oldest macOS, as the README tells the player of it.
+README_SYSTEM = re.compile(r"\*\*macOS (\d+) or later\*\*")
 # MoltenVK's driver file for the loader, relative to Resources/vulkan/icd.d.
 DRIVER = """{
     "file_format_version": "1.0.0",
@@ -128,15 +131,52 @@ def _bundle_libraries(binary: Path, core: Path, out: Path, licenses: Path) -> No
             shutil.copyfile(file, kept / file.name)
 
 
-def _sign(bundle: Path) -> None:
-    """Ad-hoc signs every Mach-O file inside out, then the bundle: install_name_tool breaks the
-    signature an arm64 binary must carry to load."""
-    machos = []
+def _machos(bundle: Path) -> list[Path]:
+    """Every Mach-O file of the bundle, the deepest first."""
+    found = []
     for path in sorted(bundle.rglob("*"), key=lambda p: -len(p.parts)):
         if path.is_file() and not path.is_symlink():
             with path.open("rb") as file:
                 if file.read(4) in (b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe"):
-                    machos.append(str(path))
+                    found.append(path)
+    return found
+
+
+def _outside(linked: list[str], libraries: Path) -> list[str]:
+    """Of the names a file links, those that neither macOS nor `libraries`, the bundle's own, has."""
+    return [name for name in linked
+            if not name.startswith(("/usr/lib/", "/System/"))
+            and not (name.startswith("@rpath/") and (libraries / name.removeprefix("@rpath/")).exists())]
+
+
+def _built_for(load_commands: str) -> tuple[int, int]:
+    """The oldest macOS a file runs on, from its `otool -l`."""
+    major, minor = re.findall(r"^ *(?:minos|version) (\d+)\.(\d+)", load_commands, re.MULTILINE)[0]
+    return int(major), int(minor)
+
+
+def _state_system(bundle: Path, libraries: Path, readme: str) -> None:
+    """Writes the oldest macOS the bundle runs on in its Info.plist: the newest that one of its files
+    is built for. Refuses a bundle with a file that links a library from outside it, and a README
+    that names another macOS."""
+    needed = (0, 0)
+    for path in _machos(bundle):
+        names = [line.strip().split(" (")[0] for line in _run("otool", "-L", str(path)).splitlines() if line.startswith("\t")]
+        outside = _outside(names, libraries)
+        if outside:
+            raise RuntimeError(f"{path} needs what is not in the app: {', '.join(outside)}")
+        needed = max(needed, _built_for(_run("otool", "-l", str(path))))
+    told = README_SYSTEM.search(readme)
+    if told is None or int(told[1]) != needed[0] or needed[1] != 0:
+        raise RuntimeError(f"the app needs macOS {needed[0]}.{needed[1]}, which README.md does not say")
+    info = bundle / "Contents" / "Info.plist"
+    info.write_bytes(plistlib.dumps({**plistlib.loads(info.read_bytes()), "LSMinimumSystemVersion": f"{needed[0]}.{needed[1]}"}))
+
+
+def _sign(bundle: Path) -> None:
+    """Ad-hoc signs every Mach-O file inside out, then the bundle: install_name_tool breaks the
+    signature an arm64 binary must carry to load."""
+    machos = [str(path) for path in _machos(bundle)]
     for chunk in range(0, len(machos), 200):
         _run("codesign", "--force", "--sign", "-", *machos[chunk:chunk + 200])
     _run("codesign", "--force", "--sign", "-", str(bundle))
@@ -159,6 +199,7 @@ def build(cfg: Config, bundle: Path) -> Path:
     _sign(bundle)
     print("package: the kit", flush=True)
     package.finish(cfg, resources, [str(program)])
+    _state_system(bundle, resources / "lib", (cfg.repo / launcher_file.README).read_text())
     print("package: signing", flush=True)
     _sign(bundle)
     archive = bundle.with_name(ZIP)

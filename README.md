@@ -14,7 +14,7 @@ Your computer needs Vulkan (on a Mac, Apple silicon is enough).
      `zelda3d-revamped.exe`.
    - **Linux**, 64-bit x86: `zelda3d-revamped-x86_64.AppImage`. Allow it to run (`chmod +x`) and
      start it.
-   - **macOS**, Apple silicon: `zelda3d-revamped-macos-arm64.zip`. Unzip it; the first time,
+   - **macOS 26 or later**, Apple silicon: `zelda3d-revamped-macos-arm64.zip`. Unzip it; the first time,
      right-click `zelda3d-revamped.app` and choose Open.
 2. Choose the folder that holds your dumps. To check a dump first, compare its CRC32, taken of the whole
    decrypted `.3ds` or `.cci` file:
