@@ -44,7 +44,12 @@ private:
   void confirm();
   void cancel();
   void press(Place place);
-  void move(int columns, int rows);
+  // Keys right and down, each -1, 0 or 1.
+  struct Step {
+    int columns = 0;
+    int rows = 0;
+  };
+  void move(const Step &step);
   [[nodiscard]] std::string word(Place place) const;
   [[nodiscard]] SDL_FRect area(Place place) const;
   [[nodiscard]] std::string text() const;

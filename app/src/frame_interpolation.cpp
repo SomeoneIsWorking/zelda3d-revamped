@@ -353,7 +353,7 @@ void FrameInterpolation::census(Core::SectionReplay &replay, Section &section) {
     ++totals_.gx[static_cast<uint32_t>(command.id.Value())];
   }
   for (const VAddr page : replay.SectionPages()) {
-    ++totals_.pageRegions[page >> 20];
+    ++totals_.pageRegions[page >> 20U];
   }
 }
 
@@ -529,7 +529,7 @@ std::string FrameInterpolation::takeReport() {
   }
   report << " regions=";
   for (const auto &[megabyte, count] : totals_.pageRegions) {
-    report << std::hex << (megabyte << 20) << std::dec << ':' << count << ',';
+    report << std::hex << (megabyte << 20U) << std::dec << ':' << count << ',';
   }
   report << " window_only=";
   for (const auto &[page, bytes] : totals_.windowOnly) {

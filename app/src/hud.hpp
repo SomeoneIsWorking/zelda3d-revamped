@@ -25,11 +25,16 @@ class GameWindow;
 
 class Hud {
 public:
-  // Draws nothing without `assets` (a port-assets copy) or without "hud" in `manifest`; `options`
-  // say its size and opacity as it draws.
+  struct Files {
+    // A port-assets copy.
+    std::filesystem::path assets;
+    // The game's z3d-options.json.
+    std::filesystem::path manifest;
+  };
+  // Draws nothing without the assets or without "hud" in the manifest; `options` say its size and
+  // opacity as it draws.
   Hud(GameWindow &window, Emulator &emulator, const PadInput &pad, const SlotLink &link,
-      const GameScreens &screens, const GameOptions &options, const std::filesystem::path &assets,
-      const std::filesystem::path &manifest);
+      const GameScreens &screens, const GameOptions &options, const Files &files);
   ~Hud();
   Hud(const Hud &) = delete;
   Hud &operator=(const Hud &) = delete;
@@ -144,10 +149,16 @@ private:
   };
 
   void requireArt();
+  // The art, which there is whenever the HUD draws.
+  [[nodiscard]] HudAtlas &atlas();
 
   [[nodiscard]] std::optional<uint32_t> read(const GuestValue &value) const;
-  // Whether `count` of `item` is as many as the game holds of it now.
-  [[nodiscard]] bool full(uint32_t item, uint32_t count) const;
+  struct Stock {
+    uint32_t item = 0;
+    uint32_t count = 0;
+  };
+  // Whether that is as many of the item as the game holds of it now.
+  [[nodiscard]] bool full(const Stock &stock) const;
   [[nodiscard]] Face face(const Element &element, std::optional<size_t> slot) const;
   // Moves the chord's flip on by the frames shown since the last update.
   void turn();

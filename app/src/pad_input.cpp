@@ -173,13 +173,13 @@ struct MenuKey {
 // The picker's keys: confirm and back as in a game's menus, X for a game's options. A button's
 // first key is the one its hint shows.
 constexpr std::array kMenuKeys{
-    MenuKey{SDL_SCANCODE_RETURN, &MenuPad::a},  MenuKey{SDL_SCANCODE_E, &MenuPad::a},
-    MenuKey{SDL_SCANCODE_SPACE, &MenuPad::a},   MenuKey{SDL_SCANCODE_BACKSPACE, &MenuPad::b},
-    MenuKey{SDL_SCANCODE_X, &MenuPad::x},       MenuKey{SDL_SCANCODE_Y, &MenuPad::y},
-    MenuKey{SDL_SCANCODE_W, &MenuPad::up},      MenuKey{SDL_SCANCODE_S, &MenuPad::down},
-    MenuKey{SDL_SCANCODE_A, &MenuPad::left},    MenuKey{SDL_SCANCODE_D, &MenuPad::right},
-    MenuKey{SDL_SCANCODE_UP, &MenuPad::up},     MenuKey{SDL_SCANCODE_DOWN, &MenuPad::down},
-    MenuKey{SDL_SCANCODE_LEFT, &MenuPad::left}, MenuKey{SDL_SCANCODE_RIGHT, &MenuPad::right},
+    MenuKey{SDL_SCANCODE_RETURN, &MenuPad::a},   MenuKey{SDL_SCANCODE_E, &MenuPad::a},
+    MenuKey{SDL_SCANCODE_SPACE, &MenuPad::a},    MenuKey{SDL_SCANCODE_BACKSPACE, &MenuPad::b},
+    MenuKey{SDL_SCANCODE_X, &MenuPad::x},        MenuKey{SDL_SCANCODE_Y, &MenuPad::y},
+    MenuKey{SDL_SCANCODE_W, &MenuPad::up},       MenuKey{SDL_SCANCODE_S, &MenuPad::down},
+    MenuKey{SDL_SCANCODE_A, &MenuPad::left},     MenuKey{SDL_SCANCODE_D, &MenuPad::right},
+    MenuKey{SDL_SCANCODE_UP, &MenuPad::up},      MenuKey{SDL_SCANCODE_DOWN, &MenuPad::down},
+    MenuKey{SDL_SCANCODE_LEFT, &MenuPad::left},  MenuKey{SDL_SCANCODE_RIGHT, &MenuPad::right},
     MenuKey{SDL_SCANCODE_Q, &MenuPad::previous}, MenuKey{SDL_SCANCODE_E, &MenuPad::next},
 };
 
@@ -204,11 +204,16 @@ constexpr std::array kMenuButtons{
 
 // MenuPad's buttons by name, for listKeys.
 constexpr std::array kMenuNames{
-    std::pair{"a", &MenuPad::a},       std::pair{"b", &MenuPad::b},
-    std::pair{"x", &MenuPad::x},       std::pair{"y", &MenuPad::y},
-    std::pair{"up", &MenuPad::up},     std::pair{"down", &MenuPad::down},
-    std::pair{"left", &MenuPad::left}, std::pair{"right", &MenuPad::right},
-    std::pair{"previous", &MenuPad::previous}, std::pair{"next", &MenuPad::next},
+    std::pair{"a", &MenuPad::a},
+    std::pair{"b", &MenuPad::b},
+    std::pair{"x", &MenuPad::x},
+    std::pair{"y", &MenuPad::y},
+    std::pair{"up", &MenuPad::up},
+    std::pair{"down", &MenuPad::down},
+    std::pair{"left", &MenuPad::left},
+    std::pair{"right", &MenuPad::right},
+    std::pair{"previous", &MenuPad::previous},
+    std::pair{"next", &MenuPad::next},
 };
 
 struct StickKey {
@@ -386,22 +391,21 @@ void PadInput::wentDown(SDL_GamepadButton button) {
   }
 }
 
-MenuPad PadInput::shownMenu(const MenuPad &held, const MenuPad &down, const MenuPad &shown,
-                            MenuPad &pending) {
+MenuPad PadInput::shownMenu(const MenuReads &reads, MenuPad &pending) {
   static constexpr std::array kButtons{
       &MenuPad::up, &MenuPad::down, &MenuPad::left,  &MenuPad::right,    &MenuPad::a,   &MenuPad::b,
       &MenuPad::x,  &MenuPad::y,    &MenuPad::start, &MenuPad::previous, &MenuPad::next};
   MenuPad out;
   for (bool MenuPad::*button : kButtons) {
-    const bool pressed = pending.*button || down.*button;
-    if (pressed && shown.*button) {
+    const bool pressed = pending.*button || reads.down.*button;
+    if (pressed && reads.shown.*button) {
       // Pressed again since the read that showed it held: the menus see it let go first.
       out.*button = false;
       pending.*button = true;
       lucent::info("pad", "a menu press waits a read: the last one was not let go yet");
     } else {
       // Held now, or pressed and let go since the last read.
-      out.*button = held.*button || pressed;
+      out.*button = reads.held.*button || pressed;
       pending.*button = false;
     }
   }
@@ -461,8 +465,8 @@ void PadInput::readHost() {
       }
     }
   } else {
-    for (const KeyBinding &binding : pause ? std::span<const KeyBinding>(kPauseKeys)
-                                           : std::span<const KeyBinding>(kNameKeys)) {
+    for (const KeyBinding &binding :
+         pause ? std::span<const KeyBinding>(kPauseKeys) : std::span<const KeyBinding>(kNameKeys)) {
       if (keys[binding.key] && !windowChord) {
         keyHeld = true;
         held |= bit(binding.button);
@@ -511,7 +515,7 @@ void PadInput::readHost() {
         padHeld = true;
         const int slot = padChord ? binding.chordSlot : binding.slot;
         if (slot != kNoSlot) {
-          slots |= static_cast<uint16_t>(1U << slot);
+          slots |= static_cast<uint16_t>(1U << static_cast<unsigned>(slot));
         } else if (padChord && binding.chordVerb) {
           press(*binding.chordVerb);
         } else if (binding.verb) {
@@ -520,8 +524,8 @@ void PadInput::readHost() {
       }
     } else {
       // View alone is the app's settings; with the chord it is Select, and the chord is not ZL.
-      const bool select = SDL_GetGamepadButton(pad, kChord) &&
-                          SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_BACK);
+      const bool select =
+          SDL_GetGamepadButton(pad, kChord) && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_BACK);
       if (select) {
         padHeld = true;
         held |= bit(Settings::NativeButton::Select);
@@ -593,8 +597,8 @@ void PadInput::readHost() {
     chord = false;
   }
   buttonsDown_.reset();
-  menu_ = shownMenu(menu, menuDown, menu_, menuPending_);
-  padMenu_ = shownMenu(padMenu, padMenuDown, padMenu_, padMenuPending_);
+  menu_ = shownMenu({menu, menuDown, menu_}, menuPending_);
+  padMenu_ = shownMenu({padMenu, padMenuDown, padMenu_}, padMenuPending_);
   slots_ = slots;
   chord_ = chord;
   // The keyboard wins a frame both are held in: it is the one in the player's hands last.
@@ -707,7 +711,7 @@ void PadInput::listKeys(std::ostream &out) {
 
 // The 3DS buttons each game's mod set reads for a verb, in Verb's order: Action, Sword, Shield,
 // Target, FirstPerson, Pause, Map, ItemScreen, Ocarina.
-const std::array<PadInput::GameVerbs, 2> PadInput::kGames{
+constexpr std::array<PadInput::GameVerbs, 2> PadInput::kGames{
     // Ocarina of Time 3D, The One Screen (its source/input/shortcuts.h): the D-pad's Left is
     // View, Up the item screen, Right the ocarina; Select the map.
     GameVerbs{"0004000000033500",

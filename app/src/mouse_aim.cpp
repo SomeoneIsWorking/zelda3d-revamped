@@ -39,10 +39,11 @@ constexpr float kNoDriftRadius = -1.0F;
 
 uint32_t address(const lucent::json::Value &aim, std::string_view key) {
   const lucent::json::Value *value = aim.find(key);
-  if (value == nullptr || !value->integer()) {
+  const auto address = value != nullptr ? value->integer() : std::nullopt;
+  if (!address) {
     throw std::runtime_error("\"aim\" wants \"" + std::string(key) + "\"");
   }
-  return static_cast<uint32_t>(*value->integer());
+  return static_cast<uint32_t>(*address);
 }
 
 template <typename T> std::array<uint8_t, sizeof(T)> bytesOf(const T &value) {
@@ -115,7 +116,7 @@ void MouseAim::move(double dx, double dy) {
                                        lookCarry_[1] + dy * degreesPerCount() * kBinaryAngle};
     const std::array<double, 2> whole{std::trunc(wanted[0]), std::trunc(wanted[1])};
     lookCarry_ = {wanted[0] - whole[0], wanted[1] - whole[1]};
-    link_.look(static_cast<int32_t>(whole[0]), static_cast<int32_t>(whole[1]));
+    link_.look({static_cast<int32_t>(whole[0]), static_cast<int32_t>(whole[1])});
     return;
   }
   if (!active_) {
@@ -164,24 +165,24 @@ std::array<float, 3> MouseAim::takeSample() {
   return rate;
 }
 
-std::optional<uint32_t> MouseAim::exactReader() {
-  const std::optional<uint32_t> reader = read<uint32_t>(layout_->reader);
+std::optional<uint32_t> MouseAim::exactReader(const Layout &layout) {
+  const std::optional<uint32_t> reader = read<uint32_t>(layout.reader);
   if (!reader || *reader == 0) {
     return std::nullopt;
   }
   // Zero play, zero drift, the accelerometer's revise and axis rotation: one byte each.
-  const std::optional<uint32_t> filters = read<uint32_t>(*reader + layout_->filters);
-  const std::optional<float> radius = read<float>(*reader + layout_->driftRadius);
+  const std::optional<uint32_t> filters = read<uint32_t>(*reader + layout.filters);
+  const std::optional<float> radius = read<float>(*reader + layout.driftRadius);
   if (!filters || !radius) {
     return std::nullopt;
   }
   if (*filters != 0 || *radius != kNoDriftRadius) {
     const std::array<double, 3> scale{1.0, 1.0, 1.0};
     const bool written =
-        emulator_.write(*reader + layout_->filters, bytesOf(uint32_t{0})) &&
-        emulator_.write(*reader + layout_->driftRadius, bytesOf(kNoDriftRadius)) &&
-        emulator_.write(*reader + layout_->driftBias, bytesOf(std::array<float, 3>{})) &&
-        emulator_.write(*reader + layout_->scale, bytesOf(scale));
+        emulator_.write(*reader + layout.filters, bytesOf(uint32_t{0})) &&
+        emulator_.write(*reader + layout.driftRadius, bytesOf(kNoDriftRadius)) &&
+        emulator_.write(*reader + layout.driftBias, bytesOf(std::array<float, 3>{})) &&
+        emulator_.write(*reader + layout.scale, bytesOf(scale));
     if (!written) {
       return std::nullopt;
     }
@@ -189,28 +190,28 @@ std::optional<uint32_t> MouseAim::exactReader() {
   return reader;
 }
 
-std::optional<uint32_t> MouseAim::lookingPlayer() const {
-  const std::optional<uint8_t> valid = read<uint8_t>(layout_->valid);
-  const std::optional<uint8_t> off = read<uint8_t>(layout_->motionOff);
-  const std::optional<uint32_t> play = read<uint32_t>(layout_->play);
+std::optional<uint32_t> MouseAim::lookingPlayer(const Layout &layout) const {
+  const std::optional<uint8_t> valid = read<uint8_t>(layout.valid);
+  const std::optional<uint8_t> off = read<uint8_t>(layout.motionOff);
+  const std::optional<uint32_t> play = read<uint32_t>(layout.play);
   if (!valid || *valid == 0 || !off || *off != 0 || !play || *play == 0) {
     return std::nullopt;
   }
-  const std::optional<uint32_t> player = read<uint32_t>(*play + layout_->player);
+  const std::optional<uint32_t> player = read<uint32_t>(*play + layout.player);
   if (!player || *player == 0) {
     return std::nullopt;
   }
-  const std::optional<uint32_t> flags = read<uint32_t>(*player + layout_->lookFlags);
-  if (!flags || (*flags & layout_->lookActive) != layout_->lookActive) {
+  const std::optional<uint32_t> flags = read<uint32_t>(*player + layout.lookFlags);
+  if (!flags || (*flags & layout.lookActive) != layout.lookActive) {
     return std::nullopt;
   }
   return player;
 }
 
-std::array<double, 2> MouseAim::pastLimits(uint32_t player) const {
-  const auto angles = read<std::array<float, 2>>(layout_->angles);
-  const auto base = read<std::array<int16_t, 2>>(player + layout_->lookBase);
-  const auto focus = read<std::array<int16_t, 2>>(player + layout_->focusRot);
+std::array<double, 2> MouseAim::pastLimits(const Layout &layout, uint32_t player) const {
+  const auto angles = read<std::array<float, 2>>(layout.angles);
+  const auto base = read<std::array<int16_t, 2>>(player + layout.lookBase);
+  const auto focus = read<std::array<int16_t, 2>>(player + layout.focusRot);
   if (!angles || !base || !focus) {
     return {};
   }
@@ -231,10 +232,11 @@ void MouseAim::update() {
   std::optional<float> pitchScale;
   std::optional<uint32_t> player;
   if (layout_) {
-    reader = exactReader();
-    yawScale = read<float>(layout_->yawScale);
-    pitchScale = read<float>(layout_->pitchScale);
-    player = lookingPlayer();
+    const Layout &layout = *layout_;
+    reader = exactReader(layout);
+    yawScale = read<float>(layout.yawScale);
+    pitchScale = read<float>(layout.pitchScale);
+    player = lookingPlayer(layout);
   }
   const std::string_view before = job();
   active_ = reader && yawScale && *yawScale > 0.0F && pitchScale && *pitchScale > 0.0F && player;
@@ -256,7 +258,7 @@ void MouseAim::update() {
   if (!looking_) {
     lookCarry_ = {};
   }
-  if (!active_) {
+  if (!active_ || !layout_) {
     pitch_ = 0.0;
     yaw_ = 0.0;
     past_ = {};
@@ -264,16 +266,17 @@ void MouseAim::update() {
     move(moved.x, moved.y);
     return;
   }
+  const Layout &layout = *layout_;
   yawScale_ = *yawScale;
   pitchScale_ = *pitchScale;
-  const std::array<double, 2> past = pastLimits(*player);
+  const std::array<double, 2> past = pastLimits(layout, *player);
   if (std::abs(past[0] - past_[0]) > kLimitSlack || std::abs(past[1] - past_[1]) > kLimitSlack) {
     pastFor_ = 0;
   }
   past_ = past;
   if (still_ >= kSettled) {
     // Rows are the 3DS's axes in the world, whose up is y.
-    if (const auto rows = read<std::array<float, 9>>(*reader + layout_->direction)) {
+    if (const auto rows = read<std::array<float, 9>>(*reader + layout.direction)) {
       up_ = {(*rows)[1], (*rows)[4], (*rows)[7]};
     }
     // The game has read every sample: the 3DS comes back to the limits it went past, once.

@@ -54,8 +54,9 @@ GameOptions loadOptions(const AppConfig &config, const GameSetup &game, bool set
   GameSetup launched = game;
   launched.resolution = config.resolution;
   // The tools run every game on its defaults.
-  return {launched, setReady ? config.userDir / game.options : std::filesystem::path(),
-          config.hidden ? std::filesystem::path() : storedOptions(config, game)};
+  return {launched,
+          {setReady ? config.userDir / game.options : std::filesystem::path(),
+           config.hidden ? std::filesystem::path() : storedOptions(config, game)}};
 }
 
 // A set the picker makes again is read once it has been made: an older one may be another format.
@@ -70,8 +71,7 @@ std::vector<GameOptions> loadAll(const AppConfig &config, const GameLibrary &lib
 
 // Whether the screens around the game must be made again for `after`.
 bool screensChanged(const GameSetup &before, const GameSetup &after) {
-  return before.resolution != after.resolution ||
-         before.customTextures != after.customTextures;
+  return before.resolution != after.resolution || before.customTextures != after.customTextures;
 }
 
 // The Debug menu's saved state for a game, kept in the user folder under the dump's name.
@@ -80,8 +80,8 @@ std::filesystem::path debugState(const AppConfig &config, const GameSetup &game)
 }
 
 // Plays a running game until the window closes or the menu is asked for. The game's options and
-// a bug report, and a text the game asks for, hold it for their screen on the menu canvas, then the same game plays on; options
-// that change its screens make them again around it.
+// a bug report, and a text the game asks for, hold it for their screen on the menu canvas, then the
+// same game plays on; options that change its screens make them again around it.
 void play(const AppConfig &config, GameWindow &window, PadInput &pad, Emulator &emulator,
           GameOptions &options, const std::string &title, const GameSetup &game) {
   const std::filesystem::path manifest = config.userDir / game.options;
@@ -96,7 +96,7 @@ void play(const AppConfig &config, GameWindow &window, PadInput &pad, Emulator &
   while (!window.closeRequested()) {
     const GameScreens screens(window, emulator, manifest);
     SlotLink link(emulator, pad, manifest);
-    const Hud hud(window, emulator, pad, link, screens, options, config.assets, manifest);
+    const Hud hud(window, emulator, pad, link, screens, options, {config.assets, manifest});
     const MouseAim aim(window, emulator, pad, link, manifest);
     FrameInterpolation interpolation(emulator, manifest);
     Player player(emulator, window, mods, options, pad, link, interpolation, *keyboard,
@@ -113,7 +113,7 @@ void play(const AppConfig &config, GameWindow &window, PadInput &pad, Emulator &
       }
       // On Wayland a second presenter on the window's surface is a protocol error.
       const WindowLoan loan(emulator);
-      const MenuCanvas canvas(window, config.font, config.assets);
+      const MenuCanvas canvas(window, config);
       if (left == Player::Left::Report) {
         const ReportedRun run{title, game, options, mods.patchOn(), mods.texturesOn()};
         (void)BugReportScreen(canvas, window, pad, emulator, config, run).run();
@@ -160,8 +160,8 @@ int direct(const AppConfig &config, const GameSetup &game, PadInput &pad) {
   }
   const GameScreens screens(window, emulator, config.userDir / game.options);
   SlotLink link(emulator, pad, config.userDir / game.options);
-  const Hud hud(window, emulator, pad, link, screens, options, config.assets,
-                config.userDir / game.options);
+  const Hud hud(window, emulator, pad, link, screens, options,
+                {config.assets, config.userDir / game.options});
   ModSwap mods(emulator, (config.userDir / game.options).parent_path(), options.blockAddress());
   MouseAim aim(window, emulator, pad, link, config.userDir / game.options);
   FrameInterpolation interpolation(emulator, config.userDir / game.options);
@@ -194,7 +194,7 @@ int picker(const AppConfig &config, PadInput &pad) {
   while (true) {
     std::optional<TitlePicker::Picked> picked;
     {
-      const MenuCanvas canvas(window, config.font, config.assets);
+      const MenuCanvas canvas(window, config);
       TitlePicker picker(canvas, window, pad, library, options, install, !config.tools.empty());
       picked = picker.run();
     }

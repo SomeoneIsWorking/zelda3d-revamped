@@ -58,19 +58,19 @@ std::optional<lucent::json::Value> readJson(const std::filesystem::path &path) {
 
 } // namespace
 
-GameOptions::GameOptions(const GameSetup &setup, const std::filesystem::path &manifest,
-                         std::filesystem::path stored)
-    : setup_(setup), stored_(std::move(stored)) {
+GameOptions::GameOptions(const GameSetup &setup, const Files &files)
+    : setup_(setup), stored_(files.stored) {
+  const std::filesystem::path &manifest = files.manifest;
   bool hud = false;
   if (const auto document = readJson(manifest)) {
     hud = document->find("hud") != nullptr;
     const lucent::json::Value *address = document->find("address");
     const lucent::json::Value *options = document->find("options");
-    if (address == nullptr || !address->integer() || options == nullptr ||
-        options->array() == nullptr) {
+    const auto start = address != nullptr ? address->integer() : std::nullopt;
+    if (!start || options == nullptr || options->array() == nullptr) {
       throw std::runtime_error(manifest.string() + " wants \"address\" and \"options\"");
     }
-    address_ = static_cast<uint32_t>(*address->integer());
+    address_ = static_cast<uint32_t>(*start);
     for (const lucent::json::Value &entry : *options->array()) {
       const lucent::json::Value *id = entry.find("id");
       const lucent::json::Value *label = entry.find("label");
@@ -142,12 +142,11 @@ GameOptions::GameOptions(const GameSetup &setup, const std::filesystem::path &ma
       if (inBlock && blockCount_ != items_.size()) {
         throw std::runtime_error(manifest.string() + ": the patch's options come before the app's");
       }
-      items_.push_back({*id->string(), *label->string(), *category->string(),
-                        group != nullptr && group->string() != nullptr ? *group->string() : std::string(),
-                        std::move(choices),
-                        static_cast<uint8_t>(*value), onPad ? *pad->string() : std::string(),
-                        std::move(scales), std::move(layers),
-                        onApp ? *app->string() : std::string()});
+      items_.push_back(
+          {*id->string(), *label->string(), *category->string(),
+           group != nullptr && group->string() != nullptr ? *group->string() : std::string(),
+           std::move(choices), static_cast<uint8_t>(*value), onPad ? *pad->string() : std::string(),
+           std::move(scales), std::move(layers), onApp ? *app->string() : std::string()});
       blockCount_ += inBlock ? 1 : 0;
     }
   }
@@ -186,7 +185,8 @@ GameOptions::GameOptions(const GameSetup &setup, const std::filesystem::path &ma
     items_.push_back(std::move(opacity));
   }
   if (setup_.customTextures) {
-    items_.push_back({kTexturesId, "Texture pack", kDisplay, kWorldGroup, switchChoices(), 1, {}, {}, {}, {}});
+    items_.push_back(
+        {kTexturesId, "Texture pack", kDisplay, kWorldGroup, switchChoices(), 1, {}, {}, {}, {}});
   }
   if (stored_.empty()) {
     return;
@@ -194,18 +194,18 @@ GameOptions::GameOptions(const GameSetup &setup, const std::filesystem::path &ma
   if (const auto document = readJson(stored_)) {
     for (Option &item : items_) {
       const lucent::json::Value *value = document->find(item.id);
-      if (value != nullptr && value->integer() && *value->integer() >= 0 &&
-          static_cast<size_t>(*value->integer()) < item.choices.size()) {
-        item.value = static_cast<uint8_t>(*value->integer());
+      const auto choice = value != nullptr ? value->integer() : std::nullopt;
+      if (choice && *choice >= 0 && static_cast<size_t>(*choice) < item.choices.size()) {
+        item.value = static_cast<uint8_t>(*choice);
       }
     }
   }
 }
 
-void GameOptions::step(size_t index, int direction) {
+void GameOptions::step(size_t index, Step step) {
   Option &item = items_.at(index);
   const auto count = static_cast<int>(item.choices.size());
-  item.value = static_cast<uint8_t>((item.value + count + direction) % count);
+  item.value = static_cast<uint8_t>((item.value + count + static_cast<int>(step)) % count);
   save();
 }
 
@@ -248,7 +248,8 @@ HudLook GameOptions::hudLook() const {
 
 std::string_view GameOptions::choice(std::string_view id) const {
   const auto found = std::ranges::find(items_, id, &Option::id);
-  return found != items_.end() ? std::string_view(found->choices.at(found->value)) : std::string_view();
+  return found != items_.end() ? std::string_view(found->choices.at(found->value))
+                               : std::string_view();
 }
 
 bool GameOptions::frameInterpolation() const {
@@ -271,6 +272,7 @@ void GameOptions::apply(Emulator &emulator, PadInput &pad) const {
     return;
   }
   std::vector<uint8_t> block;
+  block.reserve(blockCount_);
   for (size_t i = 0; i < blockCount_; ++i) {
     block.push_back(items_[i].value);
   }

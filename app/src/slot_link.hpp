@@ -56,15 +56,20 @@ public:
   }
   // Whether the running patch takes the free camera's turn (look()).
   [[nodiscard]] bool looks() const {
-    return layout_.has_value() && mode_ != PadMode::ByName;
+    return mode_ != PadMode::ByName;
   }
   // Whether the game asked for the app's options since the last call (file select's Options).
   [[nodiscard]] bool takeOptionsRequest() {
     return std::exchange(optionsAsked_, false);
   }
-  // Turns the free camera by this many binary angles, right and down; it goes in after the next
-  // frame, added to what the patch has not taken yet.
-  void look(int32_t right, int32_t down);
+  // Binary angles of the free camera.
+  struct Turn {
+    int32_t right = 0;
+    int32_t down = 0;
+  };
+  // Turns the free camera; it goes in after the next frame, added to what the patch has not taken
+  // yet.
+  void look(const Turn &turn);
 
 private:
   // Guest addresses of the block's fields.
@@ -84,11 +89,10 @@ private:
     uint32_t textUp = 0;
   };
 
-  void update();
+  void update(const Layout &layout);
 
   Emulator &emulator_;
   PadInput &pad_;
-  std::optional<Layout> layout_;
   std::array<Slot, kSlotCount> slots_{};
   PadMode mode_ = PadMode::ByName;
   bool slotsDrawn_ = false;
@@ -101,7 +105,7 @@ private:
   std::optional<uint8_t> optionsCount_;
   bool optionsAsked_ = false;
   // The turn look() was given since the last frame.
-  std::array<int32_t, 2> look_{};
+  Turn look_;
   Emulator::Observation frameObservation_;
 };
 

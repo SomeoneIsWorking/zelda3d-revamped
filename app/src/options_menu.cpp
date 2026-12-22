@@ -280,6 +280,7 @@ bool OptionsMenu::act() {
   switch (chosen.kind) {
   case Row::Kind::Warp: {
     std::vector<Row> areas;
+    areas.reserve(debug_->areas().size());
     for (size_t i = 0; i < debug_->areas().size(); ++i) {
       areas.push_back({Row::Kind::Area, i});
     }
@@ -289,6 +290,7 @@ bool OptionsMenu::act() {
   case Row::Kind::Area: {
     std::vector<Row> places;
     const DebugArea &area = debug_->areas()[chosen.option];
+    places.reserve(area.places.size());
     for (size_t i = 0; i < area.places.size(); ++i) {
       places.push_back({Row::Kind::Place, chosen.option, i});
     }
@@ -419,7 +421,8 @@ void OptionsMenu::step(int direction) {
   case Row::Kind::Option:
     break;
   }
-  options_.step(row().option, direction);
+  options_.step(row().option,
+                direction < 0 ? GameOptions::Step::Previous : GameOptions::Step::Next);
   const Option &item = options_.items()[row().option];
   lucent::info("menu", "options: {} = {}", item.id, item.choices[item.value]);
 }

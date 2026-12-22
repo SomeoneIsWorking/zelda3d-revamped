@@ -30,6 +30,7 @@ struct TTF_TextEngine;
 namespace z3d::app {
 
 class GameWindow;
+struct AppConfig;
 
 struct Rgb {
   uint8_t r;
@@ -60,8 +61,8 @@ struct Hint {
 
 class MenuCanvas {
 public:
-  // `assets` is a port-assets copy, whose pad glyphs and key caps the hints draw.
-  MenuCanvas(GameWindow &window, const std::filesystem::path &font, std::filesystem::path assets);
+  // Writes in the config's font and draws the hints' pad glyphs and key caps from its assets.
+  MenuCanvas(GameWindow &window, const AppConfig &config);
   ~MenuCanvas();
   MenuCanvas(const MenuCanvas &) = delete;
   MenuCanvas &operator=(const MenuCanvas &) = delete;
@@ -119,7 +120,8 @@ public:
   // or the middle of its top edge when `centred`. The font keeps its size.
   void hints(std::span<const Hint> line, HostDevice device, SDL_FPoint at, float size, float width,
              bool centred) const;
-  // The same line on a light ground: its right end at `right`, its words in `ink` and the font `face`.
+  // The same line on a light ground: its right end at `right`, its words in `ink` and the font
+  // `face`.
   void hintsFromRight(std::span<const Hint> line, HostDevice device, SDL_FPoint right, float size,
                       Rgb ink, const std::string &face) const;
   // One input's art `tall` pixels high at `at`; gives its width.
@@ -133,10 +135,11 @@ private:
     // A tile of the ink under the D-pad's glyphs, whose pressed arm is white, for a light ground.
     bool tiled = false;
   };
-  float hintLine(std::span<const Hint> line, HostDevice device, SDL_FPoint at, float size, bool draw,
-                 const Words &words) const;
+  float hintLine(std::span<const Hint> line, HostDevice device, SDL_FPoint at, float size,
+                 bool draw, const Words &words) const;
   // A set's art `height` pixels tall, made once per height.
-  [[nodiscard]] SDL_Texture *art(std::string_view set, std::string_view name, int width, int height) const;
+  [[nodiscard]] SDL_Texture *art(std::string_view set, std::string_view name, int width,
+                                 int height) const;
 
   struct Art {
     SDL_Texture *texture;

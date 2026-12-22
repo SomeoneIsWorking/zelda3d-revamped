@@ -85,13 +85,13 @@ private:
   // What the mouse does now, for the log.
   [[nodiscard]] std::string_view job() const;
   // The reader's address once it integrates samples as they are.
-  [[nodiscard]] std::optional<uint32_t> exactReader();
+  [[nodiscard]] std::optional<uint32_t> exactReader(const Layout &layout);
   // The player actor while its look follows the gyroscope.
-  [[nodiscard]] std::optional<uint32_t> lookingPlayer() const;
+  [[nodiscard]] std::optional<uint32_t> lookingPlayer(const Layout &layout) const;
   // View degrees per mouse count now.
   [[nodiscard]] double degreesPerCount() const;
   // How far the 3DS has turned past each of the look's limits, in its own degrees: pitch, yaw.
-  [[nodiscard]] std::array<double, 2> pastLimits(uint32_t player) const;
+  [[nodiscard]] std::array<double, 2> pastLimits(const Layout &layout, uint32_t player) const;
   template <typename T> [[nodiscard]] std::optional<T> read(uint32_t address) const;
 
   GameWindow &window_;

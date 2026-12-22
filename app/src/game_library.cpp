@@ -26,13 +26,18 @@ const std::string &member(const lucent::json::Value &entry, std::string_view key
 }
 
 uint32_t rgba(uint16_t rgb565) {
-  const auto expand = [](uint32_t value, int bits) {
-    return (value << (8 - bits)) | (value >> (2 * bits - 8));
+  // A channel's top bits again below it, so its largest value becomes 255.
+  const auto fromFive = [](uint32_t value) {
+    return (value << 3U) | (value >> 2U);
   };
-  const uint32_t red = expand((rgb565 >> 11) & 0x1F, 5);
-  const uint32_t green = expand((rgb565 >> 5) & 0x3F, 6);
-  const uint32_t blue = expand(rgb565 & 0x1F, 5);
-  return 0xFF000000U | (blue << 16) | (green << 8) | red;
+  const auto fromSix = [](uint32_t value) {
+    return (value << 2U) | (value >> 4U);
+  };
+  const uint32_t packed = rgb565;
+  const uint32_t red = fromFive((packed >> 11U) & 0x1FU);
+  const uint32_t green = fromSix((packed >> 5U) & 0x3FU);
+  const uint32_t blue = fromFive(packed & 0x1FU);
+  return 0xFF000000U | (blue << 16U) | (green << 8U) | red;
 }
 
 void readSmdh(Game &game) {
@@ -69,13 +74,16 @@ GameLibrary GameLibrary::load(const std::filesystem::path &path) {
     const lucent::json::Value *textures = entry.find("textures");
     game.setup.customTextures =
         textures != nullptr && textures->boolean() != nullptr && *textures->boolean();
-    if (const lucent::json::Value *options = entry.find("options"); options != nullptr && options->string() != nullptr) {
+    if (const lucent::json::Value *options = entry.find("options");
+        options != nullptr && options->string() != nullptr) {
       game.setup.options = *options->string();
     }
-    if (const lucent::json::Value *inputs = entry.find("inputs"); inputs != nullptr && inputs->string() != nullptr) {
+    if (const lucent::json::Value *inputs = entry.find("inputs");
+        inputs != nullptr && inputs->string() != nullptr) {
       game.setup.inputs = *inputs->string();
     }
-    if (const lucent::json::Value *font = entry.find("font"); font != nullptr && font->string() != nullptr) {
+    if (const lucent::json::Value *font = entry.find("font");
+        font != nullptr && font->string() != nullptr) {
       game.setup.menuFont = *font->string();
     }
     readSmdh(game);

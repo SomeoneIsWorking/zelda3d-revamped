@@ -109,12 +109,12 @@ ViewRect aboutCorner(const ViewRect &rect, float size) {
 } // namespace
 
 Hud::Hud(GameWindow &window, Emulator &emulator, const PadInput &pad, const SlotLink &link,
-         const GameScreens &screens, const GameOptions &options,
-         const std::filesystem::path &assets, const std::filesystem::path &manifest)
+         const GameScreens &screens, const GameOptions &options, const Files &files)
     : window_(window), emulator_(emulator), pad_(pad), link_(link), screens_(screens),
       options_(options) {
+  const std::filesystem::path &manifest = files.manifest;
   std::ifstream file(manifest);
-  if (assets.empty() || !file) {
+  if (files.assets.empty() || !file) {
     return;
   }
   const std::string json((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
@@ -328,11 +328,18 @@ Hud::Hud(GameWindow &window, Emulator &emulator, const PadInput &pad, const Slot
   }
   icons_ = manifest.parent_path() / text(*hud, "icons");
   words_ = wordsPrefix(*hud, emulator_.systemLanguage());
-  atlas_.emplace(assets);
+  atlas_.emplace(files.assets);
   requireArt();
   frameObservation_ = emulator_.onFrame([this] {
     update();
   });
+}
+
+HudAtlas &Hud::atlas() {
+  if (!atlas_) {
+    throw std::logic_error("the HUD has no art to draw with");
+  }
+  return *atlas_;
 }
 
 // Everything the elements name is read once here, so a frame never finds art missing. The game's
@@ -363,8 +370,8 @@ void Hud::requireArt() {
     case Kind::Hearts:
       break;
     case Kind::Meter:
-      atlas_->requireSvg(kHudSet, "bar");
-      atlas_->requireSvg(kHudSet, "bar_fill");
+      atlas().requireSvg(kHudSet, "bar");
+      atlas().requireSvg(kHudSet, "bar_fill");
       break;
     case Kind::Counter:
       if (element.art.empty()) {
@@ -375,24 +382,24 @@ void Hud::requireArt() {
       buttons = true;
       [[fallthrough]];
     case Kind::Panel:
-      atlas_->requireSvg(kHudSet, element.frame);
+      atlas().requireSvg(kHudSet, element.frame);
       break;
     case Kind::Prompt:
       buttons = true;
       if (!element.glyph.empty()) {
-        atlas_->requireSvg(kPadSet, element.glyph);
+        atlas().requireSvg(kPadSet, element.glyph);
       }
       break;
     }
   }
   if (buttons) {
-    atlas_->requireSvg(kHudSet, kNote);
-    atlas_->requireSvg(kKeySet, kKeyCap);
+    atlas().requireSvg(kHudSet, kNote);
+    atlas().requireSvg(kKeySet, kKeyCap);
     for (const auto &[pad, glyph] : kPadGlyphs) {
-      atlas_->requireSvg(kPadSet, std::string(glyph));
+      atlas().requireSvg(kPadSet, std::string(glyph));
     }
     for (const auto &[mouse, cap] : kMouseCaps) {
-      atlas_->requireSvg(kKeySet, std::string(cap));
+      atlas().requireSvg(kKeySet, std::string(cap));
     }
   }
 }
@@ -498,7 +505,7 @@ void Hud::update() {
     if (width != width_ || height != height_ || look.size != look_.size) {
       width_ = width;
       height_ = height;
-      atlas_->clear();
+      atlas().clear();
     }
     look_ = look;
     const HostDevice device = pad_.lastDevice();
@@ -513,7 +520,7 @@ void Hud::update() {
       }
     }
   }
-  Settings::values.overlay_image = atlas_->image();
+  Settings::values.overlay_image = atlas().image();
   Settings::values.overlay_quads = quads_;
   selectTextureVariant(TextureVariantOwner::Hud,
                        pad_.lastDevice() == HostDevice::Keyboard ? kKeyTextureVariant : "");
@@ -529,7 +536,7 @@ void Hud::quad(const HudSprite &sprite, const ViewRect &at, float opacity) {
 }
 
 HudSprite Hud::art(const std::string &name, float width, float height) {
-  return atlas_->image(icons_ / (name + ".png"), static_cast<int>(width), static_cast<int>(height));
+  return atlas().image(icons_ / (name + ".png"), static_cast<int>(width), static_cast<int>(height));
 }
 
 void Hud::draw(const Element &element) {
@@ -537,7 +544,7 @@ void Hud::draw(const Element &element) {
   ViewRect box = viewWindowRect(width_, height_, aboutCorner(element.rect, look_.size));
   box = {std::round(box.x), std::round(box.y), std::round(box.w), std::round(box.h)};
   const auto sized = [&](const char *set, const std::string &name, float w, float h) {
-    return atlas_->svg(set, name, static_cast<int>(w), static_cast<int>(h));
+    return atlas().svg(set, name, static_cast<int>(w), static_cast<int>(h));
   };
   switch (element.kind) {
   case Kind::Hearts: {
@@ -551,8 +558,9 @@ void Hud::draw(const Element &element) {
     // the rest.
     const auto parts = static_cast<uint32_t>(element.art.size() - 1);
     for (uint32_t i = 0; i < *capacity / element.unit; ++i) {
+      const uint32_t row = i / element.columns;
       const ViewRect at{box.x + static_cast<float>(i % element.columns) * box.w,
-                        box.y + static_cast<float>(i / element.columns) * box.h, box.w, box.h};
+                        box.y + static_cast<float>(row) * box.h, box.w, box.h};
       const uint32_t before = i * element.unit;
       const uint32_t held = *health <= before ? 0 : std::min(element.unit, *health - before);
       const uint32_t part = held == element.unit || element.unit < 2
@@ -599,7 +607,7 @@ void Hud::draw(const Element &element) {
                     element.limit.pointer});
     }
     const float digit = std::round(box.h * kDigitShare);
-    const HudSprite number = atlas_->text(std::to_string(*value), static_cast<int>(digit),
+    const HudSprite number = atlas().text(std::to_string(*value), static_cast<int>(digit),
                                           limit && *value >= *limit ? HudInk::Full : HudInk::Light);
     quad(number, {box.x + box.h + std::round(box.h * kCounterGap),
                   box.y + std::round((box.h + digit) / 2.0F) - number.base, number.w, number.h});
@@ -649,7 +657,7 @@ void Hud::button(const Element &element, const ViewRect &box) {
   // The ring, its icon and its count turn about the ring's middle row, the action's word about
   // its own; the prompt stays whole, so it reads all the way through.
   const size_t card = quads_.size();
-  quad(atlas_->svg(kHudSet, element.frame, static_cast<int>(box.w), static_cast<int>(box.h)), box);
+  quad(atlas().svg(kHudSet, element.frame, static_cast<int>(box.w), static_cast<int>(box.h)), box);
   if (slot) {
     const SlotLink::Slot &held = link_.slot(*slot);
     // The game keeps a status for its own buttons only: a slot on one has that button's, a slot
@@ -661,7 +669,7 @@ void Hud::button(const Element &element, const ViewRect &box) {
                     return laneDisabled(lane);
                   }));
     if (const int step = static_cast<int>(std::ceil(held.charge * kChargeSteps)); step > 0) {
-      quad(atlas_->arc(static_cast<int>(box.w), step, kChargeSteps), box);
+      quad(atlas().arc(static_cast<int>(box.w), step, kChargeSteps), box);
     }
   } else {
     const Lent *lend = lent(element);
@@ -701,7 +709,7 @@ void Hud::content(const ViewRect &box, std::optional<uint32_t> item, std::option
   const ViewRect at{box.x + inset, box.y + inset, size, size};
   if (song) {
     const uint32_t colour = *song < songColours_.size() ? songColours_[*song] : HudAtlas::kNoTint;
-    quad(atlas_->svg(kHudSet, kNote, static_cast<int>(size), static_cast<int>(size), colour), at);
+    quad(atlas().svg(kHudSet, kNote, static_cast<int>(size), static_cast<int>(size), colour), at);
     return;
   }
   if (!item || !art_.contains(std::to_string(*item))) {
@@ -721,20 +729,20 @@ void Hud::content(const ViewRect &box, std::optional<uint32_t> item, std::option
     // A plate hanging off the ring's bottom, centred: it starts where the icon ends and hides the
     // rim.
     const HudSprite plate =
-        atlas_->text(std::to_string(*count), static_cast<int>(std::round(box.w * kCountShare)),
-                     lent == nullptr && full(*item, *count) ? HudInk::FullPlate : HudInk::Plate);
+        atlas().text(std::to_string(*count), static_cast<int>(std::round(box.w * kCountShare)),
+                     lent == nullptr && full({*item, *count}) ? HudInk::FullPlate : HudInk::Plate);
     quad(plate,
          {box.x + std::round((box.w - plate.w) / 2.0F), box.y + inset + size, plate.w, plate.h});
   }
 }
 
-bool Hud::full(uint32_t item, uint32_t count) const {
-  const auto at = std::ranges::find(ammoFull_, item, &FullAt::item);
+bool Hud::full(const Stock &stock) const {
+  const auto at = std::ranges::find(ammoFull_, stock.item, &FullAt::item);
   if (at == ammoFull_.end()) {
     return false;
   }
   if (!at->upgrade) {
-    return count >= at->most;
+    return stock.count >= at->most;
   }
   const std::optional<uint32_t> held = read(upgrades_);
   const std::optional<uint32_t> mask =
@@ -752,13 +760,13 @@ bool Hud::full(uint32_t item, uint32_t count) const {
       read({upgradeCapacities_.address +
                 (*at->upgrade * upgradeLevels_ + level) * upgradeCapacities_.bytes,
             upgradeCapacities_.bytes});
-  return capacity && *capacity != 0 && count >= *capacity;
+  return capacity && *capacity != 0 && stock.count >= *capacity;
 }
 
 void Hud::prompt(const Prompt &by, float x, float y, float size) {
   const ViewRect at{x, y, size, size};
   const auto sized = [&](const char *set, std::string_view name) {
-    return atlas_->svg(set, std::string(name), static_cast<int>(size), static_cast<int>(size));
+    return atlas().svg(set, std::string(name), static_cast<int>(size), static_cast<int>(size));
   };
   if (pad_.lastDevice() != HostDevice::Keyboard) {
     if (by.pad && !glyphOf(*by.pad).empty()) {
@@ -780,7 +788,7 @@ void Hud::prompt(const Prompt &by, float x, float y, float size) {
   quad(sized(kKeySet, kKeyCap), at);
   const float capital = std::round(size * kKeyLabelShare);
   const HudSprite label =
-      atlas_->text(SDL_GetScancodeName(*by.key), static_cast<int>(capital), HudInk::Dark);
+      atlas().text(SDL_GetScancodeName(*by.key), static_cast<int>(capital), HudInk::Dark);
   quad(label, {at.x + std::round((size - label.w) / 2.0F),
                at.y + std::round((size + capital) / 2.0F) - label.base, label.w, label.h});
 }

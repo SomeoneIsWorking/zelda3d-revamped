@@ -46,16 +46,20 @@ struct HudLook {
 
 class GameOptions {
 public:
-  // `manifest` may not exist (a game without our patch). `stored` holds the player's choices; an
-  // empty path keeps the defaults and saves nothing (the tools).
-  GameOptions(const GameSetup &setup, const std::filesystem::path &manifest,
-              std::filesystem::path stored);
+  struct Files {
+    // The patch's z3d-options.json; it may not exist (a game without our patch).
+    std::filesystem::path manifest;
+    // The player's choices; an empty path keeps the defaults and saves nothing (the tools).
+    std::filesystem::path stored;
+  };
+  GameOptions(const GameSetup &setup, const Files &files);
 
   [[nodiscard]] const std::vector<Option> &items() const {
     return items_;
   }
-  // Steps item `index` to its next (or previous) choice and saves.
-  void step(size_t index, int direction);
+  enum class Step : int8_t { Previous = -1, Next = 1 };
+  // Steps item `index` to that choice, round from either end, and saves.
+  void step(size_t index, Step step);
   // False for an unknown id or a value outside its choices.
   [[nodiscard]] bool set(std::string_view id, uint8_t value);
 

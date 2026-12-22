@@ -62,7 +62,17 @@ inline constexpr size_t kSlotCount = 11;
 enum class PadMode : uint8_t { ByName, Play, Assign, Menu, None };
 
 // What a host input does in play, the same in every game.
-enum class Verb : uint8_t { Action, Sword, Shield, Target, FirstPerson, Pause, Map, ItemScreen, Ocarina };
+enum class Verb : uint8_t {
+  Action,
+  Sword,
+  Shield,
+  Target,
+  FirstPerson,
+  Pause,
+  Map,
+  ItemScreen,
+  Ocarina
+};
 inline constexpr size_t kVerbCount = 9;
 // The verbs' names in a HUD's description and in listKeys.
 inline constexpr std::array kVerbNames{
@@ -89,8 +99,8 @@ struct MenuPad {
   bool x = false;
   bool y = false;
   bool start = false;
-  // The tabs left and right of the one that is up. On the keyboard `next` shares its key with a, and
-  // a screen with tabs reads it first.
+  // The tabs left and right of the one that is up. On the keyboard `next` shares its key with a,
+  // and a screen with tabs reads it first.
   bool previous = false;
   bool next = false;
 };
@@ -213,10 +223,17 @@ public:
   }
 
 private:
-  // What the menus read: `held` now, with each press that went `down` and up between reads held
-  // once, and a press that `shown` (the last read) already held kept in `pending` for the next.
-  static MenuPad shownMenu(const MenuPad &held, const MenuPad &down, const MenuPad &shown,
-                           MenuPad &pending);
+  struct MenuReads {
+    // Held now.
+    const MenuPad &held;
+    // Went down since the last read.
+    const MenuPad &down;
+    // What the last read showed.
+    const MenuPad &shown;
+  };
+  // What the menus read: what is held, with each press that went down and up between reads held
+  // once, and a press the last read already held kept in `pending` for the next.
+  static MenuPad shownMenu(const MenuReads &reads, MenuPad &pending);
   // The 3DS buttons a game's mod set reads for each verb: NativeButton bits by Verb.
   struct GameVerbs {
     std::string_view titleId;

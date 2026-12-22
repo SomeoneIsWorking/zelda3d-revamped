@@ -110,26 +110,25 @@ std::optional<std::vector<Core::SectionReplay::Input>> CameraTrack::inputs(float
       to.camera == 0 || passedDoor(from, to) || newShot(from, to) || readGroup(from, to)) {
     return std::nullopt;
   }
-  // The unshaken point between the ticks, shaken by the newer tick's quake offset.
-  const auto shaken = [](const Vec3 &unshaken, const Vec3 &toCamera, const Vec3 &toView) {
-    Vec3 out = unshaken;
-    for (std::size_t i = 0; i < out.size(); ++i) {
-      out[i] += toView[i] - toCamera[i];
-    }
-    return out;
-  };
   const Vec3 eye = blendOrbit(from.cameraAt, from.cameraEye, to.cameraAt, to.cameraEye, t);
   const Vec3 at = lerp(from.cameraAt, to.cameraAt, t);
+  // The unshaken points between the ticks, shaken by the newer tick's quake offset.
+  Vec3 viewEye = eye;
+  Vec3 viewAt = at;
+  for (std::size_t i = 0; i < viewEye.size(); ++i) {
+    viewEye[i] += to.viewEye[i] - to.cameraEye[i];
+    viewAt[i] += to.viewAt[i] - to.cameraAt[i];
+  }
   std::vector<Core::SectionReplay::Input> out{
-      replayInput(to.play + addresses_.viewEye, shaken(eye, to.cameraEye, to.viewEye)),
-      replayInput(to.play + addresses_.viewAt, shaken(at, to.cameraAt, to.viewAt)),
+      replayInput(to.play + addresses_.viewEye, viewEye),
+      replayInput(to.play + addresses_.viewAt, viewAt),
       replayInput(to.play + addresses_.viewUp, normalized(lerp(from.viewUp, to.viewUp, t))),
       replayInput(to.play + addresses_.viewFovy, lerp(from.fovy, to.fovy, t)),
       replayInput(to.camera + addresses_.cameraEye, eye),
       replayInput(to.camera + addresses_.cameraAt, at),
   };
-  if (from.distortion && to.distortion && from.distortion->speed == to.distortion->speed &&
-      to.distortion->speed != 0.0F) {
+  if (addresses_.distortion && from.distortion && to.distortion &&
+      from.distortion->speed == to.distortion->speed && to.distortion->speed != 0.0F) {
     // The draw's steps (current moved the speed's share toward the target) are linear in the two,
     // so with the blended target and current each projection the draw makes is the blend of the
     // two ticks' own.

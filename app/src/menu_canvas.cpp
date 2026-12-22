@@ -1,5 +1,6 @@
 #include "menu_canvas.hpp"
 
+#include "app_config.hpp"
 #include "game_window.hpp"
 #include "prompt_art.hpp"
 
@@ -97,8 +98,8 @@ constexpr float kTileRadius = 0.2F;
 
 } // namespace
 
-MenuCanvas::MenuCanvas(GameWindow &window, const std::filesystem::path &font, std::filesystem::path assets)
-    : assets_(std::move(assets)), fontFolder_(font.parent_path()) {
+MenuCanvas::MenuCanvas(GameWindow &window, const AppConfig &config)
+    : assets_(config.assets), fontFolder_(config.font.parent_path()) {
 #ifdef __APPLE__
   auto *const instance = portableInstance();
   vkInstance_ = instance;
@@ -123,7 +124,7 @@ MenuCanvas::MenuCanvas(GameWindow &window, const std::filesystem::path &font, st
     throw sdlError("TTF_Init");
   }
   engine_ = TTF_CreateRendererTextEngine(renderer_);
-  font_ = TTF_OpenFont(lucent::text::utf8(font).c_str(), 1.0F);
+  font_ = TTF_OpenFont(lucent::text::utf8(config.font).c_str(), 1.0F);
   if (engine_ == nullptr || font_ == nullptr) {
     throw sdlError("TTF_OpenFont");
   }
@@ -182,9 +183,9 @@ void MenuCanvas::upload(SDL_Texture *&texture, const Frame &frame, bool grey) co
   std::vector<uint32_t> pixels(frame.pixels().size());
   std::ranges::transform(frame.pixels(), pixels.begin(), [](uint32_t pixel) {
     const uint32_t luma =
-        ((pixel >> 16 & 0xFFU) * 77 + (pixel >> 8 & 0xFFU) * 150 + (pixel & 0xFFU) * 29) >> 8;
+        ((pixel >> 16U & 0xFFU) * 77U + (pixel >> 8U & 0xFFU) * 150U + (pixel & 0xFFU) * 29U) >> 8U;
     const auto level = static_cast<uint32_t>(static_cast<float>(luma) * kGreyLight);
-    return level << 16 | level << 8 | level;
+    return level << 16U | level << 8U | level;
   });
   SDL_UpdateTexture(texture, nullptr, pixels.data(), width * 4);
 }
@@ -235,30 +236,33 @@ void MenuCanvas::box(const SDL_FRect &rect, const BoxStyle &style) const {
     const int side = 2 * corner + 1;
     std::vector<uint32_t> pixels(static_cast<size_t>(side) * side);
     // How much of a pixel is inside a rounded box `inset` within the piece.
-    const auto covered = [&](int x, int y, float inset) {
+    const auto covered = [&](const SDL_Point &pixel, float inset) {
       const float half = static_cast<float>(side) / 2.0F - inset;
       const float radius = std::max(style.radius - inset, 0.0F);
       const auto past = [&](int at) {
-        return std::abs(static_cast<float>(at) + 0.5F - static_cast<float>(side) / 2.0F) - half + radius;
+        return std::abs(static_cast<float>(at) + 0.5F - static_cast<float>(side) / 2.0F) - half +
+               radius;
       };
-      const float outside = std::hypot(std::max(past(x), 0.0F), std::max(past(y), 0.0F)) +
-                            std::min(std::max(past(x), past(y)), 0.0F) - radius;
+      const float outside =
+          std::hypot(std::max(past(pixel.x), 0.0F), std::max(past(pixel.y), 0.0F)) +
+          std::min(std::max(past(pixel.x), past(pixel.y)), 0.0F) - radius;
       return std::clamp(0.5F - outside, 0.0F, 1.0F);
     };
     for (int y = 0; y < side; ++y) {
       for (int x = 0; x < side; ++x) {
-        const float inner = style.border > 0.0F ? covered(x, y, style.border) : 1.0F;
+        const float inner = style.border > 0.0F ? covered({x, y}, style.border) : 1.0F;
         const auto mixed = [inner](uint8_t edge, uint8_t fill) {
           return static_cast<uint32_t>(
               std::lround(std::lerp(static_cast<float>(edge), static_cast<float>(fill), inner)));
         };
         pixels[static_cast<size_t>(y) * side + x] =
-            static_cast<uint32_t>(std::lround(covered(x, y, 0.0F) * 255.0F)) << 24 |
-            mixed(style.edge.r, style.fill.r) << 16 | mixed(style.edge.g, style.fill.g) << 8 |
+            static_cast<uint32_t>(std::lround(covered({x, y}, 0.0F) * 255.0F)) << 24U |
+            mixed(style.edge.r, style.fill.r) << 16U | mixed(style.edge.g, style.fill.g) << 8U |
             mixed(style.edge.b, style.fill.b);
       }
     }
-    texture = SDL_CreateTexture(renderer_, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, side, side);
+    texture = SDL_CreateTexture(renderer_, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, side,
+                                side);
     if (texture == nullptr) {
       throw sdlError("SDL_CreateTexture");
     }
@@ -268,7 +272,8 @@ void MenuCanvas::box(const SDL_FRect &rect, const BoxStyle &style) const {
   }
   const float left = std::round(rect.x);
   const float top = std::round(rect.y);
-  const SDL_FRect whole{left, top, std::round(rect.x + rect.w) - left, std::round(rect.y + rect.h) - top};
+  const SDL_FRect whole{left, top, std::round(rect.x + rect.w) - left,
+                        std::round(rect.y + rect.h) - top};
   const auto cut = static_cast<float>(corner);
   SDL_RenderTexture9Grid(renderer_, texture, nullptr, cut, cut, cut, cut, 1.0F, &whole);
   ++work_.draws;
@@ -280,8 +285,9 @@ TTF_Font *MenuCanvas::font(float size, const std::string &face) const {
     found->second.used = true;
     return found->second.font;
   }
-  TTF_Font *made = face.empty() ? TTF_CopyFont(font_)
-                                : TTF_OpenFont(lucent::text::utf8(fontFolder_ / face).c_str(), size);
+  TTF_Font *made = face.empty()
+                       ? TTF_CopyFont(font_)
+                       : TTF_OpenFont(lucent::text::utf8(fontFolder_ / face).c_str(), size);
   if (made == nullptr || !TTF_SetFontSize(made, size)) {
     TTF_CloseFont(made);
     throw sdlError("menu font");
@@ -291,7 +297,9 @@ TTF_Font *MenuCanvas::font(float size, const std::string &face) const {
 }
 
 TTF_Text *MenuCanvas::label(TTF_Font *font, const std::string &line, Rgb color) const {
-  const LabelKey key{font, line, static_cast<uint32_t>(color.r) << 16 | color.g << 8 | color.b};
+  const LabelKey key{font, line,
+                     static_cast<uint32_t>(color.r) << 16U | static_cast<uint32_t>(color.g) << 8U |
+                         color.b};
   if (const auto found = labels_.find(key); found != labels_.end()) {
     found->second.used = true;
     return found->second.text;
@@ -335,7 +343,8 @@ void MenuCanvas::present() const {
   });
 }
 
-SDL_Texture *MenuCanvas::art(std::string_view set, std::string_view name, int width, int height) const {
+SDL_Texture *MenuCanvas::art(std::string_view set, std::string_view name, int width,
+                             int height) const {
   const std::string key = std::string(set) + "/" + std::string(name);
   if (const auto found = art_.find(key); found != art_.end()) {
     if (found->second.height == height) {
@@ -345,17 +354,19 @@ SDL_Texture *MenuCanvas::art(std::string_view set, std::string_view name, int wi
     art_.erase(found);
   }
   SDL_Surface *surface = loadSetArt(assets_, set, name, width, height);
-  SDL_Texture *texture = surface != nullptr ? SDL_CreateTextureFromSurface(renderer_, surface) : nullptr;
+  SDL_Texture *texture =
+      surface != nullptr ? SDL_CreateTextureFromSurface(renderer_, surface) : nullptr;
   SDL_DestroySurface(surface);
   if (texture == nullptr) {
-    throw std::runtime_error("menu art is missing or unreadable: " + setArtFile(assets_, set, name).string() + " (" +
-                             SDL_GetError() + ")");
+    throw std::runtime_error("menu art is missing or unreadable: " +
+                             setArtFile(assets_, set, name).string() + " (" + SDL_GetError() + ")");
   }
   art_[key] = {texture, height};
   return texture;
 }
 
-float MenuCanvas::prompt(const Prompt &by, HostDevice device, SDL_FPoint at, float tall, bool draw) const {
+float MenuCanvas::prompt(const Prompt &by, HostDevice device, SDL_FPoint at, float tall,
+                         bool draw) const {
   const int side = static_cast<int>(tall);
   if (device == HostDevice::Pad) {
     const std::string_view glyph = by.pad ? glyphOf(*by.pad) : std::string_view();
@@ -376,25 +387,29 @@ float MenuCanvas::prompt(const Prompt &by, HostDevice device, SDL_FPoint at, flo
   TTF_Text *lettered = label(font(tall * kCapLabelShare), name, kCapInk);
   const SDL_FPoint lettering = textSize(lettered);
   const bool word = name.size() > 1;
-  const float wide = word ? std::max(std::round(tall * kWideCapAspect), lettering.x + tall * kCapWordRoom) : tall;
+  const float wide =
+      word ? std::max(std::round(tall * kWideCapAspect), lettering.x + tall * kCapWordRoom) : tall;
   if (draw) {
     const SDL_FRect box{at.x, at.y, wide, tall};
     if (word) {
       // The cap's ends as they are drawn, its middle as long as the word.
       const float end = tall / 2.0F;
-      SDL_RenderTexture9Grid(renderer_, art(kKeySet, kWideCap, static_cast<int>(std::round(tall * kWideCapAspect)), side),
-                             nullptr, end, end, 0.0F, 0.0F, 0.0F, &box);
+      SDL_RenderTexture9Grid(
+          renderer_,
+          art(kKeySet, kWideCap, static_cast<int>(std::round(tall * kWideCapAspect)), side),
+          nullptr, end, end, 0.0F, 0.0F, 0.0F, &box);
     } else {
       SDL_RenderTexture(renderer_, art(kKeySet, kKeyCap, side, side), nullptr, &box);
     }
     ++work_.draws;
-    this->draw(lettered, at.x + std::round((wide - lettering.x) / 2.0F), at.y + std::round((tall - lettering.y) / 2.0F));
+    this->draw(lettered, at.x + std::round((wide - lettering.x) / 2.0F),
+               at.y + std::round((tall - lettering.y) / 2.0F));
   }
   return wide;
 }
 
-float MenuCanvas::hintLine(std::span<const Hint> hints, HostDevice device, SDL_FPoint at, float size, bool draw,
-                           const Words &words) const {
+float MenuCanvas::hintLine(std::span<const Hint> hints, HostDevice device, SDL_FPoint at,
+                           float size, bool draw, const Words &words) const {
   const float tall = std::round(size * kHintArtShare);
   float x = at.x;
   for (const Hint &hint : hints) {
@@ -402,7 +417,8 @@ float MenuCanvas::hintLine(std::span<const Hint> hints, HostDevice device, SDL_F
       x += tall * kHintSpace;
     }
     for (const Prompt &by : hint.by) {
-      if (draw && words.tiled && device == HostDevice::Pad && by.pad && glyphOf(*by.pad).starts_with("dpad")) {
+      if (draw && words.tiled && device == HostDevice::Pad && by.pad &&
+          glyphOf(*by.pad).starts_with("dpad")) {
         box({x, at.y, tall, tall}, {std::round(tall * kTileRadius), words.ink, words.ink, 0.0F});
       }
       const float took = prompt(by, device, {x, at.y}, tall, draw);
@@ -418,8 +434,8 @@ float MenuCanvas::hintLine(std::span<const Hint> hints, HostDevice device, SDL_F
   return x - at.x;
 }
 
-void MenuCanvas::hints(std::span<const Hint> line, HostDevice device, SDL_FPoint at, float size, float width,
-                       bool centred) const {
+void MenuCanvas::hints(std::span<const Hint> line, HostDevice device, SDL_FPoint at, float size,
+                       float width, bool centred) const {
   float wide = hintLine(line, device, at, size, false, {});
   if (wide > width) {
     size *= width / wide;
@@ -443,7 +459,8 @@ MenuMeter::~MenuMeter() {
   if (instructions_.count() == 0) {
     return;
   }
-  const char *unit = counter_.unit() == lucent::perf::WorkUnit::instructions ? "instructions" : "cpu_ns";
+  const char *unit =
+      counter_.unit() == lucent::perf::WorkUnit::instructions ? "instructions" : "cpu_ns";
   lucent::info("perf", "{} run-end: {} frames, {}", name_, instructions_.count(), unit);
   lucent::perf::log_line(name_ + " work", instructions_, unit, "frame");
   lucent::perf::log_line(name_ + " layouts", layouts_, "texts", "frame");

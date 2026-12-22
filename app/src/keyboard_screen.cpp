@@ -175,17 +175,17 @@ void KeyboardScreen::press(Place place) {
   }
 }
 
-void KeyboardScreen::move(int columns, int rows) {
-  at_.row = (at_.row + kRows + static_cast<size_t>(rows + static_cast<int>(kRows))) % kRows;
-  if (columns == 0) {
+void KeyboardScreen::move(const Step &step) {
+  at_.row = (at_.row + kRows + static_cast<size_t>(step.rows + static_cast<int>(kRows))) % kRows;
+  if (step.columns == 0) {
     return;
   }
   // Over a wide key, from its far edge.
   if (at_.row == kWideRow) {
     const WideKey &key = wideAt(at_.column);
-    at_.column = columns > 0 ? key.column + key.columns - 1 : key.column;
+    at_.column = step.columns > 0 ? key.column + key.columns - 1 : key.column;
   }
-  at_.column = (at_.column + (columns > 0 ? 1 : kColumns - 1)) % kColumns;
+  at_.column = (at_.column + (step.columns > 0 ? 1 : kColumns - 1)) % kColumns;
 }
 
 SDL_FRect KeyboardScreen::area(Place place) const {
@@ -220,8 +220,8 @@ void KeyboardScreen::run() {
     const auto pressed = [&](bool MenuPad::*button) {
       return applet_.waiting() && now.*button && !(before.*button);
     };
-    move(static_cast<int>(pressed(&MenuPad::right)) - static_cast<int>(pressed(&MenuPad::left)),
-         static_cast<int>(pressed(&MenuPad::down)) - static_cast<int>(pressed(&MenuPad::up)));
+    move({static_cast<int>(pressed(&MenuPad::right)) - static_cast<int>(pressed(&MenuPad::left)),
+          static_cast<int>(pressed(&MenuPad::down)) - static_cast<int>(pressed(&MenuPad::up))});
     if (pressed(&MenuPad::a)) {
       press(at_);
     }

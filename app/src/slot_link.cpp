@@ -35,13 +35,13 @@ SlotLink::SlotLink(Emulator &emulator, PadInput &pad, const std::filesystem::pat
     throw std::runtime_error(manifest.string() +
                              ": the patch's slots are not the app's; install the game's set again");
   }
-  layout_ = Layout{link->at("held"),   link->at("mode"),        link->at("items"),
-                   link->at("songs"),  link->at("lanes"),       link->at("beat"),
-                   link->at("charge"), link->at("look"),        link->at("options"),
-                   link->at("device"), link->at("slots_drawn"), link->at("screen_up"),
-                   link->at("text_up")};
-  frameObservation_ = emulator_.onFrame([this] {
-    update();
+  const Layout layout{link->at("held"),   link->at("mode"),        link->at("items"),
+                      link->at("songs"),  link->at("lanes"),       link->at("beat"),
+                      link->at("charge"), link->at("look"),        link->at("options"),
+                      link->at("device"), link->at("slots_drawn"), link->at("screen_up"),
+                      link->at("text_up")};
+  frameObservation_ = emulator_.onFrame([this, layout] {
+    update(layout);
   });
 }
 
@@ -49,20 +49,20 @@ SlotLink::~SlotLink() {
   pad_.setMode(PadMode::ByName);
 }
 
-void SlotLink::look(int32_t right, int32_t down) {
-  look_[0] += right;
-  look_[1] += down;
+void SlotLink::look(const Turn &turn) {
+  look_.right += turn.right;
+  look_.down += turn.down;
 }
 
-void SlotLink::update() {
+void SlotLink::update(const Layout &layout) {
   // The request comes outside play too, where nothing beats.
-  if (std::array<uint8_t, 1> options{}; emulator_.read(layout_->options, options)) {
+  if (std::array<uint8_t, 1> options{}; emulator_.read(layout.options, options)) {
     optionsAsked_ = optionsAsked_ || (optionsCount_ && *optionsCount_ != options[0]);
     optionsCount_ = options[0];
   }
   const uint16_t held = pad_.slotsHeld();
   const std::array<uint8_t, 2> heldBytes{static_cast<uint8_t>(held),
-                                         static_cast<uint8_t>(held >> 8)};
+                                         static_cast<uint8_t>(static_cast<unsigned>(held) >> 8U)};
   const std::array<uint8_t, 1> device{static_cast<uint8_t>(pad_.lastDevice())};
   std::array<uint8_t, 1> mode{};
   std::array<uint8_t, kSlotCount> items{};
@@ -74,12 +74,12 @@ void SlotLink::update() {
   std::array<uint8_t, 1> screen{};
   std::array<uint8_t, 1> text{};
   // A process without the patch's pages (a game still loading) has no slots yet.
-  if (!emulator_.write(layout_->held, heldBytes) || !emulator_.write(layout_->device, device) ||
-      !emulator_.read(layout_->mode, mode) || !emulator_.read(layout_->items, items) ||
-      !emulator_.read(layout_->songs, songs) || !emulator_.read(layout_->lanes, lanes) ||
-      !emulator_.read(layout_->beat, beat) || !emulator_.read(layout_->charge, charge) ||
-      !emulator_.read(layout_->slotsDrawn, drawn) || !emulator_.read(layout_->screenUp, screen) ||
-      !emulator_.read(layout_->textUp, text) || mode[0] > static_cast<uint8_t>(PadMode::Menu)) {
+  if (!emulator_.write(layout.held, heldBytes) || !emulator_.write(layout.device, device) ||
+      !emulator_.read(layout.mode, mode) || !emulator_.read(layout.items, items) ||
+      !emulator_.read(layout.songs, songs) || !emulator_.read(layout.lanes, lanes) ||
+      !emulator_.read(layout.beat, beat) || !emulator_.read(layout.charge, charge) ||
+      !emulator_.read(layout.slotsDrawn, drawn) || !emulator_.read(layout.screenUp, screen) ||
+      !emulator_.read(layout.textUp, text) || mode[0] > static_cast<uint8_t>(PadMode::Menu)) {
     alive_.reset();
   } else if (beat[0] != beat_ || !alive_) {
     alive_ = beat[0] != beat_ ? std::optional(emulator_.framesRun()) : alive_;
@@ -103,19 +103,17 @@ void SlotLink::update() {
     }
   }
   pad_.setMode(mode_);
-  const std::array<int32_t, 2> turn = std::exchange(look_, {});
+  const Turn turn = std::exchange(look_, {});
   std::array<uint8_t, sizeof(int16_t) * 2> bytes{};
-  if ((turn[0] == 0 && turn[1] == 0) || !alive_ || !emulator_.read(layout_->look, bytes)) {
+  if ((turn.right == 0 && turn.down == 0) || !alive_ || !emulator_.read(layout.look, bytes)) {
     return;
   }
   std::array<int16_t, 2> pending{};
   std::memcpy(pending.data(), bytes.data(), bytes.size());
-  for (size_t axis = 0; axis < pending.size(); ++axis) {
-    pending[axis] =
-        static_cast<int16_t>(std::clamp(pending[axis] + turn[axis], kLookMin, kLookMax));
-  }
+  pending = {static_cast<int16_t>(std::clamp(pending[0] + turn.right, kLookMin, kLookMax)),
+             static_cast<int16_t>(std::clamp(pending[1] + turn.down, kLookMin, kLookMax))};
   std::memcpy(bytes.data(), pending.data(), bytes.size());
-  if (!emulator_.write(layout_->look, bytes)) {
+  if (!emulator_.write(layout.look, bytes)) {
     look_ = turn;
   }
 }
