@@ -49,7 +49,8 @@ SOURCES = {
                      "include/variables.hpp", "include/regs.hpp", "include/z3Dcutscene.hpp",
                      "include/z3Dmessage.hpp", "include/z3Ditem.hpp", "include/z3Dbgcheck.hpp",
                      "include/z3Danimation.hpp", "include/z3Dvec.hpp", "include/z3Dscene.hpp",
-                     "src/game/actors/Obj_Oshihiki/z_obj_oshihiki.hpp")),
+                     "src/game/actors/Obj_Oshihiki/z_obj_oshihiki.hpp",
+                     "src/game/actors/Bg_Spot15_Rrbox/z_bg_spot15_rrbox.hpp")),
     "mm3d": Source("decomp/mm3d", ("symbols/functions.csv",), ("include/z3D.h",)),
 }
 

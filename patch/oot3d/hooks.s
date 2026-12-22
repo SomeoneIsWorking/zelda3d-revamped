@@ -126,6 +126,11 @@
     b _ZN7z3dmods5oot3d9pushBlockEPvS1_
 .section .expect.block_push, "", %progbits
     .word 0xE92D47F0 @ push {r4-r10, lr}
+@ BgSpot15Rrbox_Push overridden: the castle's crates at the same pace (block_push.cpp).
+.section .patch.crate_push, "ax", %progbits
+    b _ZN7z3dmods5oot3d9pushCrateEPvS1_
+.section .expect.crate_push, "", %progbits
+    .word 0xE92D47F0 @ push {r4-r10, lr}
 .section .patch.player_push_block, "ax", %progbits
     b _ZN7z3dmods5oot3d15pushBlockPlayerEPvS1_
 .section .expect.player_push_block, "", %progbits
@@ -336,6 +341,10 @@ _ZN7z3dmods5oot3d12cutsceneGameEPvS1_PKv:
 _ZN7z3dmods5oot3d8playGameEPv:
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     b kPlayUpdate + 4
+.global _ZN7z3dmods5oot3d13pushCrateGameEPvS1_
+_ZN7z3dmods5oot3d13pushCrateGameEPvS1_:
+    push {r4, r5, r6, r7, r8, r9, r10, lr}
+    b kBgSpot15RrboxPush + 4
 .global _ZN7z3dmods5oot3d13pushBlockGameEPvS1_
 _ZN7z3dmods5oot3d13pushBlockGameEPvS1_:
     push {r4, r5, r6, r7, r8, r9, r10, lr}

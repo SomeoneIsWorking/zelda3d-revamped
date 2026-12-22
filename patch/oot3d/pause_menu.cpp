@@ -790,6 +790,10 @@ void drawGearMenu() {
 
 void drawMapMenu() {
   const bool up = guest::read<int32_t>(kMapMenuState) != kMenuScreenClosed;
+  if (up) {
+    // The game builds the map's screen once; the menus option can change after.
+    placeMapMenu();
+  }
   if (!up || !singleScreenMenus() || !canvas.ready()) {
     mapMenuDrawGame();
     if (up && !singleScreenMenus()) {

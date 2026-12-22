@@ -8,6 +8,7 @@
 
 #include <SDL3/SDL_gamepad.h>
 #include <SDL3/SDL_scancode.h>
+#include <SDL3/SDL_timer.h>
 
 #include <array>
 #include <bitset>
@@ -144,6 +145,10 @@ public:
   [[nodiscard]] PadMode mode() const {
     return mode_;
   }
+  // B held for the game's next few reads, long enough for it to see the press.
+  void pressBack() {
+    backUntil_ = SDL_GetTicks() + kBackPress;
+  }
   // The slots held now, bit n for slot n.
   [[nodiscard]] uint16_t slotsHeld() const {
     return slots_;
@@ -229,6 +234,9 @@ private:
   std::vector<SDL_Gamepad *> pads_;
   const GameVerbs *game_ = nullptr;
   PadMode mode_ = PadMode::ByName;
+  // How long pressBack holds B, in milliseconds: three of the game's 30 Hz updates.
+  static constexpr uint64_t kBackPress = 100;
+  uint64_t backUntil_ = 0;
   uint16_t slots_ = 0;
   bool chord_ = false;
   HostDevice lastDevice_ = HostDevice::Pad;

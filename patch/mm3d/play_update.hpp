@@ -19,6 +19,8 @@ void updateNotebook(void *play);
 void holdCommonOptions();
 // The mouse's turn the camera did not take is dropped (mouse_camera.cpp).
 void dropUntakenLook();
+// The cutscene skip's press let go once no script has run for a while (cutscene_skip.cpp).
+void updateCutsceneSkip();
 // After a tick: whether the scene skip runs another in this frame.
 bool sceneSkipTick(void *play);
 // Between two of the scene skip's ticks: what the frame runs besides Play_Update.

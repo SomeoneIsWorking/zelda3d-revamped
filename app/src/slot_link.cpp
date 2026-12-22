@@ -37,7 +37,8 @@ SlotLink::SlotLink(Emulator &emulator, PadInput &pad, const std::filesystem::pat
   }
   layout_ = Layout{link->at("held"),  link->at("mode"),   link->at("items"), link->at("songs"),
                    link->at("lanes"), link->at("beat"),   link->at("charge"), link->at("look"),
-                   link->at("options"), link->at("device"), link->at("slots_drawn")};
+                   link->at("options"), link->at("device"), link->at("slots_drawn"),
+                   link->at("screen_up")};
   frameObservation_ = emulator_.onFrame([this] {
     update();
   });
@@ -69,12 +70,14 @@ void SlotLink::update() {
   std::array<uint8_t, 1> beat{};
   std::array<uint8_t, kSlotCount> charge{};
   std::array<uint8_t, 1> drawn{};
+  std::array<uint8_t, 1> screen{};
   // A process without the patch's pages (a game still loading) has no slots yet.
   if (!emulator_.write(layout_->held, heldBytes) || !emulator_.write(layout_->device, device) ||
       !emulator_.read(layout_->mode, mode) ||
       !emulator_.read(layout_->items, items) || !emulator_.read(layout_->songs, songs) ||
       !emulator_.read(layout_->lanes, lanes) || !emulator_.read(layout_->beat, beat) ||
-      !emulator_.read(layout_->charge, charge) || !emulator_.read(layout_->slotsDrawn, drawn) || mode[0] > static_cast<uint8_t>(PadMode::Menu)) {
+      !emulator_.read(layout_->charge, charge) || !emulator_.read(layout_->slotsDrawn, drawn) ||
+      !emulator_.read(layout_->screenUp, screen) || mode[0] > static_cast<uint8_t>(PadMode::Menu)) {
     alive_.reset();
   } else if (beat[0] != beat_ || !alive_) {
     alive_ = beat[0] != beat_ ? std::optional(emulator_.framesRun()) : alive_;
@@ -84,9 +87,11 @@ void SlotLink::update() {
     mode_ = PadMode::ByName;
     slots_ = {};
     slotsDrawn_ = false;
+    screenUp_ = false;
   } else {
     mode_ = static_cast<PadMode>(mode[0]);
     slotsDrawn_ = drawn[0] != 0;
+    screenUp_ = screen[0] != 0;
     for (size_t i = 0; i < kSlotCount; ++i) {
       slots_[i] = {items[i] != kNoItem ? std::optional(items[i]) : std::nullopt,
                    songs[i] != 0 ? std::optional(static_cast<uint8_t>(songs[i] - 1)) : std::nullopt,

@@ -128,6 +128,11 @@ public:
     return std::exchange(settingsRequested_, false);
   }
 
+  // Whether kSettingsKey, not the pad's button, made the last settings request.
+  [[nodiscard]] bool settingsByKey() const {
+    return settingsByKey_;
+  }
+
   // The mod key pressed since the last call, if any.
   [[nodiscard]] std::optional<ModKey> takeModKey() {
     return std::exchange(modKey_, std::nullopt);
@@ -159,6 +164,7 @@ private:
   bool menuRequested_ = false;
   bool reportRequested_ = false;
   bool settingsRequested_ = false;
+  bool settingsByKey_ = false;
   std::optional<ModKey> modKey_;
   bool touching_ = false;
   bool mouseCaptured_ = false;

@@ -70,6 +70,18 @@ constexpr uint8_t kHoldUpdates = 15;
 constexpr uint32_t kItemGridColumns = 5;
 constexpr uint32_t kMaskGridColumns = 6;
 
+// Whether `screen` is one the player pauses into, which B closes.
+bool pauseScreenUp(const uint8_t *screen) {
+  constexpr uint32_t kPauseScreens[] = {kUiScreenItems, kUiScreenMasks, kUiScreenGear,
+                                        kUiScreenMap, kUiScreenSchedule, kUiScreenOcarina};
+  for (const uint32_t index : kPauseScreens) {
+    if (screen == screens::at(index)) {
+      return true;
+    }
+  }
+  return songMenuUp();
+}
+
 class SlotItems {
 public:
   void update(void *play) {
@@ -92,6 +104,7 @@ public:
       lanes_ = {};
       applied_ = 0;
       link.slots_drawn = 0;
+      link.screen_up = 0;
       link.mode = static_cast<uint8_t>(mode);
       return;
     }
@@ -145,6 +158,7 @@ public:
     keep(save, store);
     publish(save, table);
     link.slots_drawn = drawn ? 1 : 0;
+    link.screen_up = pauseScreenUp(screen) ? 1 : 0;
     link.mode = static_cast<uint8_t>(mode);
   }
 

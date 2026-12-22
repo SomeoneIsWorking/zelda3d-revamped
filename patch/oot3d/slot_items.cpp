@@ -68,6 +68,7 @@ public:
       // The title screen and file select: the next file starts with the game's own buttons.
       lanes_ = {};
       waiting_ = 0;
+      link.screen_up = 0;
       link.mode = static_cast<uint8_t>(mode);
       return;
     }
@@ -129,6 +130,11 @@ public:
       }
     }
     publish(table, first);
+    const bool screenUp = guest::read<int32_t>(kItemMenuState) != kMenuScreenClosed ||
+                          guest::read<int32_t>(kGearMenuState) != kMenuScreenClosed ||
+                          guest::read<int32_t>(kMapMenuState) != kMenuScreenClosed ||
+                          guest::read<int32_t>(kOcarinaScreenState) == kOcarinaScreenSongList;
+    link.screen_up = screenUp ? 1 : 0;
     link.mode = static_cast<uint8_t>(mode);
   }
 

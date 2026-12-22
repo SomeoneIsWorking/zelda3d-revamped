@@ -1,7 +1,7 @@
 ---
 id: 0045
 title: Deku Tree vines are flat cards
-status: fixed
+status: resolved
 symptom: the Deku Tree's climbable vine walls and hanging vines are painted on flat cards
 state_items: S003
 tags: vines,render

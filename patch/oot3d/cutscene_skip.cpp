@@ -4,6 +4,7 @@
 #include "options.hpp"
 #include "../common/cutscene_skip.hpp"
 #include "../common/guest.hpp"
+#include "play_update.hpp"
 
 #include <stdint.h>
 
@@ -92,6 +93,10 @@ constinit CutsceneSkip<Game> skip;
 // The cutscene interpreter, overridden (hooks.s).
 void stepCutscene(void *play, void *cutscene, const void *script) {
   skip.step(play, cutscene, script);
+}
+
+void updateCutsceneSkip() {
+  skip.tick();
 }
 
 } // namespace z3dmods::oot3d

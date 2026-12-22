@@ -42,6 +42,8 @@ to the end (flags, items, time of day, entrance, music), with no other change.
   (`kButtonsSkip`, `patch/oot3d/game.hpp`); Up does nothing in a cutscene or a held scene, and
   outside them it opens the item screen as before.
 - Transitions: the skip refuses to start, and stops stepping, while a scene transition is requested.
+- The latch a press sets is released on a scene transition and after 8 play ticks without a
+  cutscene, so it cannot end a later scene (issue 0082).
 - `patch/common/cutscene_skip.hpp` is the skip; each game's `cutscene_skip.cpp` supplies only its
   layout as a `Game` trait. The functions, globals and offsets it uses are generated from the game's
   decomp (`patch/<game>/symbols.toml`, `tools/z3dmods/symbols.py`); the RE behind them is in

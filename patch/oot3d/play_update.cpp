@@ -14,6 +14,7 @@ class PlayUpdate {
 public:
   void update(void *play) {
     updateDebugTools(play);
+    updateCutsceneSkip();
     updateSlotItems(play);
     updateAutosave(play);
     updateMenuSave(play);

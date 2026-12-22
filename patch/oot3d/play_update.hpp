@@ -27,6 +27,8 @@ unsigned char vineScene(void *play);
 inline constexpr unsigned char kSceneHasIvy = 0x10;
 inline constexpr unsigned char kSceneHasStems = 0x20;
 inline constexpr unsigned char kSceneHasLawn = 0x40;
+// The cutscene skip's press let go once no script has run for a while (cutscene_skip.cpp).
+void updateCutsceneSkip();
 // After a tick: whether the scene skip runs another in this frame.
 bool sceneSkipTick(void *play);
 // Between two of the scene skip's ticks: the camera update the frame's draw would have run.

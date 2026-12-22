@@ -26,6 +26,7 @@ bool inPlainPlay(void *play) {
 void updatePlay(void *play) {
   holdCommonOptions();
   updateDebugTools(play);
+  updateCutsceneSkip();
   updateSlotItems(play);
   updateAutosave(play);
   updateNotebook(play);

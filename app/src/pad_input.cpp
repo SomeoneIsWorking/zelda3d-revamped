@@ -472,6 +472,9 @@ void PadInput::readHost() {
       }
     }
   }
+  if (SDL_GetTicks() < backUntil_) {
+    held |= bit(Settings::NativeButton::B);
+  }
   MenuPad menu;
   MenuPad menuDown;
   for (const MenuKey &binding : kMenuKeys) {

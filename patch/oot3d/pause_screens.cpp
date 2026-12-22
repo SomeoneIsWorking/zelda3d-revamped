@@ -49,6 +49,9 @@ constinit PauseQuads itemQuads;
 constinit PauseQuads gearQuads;
 constinit PauseQuads mapQuads;
 constinit PauseQuads otherMapQuads;
+// Whether the built map's quads are placed, and whether its tabs and BACK went off the screen.
+constinit bool mapPlaced = false;
+constinit bool mapHidden = false;
 
 bool pauseScreenOpen() {
   return guest::read<int32_t>(kItemMenuState) != kMenuScreenClosed ||
@@ -182,10 +185,14 @@ void initGearMenu() {
                    kBackLitQuads});
 }
 
-void initMapMenu() {
-  mapMenuGame();
+void placeMapMenu() {
   // The single-screen menus' Map tab has the header's tabs and B for the map's own.
   const bool hidden = singleScreenMenus();
+  if (mapPlaced && hidden == mapHidden) {
+    return;
+  }
+  mapPlaced = true;
+  mapHidden = hidden;
   mapQuads.build(guest::read<uintptr_t>(kMapMenu + kMapMenuQuads),
                  {{kMapMenuQuadPositions, kMapMenuQuadSizes},
                   kMapMenuQuadTabs,
@@ -204,6 +211,12 @@ void initMapMenu() {
                        kMapMenuOtherQuadBackLit,
                        kBackLitQuads},
                       hidden);
+}
+
+void initMapMenu() {
+  mapMenuGame();
+  mapPlaced = false;
+  placeMapMenu();
 }
 
 void initSaveMenu() {

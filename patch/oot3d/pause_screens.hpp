@@ -21,6 +21,9 @@ void initItemMenu();
 void initGearMenu();
 void initMapMenu();
 void initSaveMenu();
+// The map screen's tabs and BACK placed for the menus option as it is now, once a change: the game
+// builds the screen once, and the option can change after.
+void placeMapMenu();
 // ItemMenu_Draw, overridden (hooks.s): the game's pieces in its order, our inventory under the
 // screen's model, the slot column under the layout at +0x40 and the prompts over all of it.
 void drawItemMenu();

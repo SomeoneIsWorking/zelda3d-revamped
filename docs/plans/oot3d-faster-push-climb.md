@@ -50,5 +50,7 @@ Pushing blocks and climbing (ladders, vines, ledges) at a faster rate, each an o
   Harness on the Ally, the Deku Tree lobby's ledge (teleport 309,308,-240): after hanging and
   pulling up, stateFlags1 reads 0 and the lobby chest opens (`scratch/runs/ledge-open`). The
   0x4000 way in was not reproduced directly.
+- 2026-12-22: Hyrule Castle's crates (`Bg_Spot15_Rrbox`) are pushed faster too
+  ([0087](../issues/0087-faster-pushing-does-nothing-on-hyrule-castle-s-crates.md)); checked on a state's memory, not yet in frames.
 - Not shown in frames: a vine wall (the same `Player_Action_Climb`) and the pull up from a ledge
   (`Player_Action_ClimbOntoLedge`).

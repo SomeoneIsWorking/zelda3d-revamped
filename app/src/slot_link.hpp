@@ -46,6 +46,10 @@ public:
   [[nodiscard]] bool slotsDrawn() const {
     return slotsDrawn_;
   }
+  // Whether a pause screen is up, which B closes.
+  [[nodiscard]] bool screenUp() const {
+    return screenUp_;
+  }
   // Whether the running patch takes the free camera's turn (look()).
   [[nodiscard]] bool looks() const {
     return layout_.has_value() && mode_ != PadMode::ByName;
@@ -72,6 +76,7 @@ private:
     uint32_t options = 0;
     uint32_t device = 0;
     uint32_t slotsDrawn = 0;
+    uint32_t screenUp = 0;
   };
 
   void update();
@@ -82,6 +87,7 @@ private:
   std::array<Slot, kSlotCount> slots_{};
   PadMode mode_ = PadMode::ByName;
   bool slotsDrawn_ = false;
+  bool screenUp_ = false;
   // The block's beat as last read, and the frame it last moved in; none before it ever has.
   uint8_t beat_ = 0;
   std::optional<uint64_t> alive_;

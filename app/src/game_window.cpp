@@ -193,6 +193,7 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
         reportRequested_ = true;
       } else if (event.key.scancode == kSettingsKey) {
         settingsRequested_ = true;
+        settingsByKey_ = true;
       } else if (const auto *mod =
                      std::ranges::find(kModKeys, event.key.scancode, &ModKeyBinding::key);
                  mod != kModKeys.end()) {
@@ -207,6 +208,7 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
                  !SDL_GetGamepadButton(SDL_GetGamepadFromID(event.gbutton.which),
                                        PadInput::kChord)) {
         settingsRequested_ = true;
+        settingsByKey_ = false;
       }
       break;
     case SDL_EVENT_MOUSE_BUTTON_DOWN:

@@ -11,6 +11,8 @@ namespace z3dmods::oot3d {
 
 // The game's Player_Action_PushBlock, from hooks.s.
 void pushBlockGame(void *player, void *play);
+// The game's BgSpot15Rrbox_Push, from hooks.s.
+void pushCrateGame(void *crate, void *play);
 
 namespace {
 
@@ -109,6 +111,22 @@ void pushBlock(void *block, void *play) {
     }
   }
   guest::function<SoundFn>(kAudioPlayActorSound2)(block, kPushBlockSfxSlide);
+}
+
+// BgSpot15Rrbox_Push, Hyrule Castle's crates: with the option the game's own step runs twice a frame
+// while the push goes on, and the wait after it is half as long.
+void pushCrate(void *crate, void *play) {
+  const auto pushing = guest::read<uint32_t>(crate, kRrboxActionFunc);
+  pushCrateGame(crate, play);
+  if (!fastPush() || guest::read<float>(crate, kRrboxDirection) < 0.0F) {
+    return;
+  }
+  for (int32_t step = 1; step < kFastScale && guest::read<uint32_t>(crate, kRrboxActionFunc) == pushing; ++step) {
+    pushCrateGame(crate, play);
+  }
+  if (guest::read<int16_t>(crate, kRrboxTimer) == kRrboxPushPause) {
+    guest::write<int16_t>(crate, kRrboxTimer, kRrboxPushPause / kFastScale);
+  }
 }
 
 // Player_Action_PushBlock, then Link walks with a fast block as he does with the game's.

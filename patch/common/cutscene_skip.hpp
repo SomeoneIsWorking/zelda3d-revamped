@@ -10,11 +10,10 @@ namespace z3dmods {
 template <typename Game> class CutsceneSkip {
 public:
   void step(void *play, void *cutscene, const void *script) {
+    idleTicks_ = 0;
     Game::interpret(play, cutscene, script);
     if (!Game::running(cutscene)) {
-      latched_ = false;
-      closedFrame_ = 0;
-      choiceFrame_ = 0;
+      release();
       return;
     }
     if (!latched_ && Game::enabled() && Game::startPressed(play, cutscene)) {
@@ -25,9 +24,28 @@ public:
     }
   }
 
+  // Once a tick of play, before its update. The game calls the interpreter only while a script
+  // runs, so a script ended inside runToEnd leaves the press held; it still ends a script that
+  // follows at once (the Deku Tree's speech, then its mouth), never a later one.
+  void tick() {
+    if (idleTicks_ == kChainTicks) {
+      release();
+    } else {
+      idleTicks_++;
+    }
+  }
+
 private:
+  // Ticks without a script within which the next one is the same scene's.
+  static constexpr uint32_t kChainTicks = 8;
   // The script holds at most one frame per u16 value.
   static constexpr uint32_t kMaxSteps = 0x10000;
+
+  void release() {
+    latched_ = false;
+    closedFrame_ = 0;
+    choiceFrame_ = 0;
+  }
 
   // Steps frames as the game's own update does. A text command holds its end frame until the
   // message has closed; the skip closes it once and resumes when the game's message update has
@@ -35,7 +53,12 @@ private:
   // text is then closed like any other.
   void runToEnd(void *play, void *cutscene, const void *script) {
     for (uint32_t steps = 0; steps < kMaxSteps; ++steps) {
-      if (!Game::running(cutscene) || Game::transitionStarted(play)) {
+      if (!Game::running(cutscene)) {
+        return;
+      }
+      if (Game::transitionStarted(play)) {
+        // The next scene's cutscene is another one, even in its first tick.
+        release();
         return;
       }
       const auto frame = static_cast<uint16_t>(Game::frame(cutscene) + 1);
@@ -77,6 +100,8 @@ private:
   bool choiceAsked_ = false;
   uint16_t choiceFrame_ = 0;
   uint16_t closedFrame_ = 0;
+  // Ticks since the interpreter last ran.
+  uint32_t idleTicks_ = 0;
 };
 
 } // namespace z3dmods
