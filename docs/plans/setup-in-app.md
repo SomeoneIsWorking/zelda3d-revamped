@@ -64,7 +64,7 @@ switches the picker over.
 ## Progress
 
 - 2026-12-22: `base`; the random numbers match Python's for string seeds.
-- 2026-12-22: `vegetation` begun: `base/vectors.hpp` sums as Python does (compensated), which the plants branch on.
 - 2026-12-22: `imaging`'s operations declared (PNG, resampling, channels, compositing, filters, drawing, text).
 - 2026-12-22: `formats`: the headers of the containers, textures, fonts and messages.
 - 2026-12-22: `models`: the headers of the models (`cmb`), rooms and scenes (`zsi`) and collision limits (`bgcheck`).
+- 2026-12-22: `vegetation`, in part: the ivy's growth and leaves, every card's plants equal to the last bit. The vines' "climb" and "hang" kinds stay out: no set and nothing in `games.py` names them.

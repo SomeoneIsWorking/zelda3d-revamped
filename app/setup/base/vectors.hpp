@@ -17,7 +17,8 @@ class Sum {
 public:
   void add(double value) {
     const double total = high_ + value;
-    low_ += std::fabs(high_) >= std::fabs(value) ? (high_ - total) + value : (value - total) + high_;
+    low_ +=
+        std::fabs(high_) >= std::fabs(value) ? (high_ - total) + value : (value - total) + high_;
     high_ = total;
   }
   [[nodiscard]] double value() const {
@@ -51,8 +52,20 @@ inline Vec3 sub(const Vec3 &a, const Vec3 &b) {
   return {a[0] - b[0], a[1] - b[1], a[2] - b[2]};
 }
 
+inline Vec3 add(const Vec3 &a, const Vec3 &b) {
+  return {a[0] + b[0], a[1] + b[1], a[2] + b[2]};
+}
+
+inline Vec3 scale(const Vec3 &a, double by) {
+  return {a[0] * by, a[1] * by, a[2] * by};
+}
+
 inline double dot(const Vec3 &a, const Vec3 &b) {
   return sum({a[0] * b[0], a[1] * b[1], a[2] * b[2]});
+}
+
+inline double length(const Vec3 &a) {
+  return std::sqrt(dot(a, a));
 }
 
 inline Vec3 cross(const Vec3 &a, const Vec3 &b) {
@@ -62,8 +75,8 @@ inline Vec3 cross(const Vec3 &a, const Vec3 &b) {
 // `a` one long; up when it has no length.
 inline Vec3 unit(const Vec3 &a) {
   constexpr double kNone = 1e-9;
-  const double length = std::sqrt(dot(a, a));
-  return length > kNone ? Vec3{a[0] / length, a[1] / length, a[2] / length} : Vec3{0.0, 1.0, 0.0};
+  const double size = length(a);
+  return size > kNone ? Vec3{a[0] / size, a[1] / size, a[2] / size} : Vec3{0.0, 1.0, 0.0};
 }
 
 } // namespace z3d::setup
