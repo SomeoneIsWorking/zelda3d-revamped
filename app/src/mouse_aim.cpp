@@ -246,8 +246,12 @@ void MouseAim::update() {
     lucent::info("z3d", "mouse {}: {} took {} by {} counts", job(), before, travel_[0], travel_[1]);
     travel_ = {};
   }
-  idle_ = active_ || looking_ ? 0 : std::min(idle_ + 1, kHandover);
-  window_.captureMouse(idle_ < kHandover);
+  // This runs several times a frame, so the wait is in frames shown.
+  const uint64_t frame = window_.framesShown();
+  if (active_ || looking_) {
+    heldUntil_ = frame + kHandover;
+  }
+  window_.captureMouse(frame < heldUntil_);
   const SDL_FPoint moved = window_.takeMouseMotion();
   if (!looking_) {
     lookCarry_ = {};

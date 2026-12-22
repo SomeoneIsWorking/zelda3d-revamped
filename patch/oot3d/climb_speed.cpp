@@ -49,8 +49,8 @@ bool isFast(const void *skelAnime, const void *play) {
 
 } // namespace
 
-// SkelAnime_Update overridden (hooks.s): the game's, the step doubled for a climb or crawl. The doubled
-// speed stays on the animation: the climb actions act on exact frames through the game's
+// SkelAnime_Update overridden (hooks.s): the game's, the step doubled for a climb or crawl. The
+// doubled speed stays on the animation: the climb actions act on exact frames through the game's
 // on-frame test (N64 LinkAnimation_OnFrame), which looks back one step of playSpeed. Put back
 // to the action's speed, that window was half the step taken and missed frames: the pull onto a
 // ledge (0x4C87F0) clears stateFlags1's ledge bits (0x6000) on one frame only, and missing it
@@ -73,8 +73,8 @@ int32_t updateSkelAnime(void *skelAnime, void *play) {
   return skelAnimeGame(skelAnime, play);
 }
 
-// Player_Action_Crawl overridden (hooks.s): the game's, Link's speed doubled after it. On some ticks
-// the action keeps the speed it finds, so it is handed its own back first.
+// Player_Action_Crawl overridden (hooks.s): the game's, Link's speed doubled after it. On some
+// ticks the action keeps the speed it finds, so it is handed its own back first.
 void crawlPlayer(void *player, void *play) {
   if (options().fasterCrawl == 0) {
     crawlGame(player, play);

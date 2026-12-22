@@ -22,4 +22,7 @@ shortens the pause after it.
 
 Checked on the report's own state, with the crate's update run over its memory: one push of 20
 units took 18 ticks and a pause of 15 (the report's behaviour); with the option on it takes 10 and
-7 over the same 20 units, and with it off it is unchanged. Not yet seen in a running game.
+7 over the same 20 units, and with it off it is unchanged.
+
+Seen 2026-12-22 (harness on the Ally, entrance 0x138, the crate at 950, -459 pushed west with the same
+input): after four samples it is 60 units on with the option, 35 without, and Link stays on it.

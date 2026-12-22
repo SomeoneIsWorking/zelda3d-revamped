@@ -1,7 +1,7 @@
 ---
 id: 0053
 title: OoT3D's first-person key frees the mouse for a frame before the aim takes it
-status: investigating
+status: resolved
 symptom: pressing the first-person key in play logs mouse released and captured again
 tags: app,mouse,oot3d
 created: 2026-12-09
@@ -25,8 +25,10 @@ and came back 34 ms later. MM3D at South Clock Town's owl statue goes straight f
 the aim.
 
 ## Fix
-The window now keeps the mouse until four frames have passed with neither job (`kHandover`,
-`MouseAim::update`), so a frame between the camera and the aim no longer frees it. Why the game
-shows neither for that frame was not traced.
+The window keeps the mouse until six shown frames have passed with neither job (`kHandover`,
+`MouseAim::update`), so the gap between the camera and the aim no longer frees it. The count is of
+shown frames because `update` runs several times in one. Why the game shows neither for those
+frames was not traced.
 
-Built, not yet seen in a running game.
+Seen 2026-12-22 (`inputtest aim-fast` on the Ally): the first-person key goes from the camera to the
+aim with no "mouse released", which the same run logged before.

@@ -1,7 +1,7 @@
 ---
 id: 0079
 title: "An option to skip Kaepora Gaebora"
-status: in-progress
+status: done
 created: 2026-12-18
 ---
 
@@ -26,5 +26,6 @@ The report asks for an option to skip the owl's talks.
 
 ## Progress
 
-- 2026-12-22: built into the patch. Not yet seen in the running game: the talks gone with it on,
-  the rides there, and the talks back with it off.
+- 2026-12-22: built into the patch, and seen (harness on the Ally, the actors listed in each scene):
+  with it on no talking owl is in Hyrule Field, Hyrule Castle or Desert Colossus, and Lake Hylia's
+  and Death Mountain's rides are there; with it off the talks are back. A ride itself was not taken.
