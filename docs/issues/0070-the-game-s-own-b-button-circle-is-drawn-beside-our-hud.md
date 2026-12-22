@@ -22,6 +22,10 @@ The patch hid the game's A button only. The B button is a widget of its own, `Pl
 Link drops in flight, and what a minigame leaves of the item on B (decomp docs/hud.md "The B
 button").
 
+Seen in the same reports afterwards: as Deku Link our sword button still showed the human's sword.
+The save keeps the Kokiri Sword on B in the human's, the Goron's and the Zora's rows alike, and we
+read the human's. The sword now shows for the human and the Fierce Deity only (`value_when`).
+
 Checked: the patch and the app build, and each value the HUD now reads resolves in the states of
 211348, 211522 and 211714 (in all three the game's B is empty, as in their pictures). Not yet seen in
 a running game: the circle gone, a mask's word, a minigame's count.

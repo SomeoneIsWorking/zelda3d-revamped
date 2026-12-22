@@ -237,7 +237,8 @@ looks = [
 # Play: the pad's diamond and RB at its corner top right, the D-pad's cross under the hearts.
 # A is the action with its word (the game's own A button is hidden by the patch, base_hud.cpp)
 # and X the sword; Y, B, RB and the D-pad are item slots (app/src/pad_input.hpp numbers them),
-# and with the chord held the diamond shows the chord's four.
+# and with the chord held the diamond shows the chord's four. The sword is the human's (form 4) and
+# the Fierce Deity's (0): the game keeps one on B for the Goron and the Zora too, who have none.
 
 [[element]]
 kind = "button"
@@ -266,6 +267,7 @@ label_when = [{ at = ["PlayState.bButtonDoActionActive"], through = "gPlayState"
 chord_slot = 9
 rect = [319, 29, 24, 24]
 value = { at = ["gCommonData", "CommonData.save", "SaveData.equipment", "EquipmentData.buttonItems", "EQUIP_BUTTON_B"], bytes = 1 }
+value_when = [{ at = ["gCommonData", "CommonData.save", "SaveData.playerForm"], bytes = 1, mask = 3, most = 0 }]
 status = { at = ["gCommonData", "CommonData.buttonStatus", "EQUIP_BUTTON_B"], bytes = 1 }
 
 [[element]]
@@ -390,6 +392,7 @@ verb = "sword"
 label = { at = ["PlayState.bButtonDoAction"], through = "gPlayState", bytes = 2 }
 label_when = [{ at = ["PlayState.bButtonDoActionActive"], through = "gPlayState", bytes = 2, least = 1 }]
 value = { at = ["gCommonData", "CommonData.save", "SaveData.equipment", "EquipmentData.buttonItems", "EQUIP_BUTTON_B"], bytes = 1 }
+value_when = [{ at = ["gCommonData", "CommonData.save", "SaveData.playerForm"], bytes = 1, mask = 3, most = 0 }]
 status = { at = ["gCommonData", "CommonData.buttonStatus", "EQUIP_BUTTON_B"], bytes = 1 }
 rect = [322, 38, 22, 22]
 

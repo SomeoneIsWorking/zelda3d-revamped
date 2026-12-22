@@ -117,6 +117,8 @@ private:
     GuestValue label;
     std::vector<Condition> labelWhen;
     GuestValue status;
+    // Button: when the item `value` reads is the button's to show.
+    std::vector<Condition> valueWhen;
     // Prompt: the chord's own glyph (a pad's button or the keyboard's wide cap), on its own; or a
     // pad glyph by name; or a verb's glyph at the corner of the game's icon for it, the first of
     // `looks` that holds, dim while `dim` reads nonzero.

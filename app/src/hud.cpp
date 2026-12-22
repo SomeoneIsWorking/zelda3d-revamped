@@ -311,6 +311,7 @@ Hud::Hud(GameWindow &window, Emulator &emulator, const PadInput &pad, const Slot
     element.index = guest(entry, "index");
     element.label = guest(entry, "label");
     element.labelWhen = conditions(entry, "label_when");
+    element.valueWhen = conditions(entry, "value_when");
     element.art = strings(entry, "art");
     element.tier = guest(entry, "tier");
     element.limit = guest(entry, "limit");
@@ -451,7 +452,10 @@ const Hud::Lent *Hud::lent(const Element &element) const {
 }
 
 std::optional<uint32_t> Hud::item(const Element &element, const Lent *lend) const {
-  return lend != nullptr && lend->item ? lend->item : read(element.value);
+  if (lend != nullptr && lend->item) {
+    return lend->item;
+  }
+  return hold(element.valueWhen) ? read(element.value) : std::nullopt;
 }
 
 std::optional<uint32_t> Hud::action(const Element &element) const {
@@ -472,8 +476,7 @@ Hud::Face Hud::face(const Element &element, std::optional<size_t> slot) const {
     return {drawn(held.item ? std::optional<uint32_t>(*held.item) : std::nullopt, ""), std::nullopt,
             std::nullopt};
   }
-  return {drawn(item(element, lent(element)), ""), std::nullopt,
-          drawn(action(element), kWordArt)};
+  return {drawn(item(element, lent(element)), ""), std::nullopt, drawn(action(element), kWordArt)};
 }
 
 void Hud::turn() {
