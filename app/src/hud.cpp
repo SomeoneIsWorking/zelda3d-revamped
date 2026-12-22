@@ -45,12 +45,12 @@ constexpr float kMeterAspect = 9.0F;
 // against the button.
 constexpr const char *kWordArt = "word_";
 constexpr float kLabelShare = 0.5F;
-// On touch: a button's silhouette and the game's icon in its ring, its word's width, and the ring's
-// tint while a finger holds it.
+// On touch: a button's silhouette and the game's icon in its ring, the most of it its word is wide
+// and tall, and the ring's tint while a finger holds it.
 constexpr float kMarkShare = 0.58F;
 constexpr float kLookShare = 0.5F;
-constexpr float kWordShare = 0.86F;
-constexpr float kWordAspect = 64.0F / 18.0F;
+constexpr float kWordShare = 0.76F;
+constexpr float kWordTall = 0.36F;
 constexpr uint32_t kPressedTint = 0xFFD35A;
 // Fingers press this far outside a button too, in points.
 constexpr float kZoneRoom = 3.0F;
@@ -765,8 +765,11 @@ void Hud::touchButton(const Element &element, const ViewRect &box) {
   const std::optional<uint32_t> number =
       element.slot || words_.empty() ? std::nullopt : action(element);
   if (number && art_.contains(words_ + std::to_string(*number))) {
-    const HudSprite word =
-        art(words_ + std::to_string(*number), 0.0F, std::round(box.w * kWordShare / kWordAspect));
+    const std::string name = words_ + std::to_string(*number);
+    HudSprite word = art(name, 0.0F, std::round(box.h * kWordTall));
+    if (const float room = box.w * kWordShare; word.w > room) {
+      word = art(name, 0.0F, std::floor(word.h * room / word.w));
+    }
     ViewRect at = middle(word);
     if (shown.item) {
       // Under the item, across the ring's foot.

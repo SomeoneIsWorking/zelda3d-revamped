@@ -705,13 +705,14 @@ options = true
 mark = "options"
 touch = { side = "left", row = 44, middle = [180, 24], size = 44 }
 
-# Outside play (the title, a cutscene), for a while after a touch: what a tap on the picture
-# cannot say. File select takes every tap where it draws.
+# Outside play, for a while after a touch: what a tap on the picture cannot say. First the title and
+# the credits; file select takes every tap where it draws.
+
 [[element]]
 kind = "button"
 device = "touch"
 outside = true
-when = [{ at = ["gSaveContext", "SaveContext.gameMode"], bytes = 4, except = [2] }]
+when = [{ at = ["gSaveContext", "SaveContext.gameMode"], bytes = 4, except = [0, 2] }]
 frame = "ring"
 button = "a"
 mark = "confirm"
@@ -721,7 +722,7 @@ touch = { side = "right", row = 240, middle = [40, -40], size = 56 }
 kind = "button"
 device = "touch"
 outside = true
-when = [{ at = ["gSaveContext", "SaveContext.gameMode"], bytes = 4, except = [2] }]
+when = [{ at = ["gSaveContext", "SaveContext.gameMode"], bytes = 4, except = [0, 2] }]
 frame = "ring"
 button = "b"
 mark = "back"
@@ -731,7 +732,49 @@ touch = { side = "right", row = 240, middle = [102, -36], size = 48 }
 kind = "button"
 device = "touch"
 outside = true
-when = [{ at = ["gSaveContext", "SaveContext.gameMode"], bytes = 4, except = [2] }]
+when = [{ at = ["gSaveContext", "SaveContext.gameMode"], bytes = 4, except = [0, 2] }]
+frame = "ring"
+button = "start"
+mark = "skip"
+touch = { side = "right", row = 0, middle = [36, 36], size = 48 }
+
+# A cutscene or a text of a loaded file, whose HUD the game leaves in its state of play: not a menu, nor
+# the seconds one takes to open.
+
+[[element]]
+kind = "button"
+device = "touch"
+outside = true
+when = [
+  { at = ["gSaveContext", "SaveContext.gameMode"], bytes = 4, equals = 0 },
+  { at = ["gHud", "Hud.state"], bytes = 4, equals = "HUD_STATE_GAMEPLAY" },
+]
+frame = "ring"
+button = "a"
+mark = "confirm"
+touch = { side = "right", row = 240, middle = [40, -40], size = 56 }
+
+[[element]]
+kind = "button"
+device = "touch"
+outside = true
+when = [
+  { at = ["gSaveContext", "SaveContext.gameMode"], bytes = 4, equals = 0 },
+  { at = ["gHud", "Hud.state"], bytes = 4, equals = "HUD_STATE_GAMEPLAY" },
+]
+frame = "ring"
+button = "b"
+mark = "back"
+touch = { side = "right", row = 240, middle = [102, -36], size = 48 }
+
+[[element]]
+kind = "button"
+device = "touch"
+outside = true
+when = [
+  { at = ["gSaveContext", "SaveContext.gameMode"], bytes = 4, equals = 0 },
+  { at = ["gHud", "Hud.state"], bytes = 4, equals = "HUD_STATE_GAMEPLAY" },
+]
 frame = "ring"
 button = "start"
 mark = "skip"

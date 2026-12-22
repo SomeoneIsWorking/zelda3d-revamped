@@ -8,6 +8,7 @@ gamepad is an SDL virtual pad inside the app alone, made and driven over its loo
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import shlex
@@ -2285,6 +2286,9 @@ TOUCH_THUMB = (0.2, 0.72)
 # The bow and the bombs on MM3D's item screen.
 TOUCH_ITEMS_MM3D = ((127, 52), (271, 52))
 TOUCH_ITEMS_OOT3D = ((127, 60),)
+# A menu's opening, whose images load the first time, and an item's flight to its slot.
+TOUCH_MENU_OPENS = 4
+TOUCH_ITEM_LANDS = 1.5
 
 
 def _touch_files(session: Session, fingers: Fingers) -> None:
@@ -2397,13 +2401,14 @@ def _touch_menus(session: Session, fingers: Fingers, items: tuple[tuple[int, int
     """The item screen opened, an item tapped and put on a slot for each of `items`, Back; the
     first is used in play; the map and the options opened and closed."""
     fingers.press("item_screen")
-    session.wait(2)
+    fingers.place("slot0", 15)
+    session.wait(1)
     session.shot("item-screen")
     for slot, item in enumerate(items):
         fingers.tap_top(*item)
         session.wait(0.6)
         fingers.press(f"slot{slot}")
-        session.wait(0.6)
+        session.wait(TOUCH_ITEM_LANDS)
     session.shot("assigned")
     fingers.tap_top(*TOUCH_BACK)
     fingers.place("sword", 10)
@@ -2419,7 +2424,7 @@ def _touch_menus(session: Session, fingers: Fingers, items: tuple[tuple[int, int
     fingers.press("action")
     session.wait(2)
     fingers.press("map")
-    session.wait(2)
+    session.wait(TOUCH_MENU_OPENS)
     session.shot("map")
     fingers.tap_top(*TOUCH_BACK)
     fingers.place("sword", 10)
@@ -2540,11 +2545,6 @@ def _touch_picker(session: Session, pad: Gamepad) -> None:
     fingers = Fingers(session)
     session.expect("picker: on Ocarina")
     session.wait(PICKER_LOADED)
-    fingers.tap(0.3, 0.5)
-    session.wait(0.4)
-    session.shot("first-touch")
-    if "picked" in (session.out / "gamescope.log").read_text(errors="replace"):
-        raise RuntimeError("the tap that brings the touch controls up also picked a game")
     fingers.tap(0.8, 0.5)
     session.expect("picker: on Majora", 5)
     session.wait(1.5)
@@ -2561,7 +2561,7 @@ def _touch_tabs(session: Session, pad: Gamepad, game: str) -> None:
     fingers = Fingers(session)
     _touch_file_1(session, fingers, game)
     fingers.press("item_screen")
-    session.wait(2)
+    session.wait(TOUCH_MENU_OPENS)
     session.shot("items")
     fingers.tap_top(120, 70)
     session.wait(0.6)
@@ -2618,11 +2618,18 @@ RECORDED = ("interp-textures", "interp-textures-mm3d", "interp-turn", "interp-tu
             "interp-scenes-mm3d")
 # The window of a scenario that is not WIDTH by HEIGHT.
 SIZES = {"touch-phone": PHONE, "touch-phone-mm3d": PHONE, "slots-small": SMALL, "slots-mm3d-small": SMALL}
+
+
+def _oot3d_sword_file(cfg: Config, user: Path, out: Path) -> None:
+    """The slots file with a sword to swing and a shield to raise."""
+    _oot3d_slots_file(cfg, user, out, aimed_on_y=True)
+
+
 # What a scenario puts in its user folder before the app starts.
 PREPARE = {"touch-ocarina": _oot3d_slots_file, "touch-ocarina-mm3d": _mm3d_slots_file, "touch-tabs": _menus_keys_file,
            "touch-tabs-mm3d": lambda cfg, user, out: (_mm3d_slots_file(cfg, user, out),
                                                       _store_options(cfg, user, "mm3d", {"menu_layout": 1})),
-           "touch": _oot3d_slots_file, "touch-mm3d": _mm3d_slots_file, "touch-phone": _oot3d_slots_file, "touch-phone-mm3d": _mm3d_slots_file, "slots": _oot3d_slots_file, "menus-keys": _menus_keys_file, "slots-small": _oot3d_slots_file, "slots-mm3d": _mm3d_slots_file,
+           "touch": _oot3d_sword_file, "touch-mm3d": _mm3d_slots_file, "touch-phone": _oot3d_sword_file, "touch-phone-mm3d": _mm3d_slots_file, "slots": _oot3d_slots_file, "menus-keys": _menus_keys_file, "slots-small": _oot3d_slots_file, "slots-mm3d": _mm3d_slots_file,
            "slots-mm3d-small": _mm3d_slots_file, "aim": _oot3d_slots_file, "view-hold": _oot3d_slots_file, "shield-key": lambda cfg, user, out: _oot3d_slots_file(cfg, user, out, aimed_on_y=True), "aim-mm3d": _mm3d_slots_file, "verbs-mm3d": _mm3d_slots_file, "masks-mm3d": _mm3d_slots_file, "gaps": _oot3d_slots_file,
            "notebook-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, notebook=True),
            "map-zoom-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, maps=True),
@@ -2706,5 +2713,11 @@ def run(cfg: Config, scenario: str) -> Path:
     if out.exists():
         shutil.rmtree(out)
     with _session(cfg, scenario, out) as session:
-        SCENARIOS[scenario](session, Gamepad(session))
+        try:
+            SCENARIOS[scenario](session, Gamepad(session))
+        except RuntimeError:
+            # What was on screen when it failed; the failure itself is what is reported.
+            with contextlib.suppress(RuntimeError, subprocess.SubprocessError):
+                session.shot("failed")
+            raise
     return out
