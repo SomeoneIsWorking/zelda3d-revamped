@@ -208,7 +208,14 @@ class RemoteHost:
     def _session_env(self) -> dict[str, str]:
         shown = self._ssh("systemctl --user show-environment")
         found = dict(line.split("=", 1) for line in shown.splitlines() if "=" in line)
-        return {key: found[key] for key in config.SESSION_KEYS if key in found}
+        session = {key: found[key] for key in config.SESSION_KEYS if key in found}
+        if "DISPLAY" in session or "WAYLAND_DISPLAY" in session:
+            return session
+        # A gamescope session tells systemd of no display: its first X server takes the hidden window.
+        sockets = self._ssh("ls /tmp/.X11-unix").split()
+        if not sockets:
+            raise RuntimeError(f"{self._name} has no display for the app's window")
+        return {**session, "DISPLAY": f":{min(int(name.removeprefix('X')) for name in sockets)}"}
 
     def makedirs(self, path: Path) -> None:
         self._ssh(f"mkdir -p {shlex.quote(str(self.place(path)))}")
