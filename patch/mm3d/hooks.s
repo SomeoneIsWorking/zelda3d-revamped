@@ -33,6 +33,13 @@
     b _ZN7z3dmods4mm3d12followCameraEPv
 .section .expect.camera_follow, "", %progbits
     .word 0xE92D4FF0 @ push {r4-r11, lr}
+@ Player_Update's store of the Deku Flower's camera over the free camera (decomp docs/camera.md "The
+@ mode the player asks for"): without it the flower's is the camera until the stick or the mouse
+@ turns, as in the other states.
+.section .patch.flower_camera, "ax", %progbits
+    nop
+.section .expect.flower_camera, "", %progbits
+    .word 0xE58DA018 @ str r10, [sp, #0x18]
 @ Input_CStickNeutral's first instruction; r0 is the play state's input.
 .section .patch.cstick_neutral, "ax", %progbits
     b cstick_neutral

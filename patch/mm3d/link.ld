@@ -14,6 +14,7 @@ SECTIONS {
   .patch.actor_update kActorUpdateAll : { KEEP(*(.patch.actor_update)) }
   .patch.rotate_y kMatrixRotateY : { KEEP(*(.patch.rotate_y)) }
   .patch.printer_update kPrinterUpdate : { KEEP(*(.patch.printer_update)) }
+  .patch.flower_camera kPlayerUpdate + kFlowerOverFree : { KEEP(*(.patch.flower_camera)) }
   .patch.cstick_neutral kCStickNeutral : { KEEP(*(.patch.cstick_neutral)) }
   .patch.save_entry kPlaySaveAtStatue : { KEEP(*(.patch.save_entry)) }
   .patch.camera_follow kCameraFollow : { KEEP(*(.patch.camera_follow)) }
