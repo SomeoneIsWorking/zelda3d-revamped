@@ -3,6 +3,8 @@
 
 #include "base/json.hpp"
 #include "base/kit.hpp"
+#include "formats/mod_download.hpp"
+#include "formats/source_check.hpp"
 #include "models/bgcheck.hpp"
 
 #include <array>
@@ -30,21 +32,19 @@ inline constexpr std::array kGames{
 
 // The mod a set stands on: whole files the player has or the setup downloads.
 struct BaseMod {
-  std::string name;
-  std::string origin;
+  source_check::Source source;
   // Paths in the mod's folder.
   std::string codePatch;
   std::string exheader;
   std::optional<std::string> romfs;
   // Each of those to its SHA-256, a folder's as formats/source_check.hpp takes it.
   std::map<std::string, std::string> digests;
-  // Where each file is, for a mod that may be downloaded.
-  std::map<std::string, std::string> downloads;
+  // For a mod that may be downloaded.
+  std::optional<mod_download::Download> download;
 };
 
 struct PackOf {
-  std::string name;
-  std::string origin;
+  source_check::Source source;
   std::string folder;
   std::string digest;
   // The table of the images moved onto the game's layout, a file of sets/.

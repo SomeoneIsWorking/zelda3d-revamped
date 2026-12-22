@@ -32,16 +32,23 @@ uint32_t address(const std::string &text) {
   return value;
 }
 
+source_check::Source sourceOf(const json::Value &table) {
+  return {.name = json::string(json::at(table, "name")),
+          .origin = json::string(json::at(table, "from"))};
+}
+
 BaseMod baseMod(const json::Value &table) {
-  BaseMod base{.name = json::string(json::at(table, "name")),
-               .origin = json::string(json::at(table, "from")),
+  BaseMod base{.source = sourceOf(table),
                .codePatch = json::string(json::at(table, "code_patch")),
                .exheader = json::string(json::at(table, "exheader")),
                .romfs = maybe(table, "romfs"),
                .digests = strings(&json::at(table, "sha256")),
-               .downloads = {}};
+               .download = {}};
   if (const json::Value *download = table.find("download")) {
-    base.downloads = strings(&json::at(*download, "files"));
+    base.download = mod_download::Download{.files = strings(download->find("files")),
+                                           .archive = json::string(*download, "archive", ""),
+                                           .digest = json::string(*download, "sha256", ""),
+                                           .folder = json::string(*download, "folder", "")};
   }
   if (base.digests.size() != (base.romfs ? 3U : 2U) || !base.digests.contains(base.codePatch) ||
       !base.digests.contains(base.exheader) ||
@@ -73,8 +80,7 @@ GameSet GameSet::load(const Kit &kit, const GameName &game) {
               .hud = json::string(json::at(table, "hud")),
               .text = json::string(json::at(table, "text"))};
   if (const json::Value *pack = table.find("textures")) {
-    set.textures = PackOf{.name = json::string(json::at(*pack, "name")),
-                          .origin = json::string(json::at(*pack, "from")),
+    set.textures = PackOf{.source = sourceOf(*pack),
                           .folder = json::string(json::at(*pack, "folder")),
                           .digest = json::string(json::at(*pack, "sha256")),
                           .fixes = maybe(*pack, "fixes")};

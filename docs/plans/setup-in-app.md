@@ -98,6 +98,7 @@ switches the picker over.
 
 ### Install
 
-- 2026-12-22: the set's folders built aside, recorded and swapped in; the kit carries the finished options
-  manifest, and the Debug warps' checks against the player's code. The set's definition and the
-  player's folders are written, not yet run on a dump. The step order waits for the parts.
+- 2026-12-22: the set's folders built aside, recorded and swapped in; the options manifest finished in the
+  kit; the Debug warps checked against the player's code. The player's dumps and mods found, and the
+  code, our patch and the exheader written, on both games equal to the Python's byte for byte. The step
+  order waits for `imaging`'s and `models`' last modules.
