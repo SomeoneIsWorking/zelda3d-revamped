@@ -123,7 +123,9 @@ public:
   static constexpr SDL_GamepadButton kChord = SDL_GAMEPAD_BUTTON_LEFT_SHOULDER;
 
   // Registers the engine; the core's devices made from profile() read this pad until destruction.
-  PadInput();
+  // With `testPads` it opens the input tests' own pads alone (test_pad.hpp), never one of the
+  // system's.
+  explicit PadInput(bool testPads);
   ~PadInput();
   PadInput(const PadInput &) = delete;
   PadInput &operator=(const PadInput &) = delete;
@@ -138,7 +140,7 @@ public:
   // A key or pad button went down (no repeat): the menus read it as pressed even when it was let
   // go before the next readHost, as on a slow frame.
   void wentDown(SDL_Scancode key);
-  void wentDown(SDL_GamepadButton button);
+  void wentDown(SDL_JoystickID pad, SDL_GamepadButton button);
   // The player's keyboard, mouse buttons and gamepads, as they are held now.
   void readHost();
   // NativeButton bits.
@@ -252,7 +254,15 @@ private:
   // Menu presses held back a read, so the menus see the release before them.
   MenuPad menuPending_;
   MenuPad padMenuPending_;
-  std::vector<SDL_Gamepad *> pads_;
+  // A pad with the buttons that were held as it came: they are not presses until they are let go.
+  struct HostPad {
+    SDL_Gamepad *pad = nullptr;
+    std::bitset<SDL_GAMEPAD_BUTTON_COUNT> heldSince;
+
+    [[nodiscard]] bool holds(SDL_GamepadButton button) const;
+  };
+  std::vector<HostPad> pads_;
+  bool testPads_;
   const GameVerbs *game_ = nullptr;
   PadMode mode_ = PadMode::ByName;
   // How long pressBack holds B, in milliseconds: three of the game's 30 Hz updates.

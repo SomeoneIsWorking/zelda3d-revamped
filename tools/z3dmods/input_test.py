@@ -528,6 +528,9 @@ def _slots(session: Session, pad: Gamepad) -> None:
     pad.button("start")
     session.wait(2)
     session.shot("play-slots")
+    # Into the room: the bomb's blast could carry Link out of the door behind him.
+    pad.stick(0, -32768, 1.0)
+    session.wait(1)
     for name, use in (("y", lambda: pad.button("y")), ("rb", lambda: pad.button("rb")),
                       ("d-right", lambda: pad.dpad("right")), ("chord-a", lambda: _chorded(pad, "a"))):
         use()
@@ -2144,9 +2147,8 @@ DIRECT_GAME = {"options-mm3d": "mm3d", "name-mm3d": "mm3d", "hotswap": "mm3d", "
 # Scenarios that judge states by log lines and shots alone, not by how far the game ran in a time:
 # the app runs them as fast as it can.
 UNPACED = ("report", "settings", "options", "options-oot3d", "menu-pad", "picker", "setup", "setup-archive",
-           "setup-different-mod", "setup-missing-mod", "setup-wrong-dump", "first-run", "hotswap", "slots",
-           "slots-small", "slots-mm3d", "slots-mm3d-small", "oot3d", "mm3d", "pause-wide", "menus-keys",
-           "masks-mm3d", "notebook-mm3d")
+           "setup-different-mod", "setup-missing-mod", "setup-wrong-dump", "first-run", "hotswap",
+           "oot3d", "mm3d", "pause-wide", "menus-keys", "masks-mm3d", "notebook-mm3d")
 RECORDED = ("interp-textures", "interp-textures-mm3d", "interp-turn", "interp-turn-mm3d", "aim-smooth", "interp-scenes",
             "interp-scenes-mm3d")
 # The window of a scenario that is not WIDTH by HEIGHT.

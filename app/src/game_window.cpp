@@ -201,7 +201,7 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
       }
       break;
     case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
-      pad_.wentDown(static_cast<SDL_GamepadButton>(event.gbutton.button));
+      pad_.wentDown(event.gbutton.which, static_cast<SDL_GamepadButton>(event.gbutton.button));
       if (event.gbutton.button == kMenuButton) {
         menuRequested_ = true;
       } else if (event.gbutton.button == kSettingsButton &&

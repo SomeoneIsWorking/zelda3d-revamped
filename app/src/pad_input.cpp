@@ -333,7 +333,7 @@ private:
 
 } // namespace
 
-PadInput::PadInput() : state_(std::make_shared<PadState>()) {
+PadInput::PadInput(bool testPads) : state_(std::make_shared<PadState>()), testPads_(testPads) {
   Input::RegisterFactory<Input::ButtonDevice>(
       kEngine, std::make_shared<Factory<ButtonDevice, Input::ButtonDevice>>(
                    state_, "button", Settings::NativeButton::NumButtons));
@@ -347,8 +347,8 @@ PadInput::~PadInput() {
   Input::UnregisterFactory<Input::ButtonDevice>(kEngine);
   Input::UnregisterFactory<Input::AnalogDevice>(kEngine);
   Input::UnregisterFactory<Input::MotionDevice>(kEngine);
-  for (SDL_Gamepad *pad : pads_) {
-    SDL_CloseGamepad(pad);
+  for (const HostPad &host : pads_) {
+    SDL_CloseGamepad(host.pad);
   }
 }
 
@@ -368,15 +368,32 @@ Settings::InputProfile PadInput::profile() {
 
 void PadInput::handle(const SDL_Event &event) {
   if (event.type == SDL_EVENT_GAMEPAD_ADDED) {
+    if (testPads_ && !SDL_IsJoystickVirtual(event.gdevice.which)) {
+      return;
+    }
     if (SDL_Gamepad *pad = SDL_OpenGamepad(event.gdevice.which)) {
-      pads_.push_back(pad);
-      lucent::info("pad", "opened {}", SDL_GetGamepadName(pad));
+      HostPad host{pad, {}};
+      // What it holds is known after its first read.
+      SDL_UpdateGamepads();
+      for (int button = 0; button < SDL_GAMEPAD_BUTTON_COUNT; ++button) {
+        host.heldSince.set(button,
+                           SDL_GetGamepadButton(pad, static_cast<SDL_GamepadButton>(button)));
+      }
+      pads_.push_back(host);
+      lucent::info("pad", "opened {}{}", SDL_GetGamepadName(pad),
+                   host.heldSince.any() ? ", a button held already" : "");
     }
   } else if (event.type == SDL_EVENT_GAMEPAD_REMOVED) {
     SDL_Gamepad *gone = SDL_GetGamepadFromID(event.gdevice.which);
-    std::erase(pads_, gone);
+    std::erase_if(pads_, [gone](const HostPad &host) {
+      return host.pad == gone;
+    });
     SDL_CloseGamepad(gone);
   }
+}
+
+bool PadInput::HostPad::holds(SDL_GamepadButton button) const {
+  return !heldSince.test(button) && SDL_GetGamepadButton(pad, button);
 }
 
 void PadInput::wentDown(SDL_Scancode key) {
@@ -385,8 +402,12 @@ void PadInput::wentDown(SDL_Scancode key) {
   }
 }
 
-void PadInput::wentDown(SDL_GamepadButton button) {
-  if (button >= 0 && button < SDL_GAMEPAD_BUTTON_COUNT) {
+void PadInput::wentDown(SDL_JoystickID pad, SDL_GamepadButton button) {
+  if (button < 0 || button >= SDL_GAMEPAD_BUTTON_COUNT) {
+    return;
+  }
+  const auto host = std::ranges::find(pads_, SDL_GetGamepadFromID(pad), &HostPad::pad);
+  if (host != pads_.end() && !host->heldSince.test(button)) {
     buttonsDown_.set(button);
   }
 }
@@ -503,13 +524,19 @@ void PadInput::readHost() {
   bool padHeld = false;
   bool chord = false;
   auto &cStick = state.sticks[Settings::NativeAnalog::CStick];
-  for (SDL_Gamepad *pad : pads_) {
-    const bool padChord = play && SDL_GetGamepadButton(pad, kChord);
+  for (HostPad &host : pads_) {
+    SDL_Gamepad *const pad = host.pad;
+    for (int button = 0; button < SDL_GAMEPAD_BUTTON_COUNT; ++button) {
+      if (!SDL_GetGamepadButton(pad, static_cast<SDL_GamepadButton>(button))) {
+        host.heldSince.reset(button);
+      }
+    }
+    const bool padChord = play && host.holds(kChord);
     chord = chord || padChord;
     padHeld = padHeld || padChord;
     if (play) {
       for (const PlayButton &binding : kPlayButtons) {
-        if (!SDL_GetGamepadButton(pad, binding.pad)) {
+        if (!host.holds(binding.pad)) {
           continue;
         }
         padHeld = true;
@@ -524,14 +551,13 @@ void PadInput::readHost() {
       }
     } else {
       // View alone is the app's settings; with the chord it is Select, and the chord is not ZL.
-      const bool select =
-          SDL_GetGamepadButton(pad, kChord) && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_BACK);
+      const bool select = host.holds(kChord) && host.holds(SDL_GAMEPAD_BUTTON_BACK);
       if (select) {
         padHeld = true;
         held |= bit(Settings::NativeButton::Select);
       }
       for (const PadBinding &binding : kNameButtons) {
-        if (SDL_GetGamepadButton(pad, binding.pad) && !(select && binding.pad == kChord)) {
+        if (host.holds(binding.pad) && !(select && binding.pad == kChord)) {
           padHeld = true;
           held |= bit(binding.button);
         }
@@ -563,7 +589,7 @@ void PadInput::readHost() {
     padHeld = padHeld || std::abs(axis(pad, SDL_GAMEPAD_AXIS_LEFTX)) > kStickMoved ||
               std::abs(axis(pad, SDL_GAMEPAD_AXIS_LEFTY)) > kStickMoved;
     for (const MenuButton &binding : kMenuButtons) {
-      padMenu.*binding.held = padMenu.*binding.held || SDL_GetGamepadButton(pad, binding.pad);
+      padMenu.*binding.held = padMenu.*binding.held || host.holds(binding.pad);
       padMenuDown.*binding.held = padMenuDown.*binding.held || buttonsDown_.test(binding.pad);
     }
     padMenu.left = padMenu.left || axis(pad, SDL_GAMEPAD_AXIS_LEFTX) < -kStickMoved;

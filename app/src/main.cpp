@@ -251,7 +251,7 @@ int main(int argc, char **argv) {
     const z3d::app::TermSignal signals;
     z3d::app::applyCoreSettings(config);
     const z3d::app::CoreLog log;
-    z3d::app::PadInput pad;
+    z3d::app::PadInput pad(config.testPad);
     if (config.game) {
       return z3d::app::direct(config, *config.game, pad);
     }
