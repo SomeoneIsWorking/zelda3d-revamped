@@ -109,10 +109,11 @@ private:
     // Counter: the value that stands for none yet (a dungeon's keys before the first), drawn as
     // nothing.
     std::optional<uint32_t> none;
-    // Button and Panel: the frame (hud set). A button shows an item slot's content (`slot`), or
-    // the item `value` reads (a minigame's lent one instead) with its count, under the prompt of
-    // its slot or of the verb that presses it; while the chord is held it shows `chordSlot`
-    // instead, where it has one. An item without an icon is an empty button.
+    // Button and Panel: the frame (hud set); a button without one lies on a panel, the D-pad's
+    // arms. A button shows an item slot's content (`slot`), or the item `value` reads (a
+    // minigame's lent one instead) with its count, under the prompt of its slot or of the verb
+    // that presses it; while the chord is held it shows `chordSlot` instead, where it has one. An
+    // item without an icon is an empty button.
     std::string frame;
     std::optional<size_t> slot;
     std::optional<size_t> chordSlot;

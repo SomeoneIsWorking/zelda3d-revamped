@@ -230,45 +230,41 @@ frame = "ring"
 slot = 2
 rect = [377, 3, 20, 20]
 
-# The D-pad's cross under the hearts and magic: one glyph in its middle, and a slot's place says
-# which way.
+# The D-pad's cross under the hearts and magic: one big D-pad, a slot's item on each arm
+# and past its end.
 [[element]]
-kind = "prompt"
+kind = "panel"
 device = "pad"
-glyph = "dpad"
-rect = [29, 65, 16, 16]
+frame = "dpad"
+rect = [17, 53, 44, 44]
 
 [[element]]
 kind = "button"
 device = "pad"
-frame = "ring"
 bare = true
 slot = 3
-rect = [28, 44, 18, 18]
+rect = [24, 42, 30, 30]
 
 [[element]]
 kind = "button"
 device = "pad"
-frame = "ring"
 bare = true
 slot = 4
-rect = [48, 64, 18, 18]
+rect = [42, 60, 30, 30]
 
 [[element]]
 kind = "button"
 device = "pad"
-frame = "ring"
 bare = true
 slot = 5
-rect = [28, 84, 18, 18]
+rect = [24, 78, 30, 30]
 
 [[element]]
 kind = "button"
 device = "pad"
-frame = "ring"
 bare = true
 slot = 6
-rect = [8, 64, 18, 18]
+rect = [6, 60, 30, 30]
 
 # The keyboard's own, top right: a bar of the eight number keys' slots, and under its
 # right end the mouse's sword and the action on E with its word.
@@ -351,8 +347,9 @@ rect = [352, 38, 22, 22]
 # (patch/oot3d/slot_column.cpp, from tools/z3dmods/slot_places.py), not the app. A slot's input
 # puts the item under the cursor, or the song on show, on it. Each `[[slot]]` is the play HUD's
 # ring with the slot's item and count, on the item screen's column of stone, which the patch draws
-# in place of the game's and its four buttons; unless `bare`, its label hangs off its top left
-# corner. The ring and the labels are cells of `[slot_sheet]`'s sheet (`size` in its pixels): the
+# in place of the game's and its four buttons; `ring = false` leaves the ring out, for a slot on a
+# `[[slot_plate]]`, a piece of the sheet under the slots (`cell` its place and side); unless
+# `bare`, its label hangs off its top left corner. The ring and the labels are cells of `[slot_sheet]`'s sheet (`size` in its pixels): the
 # `ring`, and slot n's label at `labels` plus n cells across, whose keyboard image shows the
 # slot's key (sets/hud). A `[[slot_label]]` stands alone. The pad's keep 6 pixels inside the column
 # (x 336 to 400) and centre on its middle, x 368; their three groups and the keyboard's column
@@ -380,35 +377,39 @@ device = "pad"
 slot = 2
 rect = [374, 8, 18, 18]
 
-# The D-pad's cross.
-[[slot_label]]
+# The D-pad, whose arms the slots lie on.
+[[slot_plate]]
 device = "pad"
-cell = [128, 16]
-rect = [360, 103, 16, 16]
+cell = [64, 64, 32]
+rect = [349, 92, 38, 38]
 
 [[slot]]
 device = "pad"
 bare = true
+ring = false
 slot = 3
-rect = [360, 85, 16, 16]
+rect = [355, 82, 26, 26]
 
 [[slot]]
 device = "pad"
 bare = true
+ring = false
 slot = 4
-rect = [376, 103, 16, 16]
+rect = [371, 98, 26, 26]
 
 [[slot]]
 device = "pad"
 bare = true
+ring = false
 slot = 5
-rect = [360, 121, 16, 16]
+rect = [355, 114, 26, 26]
 
 [[slot]]
 device = "pad"
 bare = true
+ring = false
 slot = 6
-rect = [344, 103, 16, 16]
+rect = [339, 98, 26, 26]
 
 # LB, held for the four slots under it.
 [[slot_label]]

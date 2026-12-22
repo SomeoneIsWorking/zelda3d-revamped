@@ -382,7 +382,9 @@ void Hud::requireArt() {
       buttons = true;
       [[fallthrough]];
     case Kind::Panel:
-      atlas().requireSvg(kHudSet, element.frame);
+      if (!element.frame.empty()) {
+        atlas().requireSvg(kHudSet, element.frame);
+      }
       break;
     case Kind::Prompt:
       buttons = true;
@@ -657,7 +659,10 @@ void Hud::button(const Element &element, const ViewRect &box) {
   // The ring, its icon and its count turn about the ring's middle row, the action's word about
   // its own; the prompt stays whole, so it reads all the way through.
   const size_t card = quads_.size();
-  quad(atlas().svg(kHudSet, element.frame, static_cast<int>(box.w), static_cast<int>(box.h)), box);
+  if (!element.frame.empty()) {
+    quad(atlas().svg(kHudSet, element.frame, static_cast<int>(box.w), static_cast<int>(box.h)),
+         box);
+  }
   if (slot) {
     const SlotLink::Slot &held = link_.slot(*slot);
     // The game keeps a status for its own buttons only: a slot on one has that button's, a slot

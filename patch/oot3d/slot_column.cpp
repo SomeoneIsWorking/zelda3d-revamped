@@ -1,13 +1,13 @@
 // The item slots' column, drawn by the game where a screen assigns them: the item screen and the
 // ocarina's song list. Its layouts are of the game's own kind, built after the item screen's: the
 // item screen's column of stone at the top screen's right edge and, for each slot, the play HUD's
-// ring with the slot's item, its count and its label, at hud.toml's place for the slot on the
-// device in use (slot_places.hpp). The ring and the labels are cells of the message text's prompt
-// sheet, loaded again here, which the texture pack draws (sets/hud) and whose keyboard image it
-// swaps in while the keyboard is in use. On the item screen the column replaces the game's own and
-// its four buttons, whose quads go off the screen (pause_screens.cpp) with the items on them,
-// their counts and their letters; the cursor stays on the grid (item_grid.cpp). Decomp
-// docs/pause.md.
+// ring (or the D-pad's arm) with the slot's item, its count and its label, at hud.toml's place for
+// the slot on the device in use (slot_places.hpp). The ring and the labels are cells of the message
+// text's prompt sheet, loaded again here, which the texture pack draws (sets/hud) and whose
+// keyboard image it swaps in while the keyboard is in use. On the item screen the column replaces
+// the game's own and its four buttons, whose quads go off the screen (pause_screens.cpp) with the
+// items on them, their counts and their letters; the cursor stays on the grid (item_grid.cpp).
+// Decomp docs/pause.md.
 #include "slot_column.hpp"
 
 #include "../common/guest.hpp"
@@ -47,6 +47,8 @@ inline constexpr int32_t kIconPercent = 68;
 inline constexpr int32_t kLabelPercent = 46;
 inline constexpr uint32_t kLoneLabels = sizeof(kSlotLabels) / sizeof(SlotLabel);
 inline constexpr uint32_t kLabelQuads = kSlotCount + kLoneLabels;
+// The plates draw before the rings, in their batch.
+inline constexpr uint32_t kPlates = sizeof(kSlotPlates) / sizeof(SlotPlate);
 
 // `percent` of `size`, rounded.
 int32_t share(int32_t size, int32_t percent) {
@@ -75,7 +77,7 @@ public:
   // After ItemMenu_Init has built the item screen's layouts.
   void build() {
     column_.create(1);
-    rings_.create(kSlotCount);
+    rings_.create(kPlates + kSlotCount);
     items_.create(kSlotCount);
     labels_.create(kLabelQuads);
     // The column is the item screen's cell of it, drawn at the cell's size.
@@ -97,11 +99,16 @@ public:
     labels_.sheet(slotSheet, kSlotSheetSize[0], kSlotSheetSize[1]);
     const float cell[2] = {kSlotSheetCell, kSlotSheetCell};
     for (uint32_t slot = 0; slot < kSlotCount; ++slot) {
-      rings_.cell(slot, {kSlotRingCell[0], kSlotRingCell[1]}, cell);
+      rings_.cell(kPlates + slot, {kSlotRingCell[0], kSlotRingCell[1]}, cell);
       labels_.cell(slot,
                    {static_cast<float>(kSlotLabelRow[0] + slot * kSlotSheetCell),
                     static_cast<float>(kSlotLabelRow[1])},
                    cell);
+    }
+    for (uint32_t plate = 0; plate < kPlates; ++plate) {
+      const SlotPlate &each = kSlotPlates[plate];
+      const float side[2] = {static_cast<float>(each.cell), static_cast<float>(each.cell)};
+      rings_.cell(plate, {static_cast<float>(each.u), static_cast<float>(each.v)}, side);
     }
     for (uint32_t lone = 0; lone < kLoneLabels; ++lone) {
       labels_.cell(
@@ -129,7 +136,8 @@ public:
       const int32_t size = place != nullptr ? place->size : 0;
       const int32_t x = place != nullptr ? place->x + offset : static_cast<int32_t>(kOffScreen);
       const int32_t y = place != nullptr ? place->y : 0;
-      rings_.place(node, x, y, size, size);
+      const bool ringed = place != nullptr && place->ringed;
+      rings_.place(kPlates + node, ringed ? x : static_cast<int32_t>(kOffScreen), y, size, size);
       const int32_t icon = share(size, kIconPercent);
       const int32_t inset = (size - icon) / 2;
       const uint8_t song = link.songs[node];
@@ -150,6 +158,12 @@ public:
                     label.device == device ? label.x + offset : static_cast<int32_t>(kOffScreen),
                     label.y, label.size, label.size);
     }
+    for (uint32_t plate = 0; plate < kPlates; ++plate) {
+      const SlotPlate &each = kSlotPlates[plate];
+      rings_.place(plate,
+                   each.device == device ? each.x + offset : static_cast<int32_t>(kOffScreen),
+                   each.y, each.size, each.size);
+    }
     column_.fade(alpha);
     rings_.fade(alpha);
     items_.fade(alpha);
@@ -161,7 +175,7 @@ public:
     return kTopWidth - static_cast<float>(columnWidth_);
   }
 
-  // Bottom to top: the column, the rings, the items and their counts, the labels.
+  // Bottom to top: the column, the plates and rings, the items and their counts, the labels.
   void draw() const {
     column_.draw();
     rings_.draw();

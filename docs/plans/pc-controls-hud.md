@@ -154,8 +154,11 @@ instead of copying patches of the bottom screen.
 
 ### The buttons on the HUD
 - Top right, the same in both games: the pad's diamond (A with the action's word, X the sword, Y
-  and B their slots) and RB's slot beside it; the D-pad's cross with its four slots under the
-  hearts and magic (the D-pad's HUD moved under the hearts). While LB is
+  and B their slots) and RB's slot beside it; one big D-pad under the hearts and
+  magic, each arm holding its slot's item (asked for 2026-12-22; before it, four rings around a
+  small cross). The pad is small and its icons larger
+  than its arms (asked for the same day). The item screens' slot column shows the same D-pad. Seen in play and
+  on the item screens of both games on the Ally, 2026-12-22 (`slots`, `slots-mm3d`). While LB is
   held the diamond shows slots 8 to 11. A slot with a song shows a note.
 - The keyboard has its own layout in the same corner (the keyboard needs its own HUD): a bar
   of slots 1 to 8 under their number caps, then the sword on the left mouse button and the action

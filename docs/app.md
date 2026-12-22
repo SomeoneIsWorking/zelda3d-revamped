@@ -425,13 +425,14 @@ fairy of her prompt, and the button answers her (`patch/mm3d/tatl_call.cpp`; the
 is read off the player actor.
 
 The buttons are the same in both games: the pad's diamond and RB's ring beside Y top right,
-the D-pad's cross under the hearts and magic. A shows the game's own word for its action under it (`label`, the action's
+a big D-pad under the hearts and magic with a slot on each arm (a `panel`, and buttons without a
+`frame`). A shows the game's own word for its action under it (`label`, the action's
 number: OoT3D's `gTopHud.doAction`, MM3D's `PlayState.aButtonDoAction`; MM3D's patch hides the
 game's own A button, `patch/mm3d/base_hud.cpp`), X the sword (the item the game has on its B
 button, with its count where it has one: the bow and its arrows while Link rides; in a minigame
 the item the game lends with the shots left, `lent` in `hud.toml`, first entry whose `when`
-holds, by OoT3D's `TopHud.bButtonMode`; `hud-gallery`: the slingshot with 15, then 13), and Y, B, RB and the cross's four
-rings their slots' items from `SlotLink`, a note for a slot with a song (an item dim while the game takes none: by the status of the
+holds, by OoT3D's `TopHud.bButtonMode`; `hud-gallery`: the slingshot with 15, then 13), and Y, B, RB and the D-pad's
+four arms their slots' items from `SlotLink`, a note for a slot with a song (an item dim while the game takes none: by the status of the
 game's button it is on, or, on none, while the game has every item button of `status_lanes`
 disabled; `hud-mounted`: dim on Epona and in Link's house), and a gold arc over
 the rim of a slot that plays only once held (`charge`). While the chord is held

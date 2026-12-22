@@ -285,45 +285,41 @@ frame = "ring"
 slot = 2
 rect = [377, 3, 20, 20]
 
-# The D-pad's cross under the hearts and magic: one glyph in its middle, and a slot's place says
-# which way.
+# The D-pad's cross under the hearts and magic: one big D-pad, a slot's item on each arm
+# and past its end.
 [[element]]
-kind = "prompt"
+kind = "panel"
 device = "pad"
-glyph = "dpad"
-rect = [29, 65, 16, 16]
+frame = "dpad"
+rect = [17, 53, 44, 44]
 
 [[element]]
 kind = "button"
 device = "pad"
-frame = "ring"
 bare = true
 slot = 3
-rect = [28, 44, 18, 18]
+rect = [24, 42, 30, 30]
 
 [[element]]
 kind = "button"
 device = "pad"
-frame = "ring"
 bare = true
 slot = 4
-rect = [48, 64, 18, 18]
+rect = [42, 60, 30, 30]
 
 [[element]]
 kind = "button"
 device = "pad"
-frame = "ring"
 bare = true
 slot = 5
-rect = [28, 84, 18, 18]
+rect = [24, 78, 30, 30]
 
 [[element]]
 kind = "button"
 device = "pad"
-frame = "ring"
 bare = true
 slot = 6
-rect = [8, 64, 18, 18]
+rect = [6, 60, 30, 30]
 
 # The keyboard's own, top right: a bar of the eight number keys' slots, and under its
 # right end the mouse's sword and the action on E with its word.
@@ -436,54 +432,50 @@ slot = 2
 rect = [376, 32, 18, 18]
 
 [[element]]
-kind = "prompt"
+kind = "panel"
 device = "pad"
 assign = true
-glyph = "dpad"
-rect = [339, 121, 16, 16]
+frame = "dpad"
+rect = [325, 107, 44, 44]
 
 [[element]]
 kind = "button"
 device = "pad"
-frame = "ring"
 assign = true
 bare = true
 slot = 3
-rect = [338, 100, 18, 18]
+rect = [332, 96, 30, 30]
 
 [[element]]
 kind = "button"
 device = "pad"
-frame = "ring"
 assign = true
 bare = true
 slot = 4
-rect = [358, 120, 18, 18]
+rect = [350, 114, 30, 30]
 
 [[element]]
 kind = "button"
 device = "pad"
-frame = "ring"
 assign = true
 bare = true
 slot = 5
-rect = [338, 140, 18, 18]
+rect = [332, 132, 30, 30]
 
 [[element]]
 kind = "button"
 device = "pad"
-frame = "ring"
 assign = true
 bare = true
 slot = 6
-rect = [318, 120, 18, 18]
+rect = [314, 114, 30, 30]
 
 [[element]]
 kind = "prompt"
 device = "pad"
 assign = true
 chord = true
-rect = [302, 168, 22, 14]
+rect = [302, 162, 22, 14]
 
 [[element]]
 kind = "button"
@@ -491,7 +483,7 @@ device = "pad"
 frame = "ring"
 assign = true
 slot = 10
-rect = [337, 180, 20, 20]
+rect = [337, 174, 20, 20]
 
 [[element]]
 kind = "button"
@@ -499,7 +491,7 @@ device = "pad"
 frame = "ring"
 assign = true
 slot = 9
-rect = [315, 199, 20, 20]
+rect = [315, 193, 20, 20]
 
 [[element]]
 kind = "button"
@@ -507,7 +499,7 @@ device = "pad"
 frame = "ring"
 assign = true
 slot = 8
-rect = [359, 199, 20, 20]
+rect = [359, 193, 20, 20]
 
 [[element]]
 kind = "button"
@@ -515,7 +507,7 @@ device = "pad"
 frame = "ring"
 assign = true
 slot = 7
-rect = [337, 218, 20, 20]
+rect = [337, 212, 20, 20]
 
 # The keyboard's slots on the same panel: the number keys down one column. The slots behind the
 # pad's chord have no key.

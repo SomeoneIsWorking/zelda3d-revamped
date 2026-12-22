@@ -341,9 +341,11 @@ def _harness_file(cfg: Config, name: str, script: list[str], out: Path) -> Path:
 
 
 def _copy_file(made: Path, user: Path) -> None:
-    """Puts a save folder made on the harness into a test's user folder."""
-    target = next(user.rglob(f"title/*/{made.parent.parent.name}/data/00000001"))
-    shutil.copytree(made, target, dirs_exist_ok=True)
+    """Puts a save folder made on the harness, with the metadata beside it, into a test's user
+    folder, whether or not the game has saved there before."""
+    data = made.parent
+    sd_card = next(folder for folder in data.parents if folder.name == "sdmc")
+    shutil.copytree(data, next(user.rglob("sdmc")) / data.relative_to(sd_card), dirs_exist_ok=True)
 
 
 def _oot3d_slots_file(cfg: Config, user: Path, out: Path, aimed_on_y: bool = False,

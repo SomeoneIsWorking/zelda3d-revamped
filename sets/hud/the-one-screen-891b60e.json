@@ -104,7 +104,8 @@
     {"glyph": "face_x", "box": [192, 96, 208, 112], "key": ["pause x"]},
     {"glyph": "lt", "box": [208, 96, 224, 112], "key": ["pause l"]},
     {"glyph": "rt", "box": [224, 96, 240, 112], "key": ["pause r"]},
-    {"art": "ring", "box": [0, 112, 16, 128]}
+    {"art": "ring", "box": [0, 112, 16, 128]},
+    {"art": "dpad", "box": [64, 64, 96, 96]}
   ],
   "menu/01_US_ENGLISH/menu_okarina_parts00.ctxb": [
     {"relabel": "LT", "box": [208, 160, 224, 175]},
