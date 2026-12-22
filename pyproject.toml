@@ -1,6 +1,6 @@
 [project]
 name = "zelda3d-revamped"
-version = "0.8.6"
+version = "0.9.0"
 description = "Mod setup and our own mods for OoT3D and MM3D on Azahar"
 requires-python = ">=3.12"
 dependencies = [
