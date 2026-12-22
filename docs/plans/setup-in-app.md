@@ -90,7 +90,11 @@ switches the picker over.
 
 ### Vegetation
 
-- 2026-12-22: `vegetation`, in part: the ivy's growth and leaves, every card's plants equal to the last bit. The vines' "climb" and "hang" kinds stay out: no set and nothing in `games.py` names them.
+- 2026-12-22: `vegetation`, whole: the ivy, the hanging stems, the cut moss, the cards hidden under
+  them, the chain and the chests. Everything a set takes from it is equal on the dumps: 20 files byte
+  for byte (231,550 steps of ivy on 33 cards among them) and 13 images pixel for pixel; MM3D's set takes nothing. The
+  vines' "climb" and "hang" kinds are left out: no set and nothing in `games.py` names them. The
+  plants take sin, cos and pow from the platform's maths library: compared on Linux only.
 
 ### Install
 

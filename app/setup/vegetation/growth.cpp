@@ -12,7 +12,7 @@
 #include <optional>
 #include <unordered_map>
 
-namespace z3d::setup {
+namespace z3d::setup::vegetation {
 namespace {
 
 // A range of steps, both ends in.
@@ -428,4 +428,4 @@ std::vector<Instance> grownIvy(std::span<const Face> faces, std::string_view see
   return leavedIvy(grower.stems(), pick);
 }
 
-} // namespace z3d::setup
+} // namespace z3d::setup::vegetation

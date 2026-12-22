@@ -7,7 +7,7 @@
 #include <span>
 #include <vector>
 
-namespace z3d::setup {
+namespace z3d::setup::vegetation {
 
 // World units from one point of a stem to the next.
 constexpr double kStemStep = 2.5;
@@ -38,4 +38,4 @@ constexpr Range kIvyLeaf{4.0, 7.5};
 void appendLeavedHanging(std::vector<Instance> &out, const Stem &stem, const HungLook &look,
                          PythonRandom &pick);
 
-} // namespace z3d::setup
+} // namespace z3d::setup::vegetation

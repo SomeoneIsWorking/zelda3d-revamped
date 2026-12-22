@@ -7,7 +7,7 @@
 #include <numeric>
 #include <stdexcept>
 
-namespace z3d::setup {
+namespace z3d::setup::vegetation {
 namespace {
 
 // A table's cell side, in world units.
@@ -120,4 +120,4 @@ Bytes instanceTable(std::span<const Instance> instances) {
   return out;
 }
 
-} // namespace z3d::setup
+} // namespace z3d::setup::vegetation

@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace z3d::setup {
+namespace z3d::setup::vegetation {
 
 struct Face {
   std::array<Vec3, 3> corners{};
@@ -23,4 +23,4 @@ struct Face {
 // The same `seed` grows the same ivy.
 [[nodiscard]] std::vector<Instance> grownIvy(std::span<const Face> faces, std::string_view seed);
 
-} // namespace z3d::setup
+} // namespace z3d::setup::vegetation

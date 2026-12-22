@@ -4,7 +4,7 @@
 #include <numbers>
 #include <optional>
 
-namespace z3d::setup {
+namespace z3d::setup::vegetation {
 namespace {
 
 // Stem steps an instance of ivy spans: a leaf every step piles up too thick.
@@ -143,4 +143,4 @@ void appendLeavedHanging(std::vector<Instance> &out, const Stem &stem, const Hun
   }
 }
 
-} // namespace z3d::setup
+} // namespace z3d::setup::vegetation

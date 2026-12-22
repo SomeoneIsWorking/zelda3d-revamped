@@ -8,7 +8,7 @@
 #include <span>
 #include <vector>
 
-namespace z3d::setup {
+namespace z3d::setup::vegetation {
 
 // A stem step from `origin`, `length` along `axis` and `stemWidth` wide, lying on a wall facing
 // `normal`, and the leaf on its stalk at the step's end: `leafLength` long toward `tip` (0 for
@@ -53,4 +53,4 @@ using Stem = std::vector<StemPoint>;
 // past the last; then the instances sorted by cell (VideoCore::IvyInstance).
 [[nodiscard]] Bytes instanceTable(std::span<const Instance> instances);
 
-} // namespace z3d::setup
+} // namespace z3d::setup::vegetation
