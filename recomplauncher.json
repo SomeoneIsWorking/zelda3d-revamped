@@ -8,7 +8,7 @@
       "id": "oot3d",
       "role": "game",
       "label": "Your Ocarina of Time 3D dump (.3ds or .cci, USA)",
-      "help": "A decrypted dump of your own cartridge.",
+      "help": "A decrypted dump of your own cartridge. The game's Rev 1 does not work.",
       "formats": [{"type": "file", "extensions": ["3ds", "cci"]}],
       "check": {"ids": ["0004000000033500"]},
       "dumps": [{"name": "USA", "size": 536870912, "crc32": "2AC8AA30"}]
@@ -17,7 +17,7 @@
       "id": "mm3d",
       "role": "game",
       "label": "Your Majora's Mask 3D dump (.3ds or .cci, USA, Rev 1)",
-      "help": "A decrypted dump of your own cartridge.",
+      "help": "A decrypted dump of your own cartridge. The edition before Rev 1 does not work.",
       "formats": [{"type": "file", "extensions": ["3ds", "cci"]}],
       "check": {"ids": ["0004000000125500"]},
       "dumps": [{"name": "USA, Rev 1", "size": 1073741824, "crc32": "391E9FBE"}]

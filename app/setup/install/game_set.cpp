@@ -84,6 +84,7 @@ GameSet GameSet::load(const Kit &kit, const GameName &game) {
               .titleId = json::string(json::at(table, "title_id")),
               .dump = json::string(json::at(table, "dump")),
               .knownDumps = dumpsOf(json::at(table, "dumps")),
+              .refusedEdition = json::string(json::at(table, "refused_edition")),
               .codeDigest = json::string(json::at(table, "code_sha256")),
               .base = baseMod(json::at(table, "base")),
               .textures = {},

@@ -34,8 +34,10 @@ Built (2026-12-22); how it works is in [app.md](../app.md), "Started by a launch
   (`app/src/saves_copy.cpp`), done before anything else of a launcher's start; big picture.
 - The CRC32 and size of each game's dump (asked for 2026-12-22, for every port), kept in `sets/<game>.json` and
   shown on the setup screen, in the README and as `dumps` in `recomplauncher.json`, which cannot drift apart: packaging
-  refuses it. They are of the player's own decrypted dumps, computed twice, and were not compared with a public
-  database. A file that differs still plays, and the launcher only leaves out its badge.
+  refuses it. They are of the player's own decrypted dumps, computed twice, and match
+  No-Intro's list of 2026-11-14. A file that differs still plays, and the launcher only leaves out its badge.
+- The other USA edition of each game (OoT3D Rev 1, MM3D before Rev 1) is refused by its code, by name; the README
+  and the launcher's help say so.
 
 Not as the guide or this plan has it:
 - The guide says not to copy old files at the first start; this plan asks for the saves, so they are copied. The
@@ -62,7 +64,6 @@ Checked 2026-12-22 on Linux, from the unpacked AppImage's `AppRun` with the laun
 Left:
 - The Windows package builds and holds the file, but was not started there; the macOS one was not built.
 - The start from RecompLauncher itself, once a release holds this.
-- The launcher calls a dump of our CRC32 "verified": compare the two with No-Intro before it is listed.
 
 ## What the others offer
 HD texture packs (ours too, the player's own), custom player models, a jump button, a field-of-view

@@ -68,6 +68,8 @@ struct GameSet {
   // The dump the set is made for, in the player's words.
   std::string dump;
   std::vector<KnownDump> knownDumps;
+  // The same title's other edition, which players have too and the set cannot be made from.
+  std::string refusedEdition;
   std::string codeDigest;
   BaseMod base;
   std::optional<PackOf> textures;

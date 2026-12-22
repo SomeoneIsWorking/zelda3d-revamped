@@ -22,6 +22,9 @@ Your computer needs Vulkan (on a Mac, Apple silicon is enough).
    - Majora's Mask 3D (USA) (Rev 1): `391E9FBE`
 
    A trimmed or otherwise different file of the same edition has another CRC32 and still works.
+
+   Two other USA editions do not work, and the app says so: Ocarina of Time 3D (USA) (Rev 1), `A689A053`, and
+   Majora's Mask 3D (USA) without a revision, `C6BFC23E`. Dumps from other regions do not work either.
 3. Pick a game. The first time, the app sets it up and downloads the base mods it uses from their
    authors' releases, so be online.
 
