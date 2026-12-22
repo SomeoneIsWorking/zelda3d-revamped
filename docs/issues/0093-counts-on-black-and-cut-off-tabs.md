@@ -25,4 +25,4 @@ left of the grid look unfinished.
 
 Seen in OoT3D (input test `slots`, 2026-12-22): no box in play or in the inventory; the
 inventory's digits are set wide apart. MM3D's are checked as images only. The game's own pause
-screens leave the product with plan 0094, which ends both leftovers.
+screens are no longer offered with plan 0094.
