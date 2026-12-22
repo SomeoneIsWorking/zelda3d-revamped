@@ -17,10 +17,7 @@ namespace z3dmods::oot3d {
 
 namespace {
 
-using MessageStateFn = int32_t (*)();
-
 // TEXT_STATE_NONE
-inline constexpr int32_t kMessageStateNone = 0;
 
 // SaveContext.dayTime from which the night lasts, and until which it lasts (the N64's
 // CLOCK_TIME(18, 0) and CLOCK_TIME(6, 30)): nightFlag picks the scene's night setup as it loads.
@@ -47,8 +44,7 @@ DebugState stateOf(void *play) {
     return DebugState::Down;
   }
   const uint32_t hud = guest::read<uint32_t>(kHud + kHudState);
-  if ((hud != kHudStateGameplay && hud != kHudStateView) ||
-      guest::function<MessageStateFn>(kMessageGetState)() != kMessageStateNone ||
+  if ((hud != kHudStateGameplay && hud != kHudStateView) || textUp() ||
       (guest::read<uint32_t>(actor, kPlayerStateFlags1) & kPlayerStateInCutscene) != 0 ||
       guest::read<uint8_t>(actor, kPlayerCsMode) != 0) {
     return DebugState::Busy;

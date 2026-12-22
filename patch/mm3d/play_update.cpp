@@ -14,12 +14,16 @@ void playGame(void *play);
 
 using MessageStateFn = int32_t (*)(void *messages);
 
+bool textUp(void *play) {
+  return guest::function<MessageStateFn>(kMessageGetState)(
+             static_cast<uint8_t *>(play) + kPlayMessageContext) != kMessageStateNone;
+}
+
 bool inPlainPlay(void *play) {
   return guest::read<uint8_t>(play, kPlayCutscene + kCsState) == 0 &&
          guest::read<int8_t>(play, kPlayTransitionTrigger) == 0 &&
          guest::read<uint16_t>(kCommonData + kCommonHudVisibility) == kHudVisibilityAll &&
-         guest::function<MessageStateFn>(kMessageGetState)(
-             static_cast<uint8_t *>(play) + kPlayMessageContext) == kMessageStateNone;
+         !textUp(play);
 }
 
 const void *playerOf(const void *play) {

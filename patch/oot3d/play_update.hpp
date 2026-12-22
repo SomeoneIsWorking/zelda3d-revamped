@@ -4,6 +4,9 @@
 
 namespace z3dmods::oot3d {
 
+// Whether a text box is up.
+bool textUp();
+
 void updateSlotItems(void *play);
 // The Debug menu's requests: first, so a warp asks before the game's update (debug_tools.cpp).
 void updateDebugTools(void *play);

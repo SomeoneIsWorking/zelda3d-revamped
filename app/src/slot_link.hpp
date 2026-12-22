@@ -1,7 +1,7 @@
 // The block the running game's patch keeps (tools/z3dmods/slot_link.py, "link" in
 // z3d-options.json): after every frame the pad's held slots go in, and the pad table the game
-// wants, what each slot holds and whether the game asked for the app's options come out. A block whose patch is out or not running (a title
-// screen) has no slots and the pad by name.
+// wants, what each slot holds and whether the game asked for the app's options come out. A block
+// whose patch is out or not running (a title screen) has no slots and the pad by name.
 #pragma once
 
 #include "emulator.hpp"
@@ -50,6 +50,10 @@ public:
   [[nodiscard]] bool screenUp() const {
     return screenUp_;
   }
+  // Whether a text box is up, anywhere on the screen.
+  [[nodiscard]] bool textUp() const {
+    return textUp_;
+  }
   // Whether the running patch takes the free camera's turn (look()).
   [[nodiscard]] bool looks() const {
     return layout_.has_value() && mode_ != PadMode::ByName;
@@ -77,6 +81,7 @@ private:
     uint32_t device = 0;
     uint32_t slotsDrawn = 0;
     uint32_t screenUp = 0;
+    uint32_t textUp = 0;
   };
 
   void update();
@@ -88,6 +93,7 @@ private:
   PadMode mode_ = PadMode::ByName;
   bool slotsDrawn_ = false;
   bool screenUp_ = false;
+  bool textUp_ = false;
   // The block's beat as last read, and the frame it last moved in; none before it ever has.
   uint8_t beat_ = 0;
   std::optional<uint64_t> alive_;

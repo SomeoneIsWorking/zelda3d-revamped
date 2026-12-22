@@ -2,7 +2,14 @@
 // and what they hold for a play state let go before the next one loads.
 #include "play_update.hpp"
 
+#include "../common/guest.hpp"
+#include "symbols.hpp"
+
 namespace z3dmods::oot3d {
+
+bool textUp() {
+  return guest::function<int32_t (*)()>(kMessageGetState)() != 0;
+}
 
 // The game's Play_Update and Gameplay_Destroy, from hooks.s.
 void playGame(void *play);

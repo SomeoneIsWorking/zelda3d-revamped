@@ -503,6 +503,10 @@ void Hud::update() {
     look_ = look;
     const HostDevice device = pad_.lastDevice();
     for (const Element &element : elements_) {
+      // A text box may lie under anything but the counters in the bottom corner.
+      if (!assign && link_.textUp() && element.kind != Kind::Counter) {
+        continue;
+      }
       if (element.assign == assign && element.device.value_or(device) == device &&
           hold(element.when)) {
         draw(element);

@@ -5,6 +5,9 @@
 
 namespace z3dmods::mm3d {
 
+// Whether a text box is up.
+bool textUp(void *play);
+
 // Plain play: no cutscene, scene change or text box, the HUD up.
 bool inPlainPlay(void *play);
 // Link's actor, or null while the scene has none.

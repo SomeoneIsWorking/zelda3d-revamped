@@ -1,9 +1,9 @@
 // Item slots: the player's eleven slots, each an inventory slot, a song or the song list, kept in
-// equipment bytes the game leaves alone. The app says which slots are held (slot_link.hpp); a held slot's
-// item is put on one of the game's four item buttons and that button pressed for the player; the
-// ocarina and a song's slot press the game's ocarina button, and a song is then played on it
-// (song_sequence.hpp); the song list's slot opens the Songs tab (song_menu.hpp). The buttons get the game's own items back while the Items or Masks screen
-// is up and before a save.
+// equipment bytes the game leaves alone. The app says which slots are held (slot_link.hpp); a held
+// slot's item is put on one of the game's four item buttons and that button pressed for the player;
+// the ocarina and a song's slot press the game's ocarina button, and a song is then played on it
+// (song_sequence.hpp); the song list's slot opens the Songs tab (song_menu.hpp). The buttons get
+// the game's own items back while the Items or Masks screen is up and before a save.
 #include "../common/guest.hpp"
 #include "../common/slots.hpp"
 #include "../common/song_sequence.hpp"
@@ -72,8 +72,8 @@ constexpr uint32_t kMaskGridColumns = 6;
 
 // Whether `screen` is one the player pauses into, which B closes.
 bool pauseScreenUp(const uint8_t *screen) {
-  constexpr uint32_t kPauseScreens[] = {kUiScreenItems, kUiScreenMasks, kUiScreenGear,
-                                        kUiScreenMap, kUiScreenSchedule, kUiScreenOcarina};
+  constexpr uint32_t kPauseScreens[] = {kUiScreenItems, kUiScreenMasks,    kUiScreenGear,
+                                        kUiScreenMap,   kUiScreenSchedule, kUiScreenOcarina};
   for (const uint32_t index : kPauseScreens) {
     if (screen == screens::at(index)) {
       return true;
@@ -105,6 +105,7 @@ public:
       applied_ = 0;
       link.slots_drawn = 0;
       link.screen_up = 0;
+      link.text_up = 0;
       link.mode = static_cast<uint8_t>(mode);
       return;
     }
@@ -159,6 +160,7 @@ public:
     publish(save, table);
     link.slots_drawn = drawn ? 1 : 0;
     link.screen_up = pauseScreenUp(screen) ? 1 : 0;
+    link.text_up = textUp(play) ? 1 : 0;
     link.mode = static_cast<uint8_t>(mode);
   }
 
