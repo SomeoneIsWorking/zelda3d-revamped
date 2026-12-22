@@ -32,7 +32,7 @@ S018, 2026-12-22 (Fedora): the user asked for the touch UI and Android, tested o
 | S009 | 60 fps replay interpolation (G002) | partial | S002, docs/plans/replay-interpolation.md |
 | S010 | Press-Start cutscene skip, both games | partial: skips work, the fixes for scenes ending without Start (0082), actors left behind (0071), a softlock (0072) and joined scenes (0088) seen 2026-12-22; what is left is in the plan | docs/plans/cutscene-skip.md |
 | S011 | Stepped stairs | partial: verified but for seven OoT3D flights added 2026-12-22, not yet seen in the game (0078) | docs/plans/oot3d-stairs.md |
-| S012 | PC controls, Xbox glyphs, mouse camera and aim, free camera | verified | docs/plans/pc-controls-hud.md, docs/plans/xbox-glyphs.md, docs/plans/pad-features.md (gyro toggles left) |
+| S012 | PC controls, Xbox glyphs, mouse camera and aim, free camera | partial: the right stick does not aim and the left one jitters (issue 0099) | docs/plans/pc-controls-hud.md, docs/plans/xbox-glyphs.md, docs/plans/pad-features.md (gyro toggles left) |
 | S013 | Quick Text and autosave | verified | docs/plans/oot3d-qol.md, docs/plans/mm3d-qol.md |
 | S014 | 3D grass (host lawn, sway, bending) | verified | S007, docs/plans/3d-vegetation.md |
 | S015 | High-resolution HUD | partial | docs/plans/hires-hud.md (MM3D's uncovered sheets) |
