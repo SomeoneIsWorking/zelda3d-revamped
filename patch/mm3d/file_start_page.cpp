@@ -108,6 +108,10 @@ public:
         ui::place(ui::find(list, kRow[i].cursor), at.x, at.y, kRowScale);
       }
     }
+    // The black that fades the list out and in is the touch screen's width.
+    auto *black = ui::find(list, "black_screen");
+    ui::moveX(black, -kTouchLeft);
+    ui::set(black, kUiWidgetScale, kTopWidth / kTouchWidth, kUiWidgetScaleX, 1.0F);
     // Its x is the cursor animation's; its parts carry the row's.
     ui::place(ui::find(list, kCopyEraseCursor), 0.0F, rowOffset(1).y, kRowScale);
   }

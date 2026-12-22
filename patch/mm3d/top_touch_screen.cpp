@@ -130,9 +130,14 @@ inline constexpr TopRect kFilesRect{0.0F, 0.0F, kCentred.x + kTouchWidth, kTopHe
 
 } // namespace
 
-// TitleScreen_Draw's tail call queueing PRESS START (layout_draws.cpp).
+// TitleScreen_Draw's tail call queueing PRESS START (layout_draws.cpp). The screen draws before its
+// first update has worked its matrices out, with every part at the screen's origin, so the layout
+// is drawn once an update has put it in its place.
 void drawTitlePressStart(void *manager, void *layout, int32_t /*queue*/, int32_t order) {
   place(layout, kPressStart);
+  if (ui::drawnX(ui::root(layout)) != kPressStart.x) {
+    return;
+  }
   queueLayout(manager, layout, kDrawQueueTop3, order);
 }
 
