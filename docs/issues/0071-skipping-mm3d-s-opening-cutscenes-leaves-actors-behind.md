@@ -1,7 +1,7 @@
 ---
 id: 0071
 title: "Skipping MM3D's opening cutscenes leaves actors behind"
-status: investigating
+status: resolved
 symptom: "after Start the Skull Kid stands or floats in play"
 state_items: S010
 tags: mm3d,cutscene-skip
@@ -22,4 +22,5 @@ put it; the cue under which it leaves was never followed. The second is the same
 
 Fix: the skip runs the game's whole ticks, undrawn, until the script ends, instead of its interpreter
 alone (docs/plans/cutscene-skip.md, "Whole ticks"). Checked against a model of the game: a walk
-driven by speed ends where watching ends it. Built; to be seen in the game.
+driven by speed ends where watching ends it. Seen in the game 2026-12-22 (harness on
+the Ally): after both skips no Skull Kid stands in the woods or floats in the opening dungeon.

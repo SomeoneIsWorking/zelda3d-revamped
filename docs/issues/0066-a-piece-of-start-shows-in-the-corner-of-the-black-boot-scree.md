@@ -1,7 +1,7 @@
 ---
 id: 0066
 title: "A piece of START shows in the corner of the black boot screen"
-status: investigating
+status: resolved
 symptom: "the top of the word START is drawn at the top left while MM3D boots to black"
 tags: mm3d,title,screen
 created: 2026-12-18
@@ -20,4 +20,4 @@ identity, so PRESS START's parts are drawn centred on the screen's corner.
 
 Fix: `drawTitlePressStart` (patch/mm3d/top_touch_screen.cpp) queues the layout only once its root has
 been worked out at the place it is given. The update works it out every tick, so it is at most a
-tick late. Built; to be seen in the game.
+tick late. Seen in the game 2026-12-22 (harness on the Ally): black at frames 94 and 106.

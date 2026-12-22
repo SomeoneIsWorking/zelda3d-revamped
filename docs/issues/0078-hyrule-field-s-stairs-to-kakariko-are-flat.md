@@ -1,7 +1,7 @@
 ---
 id: 0078
 title: "Hyrule Field's stairs to Kakariko are flat"
-status: investigating
+status: resolved
 symptom: "stairs without steps from Hyrule Field up to Kakariko"
 state_items: S011
 tags: oot3d,stairs
@@ -28,6 +28,8 @@ Stepped too now: Hyrule Field, the Sacred Forest Meadow (`sp5_step_01`), the For
 - On a sheet shared with other art (the Forest Temple's), the curb is read where the flight wears the sheet. MM3D's Beneath the Graveyard gains its left curb by this.
 - A ramp facing down (the meadow's porch, from below) is not stairs.
 
-Checked from the game's files: every other stepped room of both games comes out byte for byte as before; at every size the collision lists are at most 64% full (the Spirit Temple); the flights drawn offline show level steps and both curbs. Waiting to be seen and walked in the game.
+Checked from the game's files: every other stepped room of both games comes out byte for byte as before; at every size the collision lists are at most 64% full (the Spirit Temple); the flights drawn offline show level steps and both curbs.
+
+Seen in the game 2026-12-22 (harness on the Ally): Hyrule Field's flight is square steps with both curbs, Link standing on one.
 
 Left as ramps: Death Mountain Crater's `s17_kdan_01`, where a surface just under the ramp shows through the folded steps.

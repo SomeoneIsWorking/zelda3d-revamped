@@ -1,7 +1,7 @@
 ---
 id: 0081
 title: "3D chains on the drawbridge"
-status: in-progress
+status: done
 created: 2026-12-18
 ---
 
@@ -25,4 +25,6 @@ and texture, so the game moves and lights it as before and a texture pack still 
   The report's state, taken at the bridge, has 4.6 MB free in one block for it.
 - Drawn offline beside the game's own model: the links hang through each other and every face looks
   outward.
-- Left: seeing it in the game, with the bridge moving.
+- Seen in the game 2026-12-22 (harness on the Ally), the bridge down, by day: from the road and from
+  the bridge, both chains hang as linked iron from the rings to the wall, lit as the bridge is. Not watched: the bridge
+  moving; the game moves the model whole, as it did its own.

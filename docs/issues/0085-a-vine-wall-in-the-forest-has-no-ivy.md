@@ -1,7 +1,7 @@
 ---
 id: 0085
 title: "A vine wall in Hyrule Castle's grounds has no ivy"
-status: investigating
+status: resolved
 symptom: "one climbable vine is still a flat card with Ivy chosen"
 state_items: S003
 tags: oot3d,vines
@@ -23,4 +23,6 @@ The wall is Hyrule Castle's grounds' first climb, at (-660, 1450 to 1606, 1560) 
 
 `s15_kabe_02` is one of the set's vine `regions`, so ivy grows over the patch. Its painting under the ivy is the strip of `s15_kabe_01` that runs on between the walls on either side (u 0.125 to 0.375, the moss at the top and the grass at the foot): a `region_walls` entry can now name boxes of a sheet.
 
-Checked from the game's files: the patch's 8 faces grow 1154 pieces, and the made sheet shows plain rock there. Every scene's climbable walls were matched with the textures drawn on them; no other unlisted one has painted vines. Waiting to be seen in the game.
+Checked from the game's files: the patch's 8 faces grow 1154 pieces, and the made sheet shows plain rock there. Every scene's climbable walls were matched with the textures drawn on them; no other unlisted one has painted vines.
+
+Seen in the game 2026-12-22 (harness on the Ally): ivy covers the patch from the grass to the top, on plain rock.
