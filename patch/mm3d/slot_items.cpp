@@ -106,6 +106,7 @@ public:
       link.slots_drawn = 0;
       link.screen_up = 0;
       link.text_up = 0;
+      link.stylus_up = 0;
       link.mode = static_cast<uint8_t>(mode);
       return;
     }
@@ -161,6 +162,7 @@ public:
     link.slots_drawn = drawn ? 1 : 0;
     link.screen_up = pauseScreenUp(screen) ? 1 : 0;
     link.text_up = textUp(play) ? 1 : 0;
+    link.stylus_up = screen == screens::at(kUiScreenOcarina) ? 1 : 0;
     link.mode = static_cast<uint8_t>(mode);
   }
 

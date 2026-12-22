@@ -54,6 +54,10 @@ public:
   [[nodiscard]] bool textUp() const {
     return textUp_;
   }
+  // Whether what is up over play is tapped where it draws, text or not: the ocarina.
+  [[nodiscard]] bool stylusUp() const {
+    return stylusUp_;
+  }
   // Whether the running patch takes the free camera's turn (look()).
   [[nodiscard]] bool looks() const {
     return mode_ != PadMode::ByName;
@@ -87,6 +91,7 @@ private:
     uint32_t slotsDrawn = 0;
     uint32_t screenUp = 0;
     uint32_t textUp = 0;
+    uint32_t stylusUp = 0;
   };
 
   void update(const Layout &layout);
@@ -98,6 +103,7 @@ private:
   bool slotsDrawn_ = false;
   bool screenUp_ = false;
   bool textUp_ = false;
+  bool stylusUp_ = false;
   // The block's beat as last read, and the frame it last moved in; none before it ever has.
   uint8_t beat_ = 0;
   std::optional<uint64_t> alive_;

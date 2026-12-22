@@ -672,14 +672,15 @@ void Hud::layTouch(View view) {
   }
   const SDL_FRect left{0.0F, 0.0F, wide / 2.0F, tall};
   const SDL_FRect right{wide / 2.0F, 0.0F, wide / 2.0F, tall};
-  const bool talk = link_.textUp() && !link_.screenUp() && view != View::Assign;
+  const bool talk =
+      link_.textUp() && !link_.stylusUp() && !link_.screenUp() && view != View::Assign;
   std::string_view use = "stylus";
   if (talk) {
     // A tap anywhere goes on; the left side's stick still moves a choice.
     use = "text";
     zones_.push_back({{TouchUse::Stick, 0}, left});
     zones_.push_back({{TouchUse::Button, Settings::NativeButton::A}, right});
-  } else if (link_.mode() == PadMode::Play && !link_.screenUp()) {
+  } else if (link_.mode() == PadMode::Play && !link_.stylusUp() && !link_.screenUp()) {
     use = "play";
     zones_.push_back({{TouchUse::Stick, 0}, left});
     zones_.push_back({{TouchUse::Look, 0}, right});

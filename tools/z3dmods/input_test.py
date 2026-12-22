@@ -2406,10 +2406,11 @@ def _touch_menus(session: Session, fingers: Fingers, items: tuple[tuple[int, int
     session.shot("item-screen")
     for slot, item in enumerate(items):
         fingers.tap_top(*item)
-        session.wait(0.6)
+        session.wait(1)
+        session.shot(f"item-{slot}-tapped")
         fingers.press(f"slot{slot}")
         session.wait(TOUCH_ITEM_LANDS)
-    session.shot("assigned")
+        session.shot(f"item-{slot}-on-slot")
     fingers.tap_top(*TOUCH_BACK)
     fingers.place("sword", 10)
     session.wait(1)
@@ -2454,6 +2455,9 @@ def _touch_mm3d(session: Session, pad: Gamepad) -> None:
 def _touch_statue_mm3d(session: Session, fingers: Fingers) -> None:
     """The owl statue File 1 stands before: the action reads it, and taps anywhere go on until its
     text is over."""
+    # Up to where the action reads it.
+    fingers.drag(TOUCH_THUMB, (TOUCH_THUMB[0], TOUCH_THUMB[1] - 0.12), 0.6)
+    session.wait(1)
     fingers.press("action")
     session.expect("the screen is for text", 5)
     session.wait(1.5)
@@ -2472,11 +2476,15 @@ def _touch_statue_mm3d(session: Session, fingers: Fingers) -> None:
 
 # The ocarina's slot in both games' slots files.
 TOUCH_OCARINA = "slot5"
+# Where the ocarina's screen draws its notes (X, Y and B's), its song list's button and what puts it away.
+TOUCH_NOTES = {"oot3d": ((318, 67), (336, 48), (353, 67)), "mm3d": ((60, 60), (92, 60), (124, 60))}
+TOUCH_SONG_LIST = {"oot3d": (381, 85), "mm3d": (164, 126)}
+TOUCH_OCARINA_AWAY = {"oot3d": (299, 87), "mm3d": TOUCH_BACK}
 
 
 def _touch_ocarina(session: Session, pad: Gamepad, game: str) -> None:
-    """The ocarina taken out by its slot and played by taps on its touch screen, which its Back
-    puts away."""
+    """The ocarina taken out by its slot and played by taps on its notes, its song list opened and
+    left by its Back, and the ocarina put away by a tap where it says so."""
     fingers = Fingers(session)
     _touch_file_1(session, fingers, game)
     if game == "mm3d":
@@ -2487,12 +2495,25 @@ def _touch_ocarina(session: Session, pad: Gamepad, game: str) -> None:
     fingers.press(TOUCH_OCARINA)
     session.wait(3)
     session.shot("ocarina")
-    for shot, place in enumerate(((60, 60), (110, 60), (160, 60))):
+    for shot, place in enumerate(TOUCH_NOTES[game]):
         fingers.tap_top(*place)
         session.wait(0.3)
         session.shot(f"note-{shot}")
+    # A tune of no song is over by now.
+    session.wait(4)
+    fingers.tap_top(*TOUCH_SONG_LIST[game])
+    fingers.place("slot0", 10)
+    session.wait(1)
+    session.shot("song-list")
+    fingers.press("slot0")
+    session.wait(1)
+    session.shot("song-on-slot")
     fingers.tap_top(*TOUCH_BACK)
-    session.wait(3)
+    session.wait(2)
+    session.shot("song-list-left")
+    fingers.tap_top(*TOUCH_OCARINA_AWAY[game])
+    session.expect("the screen is for play", 10)
+    session.wait(1)
     session.shot("put-away")
 
 
