@@ -62,5 +62,8 @@ tablet (arm64, Android 12, Maleoon 910: Vulkan 1.2, no BC textures, no logic op,
 - 2026-12-22, part 3: rebased onto the setup in C++; the touch variant's images are made by
   `app/setup/imaging` (`Prompts::touch`), and OoT3D's BACK gets an arrow over its letter there.
 
-- 2026-12-22, part 3: input-test scenarios for a phone-sized window, naming, the ocarina, a dialog, the
-  picker and the single-screen menus by touch are written; none has run yet.
+- 2026-12-22, part 3: on the Ally in a window, OoT3D's whole `touch` scenario, the title picker, MM3D's
+  naming and its ocarina pass by touch. MM3D's item screen lifted a tapped item instead of selecting it
+  and OoT3D's ocarina did nothing with taps on the top screen; both now take them, and MM3D's
+  single-screen menus name no key or button on touch (`touch-mm3d`, `touch-ocarina`, `touch-tabs*` and the
+  phone sizes to be run on this).

@@ -2375,6 +2375,15 @@ def _touch_play(session: Session, pad: Gamepad, fingers: Fingers, way: float) ->
     fingers.drag(TOUCH_FREE, (TOUCH_FREE[0] + 0.1, TOUCH_FREE[1]))
     session.wait(0.5)
     session.shot("first-person-turned")
+    # The stick turns the look too, right, and no further once it is let go.
+    fingers.down(x, y)
+    fingers.slide((x, y), (x + 0.06, y), 0.15)
+    session.wait(0.5)
+    fingers.up(x + 0.06, y)
+    session.wait(0.5)
+    session.shot("first-person-by-stick")
+    session.wait(0.5)
+    session.shot("first-person-still")
     fingers.press("first_person")
     session.wait(1.5)
     # A stick still held when the pad takes over is let go: Link stands.
@@ -2477,7 +2486,7 @@ def _touch_statue_mm3d(session: Session, fingers: Fingers) -> None:
 # The ocarina's slot in both games' slots files.
 TOUCH_OCARINA = "slot5"
 # Where the ocarina's screen draws its notes (X, Y and B's), its song list's button and what puts it away.
-TOUCH_NOTES = {"oot3d": ((318, 67), (336, 48), (353, 67)), "mm3d": ((60, 60), (92, 60), (124, 60))}
+TOUCH_NOTES = {"oot3d": ((318, 67), (336, 48), (353, 67)), "mm3d": ((92, 68), (63, 98), (121, 98))}
 TOUCH_SONG_LIST = {"oot3d": (381, 85), "mm3d": (164, 126)}
 TOUCH_OCARINA_AWAY = {"oot3d": (299, 87), "mm3d": TOUCH_BACK}
 
@@ -2577,20 +2586,31 @@ def _touch_picker(session: Session, pad: Gamepad) -> None:
     session.shot("mm3d")
 
 
+# An item's cell on the single-screen menus and their first slot; the header's tabs.
+TOUCH_TAB_ITEM = {"oot3d": ((119, 50), (212, 172)), "mm3d": ((146, 50), (215, 164))}
+TOUCH_TAB_FIRST = 48
+TOUCH_TAB_PITCH = 56
+
+
 def _touch_tabs(session: Session, pad: Gamepad, game: str) -> None:
-    """The single-screen menus by touch: opened, and each tab along the header tapped."""
+    """The single-screen menus by touch: an item tapped, put on the first slot by a tap there, and
+    the other tabs along the header tapped."""
     fingers = Fingers(session)
     _touch_file_1(session, fingers, game)
     fingers.press("item_screen")
     session.wait(TOUCH_MENU_OPENS)
     session.shot("items")
-    fingers.tap_top(120, 70)
-    session.wait(0.6)
+    item, slot = TOUCH_TAB_ITEM[game]
+    fingers.tap_top(*item)
+    session.wait(1)
     session.shot("item-tapped")
-    if "slot0" in fingers.buttons():
-        fingers.press("slot0")
-        session.wait(0.6)
-        session.shot("slot-tapped")
+    fingers.tap_top(*slot)
+    session.wait(1)
+    session.shot("on-slot")
+    for tab in range(1, 5):
+        fingers.tap_top(TOUCH_TAB_FIRST + tab * TOUCH_TAB_PITCH, 16)
+        session.wait(1.5)
+        session.shot(f"tab-{tab}")
 
 
 DIRECT = {"touch-ocarina": lambda session, pad: _touch_ocarina(session, pad, "oot3d"),

@@ -25,6 +25,7 @@ SECTIONS {
   .patch.load_game_return kFileSelectLoadGame + kFileSelectLoadGameReturn : { KEEP(*(.patch.load_game_return)) }
   .patch.camera2d_set_matrices kCamera2DSetMatrices : { KEEP(*(.patch.camera2d_set_matrices)) }
   .patch.touch_in_rect kTouchInRect : { KEEP(*(.patch.touch_in_rect)) }
+  .patch.touch_point kTouchPointGet : { KEEP(*(.patch.touch_point)) }
   .patch.skel_anime_update kSkelAnimeUpdate : { KEEP(*(.patch.skel_anime_update)) }
   .patch.block_push kObjOshihikiPush : { KEEP(*(.patch.block_push)) }
   .patch.owl_init kEnOwlInit : { KEEP(*(.patch.owl_init)) }

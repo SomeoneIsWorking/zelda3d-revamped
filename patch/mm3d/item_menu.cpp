@@ -7,6 +7,7 @@
 #include "menu_pointer.hpp"
 #include "menu_text.hpp"
 #include "symbols.hpp"
+#include "ui_widget.hpp"
 
 namespace z3dmods::mm3d {
 namespace {
@@ -136,12 +137,71 @@ void updateItemScreenGame(void *screen, void *context);
 void stepItemColumnGame(void *screen, void *input, int32_t step, int32_t first, int32_t last);
 
 namespace {
+using StepFn = void (*)(void *screen, void *input, int32_t step, int32_t first, int32_t last);
+using ShowTextFn = void (*)(void *screen, void *input);
+
+struct GridCell {
+  int32_t column;
+  int32_t row;
+};
+
+// A cell's middle on the top screen, which its layout's root carries (item_screens.cpp).
+MenuPoint cellMiddle(uintptr_t screen, uint32_t cell) {
+  const uint8_t *root =
+      ui::root(guest::read<void *>(screen + kItemScreenCells + cell * sizeof(uint32_t)));
+  return {guest::read<float>(root, kUiWidgetTranslate),
+          guest::read<float>(root, kUiWidgetTranslate + sizeof(float))};
+}
+
+// The cell of the game's own Items or Masks screen under the point.
+bool cellAt(uintptr_t screen, const MenuPoint &at, GridCell &found) {
+  const uint32_t columns = screen == kMasksUiScreen ? kGridColumns : kItemColumns;
+  const float reach = (cellMiddle(screen, 1).x - cellMiddle(screen, 0).x) / 2.0F;
+  for (uint32_t row = 0; row < kGridRows; ++row) {
+    for (uint32_t column = 0; column < columns; ++column) {
+      const MenuPoint middle = cellMiddle(screen, row * columns + column);
+      if (at.x >= middle.x - reach && at.x < middle.x + reach && at.y >= middle.y - reach &&
+          at.y < middle.y + reach) {
+        found = {static_cast<int32_t>(column), static_cast<int32_t>(row)};
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+bool browsing(uintptr_t screen) {
+  return guest::read<uint8_t>(screen + kItemScreenState) == kItemScreenBrowsing;
+}
+
+void stepToPress(void *screen, void *input) {
+  const auto at = reinterpret_cast<uintptr_t>(screen);
+  MenuPoint press{};
+  GridCell cell{};
+  if (singleScreenMenus() || !browsing(at) || !menuPress(press) || !cellAt(at, press, cell)) {
+    return;
+  }
+  takeMenuPress();
+  stepItemColumnGame(screen, input, cell.column - guest::read<int8_t>(at + kItemScreenCursorColumn),
+                     0, guest::read<uint8_t>(at + kItemScreenButtonColumn));
+  guest::function<StepFn>(kItemScreenStepRow)(
+      screen, input, cell.row - guest::read<int8_t>(at + kItemScreenCursorRow), 0, kGridRows - 1);
+  guest::function<ShowTextFn>(kItemScreenShowText)(screen, input);
+}
+
 // Inside ItemScreen_Update, whose Left and Right are the only steps made under it; the step's
 // other two callers (0x5BC8F8 and 0x5BDA24's functions) run outside it.
 bool inItemUpdate = false;
 } // namespace
 
+bool itemScreenTakes(const MenuPoint &at) {
+  const auto screen = guest::read<uintptr_t>(kUiScreenContext + kUiActiveScreen);
+  GridCell cell{};
+  return !browsing(screen) || !cellAt(screen, at, cell);
+}
+
 void updateItemScreen(void *screen, void *context) {
+  stepToPress(screen, context);
   const bool outer = inItemUpdate;
   inItemUpdate = true;
   updateItemScreenGame(screen, context);

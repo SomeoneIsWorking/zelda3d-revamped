@@ -178,6 +178,10 @@ bool clickFrame(uint8_t *play, int32_t tab) {
 } // namespace
 
 bool readMenuTouch(void *status) {
+  if (!singleScreenMenus() && (screens::active() == screens::at(kUiScreenItems) ||
+                               screens::active() == screens::at(kUiScreenMasks))) {
+    return readMenuPointer(status, itemScreenTakes);
+  }
   const int32_t tab = singleScreenMenus() ? tabTakingShoulders() : -1;
   if (tab < 0) {
     takeMenuPress();
@@ -314,7 +318,8 @@ MenuCanvas &beginMenu(void *manager, MenuTab selected, bool slotsHint, const Men
   canvas.begin(manager);
   canvas.piece(kAtlasChrome, 0.0F, 0.0F);
   drawHeader(selected);
-  if (slotsHint) {
+  // A finger taps the slots themselves.
+  if (slotsHint && static_cast<HostDevice>(slotLink().device) != HostDevice::Touch) {
     canvas.text(texts.hint, kMenuTextKeysHint, kHintLeft, kFooterMiddle, Align::Left, kHintSize,
                 Ink::Faded);
   }

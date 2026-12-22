@@ -125,11 +125,16 @@ def tab_left(index: int) -> int:
 
 
 def _chrome(d: ImageDraw.ImageDraw, s: float) -> None:
-    d.rectangle((0, 0, 400 * s, 240 * s), fill=DARK)
-    _box(d, s, (4, 4, 396, 236), 8, PAPER, GOLD, 2)
+    _chrome_touch(d, s)
     hint = _font(9, 700, s)
     d.text((14 * s, 16 * s), "L", font=hint, fill=DIM, anchor="mm")
     d.text(((tab_left(TABS) + 4) * s, 16 * s), "R", font=hint, fill=DIM, anchor="mm")
+
+
+def _chrome_touch(d: ImageDraw.ImageDraw, s: float) -> None:
+    """The frame and the tabs, which a finger taps: no buttons beside them."""
+    d.rectangle((0, 0, 400 * s, 240 * s), fill=DARK)
+    _box(d, s, (4, 4, 396, 236), 8, PAPER, GOLD, 2)
     for i in range(TABS):
         _box(d, s, (tab_left(i), TAB_TOP, tab_left(i) + TAB_WIDTH, TAB_TOP + TAB_HEIGHT), 4, PAPER, INK, 1)
     d.line((10 * s, HEADER_RULE * s, 390 * s, HEADER_RULE * s), fill=GOLD, width=max(1, round(s)))
@@ -314,9 +319,9 @@ COMMON = (
 )
 
 MM3D = (
-    Piece("chrome", 400, 240, _chrome),
+    Piece("chrome", 400, 240, _chrome, _chrome_touch),
     # The chrome's top down to its header rule, for a tab over a screen the game draws (the Map).
-    Piece("header", 400, HEADER_RULE + 2, _chrome),
+    Piece("header", 400, HEADER_RULE + 2, _chrome, _chrome_touch),
     Piece("slot_bar", 6 * SLOT_PITCH + SLOT_WIDTH, SLOT_ROW_PITCH + GLYPH_FOOT, _slot_bar, _slot_bar_touch),
     *(_slot_ring(kind) for kind in ("round", "pill", "square")),
     Piece("dot_stamp", DOT, DOT, lambda d, s: d.ellipse((0, 0, DOT * s, DOT * s), fill=STAMP)),

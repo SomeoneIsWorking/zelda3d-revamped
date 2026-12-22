@@ -526,7 +526,11 @@ events of fingers and no fingers of the mouse, so a touch acts once; menus get a
   stand there for five seconds after a touch.
 - Menus' footers and tabs are pressed themselves and name no button; the texture pack's `touch`
   variant draws the games' own prompts without pad letters.
-- On a screen that assigns slots, a tap on a slot puts the selected item there.
+- On a screen that assigns slots, a tap on a slot puts the selected item there. On MM3D's own Items
+  and Masks screens a tap on a cell moves the cursor to it (`patch/mm3d/item_menu.cpp`), where the
+  game's own would lift the item.
+- The ocarina's screen takes the stylus although text is up (`stylus_up` in the slot link). OoT3D's is
+  The One Screen's copy: `patch/oot3d/ocarina_touch.cpp` takes a tap on the copy back to the page.
 
 Seen in a window with real pad and key events at 1280x720 and 854x480 (`z3dmods inputtest
 slots`, `slots-small`, `slots-mm3d`, `slots-mm3d-small`; crops by `scratch/ctl/crops.py`): the

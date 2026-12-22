@@ -165,6 +165,11 @@
     b _ZN7z3dmods5oot3d11touchInRectEiiiii
 .section .expect.touch_in_rect, "", %progbits
     .word 0xE92D0070 @ push {r4, r5, r6}
+@ TouchPoint_Get overridden: the stylus on the ocarina's screen where its copy shows (ocarina_touch.cpp).
+.section .patch.touch_point, "ax", %progbits
+    b _ZN7z3dmods5oot3d10touchPointEPtS1_Ph
+.section .expect.touch_point, "", %progbits
+    .word 0xE59F3018 @ ldr r3, [pc, #24]
 @ HudItemButtons_UpdateAmmo overridden: the item screen's grid rebuilt our way (slot_column.cpp).
 .section .patch.item_buttons_update, "ax", %progbits
     b _ZN7z3dmods5oot3d17updateItemButtonsEPv

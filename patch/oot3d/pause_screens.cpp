@@ -1,15 +1,16 @@
 // The pause screens our way (pause_quads.hpp). Each screen's builder is overridden: the game's
 // own runs (hooks.s, the builder's first instruction and a branch back into it), then its quads
 // are placed ours: BACK cornered, the tabs' bar off the screen, the tabs along the bottom moved
-// right of BACK, and on the item screen the panel and the button column off the screen for ours. Touch_InRect is ours
-// too, so that while one of them is open BACK and the tabs answer where we draw them; the rest of
-// it is the game's: the stylus's point inside the rect, edges in, once its flag for the phase is
-// up.
+// right of BACK, and on the item screen the panel and the button column off the screen for ours.
+// Touch_InRect is ours too, so that while one of them is open BACK and the tabs answer where we
+// draw them; the rest of it is the game's: the stylus's point inside the rect, edges in, once its
+// flag for the phase is up.
 #include "pause_screens.hpp"
 
 #include "../common/guest.hpp"
 #include "inventory_screen.hpp"
 #include "menu_quads.hpp"
+#include "ocarina_touch.hpp"
 #include "pause_menu.hpp"
 #include "pause_quads.hpp"
 #include "slot_column.hpp"
@@ -239,8 +240,8 @@ int touchInRect(int x, int y, int width, int height, int phase) {
   const Rect rect = drawnRect({x, y, width, height});
   const auto left = static_cast<uint32_t>(rect.x);
   const auto top = static_cast<uint32_t>(rect.y);
-  uint32_t touchX = guest::read<uint16_t>(kTouch + kTouchX);
-  uint32_t touchY = guest::read<uint16_t>(kTouch + kTouchY);
+  auto [touchX, touchY] = ocarinaPagePoint(
+      {guest::read<uint16_t>(kTouch + kTouchX), guest::read<uint16_t>(kTouch + kTouchY)});
   // The Map tab draws the map smaller: a touch on it is where it would be at the game's size.
   if (float scale = 1.0F, aboutX = 0.0F, aboutY = 0.0F; mapTabScale(scale, aboutX, aboutY)) {
     const float atX = aboutX + (static_cast<float>(touchX) - aboutX) / scale;
