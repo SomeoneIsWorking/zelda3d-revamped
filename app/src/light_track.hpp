@@ -1,6 +1,7 @@
-// The light track of frame interpolation (docs/plans/replay-interpolation.md): the point lights
-// the play state's light list holds (a torch's flicker, set in its actor's update), each light's
-// position, colour and radius blended between two ticks. A light pairs by its info's address and
+// The light track of frame interpolation (docs/plans/replay-interpolation.md): the lights the
+// play state's light list holds, blended between two ticks: a point light's position, colour and
+// radius (a torch's flicker, set in its actor's update), and a directional light's direction and
+// colour (the sun and moon), which lie in the same bytes. A light pairs by its info's address and
 // type while the list holds it in both ticks.
 #pragma once
 
@@ -24,6 +25,9 @@ struct LightAddresses {
   uint32_t position;
   uint32_t color;
   uint32_t radius;
+  uint32_t directional; // the type of a directional light
+  uint32_t direction;   // offsets in its info
+  uint32_t directionalColor;
 };
 
 class LightTrack {
@@ -44,9 +48,12 @@ private:
   struct Sample {
     uint8_t type = 0;
     Vec3 position{};
+    std::array<int8_t, 3> direction{};
     std::array<uint8_t, 3> color{};
     int16_t radius = 0;
   };
+
+  [[nodiscard]] Sample read(Core::SectionReplay &replay, uint32_t info) const;
 
   LightAddresses addresses_;
   uint32_t play_ = 0;

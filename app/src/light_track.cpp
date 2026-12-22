@@ -22,15 +22,23 @@ void LightTrack::sample(Core::SectionReplay &replay) {
   for (int i = 0; node != 0 && i < kMaxLights; ++i) {
     const auto info = readStart<uint32_t>(replay, node + addresses_.info);
     if (info != 0) {
-      current_[info] = Sample{
-          .type = readStart<uint8_t>(replay, info + addresses_.type),
-          .position = readStart<Vec3>(replay, info + addresses_.position),
-          .color = readStart<std::array<uint8_t, 3>>(replay, info + addresses_.color),
-          .radius = readStart<int16_t>(replay, info + addresses_.radius),
-      };
+      current_[info] = read(replay, info);
     }
     node = readStart<uint32_t>(replay, node + addresses_.next);
   }
+}
+
+LightTrack::Sample LightTrack::read(Core::SectionReplay &replay, uint32_t info) const {
+  const auto type = readStart<uint8_t>(replay, info + addresses_.type);
+  if (type == addresses_.directional) {
+    return {.type = type,
+            .direction = readStart<std::array<int8_t, 3>>(replay, info + addresses_.direction),
+            .color = readStart<std::array<uint8_t, 3>>(replay, info + addresses_.directionalColor)};
+  }
+  return {.type = type,
+          .position = readStart<Vec3>(replay, info + addresses_.position),
+          .color = readStart<std::array<uint8_t, 3>>(replay, info + addresses_.color),
+          .radius = readStart<int16_t>(replay, info + addresses_.radius)};
 }
 
 LightTrack::Counts LightTrack::inputs(float t, std::vector<Core::SectionReplay::Input> &out) const {
@@ -43,6 +51,14 @@ LightTrack::Counts LightTrack::inputs(float t, std::vector<Core::SectionReplay::
     }
     ++counts.paired;
     const Sample &was = from->second;
+    const bool directional = to.type == addresses_.directional;
+    if (was.direction != to.direction) {
+      std::array<int8_t, 3> direction{};
+      for (std::size_t i = 0; i < direction.size(); ++i) {
+        direction[i] = lerpSignedByte(was.direction[i], to.direction[i], t);
+      }
+      out.push_back(replayInput(info + addresses_.direction, direction));
+    }
     if (was.position != to.position) {
       out.push_back(replayInput(info + addresses_.position, lerp(was.position, to.position, t)));
     }
@@ -51,7 +67,8 @@ LightTrack::Counts LightTrack::inputs(float t, std::vector<Core::SectionReplay::
       for (std::size_t i = 0; i < color.size(); ++i) {
         color[i] = lerpByte(was.color[i], to.color[i], t);
       }
-      out.push_back(replayInput(info + addresses_.color, color));
+      out.push_back(replayInput(
+          info + (directional ? addresses_.directionalColor : addresses_.color), color));
     }
     if (was.radius != to.radius) {
       out.push_back(replayInput(info + addresses_.radius, lerpShort(was.radius, to.radius, t)));

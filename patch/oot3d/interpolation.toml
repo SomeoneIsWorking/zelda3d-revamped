@@ -115,6 +115,10 @@ light_type = ["LightInfo.type"]
 light_position = ["LightInfo.pos"]
 light_color = ["LightInfo.color"]
 light_radius = ["LightInfo.radius"]
+# The sun and moon keep other settings in the same bytes.
+light_directional = ["LIGHT_DIRECTIONAL"]
+light_direction = ["DirectionalLightInfo.dir"]
+light_directional_color = ["DirectionalLightInfo.color"]
 # The soft sprite track: the effects in use between the lists' sentinels (docs/frame.md
 # "Effects"), each one's position, and the regs its type's update works out for its draw, as
 # pairs of a type and a reg's offset.

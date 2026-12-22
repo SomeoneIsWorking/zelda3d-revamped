@@ -31,6 +31,12 @@ using Vec3s = std::array<int16_t, 3>;
       std::lround(lerp(static_cast<float>(from), static_cast<float>(to), t)));
 }
 
+// A signed 8-bit level, rounded.
+[[nodiscard]] inline int8_t lerpSignedByte(int8_t from, int8_t to, float t) {
+  return static_cast<int8_t>(
+      std::lround(lerp(static_cast<float>(from), static_cast<float>(to), t)));
+}
+
 // A signed 16-bit level, rounded.
 [[nodiscard]] inline int16_t lerpShort(int16_t from, int16_t to, float t) {
   return static_cast<int16_t>(
@@ -76,8 +82,8 @@ using Vec3s = std::array<int16_t, 3>;
   if (lengthA <= 0.0F || lengthB <= 0.0F) {
     return lerp(fromEye, toEye, t);
   }
-  const float dot = std::clamp((a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (lengthA * lengthB),
-                               -1.0F, 1.0F);
+  const float dot =
+      std::clamp((a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (lengthA * lengthB), -1.0F, 1.0F);
   const float theta = std::acos(dot);
   // Nearly the same way, or opposite ways with no short way round: straight.
   if (theta < 1e-4F || theta > 3.1415F) {

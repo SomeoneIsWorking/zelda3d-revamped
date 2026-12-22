@@ -251,6 +251,9 @@ FrameInterpolation::FrameInterpolation(Emulator &emulator, const std::filesystem
         .position = field(*table, "light_position"),
         .color = field(*table, "light_color"),
         .radius = field(*table, "light_radius"),
+        .directional = field(*table, "light_directional"),
+        .direction = field(*table, "light_direction"),
+        .directionalColor = field(*table, "light_directional_color"),
     });
   }
   if (has(*table, "soft_sprite_head")) {
