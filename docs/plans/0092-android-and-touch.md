@@ -77,6 +77,9 @@ tablet (arm64, Android 12, Maleoon 910: Vulkan 1.2, no BC textures, no logic op,
 - 2026-12-22: the tablet's GPU takes 16 vertex inputs and the lawn and the ivy need 18, so it draws neither.
 - 2026-12-22: a debug build takes `am start --esa z3d.args <words>` in place of the picker's command line and
   `--esa z3d.env <NAME=value>` as its environment (`Z3D_SILENT=1`, `Z3D_TEST_PAD=1`).
-- To do before the merge: the fork's change also alters how the desktop presents, so one windowed run on the Ally:
-  a boot, a resize or fullscreen toggle, the options over the game and back, and quitting. The desktop core and
-  app build with it.
+- 2026-12-22: the fork's change holds on the desktop, in a hidden KWin on the Ally with OoT3D: three window sizes, full
+  screen on and off, the options over the game and back three times (a resize and a full screen switch under them),
+  and quitting. The core was `android-core` before its rebase onto `6f4890e81`.
+- 2026-12-22: on the tablet, a chosen folder's files open through the document provider with the grant of an earlier
+  run: a read, a seek to 5 GiB, and two descriptors on one file with positions of their own.
+- To do: on the tablet, a folder chosen in the app, a set made from it there, and the game started from that set.
