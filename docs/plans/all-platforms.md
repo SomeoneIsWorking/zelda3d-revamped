@@ -16,7 +16,7 @@ controller is in use (hotswapped). The rules are the `release` and `android` ski
 - Linux: released on every tag (`zelda3d-revamped-x86_64.AppImage`, before v0.8.6
   `z3d-x86_64.AppImage`; `z3dmods package`, `.github/workflows/release.yml`).
 - macOS: the self-contained `.app` (slice 1). A tag's workflow builds `zelda3d-revamped-macos-arm64.zip`
-  on a hosted Apple-silicon runner (`macos-15`, Homebrew's libraries), since the Mac is not
+  on a hosted Apple-silicon runner (`macos-26`, Homebrew's libraries), since the Mac is not
   reachable from the Linux session that tags; the user asked for it on every release, 2026-12-18.
 - Windows: cross-built on Linux (slice 2), attached to the tag's release from the maintainer's
   machine after a Wine smoke run (`zelda3d-revamped-windows-x86_64.zip`).
