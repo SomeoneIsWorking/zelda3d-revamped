@@ -30,7 +30,10 @@ constexpr const char *kFullscreenRow = "fullscreen";
 constexpr const char *kDisplay = "Display";
 constexpr const char *kSystem = "System";
 constexpr const char *kDebug = "Debug";
-constexpr const char *kDebugOpen = "Open";
+constexpr const char *kOpen = "Open";
+constexpr const char *kPicture = "Picture";
+// The submenus named here come before the others, which keep their options' order.
+constexpr std::array<std::string_view, 2> kGroupOrder{kPicture, "HUD and menus"};
 constexpr const char *kDebugDo = "Go";
 constexpr const char *kDebugSet = "Set";
 // The categories in the order they are listed; one not named here comes after them.
@@ -108,18 +111,30 @@ OptionsMenu::OptionsMenu(const MenuCanvas &canvas, GameWindow &window, const Pad
                          DebugTools *debug)
     : canvas_(canvas), renderer_(canvas.renderer()), window_(window), pad_(pad), options_(options),
       title_(std::move(title)), face_(std::move(face)), debug_(debug) {
-  const auto add = [this](std::string_view name, Row row) {
+  const auto add = [this](std::string_view name, Row row, const std::string &group = {}) {
     auto found = std::ranges::find(categories_, name, &Category::name);
     if (found == categories_.end()) {
       categories_.push_back({std::string(name), {}});
       found = categories_.end() - 1;
     }
-    found->rows.push_back(row);
+    if (group.empty()) {
+      found->rows.push_back(row);
+      return;
+    }
+    const auto same = std::ranges::find_if(found->rows, [&](const Row &each) {
+      return each.kind == Row::Kind::Group && groups_[each.option].name == group;
+    });
+    if (same != found->rows.end()) {
+      groups_[same->option].rows.push_back(row);
+      return;
+    }
+    found->rows.push_back({Row::Kind::Group, groups_.size()});
+    groups_.push_back({group, {row}});
   };
   for (size_t i = 0; i < options_.items().size(); ++i) {
-    add(options_.items()[i].category, {Row::Kind::Option, i});
+    add(options_.items()[i].category, {Row::Kind::Option, i}, options_.items()[i].group);
   }
-  add(kDisplay, {Row::Kind::Fullscreen, 0});
+  add(kDisplay, {Row::Kind::Fullscreen, 0}, kPicture);
   if (folders) {
     add(kSystem, {Row::Kind::Folders, 0});
   }
@@ -136,6 +151,18 @@ OptionsMenu::OptionsMenu(const MenuCanvas &canvas, GameWindow &window, const Pad
     add(kDebug, {Row::Kind::SaveState});
     add(kDebug, {Row::Kind::LoadState});
   }
+  for (Category &category : categories_) {
+    for (Row &row : category.rows) {
+      if (row.kind == Row::Kind::Group && groups_[row.option].rows.size() == 1) {
+        row = groups_[row.option].rows.front();
+      }
+    }
+    std::ranges::stable_sort(category.rows, {}, [this](const Row &row) {
+      return row.kind == Row::Kind::Group
+                 ? std::ranges::find(kGroupOrder, groups_[row.option].name) - kGroupOrder.begin()
+                 : std::ssize(kGroupOrder);
+    });
+  }
   std::ranges::stable_sort(categories_, {}, [](const Category &category) {
     return std::ranges::find(kCategoryOrder, category.name) - kCategoryOrder.begin();
   });
@@ -143,6 +170,12 @@ OptionsMenu::OptionsMenu(const MenuCanvas &canvas, GameWindow &window, const Pad
 
 std::string OptionsMenu::rowId(const Row &row) const {
   switch (row.kind) {
+  case Row::Kind::Group: {
+    // As one word, for the input tests.
+    std::string id = "group:" + groups_[row.option].name;
+    std::ranges::replace(id, ' ', '_');
+    return id;
+  }
   case Row::Kind::Fullscreen:
     return kFullscreenRow;
   case Row::Kind::Folders:
@@ -173,12 +206,14 @@ std::pair<std::string, std::string> OptionsMenu::rowText(const Row &row) const {
     const Option &item = options_.items()[row.option];
     return {item.label, item.choices[item.value]};
   }
+  case Row::Kind::Group:
+    return {groups_[row.option].name, {}};
   case Row::Kind::Fullscreen:
     return {kFullscreen, window_.fullscreen() ? "On" : "Off"};
   case Row::Kind::Folders:
     return {kFolders, kFoldersChange};
   case Row::Kind::Warp:
-    return {"Warp", kDebugOpen};
+    return {"Warp", {}};
   case Row::Kind::Area: {
     const DebugArea &area = debug_->areas()[row.option];
     return {area.name, std::to_string(area.places.size()) + " places"};
@@ -199,9 +234,10 @@ std::pair<std::string, std::string> OptionsMenu::rowText(const Row &row) const {
 
 const char *OptionsMenu::changeWord() const {
   switch (row().kind) {
+  case Row::Kind::Group:
   case Row::Kind::Warp:
   case Row::Kind::Area:
-    return kDebugOpen;
+    return kOpen;
   case Row::Kind::Time:
     return kDebugSet;
   case Row::Kind::Place:
@@ -278,6 +314,9 @@ bool OptionsMenu::act() {
               : debug_->savedState() ? "That state is from another install of this game"
                                      : "No state saved yet";
     return done;
+  case Row::Kind::Group:
+    openPage(groups_[chosen.option].name, groups_[chosen.option].rows);
+    return false;
   case Row::Kind::Option:
   case Row::Kind::Fullscreen:
   case Row::Kind::Folders:
@@ -296,6 +335,11 @@ void OptionsMenu::pickCategory(size_t index) {
   std::string rows;
   for (const Row &each : categories_[category_].rows) {
     rows += " " + rowId(each);
+    if (each.kind == Row::Kind::Group) {
+      for (const Row &inside : groups_[each.option].rows) {
+        rows += "/" + rowId(inside);
+      }
+    }
   }
   lucent::info("menu", "options: category {}:{}", categories_[category_].name, rows);
   select(0);
@@ -306,12 +350,16 @@ bool OptionsMenu::steps(const Row &row) const {
          row.kind == Row::Kind::Time;
 }
 
+bool OptionsMenu::opens(const Row &row) {
+  return row.kind == Row::Kind::Group || row.kind == Row::Kind::Warp || row.kind == Row::Kind::Area;
+}
+
 OptionsMenu::Did OptionsMenu::press() {
   if (row().kind == Row::Kind::Folders) {
     return Did::Folders;
   }
   // Debug's rows act on A; the Time row's choice is stepped by left and right alone.
-  if (debug_ != nullptr && categories_[category_].name == kDebug) {
+  if (opens(row()) || (debug_ != nullptr && categories_[category_].name == kDebug)) {
     return act() ? Did::Close : Did::Stay;
   }
   step(1);
@@ -356,8 +404,13 @@ void OptionsMenu::step(int direction) {
     lucent::info("menu", "options: time = {}", debug_->times()[time_].label);
     return;
   }
+  case Row::Kind::Group:
   case Row::Kind::Warp:
   case Row::Kind::Area:
+    if (direction > 0) {
+      (void)act();
+    }
+    return;
   case Row::Kind::Place:
   case Row::Kind::Refill:
   case Row::Kind::SaveState:
@@ -500,19 +553,19 @@ void OptionsMenu::drawRow(const Screen &screen, const Row &row, const SDL_FRect 
   const auto [label, value] = rowText(row);
   const float middle = box.y + box.h / 2.0F;
   text(screen, label, kRowText, {box.x + kRowPad, middle}, kInk, Align::Left);
-  if (value.empty()) {
-    return;
-  }
   float right = box.x + box.w - kRowPad;
   // The arrows' room is kept on every row, so a choice stays put as the cursor comes.
   const bool stepped = steps(row);
   const float arrow =
       textSize(canvas_.label(canvas_.font(std::round(kRowText * s), face_), kLater, kInk)).x / s;
-  if (stepped) {
-    if (selected) {
-      text(screen, kLater, kRowText, {right, middle}, kInk, Align::Right);
+  if (stepped || opens(row)) {
+    if (selected || opens(row)) {
+      text(screen, kLater, kRowText, {right, middle}, selected ? kInk : kDim, Align::Right);
     }
     right -= arrow + kArrowGap;
+  }
+  if (value.empty()) {
+    return;
   }
   const float wide =
       text(screen, value, kRowText, {right, middle}, selected ? kInk : kDim, Align::Right);

@@ -210,8 +210,11 @@ drawn like the single-screen pause menus (their panel, tabs and cursor from
 `tools/z3dmods/menu_atlas.py`, in the game's text typeface: `"font"` in the library, `--menu-font` for
 a direct launch, a file beside `--font`). The categories are the header's tabs (Gameplay, Controls,
 Display, Sound, and System when the picker has the tools, which holds the row that asks for the folders
-again, Setup above), the chosen one's rows are under them. LB and RB, or Q and E, change the tab; Up and
-Down pick a row, A, Left or Right change it and B or X leaves. The mouse picks a tab or a row, and
+again, Setup above), the chosen one's rows are under them. Options that belong together are a
+submenu, a row that opens their page: an `[[option]]`'s `group`, or the app's own (`game_options.cpp`);
+one alone in its group is listed itself. LB and RB, or Q and E, change the tab; Up and
+Down pick a row, A, Left or Right change it (A or Right opens a submenu); B or X goes back a page,
+and from a tab leaves. The mouse picks a tab or a row, and
 changes the row the cursor is on.
 `GameOptions` owns the options; each has the category it is listed under:
 
@@ -259,7 +262,7 @@ changes the row the cursor is on.
   closes and take effect on the next frame; the resolution and textures make the game's
   screens again; a layer takes effect the next time the game boots.
 
-Adding a switch: an `[[option]]` with its category in `patch/<game>/options.toml`, then read `options().<field>` from
+Adding a switch: an `[[option]]` with its category, and its group when others belong with it, in `patch/<game>/options.toml`, then read `options().<field>` from
 the generated `options.hpp` in the feature; the menu, the manifest and the stored file follow.
 
 ## Debug

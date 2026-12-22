@@ -1437,6 +1437,8 @@ def _options(session: Session, pad: Gamepad) -> None:
     session.key("window", "fullscreen")
     session.expect("fullscreen on")
     menu("b")
+    session.expect("options: page closed")
+    menu("b")
     session.expect("picker: on ")
     session.shot("picker")
     session.key("menu", "a")
@@ -1476,6 +1478,8 @@ def _options_oot3d(session: Session, pad: Gamepad) -> None:
     _option_tabs(session)
     _option_category(session, "frame_interpolation", menu)
     session.shot("frame-interpolation-row")
+    menu("b")
+    session.expect("options: page closed")
     menu("b")
     session.expect("picker: on ")
     session.key("menu", "a")
@@ -1710,9 +1714,9 @@ def _options_mm3d(session: Session, pad: Gamepad) -> None:
     session.click(50 / 426, 16 / 240)
     session.expect("options: category Gameplay", 5)
     session.click(0.5, 65 / 240)
-    session.expect("options: row quick_text", 5)
+    session.expect("options: row autosave", 5)
     session.click(0.5, 65 / 240)
-    session.expect("options: quick_text = ", 5)
+    session.expect("options: autosave = ", 5)
     session.shot("clicked")
     pad.button("rb")
     session.expect("options: category ", 5)
@@ -1768,8 +1772,8 @@ _STICK_WAYS = {"up": (0, -32767), "down": (0, 32767), "right": (32767, 0)}
 
 def _option_category(session: Session, row: str, press: Callable[[str], object],
                      shot: str | None = None) -> None:
-    """From the open options, goes tab by tab to the category that lists `row` and presses "down"
-    (with `press`) to the row, each step waiting on the menu's log line."""
+    """From the open options, goes tab by tab to the category that lists `row`, opens its submenu
+    when it is in one, and presses "down" (with `press`) to the row, each step waiting on the menu's log line."""
     def step(way: str) -> None:
         # A press right after a release would read as held.
         session.wait(0.2)
@@ -1780,13 +1784,21 @@ def _option_category(session: Session, row: str, press: Callable[[str], object],
         session.wait(0.5)
         session.shot(shot)
     for _ in range(8):
-        if row in line.split("options: category ", 1)[1].split(":", 1)[1].split():
+        listed = line.split("options: category ", 1)[1].split(":", 1)[1].split()
+        submenu = next((entry.split("/")[0] for entry in listed if row in entry.split("/")[1:]), None)
+        if row in listed or submenu:
             break
         session.wait(0.2)
         session.key("menu", "next")
         line = session.expect("options: category ", 5)
     else:
         raise RuntimeError(f"the options have no category with {row}")
+    if submenu:
+        while not session.expect("options: row ", 5).endswith(f"options: row {submenu}"):
+            step("down")
+        session.wait(0.2)
+        session.key("menu", "a")
+        session.expect("options: page ", 5)
     while not session.expect("options: row ", 5).endswith(f"options: row {row}"):
         step("down")
 
@@ -1795,16 +1807,6 @@ def _option_tabs(session: Session) -> None:
     """The options' next tab, for a row of another category than the last one looked for."""
     session.wait(0.2)
     session.key("menu", "next")
-
-
-def _option_row(session: Session, row: str, key: str) -> None:
-    """Steps the open options with `key` (Up or Down) until `row` is selected."""
-    for _ in range(32):
-        session.press([key])
-        session.wait(0.2)
-        if session.expect("options: row ", 5).endswith(f"options: row {row}"):
-            return
-    raise RuntimeError(f"the options have no row {row}")
 
 
 def _settings(session: Session, pad: Gamepad) -> None:
@@ -1822,7 +1824,10 @@ def _settings(session: Session, pad: Gamepad) -> None:
     _option_category(session, "hud_size", arrow, "options")
     session.press(["Right"])
     session.expect("options: hud_size = ", 5)
-    _option_row(session, "resolution", "Up")
+    _option_tabs(session)
+    _option_category(session, "resolution", arrow)
+    session.wait(0.5)
+    session.shot("picture")
     session.press(["Right"])
     session.expect("options: resolution = ", 5)
     session.wait(0.5)

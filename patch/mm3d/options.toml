@@ -6,6 +6,7 @@
 [[option]]
 id = "cutscene_skip"
 category = "Gameplay"
+group = "Cutscenes and text"
 field = "cutsceneSkip"
 label = "Cutscene skip (Start)"
 default = true
@@ -13,6 +14,7 @@ default = true
 [[option]]
 id = "quick_text"
 category = "Gameplay"
+group = "Cutscenes and text"
 field = "quickText"
 label = "Quick Text"
 default = true
@@ -20,6 +22,7 @@ default = true
 [[option]]
 id = "autosave"
 category = "Gameplay"
+group = "Saving"
 field = "autosave"
 label = "Autosave after each scene change"
 default = false
@@ -36,6 +39,7 @@ default = "Switch"
 [[option]]
 id = "free_camera_invert"
 category = "Controls"
+group = "Camera"
 field = "freeCameraInvert"
 label = "Free camera"
 choices = ["Normal", "Invert Y", "Invert X", "Invert both"]
@@ -44,6 +48,7 @@ default = "Normal"
 [[option]]
 id = "first_person_invert"
 category = "Controls"
+group = "Camera"
 field = "firstPersonInvert"
 label = "First-person camera"
 choices = ["Normal", "Invert Y", "Invert X", "Invert both"]
@@ -52,6 +57,7 @@ default = "Normal"
 [[option]]
 id = "swim_invert"
 category = "Controls"
+group = "Camera"
 field = "swimInvert"
 label = "Swimming"
 choices = ["Normal", "Invert Y"]
@@ -62,6 +68,7 @@ default = "Normal"
 [[option]]
 id = "menu_layout"
 category = "Display"
+group = "HUD and menus"
 field = "menuLayout"
 label = "Pause menus"
 choices = ["Game screens", "Single screen"]
@@ -79,6 +86,7 @@ default = "Normal"
 [[option]]
 id = "frame_interpolation"
 category = "Display"
+group = "Picture"
 app = "frame_interpolation"
 label = "Frame interpolation"
 default = true
@@ -96,7 +104,8 @@ default = 1.0
 # own square steps in our stone texture; the others fold the game's painted steps.
 [[option]]
 id = "stair_steps"
-category = "Gameplay"
+category = "Display"
+group = "World"
 label = "Stepped stairs"
 default = "Stone medium"
 layers = [

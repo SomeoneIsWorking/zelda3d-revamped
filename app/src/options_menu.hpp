@@ -2,13 +2,15 @@
 // menus are (tools/z3dmods/menu_atlas.py): the paper panel in its gold frame, the options'
 // categories as the tabs of its header, the chosen one's rows under them and the prompts in its
 // footer, in the game's own typeface. Previous and next (LB and RB, Q and E) change the tab; up and
-// down pick a row, left, right or A change it. B, Esc, View, F10 or Guide go back. The mouse picks
-// a tab or a row, and changes the row it is on already. Changes are saved as they are made. Display
-// also holds a Fullscreen row (game_window.hpp); with `folders`, System holds a row that leaves to
-// change the games and mods folders (folder_setup.hpp). With `debug` (over a running game) a Debug
-// category follows: Warp opens a page of areas and each a page of its places, B going back a page;
-// a place, Refill, Time (left and right pick it, A sets it) and the state rows act with A and close
-// the menu, or say why the game refuses (debug_tools.hpp).
+// down pick a row, left, right or A change it. Options that belong together are a submenu, a row
+// that opens their page (GameOptions' `group`; one alone is listed itself). B goes back a page, and
+// from the tab leaves, as Esc, View, F10 or Guide do from anywhere. The mouse picks a tab or a row,
+// and changes the row it is on already. Changes are saved as they are made. Display also holds a
+// Fullscreen row (game_window.hpp); with `folders`, System holds a row that leaves to change the
+// games and mods folders (folder_setup.hpp). With `debug` (over a running game) a Debug category
+// follows: Warp opens a page of areas and each a page of its places, B going back a page; a place,
+// Refill, Time (left and right pick it, A sets it) and the state rows act with A and close the
+// menu, or say why the game refuses (debug_tools.hpp).
 #pragma once
 
 #include "menu_canvas.hpp"
@@ -38,6 +40,8 @@ public:
 private:
   struct Row {
     enum class Kind : uint8_t {
+      // Opens a submenu: groups_[option].
+      Group,
       Option,
       Fullscreen,
       Folders,
@@ -59,8 +63,12 @@ private:
     std::string name;
     std::vector<Row> rows;
   };
-  // A page opened from a row (Debug's Warp and its areas): its rows, and the row it was opened
-  // from, selected again when it closes.
+  struct Group {
+    std::string name;
+    std::vector<Row> rows;
+  };
+  // A page opened from a row (a submenu, Debug's Warp and its areas): its rows, and the row it was
+  // opened from, selected again when it closes.
   struct Page {
     std::string name;
     std::vector<Row> rows;
@@ -96,6 +104,8 @@ private:
   bool act();
   // Whether the selected row's choices step with left and right.
   [[nodiscard]] bool steps(const Row &row) const;
+  // Whether it opens a page.
+  [[nodiscard]] static bool opens(const Row &row);
   // A on the selected row: what it changes or does.
   enum class Did { Stay, Close, Folders };
   [[nodiscard]] Did press();
@@ -120,6 +130,7 @@ private:
   // The font file the words are in (MenuCanvas::font).
   std::string face_;
   std::vector<Category> categories_;
+  std::vector<Group> groups_;
   DebugTools *debug_;
   std::vector<Page> pages_;
   // The Time row's choice in DebugTools::times().

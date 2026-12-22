@@ -20,8 +20,9 @@ class PadInput;
 struct Option {
   std::string id;
   std::string label;
-  // The options menu's group it is listed in.
+  // The options menu's tab it is listed in, and the submenu of it, or empty for the tab itself.
   std::string category;
+  std::string group;
   // What the value picks from; a switch has "Off" and "On".
   std::vector<std::string> choices;
   uint8_t value = 0;

@@ -1,5 +1,5 @@
 """A game's switches (patch/<game>/options.toml), each under a `category` the app's options menu
-lists them by. Those with a `field` are the patch's: one byte each, in file order, in a block at
+lists them by, and in its submenu `group` when it names one. Those with a `field` are the patch's: one byte each, in file order, in a block at
 the start of the patch's payload; one with `choices` holds the index of one of them, its `default`
 one of their labels, and is otherwise on or off. Those with a `pad` are the
 app's, applied to the pad it feeds the game (app/src/pad_input.hpp); one with `scales` is a
@@ -52,6 +52,8 @@ class Option:
     app: str | None = None
     # The menu's group it is listed in.
     category: str = ""
+    # The submenu of the category it is listed in, or empty for the category itself.
+    group: str = ""
     # A patch byte's labels by value, or None for on or off.
     choices: tuple[str, ...] | None = None
 
@@ -62,7 +64,7 @@ def load(repo: Path, game: str) -> list[Option]:
     options = [Option(e["id"], e["label"], e["default"], e.get("field"), e.get("pad"),
                       tuple(Layer(**layer) for layer in e.get("layers", ())),
                       tuple(e["scales"]) if "scales" in e else None, e.get("app"), e["category"],
-                      tuple(e["choices"]) if "choices" in e else None)
+                      e.get("group", ""), tuple(e["choices"]) if "choices" in e else None)
                for e in entries]
     for option in options:
         if sum((option.field is not None, option.pad is not None, bool(option.layers),
@@ -116,6 +118,7 @@ def manifest(repo: Path, game: str, address: int, layers: set[str], link: int | 
     (slot_link.py). "debug" is the Debug category's places and times (debug_places.py)."""
     # A layer option's choices are Off and its layers, in order.
     items = [{"id": o.id, "label": o.label, "category": o.category, "default": o.default}
+             | ({"group": o.group} if o.group else {})
              | ({"pad": o.pad} if o.pad else {})
              | ({"choices": list(o.choices), "default": _value(o)} if o.choices else {})
              | ({"app": o.app} if o.app else {})

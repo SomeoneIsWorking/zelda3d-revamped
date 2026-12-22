@@ -34,6 +34,10 @@ constexpr std::string_view kMouseScale = "mouse_scale";
 constexpr std::string_view kFrameInterpolation = "frame_interpolation";
 // The group of the app's own options.
 constexpr const char *kDisplay = "Display";
+// Its submenus, which the patches' options (patch/<game>/options.toml) join by name.
+constexpr const char *kPictureGroup = "Picture";
+constexpr const char *kHudGroup = "HUD and menus";
+constexpr const char *kWorldGroup = "World";
 std::vector<std::string> switchChoices() {
   return {"Off", "On"};
 }
@@ -129,6 +133,7 @@ GameOptions::GameOptions(const GameSetup &setup, const std::filesystem::path &ma
         throw std::runtime_error(manifest.string() + ": " + *id->string() +
                                  "'s default is not one of its choices");
       }
+      const lucent::json::Value *group = entry.find("group");
       const lucent::json::Value *pad = entry.find("pad");
       const bool onPad = pad != nullptr && pad->string() != nullptr;
       const lucent::json::Value *app = entry.find("app");
@@ -137,7 +142,9 @@ GameOptions::GameOptions(const GameSetup &setup, const std::filesystem::path &ma
       if (inBlock && blockCount_ != items_.size()) {
         throw std::runtime_error(manifest.string() + ": the patch's options come before the app's");
       }
-      items_.push_back({*id->string(), *label->string(), *category->string(), std::move(choices),
+      items_.push_back({*id->string(), *label->string(), *category->string(),
+                        group != nullptr && group->string() != nullptr ? *group->string() : std::string(),
+                        std::move(choices),
                         static_cast<uint8_t>(*value), onPad ? *pad->string() : std::string(),
                         std::move(scales), std::move(layers),
                         onApp ? *app->string() : std::string()});
@@ -148,6 +155,7 @@ GameOptions::GameOptions(const GameSetup &setup, const std::filesystem::path &ma
   resolution.id = kResolutionId;
   resolution.label = "Resolution";
   resolution.category = kDisplay;
+  resolution.group = kPictureGroup;
   resolution.choices.emplace_back("Auto");
   for (uint8_t scale = 1; scale <= kMaxResolution; ++scale) {
     resolution.choices.push_back(std::format("{}x ({}p)", scale, scale * Core::kScreenTopHeight));
@@ -158,6 +166,7 @@ GameOptions::GameOptions(const GameSetup &setup, const std::filesystem::path &ma
     size.id = kHudSizeId;
     size.label = "HUD size";
     size.category = kDisplay;
+    size.group = kHudGroup;
     for (const double scale : kHudSizes) {
       size.scales.push_back(scale);
       size.choices.push_back(std::format("{}x", scale));
@@ -168,6 +177,7 @@ GameOptions::GameOptions(const GameSetup &setup, const std::filesystem::path &ma
     opacity.id = kHudOpacityId;
     opacity.label = "HUD opacity";
     opacity.category = kDisplay;
+    opacity.group = kHudGroup;
     for (const double share : kHudOpacities) {
       opacity.scales.push_back(share);
       opacity.choices.push_back(std::format("{}%", share * kPercent));
@@ -176,7 +186,7 @@ GameOptions::GameOptions(const GameSetup &setup, const std::filesystem::path &ma
     items_.push_back(std::move(opacity));
   }
   if (setup_.customTextures) {
-    items_.push_back({kTexturesId, "Texture pack", kDisplay, switchChoices(), 1, {}, {}, {}, {}});
+    items_.push_back({kTexturesId, "Texture pack", kDisplay, kWorldGroup, switchChoices(), 1, {}, {}, {}, {}});
   }
   if (stored_.empty()) {
     return;

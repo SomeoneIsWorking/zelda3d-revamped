@@ -37,6 +37,9 @@ X-Men Legends II, Little Fighter 2 and zelda3d-revamped.
   are in the footer, and one Back closes it. Colours and places are `tools/z3dmods/menu_atlas.py`'s,
   drawn by `MenuCanvas::box` at the window's resolution. The typefaces are `app/fonts`' Arimo Medium
   (OoT3D) and Jost SemiBold (MM3D), one weight of each of `sets/fonts`.
+- 2026-12-22, submenus: options that belong together open as a page of their tab. Gameplay: Cutscenes
+  and text, Faster actions, Saving; Controls: Camera, then targeting and the mouse; Display:
+  Picture, HUD and menus, World (stepped stairs moved here, vines, the texture pack).
 - Left: the title picker, the name entry (`keyboard_screen`), the folder screens and the bug report.
 
 ## Done when
