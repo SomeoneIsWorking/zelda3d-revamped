@@ -73,6 +73,18 @@ def region_wall(image: Image.Image, size: tuple[int, int], boxes: list[tuple[flo
     return out
 
 
+def stacked(image: Image.Image, size: tuple[int, int], boxes: list[list[float]]) -> Image.Image:
+    """The texel `boxes` of a painting `image` (of a texture of `size`), one under the other."""
+    sx, sy = image.width / size[0], image.height / size[1]
+    parts = [image.crop((round(x0 * sx), round(y0 * sy), round(x1 * sx), round(y1 * sy))) for x0, y0, x1, y1 in boxes]
+    out = Image.new(image.mode, (max(part.width for part in parts), sum(part.height for part in parts)))
+    top = 0
+    for part in parts:
+        out.paste(part, (0, top))
+        top += part.height
+    return out
+
+
 def _inside(extent: tuple[int, int], size: tuple[int, int], boxes: list[tuple[float, float, float, float]]
             ) -> Image.Image:
     """The texel `boxes` of a texture of `size`, drawn 255 on an image of `extent`."""

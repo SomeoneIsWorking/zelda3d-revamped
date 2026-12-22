@@ -782,13 +782,15 @@ def pack_images(new_hash: bool) -> dict[str, bytes]:
 VARIANT = "vines-ivy"
 
 
-def card_images(rooms: dict[str, bytes], pattern: str, regions: str | None, plain: dict[str, str] | None,
-                pack: TexturePack | None) -> dict[str, bytes]:
+def card_images(rooms: dict[str, bytes], pattern: str, regions: str | None,
+                plain: dict[str, str | dict] | None, pack: TexturePack | None) -> dict[str, bytes]:
     """Pack images, by file name, that hide the painting under the ivy, so only the ivy and the
     room behind show: the climbing cards (`pattern`) cleared to nothing, their sprites kept
     (vine_walls.cleared_images); the opaque cards'
     climbable patches (`regions`, vines.region_rooms' cut rooms) painted over with the plain wall
-    beside them, the texture `plain` names for each (vine_walls.region_wall)."""
+    beside them, the texture `plain` names for each (vine_walls.region_wall): its name, or a table
+    of its "texture" and the texel "boxes" of it that carry on the walls at the patch's sides, laid
+    top to bottom."""
     import io
 
     if pack is None:
@@ -803,11 +805,15 @@ def card_images(rooms: dict[str, bytes], pattern: str, regions: str | None, plai
             continue
         if name not in (plain or {}):
             raise RuntimeError(f"{name}: a climbable patch with no plain wall named (the vines' \"region_walls\")")
-        walls = vine_walls.textures(rooms, f"^{re.escape(plain[name])}$")
-        if plain[name] not in walls:
-            raise RuntimeError(f"{name}: its plain wall {plain[name]} is in none of its rooms")
-        wall_texture, wall_first, wall_game = walls[plain[name]]
+        named = plain[name]
+        wall_name, wall_boxes = (named, None) if isinstance(named, str) else (named["texture"], named["boxes"])
+        walls = vine_walls.textures(rooms, f"^{re.escape(wall_name)}$")
+        if wall_name not in walls:
+            raise RuntimeError(f"{name}: its plain wall {wall_name} is in none of its rooms")
+        wall_texture, wall_first, wall_game = walls[wall_name]
         wall = pack.replacement(wall_game, wall_first, wall_texture.format) or wall_game
+        if wall_boxes:
+            wall = vine_walls.stacked(wall, (wall_texture.width, wall_texture.height), wall_boxes)
         png = io.BytesIO()
         vine_walls.region_wall(painting, (texture.width, texture.height), boxes[name], wall).save(png, "PNG")
         out[pack.name(game, first, texture.format)] = png.getvalue()

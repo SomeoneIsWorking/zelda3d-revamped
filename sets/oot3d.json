@@ -35,9 +35,10 @@
   "grass": "^s\\d\\d_kusa_\\d\\d$",
   "vines": {
     "stems": "^dg01_tuta_02",
-    "regions": "^(s04_ie_01x|s04_02_en_01)$",
+    "regions": "^(s04_ie_01x|s04_02_en_01|s15_kabe_02)$",
     "region_walls": {
-      "s04_ie_01x": "s04_kabe_01r"
+      "s04_ie_01x": "s04_kabe_01r",
+      "s15_kabe_02": {"texture": "s15_kabe_01", "boxes": [[32, 0, 96, 64], [32, 192, 96, 256]]}
     }
   },
   "ivy": "^(dg01_tuta_01|frs_(00_)?tuta_01$|dg_dod_02tuta_0$|jab_05_tuta_01$|s12_tuta_01$|s15_tuta_01$)",

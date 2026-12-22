@@ -536,7 +536,7 @@ OoT3D's climbable vine art, by the set's `"vines"` `"walls"` pattern:
 | Forest Temple (3) | `frs_00_tuta_01`, `frs_tuta_01` | 0; 7, 8, 9 |
 | Kokiri Forest (85) | `s04_ie_01x` (opaque, the ivy painted on the wall) | 0 |
 | Gerudo's Fortress (93) | `s12_tuta_01` | 0 |
-| Hyrule Castle (95) | `s15_tuta_01` | 0 |
+| Hyrule Castle (95) | `s15_tuta_01`, `s15_kabe_02` (opaque, the ivy painted on the wall) | 0 |
 
 Kakariko's climbable walls carry no vine art. MM3D has one climbable vine, on the Road to the
 Southern Swamp (`km_pl_03`); Woodfall has none. MM3D has none of the marker, lawn or vine
