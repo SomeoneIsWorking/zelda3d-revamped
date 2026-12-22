@@ -66,6 +66,13 @@ field = "fasterClimb"
 label = "Faster climbing"
 default = true
 
+[[option]]
+id = "faster_crawl"
+category = "Gameplay"
+field = "fasterCrawl"
+label = "Faster crawling"
+default = true
+
 # From the next scene on, the owl who only talks is not there; his rides are (owl_talks.cpp).
 [[option]]
 id = "skip_owl"

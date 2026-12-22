@@ -150,7 +150,12 @@
     b _ZN7z3dmods5oot3d7initOwlEPvS1_
 .section .expect.owl_init, "", %progbits
     .word 0xE92D43F0 @ push {r4-r9, lr}
-@ SkelAnime_Update overridden: the climbs' animation steps scaled (climb_speed.cpp).
+@ Player_Action_Crawl overridden: Link's speed in a crawlspace (climb_speed.cpp).
+.section .patch.player_crawl, "ax", %progbits
+    b _ZN7z3dmods5oot3d11crawlPlayerEPvS1_
+.section .expect.player_crawl, "", %progbits
+    .word 0xE92D43F0 @ push {r4-r9, lr}
+@ SkelAnime_Update overridden: the climbs' and crawls' animation steps scaled (climb_speed.cpp).
 .section .patch.skel_anime_update, "ax", %progbits
     b _ZN7z3dmods5oot3d15updateSkelAnimeEPvS1_
 .section .expect.skel_anime_update, "", %progbits
@@ -368,6 +373,10 @@ _ZN7z3dmods5oot3d13pushCrateGameEPvS1_:
 _ZN7z3dmods5oot3d13pushBlockGameEPvS1_:
     push {r4, r5, r6, r7, r8, r9, r10, lr}
     b kPlayerActionPushBlock + 4
+.global _ZN7z3dmods5oot3d9crawlGameEPvS1_
+_ZN7z3dmods5oot3d9crawlGameEPvS1_:
+    push {r4, r5, r6, r7, r8, r9, lr}
+    b kPlayerActionCrawl + 4
 .global _ZN7z3dmods5oot3d13skelAnimeGameEPvS1_
 _ZN7z3dmods5oot3d13skelAnimeGameEPvS1_:
     push {r4, r5, r6, lr}

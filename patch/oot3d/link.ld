@@ -4,6 +4,7 @@ ENTRY(_ZN7z3dmods5oot3d12stepCutsceneEPvS1_PKv)
 INCLUDE symbols.ld
 SECTIONS {
   /* Fixed sites in address order. */
+  .patch.player_crawl kPlayerActionCrawl : { KEEP(*(.patch.player_crawl)) }
   .patch.player_push_block kPlayerActionPushBlock : { KEEP(*(.patch.player_push_block)) }
   .patch.player_update_common kPlayerUpdateCommon : { KEEP(*(.patch.player_update_common)) }
   .patch.add_glyph kTextRendererAddGlyph : { KEEP(*(.patch.add_glyph)) }

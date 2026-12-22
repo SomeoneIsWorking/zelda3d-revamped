@@ -116,6 +116,8 @@ kPlayerActionPushBlock = "Player_Action_PushBlock"
 kPlayerActionClimb = "Player_Action_Climb"
 kPlayerActionClimbOntoTop = "Player_Action_ClimbOntoTop"
 kPlayerActionClimbOntoLedge = "Player_Action_ClimbOntoLedge"
+kPlayerActionCrawl = "Player_Action_Crawl"
+kPlayerActionCrawlExit = "Player_Action_CrawlExit"
 kSkelAnimeUpdate = "SkelAnime_Update"
 
 [globals]
