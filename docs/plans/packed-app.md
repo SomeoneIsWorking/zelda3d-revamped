@@ -242,6 +242,8 @@ maintainer's:
   12, Ubuntu 22.04) lacks.
 
 ### The release
+- Before the tag, the full static check, whose slow checks run nowhere else: `tidy_cache.py release <repo> -p <build tree>`
+  (re-harness `tools/`); it covers what changed since the last tag and must exit 0.
 - A release is a tag `v<version>` (`pyproject.toml`'s) with `zelda3d-revamped-x86_64.AppImage` (before v0.8.6 `z3d-x86_64.AppImage`) and its
   `.sha256` on its GitHub Release, and notes in `docs/releases/<tag>.md`. The README links the
   latest one.
