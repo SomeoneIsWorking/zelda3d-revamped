@@ -1,7 +1,7 @@
 ---
 id: 0088
 title: "The scene with Zelda and many like it cannot be skipped"
-status: investigating
+status: resolved
 symptom: "Start does nothing in the castle courtyard's talk"
 state_items: S010
 tags: oot3d,cutscene-skip
@@ -20,5 +20,8 @@ Root cause: these scenes are no cutscene scripts. In the report's state no scrip
 another. The cutscene skip never sees them, and the scene skip refused whenever a text was up.
 
 Fix: Start at such a text reads on through the scene (docs/plans/scene-skip.md, "Texts"), in both
-games. Built; to be seen in the game. A person's ordinary talk holds Link another way and is not
+games. A scene may go from such texts to a script and back (Zelda's does): one press goes on with it,
+the scene skip handing over to the cutscene skip. Seen in the game 2026-12-22 (harness on the Ally): one
+Start at Zelda's "Who?!" runs on through her talk and the script to "Do you have it?", which waits for
+the answer. A press before the first text opens stops at that text, as at any the scene gives. A person's ordinary talk holds Link another way and is not
 skipped.

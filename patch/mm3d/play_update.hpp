@@ -27,8 +27,12 @@ void dropUntakenLook();
 void updateCutsceneSkip();
 // After a tick: whether the cutscene skip runs another in this frame.
 bool cutsceneSkipTick();
+// The scene skip's press goes on through a script it read its way to.
+void joinCutsceneSkip();
 // After a tick: whether the scene skip runs another in this frame.
-bool sceneSkipTick(void *play);
+bool sceneSkipTick(void *play, bool scriptSkipped);
+// Whether that tick stopped reading texts at a script.
+bool sceneSkipReachedScript();
 // Between two of a skip's ticks: what the frame runs besides Play_Update (scene_skip.cpp).
 void betweenTicks(void *play);
 

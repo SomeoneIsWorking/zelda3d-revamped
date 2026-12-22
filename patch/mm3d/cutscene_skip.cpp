@@ -31,6 +31,10 @@ struct Game {
     return guest::read<uint8_t>(cutscene, kCsState) == kCsStateRunning;
   }
 
+  static bool settingUp(const void *cutscene) {
+    return guest::read<uint8_t>(cutscene, kCsState) == kCsStateSetup;
+  }
+
   static uint16_t frame(const void *cutscene) {
     return guest::read<uint16_t>(cutscene, kCsFrames);
   }
@@ -75,6 +79,10 @@ void stepCutscene(void *play, void *cutscene, const void *script) {
 
 void updateCutsceneSkip() {
   skip.beginFrame();
+}
+
+void joinCutsceneSkip() {
+  skip.join();
 }
 
 bool cutsceneSkipTick() {

@@ -49,9 +49,12 @@ struct Game {
            guest::read<uint8_t>(actor, kPlayerCsAction) != 0;
   }
 
-  static bool stopped(void *play) {
-    return guest::read<uint8_t>(play, kPlayCutscene + kCsState) != 0 ||
-           guest::read<int8_t>(play, kPlayTransitionTrigger) != 0;
+  static bool scripted(const void *play) {
+    return guest::read<uint8_t>(play, kPlayCutscene + kCsState) != 0;
+  }
+
+  static bool leaving(const void *play) {
+    return guest::read<int8_t>(play, kPlayTransitionTrigger) != 0;
   }
 
   static int32_t textState(void *play) {
@@ -81,8 +84,12 @@ bool objectLoading(const uint8_t *objects) {
 
 } // namespace
 
-bool sceneSkipTick(void *play) {
-  return skip.tick(play);
+bool sceneSkipTick(void *play, bool scriptSkipped) {
+  return skip.tick(play, scriptSkipped);
+}
+
+bool sceneSkipReachedScript() {
+  return skip.reachedScript();
 }
 
 // What Play_Main runs after Play_Update, for a tick no frame draws:

@@ -22,6 +22,7 @@ inline constexpr uint32_t kButtonStart = 1U << 3;
 // reaches the game as Start there.
 inline constexpr uint32_t kButtonsSkip = kButtonStart | kButtonUp;
 
+inline constexpr uint8_t kCsStateSetup = 1;
 inline constexpr uint8_t kCsStateRunning = 2;
 
 // R_UPDATE_RATE is SREG(30): the frame-rate divisor.

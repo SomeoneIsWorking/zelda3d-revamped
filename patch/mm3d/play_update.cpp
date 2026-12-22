@@ -31,7 +31,14 @@ const void *playerOf(const void *play) {
 // After a tick, whether either skip runs another; both see every tick.
 static bool skipsTick(void *play) {
   const bool cutscene = cutsceneSkipTick();
-  return sceneSkipTick(play) || cutscene;
+  if (sceneSkipTick(play, cutscene)) {
+    return true;
+  }
+  if (sceneSkipReachedScript()) {
+    joinCutsceneSkip();
+    return true;
+  }
+  return cutscene;
 }
 
 // Play_Update, overridden (hooks.s).

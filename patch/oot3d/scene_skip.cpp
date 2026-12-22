@@ -30,9 +30,9 @@ struct Game {
   // Player_InBlockingCsMode's cutscene terms: what holds the player in a chest's opening, a
   // door and an actor's or a switch's camera look.
   static bool held(const void *play) {
-    const auto player = guest::read<uintptr_t>(play, kPlayActorCtx + kActorCtxLists +
-                                                         kActorCatPlayer * kActorListEntrySize +
-                                                         kActorListHead);
+    const auto player =
+        guest::read<uintptr_t>(play, kPlayActorCtx + kActorCtxLists +
+                                         kActorCatPlayer * kActorListEntrySize + kActorListHead);
     if (player == 0) {
       return false;
     }
@@ -44,9 +44,12 @@ struct Game {
     return (flags & kPlayerStateInCutscene) != 0 || guest::read<uint8_t>(actor, kPlayerCsMode) != 0;
   }
 
-  static bool stopped(const void *play) {
-    return guest::read<uint8_t>(play, kPlayCutscene + kCsState) != 0 ||
-           guest::read<int8_t>(play, kPlayTransitionTrigger) != 0;
+  static bool scripted(const void *play) {
+    return guest::read<uint8_t>(play, kPlayCutscene + kCsState) != 0;
+  }
+
+  static bool leaving(const void *play) {
+    return guest::read<int8_t>(play, kPlayTransitionTrigger) != 0;
   }
 
   static int32_t textState(const void * /*play*/) {
@@ -67,8 +70,12 @@ void *activeCamera(const void *play) {
 
 } // namespace
 
-bool sceneSkipTick(void *play) {
-  return skip.tick(play);
+bool sceneSkipTick(void *play, bool scriptSkipped) {
+  return skip.tick(play, scriptSkipped);
+}
+
+bool sceneSkipReachedScript() {
+  return skip.reachedScript();
 }
 
 // What Gameplay_Draw does to the game's state after a tick, for a tick no frame draws:

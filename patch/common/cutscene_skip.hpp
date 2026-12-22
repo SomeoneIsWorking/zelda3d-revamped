@@ -8,8 +8,8 @@
 
 namespace z3dmods {
 
-// Game is the title's layout: enabled, interpret, running, frame, startPressed, transitionStarted,
-// textIsChoice, messageIsChoice and closeMessage, all static.
+// Game is the title's layout: enabled, interpret, running, settingUp, frame, startPressed,
+// transitionStarted, textIsChoice, messageIsChoice and closeMessage, all static.
 template <typename Game> class CutsceneSkip {
 public:
   // The interpreter's call in a tick.
@@ -17,11 +17,17 @@ public:
     idleTicks_ = 0;
     stepped_ = false;
     const uint16_t frame = Game::frame(cutscene);
+    const bool began = Game::running(cutscene);
     Game::interpret(play, cutscene, script);
     if (!Game::running(cutscene)) {
-      release();
+      // A joined press waits, the frames drawn, while its script is set up. One the game marks
+      // unskippable plays.
+      if (began || !Game::settingUp(cutscene)) {
+        release();
+      }
       return;
     }
+    joined_ = false;
     if (!latched_ && Game::enabled() && Game::startPressed(play, cutscene)) {
       latched_ = true;
     }
@@ -48,11 +54,18 @@ public:
     return more;
   }
 
+  // The scene skip read its way to a script: its press is this skip's too.
+  void join() {
+    latched_ = true;
+    idleTicks_ = 0;
+    joined_ = true;
+  }
+
   // Once a frame of play, before its update. The game calls the interpreter only while a script
   // runs, so a script that ended leaves the press held for a while; it still ends a script that
   // follows at once (the Deku Tree's speech, then its mouth), never a later one.
   void beginFrame() {
-    if (idleTicks_ == kChainTicks) {
+    if (idleTicks_ == (joined_ ? kSetupTicks : kChainTicks)) {
       release();
     } else {
       idleTicks_++;
@@ -62,6 +75,8 @@ public:
 private:
   // Frames without a script within which the next one is the same scene's.
   static constexpr uint32_t kChainTicks = 8;
+  // Frames a script may take from being asked for to running: Zelda's in the courtyard takes 12.
+  static constexpr uint32_t kSetupTicks = 60;
   // Past the longest script's end frame, with its texts' closing.
   static constexpr uint32_t kMaxTicks = 0x2000;
   // The ticks a closing text may take in one frame; the frame is drawn then, and the next goes on.
@@ -69,6 +84,7 @@ private:
 
   void release() {
     latched_ = false;
+    joined_ = false;
     closedFrame_ = 0;
     choiceFrame_ = 0;
   }
@@ -104,6 +120,8 @@ private:
   }
 
   bool latched_ = false;
+  // The press came through join(), and its script has not run yet.
+  bool joined_ = false;
   bool choiceAsked_ = false;
   // The tick's script ran under the skip and waits for nothing the player does.
   bool stepped_ = false;

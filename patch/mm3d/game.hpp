@@ -14,6 +14,7 @@ inline constexpr int32_t kGameModeNormal = 0;
 // transitionTrigger: 20 asks for an outgoing scene transition (the interpreter's end check).
 inline constexpr int8_t kTransitionStart = 20;
 
+inline constexpr uint8_t kCsStateSetup = 1;
 inline constexpr uint8_t kCsStateRunning = 2;
 
 // What skips a cutscene or a scene: Start, or Select, which is what the app makes of a pad's
