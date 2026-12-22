@@ -13,8 +13,8 @@ void actorUpdateAllGame(void *play, void *actorCtx);
 
 namespace {
 
-constexpr uint32_t kHiddenWidgets[] = {kPlayHudAActionButton, kPlayHudBActionButton,
-                                       kPlayHudChatAlert};
+constexpr uint32_t kHiddenWidgets[] = {kPlayHudAActionButton, kPlayHudChatAlert};
+constexpr float kOffScreen = 1000.0F;
 
 void hideBaseHud() {
   auto *hud = guest::read<uint8_t *>(kUiCommonLayouts + kUiLayoutHud * sizeof(uint32_t));
@@ -26,6 +26,12 @@ void hideBaseHud() {
     if (widget != nullptr) {
       ui::hide(widget);
     }
+  }
+  // The game shows B again every frame an item is on it (decomp docs/hud.md); nothing of the game's
+  // places its icon's layout.
+  auto *bIcon = guest::read<uint8_t *>(hud, kPlayHudBActionIcon);
+  if (bIcon != nullptr) {
+    ui::moveY(ui::root(bIcon), kOffScreen);
   }
 }
 
