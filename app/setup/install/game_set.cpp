@@ -1,0 +1,92 @@
+#include "install/game_set.hpp"
+
+#include <charconv>
+#include <stdexcept>
+
+namespace z3d::setup {
+namespace {
+
+std::optional<std::string> maybe(const json::Value &table, std::string_view key) {
+  const json::Value *value = table.find(key);
+  return value == nullptr ? std::nullopt : std::optional(json::string(*value));
+}
+
+std::map<std::string, std::string> strings(const json::Value *table) {
+  std::map<std::string, std::string> found;
+  if (table != nullptr) {
+    for (const auto &[key, value] : json::object(*table)) {
+      found.emplace(key, json::string(value));
+    }
+  }
+  return found;
+}
+
+uint32_t address(const std::string &text) {
+  constexpr std::string_view kHex = "0x";
+  uint32_t value = 0;
+  const char *end = text.data() + text.size();
+  if (!text.starts_with(kHex) ||
+      std::from_chars(text.data() + kHex.size(), end, value, 16).ptr != end) {
+    throw std::runtime_error(text + " is not an address");
+  }
+  return value;
+}
+
+BaseMod baseMod(const json::Value &table) {
+  BaseMod base{.name = json::string(json::at(table, "name")),
+               .origin = json::string(json::at(table, "from")),
+               .codePatch = json::string(json::at(table, "code_patch")),
+               .exheader = json::string(json::at(table, "exheader")),
+               .romfs = maybe(table, "romfs"),
+               .digests = strings(&json::at(table, "sha256")),
+               .downloads = {}};
+  if (const json::Value *download = table.find("download")) {
+    base.downloads = strings(&json::at(*download, "files"));
+  }
+  if (base.digests.size() != (base.romfs ? 3U : 2U) || !base.digests.contains(base.codePatch) ||
+      !base.digests.contains(base.exheader) ||
+      (base.romfs && !base.digests.contains(*base.romfs))) {
+    throw std::runtime_error("the base mod's hashes do not cover exactly its files");
+  }
+  return base;
+}
+
+} // namespace
+
+GameSet GameSet::load(const Kit &kit, const GameName &game) {
+  const json::Value table = kit.table("sets/" + std::string(game.name) + ".json");
+  GameSet set{.game = &game,
+              .titleId = json::string(json::at(table, "title_id")),
+              .dump = json::string(json::at(table, "dump")),
+              .codeDigest = json::string(json::at(table, "code_sha256")),
+              .base = baseMod(json::at(table, "base")),
+              .textures = {},
+              .payload = address(json::string(json::at(table, "payload"))),
+              .stairs = maybe(table, "stairs"),
+              .grass = maybe(table, "grass"),
+              .ivy = maybe(table, "ivy"),
+              .stems = {},
+              .regions = {},
+              .regionWalls = json::Value(json::Object()),
+              .chains = strings(table.find("chains")),
+              .chests = maybe(table, "chests"),
+              .hud = json::string(json::at(table, "hud")),
+              .text = json::string(json::at(table, "text"))};
+  if (const json::Value *pack = table.find("textures")) {
+    set.textures = PackOf{.name = json::string(json::at(*pack, "name")),
+                          .origin = json::string(json::at(*pack, "from")),
+                          .folder = json::string(json::at(*pack, "folder")),
+                          .digest = json::string(json::at(*pack, "sha256")),
+                          .fixes = maybe(*pack, "fixes")};
+  }
+  if (const json::Value *vines = table.find("vines")) {
+    set.stems = maybe(*vines, "stems");
+    set.regions = maybe(*vines, "regions");
+    if (const json::Value *walls = vines->find("region_walls")) {
+      set.regionWalls = *walls;
+    }
+  }
+  return set;
+}
+
+} // namespace z3d::setup

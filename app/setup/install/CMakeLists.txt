@@ -1,2 +1,2 @@
-add_library(z3d_setup_install STATIC debug_places.cpp placed_folder.cpp)
-target_link_libraries(z3d_setup_install PUBLIC z3d_setup_formats)
+add_library(z3d_setup_install STATIC debug_places.cpp game_set.cpp placed_folder.cpp player_files.cpp)
+target_link_libraries(z3d_setup_install PUBLIC z3d_setup_vegetation)
