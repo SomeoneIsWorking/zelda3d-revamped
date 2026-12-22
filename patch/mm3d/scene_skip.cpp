@@ -53,9 +53,16 @@ struct Game {
 
   static bool stopped(void *play) {
     return guest::read<uint8_t>(play, kPlayCutscene + kCsState) != 0 ||
-           guest::read<int8_t>(play, kPlayTransitionTrigger) != 0 ||
-           guest::function<MessageStateFn>(kMessageGetState)(static_cast<uint8_t *>(play) +
-                                                             kPlayMessageContext) != kMessageStateNone;
+           guest::read<int8_t>(play, kPlayTransitionTrigger) != 0;
+  }
+
+  static int32_t textState(void *play) {
+    return guest::function<MessageStateFn>(kMessageGetState)(static_cast<uint8_t *>(play) +
+                                                             kPlayMessageContext);
+  }
+
+  static void pressAdvance(void *play) {
+    guest::write<uint32_t>(play, kPlayInputPressed, kButtonA);
   }
 };
 
@@ -110,6 +117,7 @@ void betweenTicks(void *play) {
     guest::function<SleepThreadFn>(kSvcSleepThread)(kLoadWaitStep);
     guest::function<ObjectFn>(kObjectUpdateEntries)(objects);
   }
+  skip.beforeTick(play);
 }
 
 } // namespace z3dmods::mm3d

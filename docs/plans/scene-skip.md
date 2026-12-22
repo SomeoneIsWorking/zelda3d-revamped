@@ -55,6 +55,10 @@ Found by RE (what the game itself treats as "the player is held") and by play:
 - When: Start pressed (its edge in the pad's held word: OoT3D leaves Start out of
   `buttonsPressed` during a camera look) while the player was already held when the frame's
   first tick began, so the game had ignored it. A bound of 600 ticks.
+- Texts, since 2026-12-22 (issue 0088): pressed with no text up, the skip stops at the first one,
+  which says what a chest held. Pressed at a text, it reads on: every tick with a box up sees A
+  pressed, which turns the box's pages and lets its actor go on, until Link is free, for at most
+  3600 ticks. A choice, an ocarina prompt or any state A does not answer stops it.
 - `patch/common/scene_skip.hpp` is the skip; `patch/<game>/scene_skip.cpp` supplies the game's
   layout and the steps between ticks (`betweenTicks`, which the cutscene skip's ticks share); `play_update.cpp` overrides `Play_Update` in both games and
   runs the ticks (MM3D's was a hook at its start; now an override as OoT3D's).

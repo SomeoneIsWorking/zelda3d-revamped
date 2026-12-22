@@ -17,9 +17,6 @@ using CameraFn = void (*)(int16_t *out, void *camera);
 using CameraFinishFn = void (*)(void *camera);
 using ViewApplyFn = void (*)(void *view);
 
-// TEXT_STATE_NONE
-inline constexpr int32_t kMessageStateNone = 0;
-
 struct Game {
   static bool enabled() {
     return options().cutsceneSkip != 0;
@@ -49,8 +46,15 @@ struct Game {
 
   static bool stopped(const void *play) {
     return guest::read<uint8_t>(play, kPlayCutscene + kCsState) != 0 ||
-           guest::read<int8_t>(play, kPlayTransitionTrigger) != 0 ||
-           guest::function<MessageStateFn>(kMessageGetState)() != kMessageStateNone;
+           guest::read<int8_t>(play, kPlayTransitionTrigger) != 0;
+  }
+
+  static int32_t textState(const void * /*play*/) {
+    return guest::function<MessageStateFn>(kMessageGetState)();
+  }
+
+  static void pressAdvance(void *play) {
+    guest::write<uint32_t>(play, kPlayInputPressed, kButtonA);
   }
 };
 
@@ -84,6 +88,7 @@ void betweenTicks(void *play) {
     guest::write<int8_t>(view, kViewUpdateCamera, 0);
   }
   guest::function<CameraFinishFn>(kCameraFinish)(activeCamera(play));
+  skip.beforeTick(play);
 }
 
 } // namespace z3dmods::oot3d
