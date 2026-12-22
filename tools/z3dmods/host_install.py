@@ -24,6 +24,7 @@ ROMS = "ROM/3DS"
 SAVES = app.COPIED
 # What a backup leaves out of user/: the sets and the mod downloads, which setup makes again.
 DERIVED = ("user/Azahar/load", "user/mods", "user/Azahar/shaders", "user/Azahar/log")
+FORMER_PROGRAM = "z3d"
 STEAM_NAME = shortcut.DISPLAY_NAME
 
 
@@ -49,6 +50,8 @@ def install(cfg: Config, host: str) -> list[Path]:
                f"{shlex.quote(str(applications))} {shlex.quote(str(icons))} && "
                f"tar -C {shlex.quote(str(root))} {excluded} -cf {shlex.quote(str(backup))} user")
     _rsync([f"{built}/"], host, root, "--delete", "--exclude=/user")
+    # Steam entries added before the rename start this name.
+    _ssh(host, f"ln -s {shlex.quote(config.PRODUCT)} {shlex.quote(str(root / FORMER_PROGRAM))}")
     present = _ssh(host, f"ls {shlex.quote(str(user / 'Azahar'))} {shlex.quote(str(user))}").split()
     saves = cfg.app_data / "Azahar"
     for name in SAVES:
