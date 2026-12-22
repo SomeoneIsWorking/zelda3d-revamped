@@ -1,0 +1,199 @@
+#include "imaging/prompts.hpp"
+
+#include "imaging/channels.hpp"
+#include "imaging/png.hpp"
+#include "imaging/resize.hpp"
+#include "imaging/tables.hpp"
+
+#include <algorithm>
+#include <array>
+#include <stdexcept>
+#include <vector>
+
+namespace z3d::setup {
+namespace {
+
+constexpr std::string_view kKeyFont = "assets/fonts/NotoSans-Bold-keys.ttf";
+constexpr std::string_view kPadSet = "gamepad-xbox360";
+constexpr std::string_view kKeySet = "keyboard";
+constexpr Colour kOutline{0, 0, 0, 255};
+constexpr Colour kCapInk{40, 40, 40, 255};
+// What is drawn here is drawn this many times larger and reduced.
+constexpr int kSupersample = 4;
+constexpr int kTrialSize = 100;
+// A dimmed prompt keeps this share of its brightness.
+constexpr double kDimmed = 0.45;
+// A label's share of its key's cap: its capitals' height, and the most of the width it takes.
+constexpr double kLabelHeight = 0.45;
+constexpr double kLabelWidth = 0.7;
+// A cell of four one-letter keys (WASD, the D-pad's slots) letters them in two rows, for four in a
+// row are too small to read: each row's share of the cap's height and the gap between them.
+constexpr size_t kFourKeys = 4;
+constexpr double kRowHeight = 0.3;
+constexpr double kRowGap = 0.06;
+// A symbol's share of the cap's height.
+constexpr double kSymbol = 0.55;
+// A chord's held button takes this much of the cell's height, above the pressed one.
+constexpr double kHeld = 0.5;
+
+Size larger(Size size) {
+  return {size.width * kSupersample, size.height * kSupersample};
+}
+
+int dimmedValue(int value) {
+  return static_cast<int>(value * kDimmed);
+}
+
+void layCentred(Image &image, const Image &piece) {
+  lay(image, piece,
+      {(image.size.width - piece.size.width) / 2, (image.size.height - piece.size.height) / 2});
+}
+
+std::string_view mouseCap(std::string_view button) {
+  if (button == "1") {
+    return "mouse_left";
+  }
+  if (button == "2") {
+    return "mouse_middle";
+  }
+  if (button == "3") {
+    return "mouse_right";
+  }
+  throw std::runtime_error("no cap for the mouse's button " + std::string(button));
+}
+
+// The keyboard's backspace legend, a left-pointing tag with a cross cut out.
+Image backspaceSymbol(int side) {
+  const double big = side * kSupersample;
+  Image layer(larger({side, side}), 4);
+  drawPolygon(layer,
+              std::array{Point{0, 0.5 * big}, Point{0.32 * big, 0.12 * big}, Point{big, 0.12 * big},
+                         Point{big, 0.88 * big}, Point{0.32 * big, 0.88 * big}},
+              {.fill = kCapInk, .outline = {}});
+  const int stroke = std::max(1, side * kSupersample / 9);
+  for (const auto &[from, to] : {std::pair(0.3, 0.7), std::pair(0.7, 0.3)}) {
+    drawLine(layer, std::array{Point{0.45 * big, from * big}, Point{0.82 * big, to * big}}, {},
+             stroke);
+  }
+  return resize(layer, {side, side}, Filter::Lanczos);
+}
+
+} // namespace
+
+const Image &Prompts::drawing(std::string_view set, std::string_view name) const {
+  const std::scoped_lock lock(mutex_);
+  const std::string key = std::string(set) + "/" + std::string(name);
+  const auto found = drawings_.find(key);
+  return found != drawings_.end()
+             ? found->second
+             : drawings_.emplace(key, readPng(kit_.glyph(set, name))).first->second;
+}
+
+Image Prompts::lettering(Size size, std::u32string_view text, Colour colour, int stroke) const {
+  const Size large = larger(size);
+  stroke *= kSupersample;
+  const auto file = kit_.path(kKeyFont);
+  const Edges trial =
+      Font(file, kTrialSize)
+          .inkOf(text, Anchor::AscenderLeft, stroke * kTrialSize / std::max(1, large.height));
+  const int points =
+      static_cast<int>(kTrialSize * std::min(large.width / (trial.right - trial.left),
+                                             large.height / (trial.bottom - trial.top)));
+  const Font font(file, std::max(1, points));
+  const Edges ink = font.inkOf(text, Anchor::AscenderLeft, stroke);
+  const Point at{(large.width - (ink.right - ink.left)) / 2 - ink.left,
+                 (large.height - (ink.bottom - ink.top)) / 2 - ink.top};
+  Image layer(large, 4);
+  if (stroke == 0) {
+    font.draw(layer, at, text, colour);
+  } else {
+    font.drawOutlined(layer, at, text, colour, stroke, kOutline);
+  }
+  return resize(layer, size, Filter::Lanczos);
+}
+
+Image Prompts::glyph(Size size, std::string_view set, std::string_view name, bool dimmed) const {
+  const int side = std::min(size.width, size.height);
+  Image drawn = resize(drawing(set, name), {side, side}, Filter::Lanczos);
+  if (dimmed) {
+    drawn = withAlpha(mapped(toRgb(drawn), dimmedValue), alphaOf(drawn));
+  }
+  Image layer(size, 4);
+  layCentred(layer, drawn);
+  return layer;
+}
+
+Image Prompts::pad(Size size, const json::Value &cell) const {
+  Image layer(size, 4);
+  if (const json::Value *chord = cell.find("chord")) {
+    const json::Array &names = json::array(*chord);
+    const int top = whole(size.height * kHeld);
+    // A bumper's pill is half as tall as its cell, so the full-width glyph is cut to its middle.
+    const Image held = glyph({size.width, size.width}, kPadSet, json::string(names.at(0)));
+    const int start = (size.width - top) / 2;
+    lay(layer, crop(held, {0, start, size.width, start + top}));
+    lay(layer, glyph({size.width, size.height - top}, kPadSet, json::string(names.at(1))),
+        {0, top});
+    return layer;
+  }
+  const json::Value &named = json::at(cell, "glyph");
+  if (named.array() == nullptr) {
+    return glyph(size, kPadSet, json::string(named), json::boolean(cell, "dimmed", false));
+  }
+  const Size half{size.width / 2, size.height / 2};
+  const std::array<Place, 4> places{{{size.width / 4, 0},
+                                     {0, size.height / 4},
+                                     {size.width - half.width, size.height / 4},
+                                     {size.width / 4, size.height - half.height}}};
+  const json::Array &names = json::array(named);
+  if (names.size() != places.size()) {
+    throw std::runtime_error("a cell of face buttons wants four glyphs");
+  }
+  for (size_t index = 0; index < places.size(); ++index) {
+    lay(layer, glyph(half, kPadSet, json::string(names[index])), places[index]);
+  }
+  return layer;
+}
+
+Image Prompts::key(Size size, const json::Value &cell, const AppKeys &keys) const {
+  const bool dimmed = json::boolean(cell, "dimmed", false);
+  const json::Array &bindings = json::array(json::at(cell, "key"));
+  const std::string &first = json::string(bindings.at(0));
+  if (AppKeys::isMouse(first)) {
+    return glyph(size, kKeySet, mouseCap(keys.key(first)), dimmed);
+  }
+  Image layer = glyph(size, kKeySet, "cap", dimmed);
+  std::vector<std::u32string> names;
+  std::u32string label;
+  for (const json::Value &binding : bindings) {
+    const std::string &key = keys.key(json::string(binding));
+    // The short name keyboards print.
+    names.push_back(characters(key == "Escape" ? "Esc" : key));
+    label += names.back();
+  }
+  const auto legend = [dimmed](const Image &drawn) {
+    return dimmed ? withAlpha(drawn, mapped(alphaOf(drawn), dimmedValue)) : drawn;
+  };
+  const int side = std::min(size.width, size.height);
+  if (names.size() == kFourKeys && std::ranges::all_of(names, [](const std::u32string &name) {
+        return name.size() == 1;
+      })) {
+    const Size row{whole(side * kLabelWidth), whole(side * kRowHeight)};
+    const int gap = whole(side * kRowGap / 2);
+    const int left = (size.width - row.width) / 2;
+    const std::u32string_view letters = label;
+    lay(layer, legend(lettering(row, letters.substr(0, 2), kCapInk, 0)),
+        {left, size.height / 2 - row.height - gap});
+    lay(layer, legend(lettering(row, letters.substr(2), kCapInk, 0)),
+        {left, size.height / 2 + gap});
+  } else if (label == U"Backspace") {
+    // Its name is too long for a cell.
+    layCentred(layer, legend(backspaceSymbol(whole(side * kSymbol))));
+  } else {
+    layCentred(layer, legend(lettering({whole(side * kLabelWidth), whole(side * kLabelHeight)},
+                                       label, kCapInk, 0)));
+  }
+  return layer;
+}
+
+} // namespace z3d::setup

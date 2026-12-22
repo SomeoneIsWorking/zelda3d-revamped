@@ -4,20 +4,16 @@
 // number (tools/z3dmods/menu_text.py writes them to a header).
 #pragma once
 
-#include "base/bytes.hpp"
 #include "base/kit.hpp"
+#include "imaging/game_files.hpp"
 
 #include <cstdint>
-#include <functional>
 #include <map>
 #include <span>
 #include <string>
 #include <string_view>
 
 namespace z3d::setup {
-
-// A file of the game by its path, as the set has it.
-using ReadGame = std::function<Bytes(std::string_view)>;
 
 // Messages by their number, as the markup of formats/gmsg.hpp or formats/qm.hpp.
 using Markups = std::map<uint32_t, std::string>;

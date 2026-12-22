@@ -1,0 +1,44 @@
+// The button prompts and words drawn into a menu texture's cells (hud.hpp), each as large as fits
+// its cell and centred: port-assets' pad glyphs, caps of the app's keys, and lettering in
+// port-assets' key font.
+#pragma once
+
+#include "base/kit.hpp"
+#include "imaging/app_keys.hpp"
+#include "imaging/font.hpp"
+
+#include <map>
+#include <mutex>
+#include <string>
+#include <string_view>
+
+namespace z3d::setup {
+
+// Any thread may draw.
+class Prompts {
+public:
+  explicit Prompts(const Kit &kit) : kit_(kit) {
+  }
+
+  // `text` over an outline of `stroke` pixels in black.
+  [[nodiscard]] Image lettering(Size size, std::u32string_view text, Colour colour,
+                                int stroke) const;
+  // A drawing of one of the kit's glyph sets; `dimmed` for a button that cannot be used now.
+  [[nodiscard]] Image glyph(Size size, std::string_view set, std::string_view name,
+                            bool dimmed = false) const;
+  // What a prompt cell of the edit table (sets/hud/) shows on the pad: its `glyph`, four of them as
+  // the face buttons sit (top, left, right, bottom), or its `chord`, the held button over the
+  // pressed one.
+  [[nodiscard]] Image pad(Size size, const json::Value &cell) const;
+  // The cap of the keys the cell's `key` names, or the mouse button's.
+  [[nodiscard]] Image key(Size size, const json::Value &cell, const AppKeys &keys) const;
+
+private:
+  const Image &drawing(std::string_view set, std::string_view name) const;
+
+  const Kit &kit_;
+  mutable std::mutex mutex_;
+  mutable std::map<std::string, Image> drawings_;
+};
+
+} // namespace z3d::setup

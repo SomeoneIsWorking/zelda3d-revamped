@@ -2,9 +2,9 @@
 
 #include "imaging/channels.hpp"
 #include "imaging/resize.hpp"
+#include "imaging/tables.hpp"
 
 #include <algorithm>
-#include <cmath>
 #include <stdexcept>
 #include <string_view>
 
@@ -19,10 +19,6 @@ constexpr std::u32string_view kRunningText =
 // Room beside the advance box for ink that hangs over it, in the game's pixels.
 constexpr double kOverhang = 3;
 constexpr double kTrialSize = 1000;
-
-int whole(double value) {
-  return static_cast<int>(std::nearbyint(value));
-}
 
 const DrawnGlyph &glyphOf(const DrawnGlyphs &cells, char32_t character) {
   const auto found = cells.find(character);

@@ -5,6 +5,7 @@
 #include "imaging/compose.hpp"
 #include "imaging/png.hpp"
 #include "imaging/resize.hpp"
+#include "imaging/tables.hpp"
 
 #include <algorithm>
 #include <array>
@@ -20,23 +21,11 @@ namespace {
 // A cell's corners are taken just inside it, so a band's hard edge belongs to one side.
 constexpr double kInside = 1e-6;
 
-int whole(double value) {
-  return static_cast<int>(std::nearbyint(value));
-}
-
 struct Knot {
   double pack = 0;
   double game = 0;
 };
 using Knots = std::vector<Knot>;
-
-std::vector<double> numbers(const json::Value &value) {
-  std::vector<double> out;
-  for (const json::Value &number : json::array(value)) {
-    out.push_back(json::real(number));
-  }
-  return out;
-}
 
 Knots knotsOf(const json::Value &value) {
   Knots out;
@@ -48,12 +37,6 @@ Knots knotsOf(const json::Value &value) {
     throw std::runtime_error("a pack fix wants two knots or more");
   }
   return out;
-}
-
-const json::Array &entries(const json::Value &table, std::string_view key) {
-  static const json::Array none;
-  const json::Value *found = table.find(key);
-  return found == nullptr ? none : json::array(*found);
 }
 
 // The pack's coordinate the knots put at the game's `game`.
@@ -158,12 +141,6 @@ Image toned(const Image &image, const std::vector<double> &tone) {
   }
   const Image alpha = alphaOf(image);
   return merged({&colour[0], &colour[1], &colour[2], &alpha});
-}
-
-Box scaledBox(const json::Value &value, double scale) {
-  const std::vector<double> edges = numbers(value);
-  return {whole(edges.at(0) * scale), whole(edges.at(1) * scale), whole(edges.at(2) * scale),
-          whole(edges.at(3) * scale)};
 }
 
 void copy(Image &image, const Image &unpainted, const json::Value &entry, double scale) {

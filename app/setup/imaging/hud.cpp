@@ -1,0 +1,485 @@
+#include "imaging/hud.hpp"
+
+#include "base/file.hpp"
+#include "base/work.hpp"
+#include "formats/ctxb.hpp"
+#include "formats/pica_texture.hpp"
+#include "imaging/channels.hpp"
+#include "imaging/draw.hpp"
+#include "imaging/filters.hpp"
+#include "imaging/menu_art.hpp"
+#include "imaging/png.hpp"
+#include "imaging/prompts.hpp"
+#include "imaging/resize.hpp"
+#include "imaging/tables.hpp"
+
+#include <algorithm>
+#include <array>
+#include <map>
+#include <stdexcept>
+#include <utility>
+#include <vector>
+
+namespace z3d::setup {
+namespace {
+
+// A premultiplied channel difference above this is an edit, not the mod's re-encoding.
+constexpr int kEditThreshold = 24;
+// Without a texture pack the edits are drawn on the game's own texture at this many times its size.
+constexpr int kNoPackScale = 4;
+constexpr int kSupersample = 4;
+constexpr int kOpaque = 128;
+constexpr std::string_view kLanguage = "{language}";
+
+// A menu texture: the vanilla one, the mod's edit of it, and the pack's copy of the vanilla.
+struct Texture {
+  ctxb::Contents vanilla;
+  // As the game holds it, which Azahar may name the replacement by.
+  ctxb::Contents modded;
+  Image hires;
+
+  [[nodiscard]] int scale() const {
+    return hires.size.width / vanilla.image.size.width;
+  }
+};
+
+Image visible(const Image &image) {
+  const Image alpha = alphaOf(image);
+  const Image full(image.size, 1, 255);
+  return multiply(image, merged({&alpha, &alpha, &alpha, &full}));
+}
+
+// Where the mod changed the vanilla texture, as a mask.
+Image edited(const Texture &texture) {
+  const Image change = difference(visible(texture.modded.image), visible(texture.vanilla.image));
+  Image mask(change.size, 1);
+  for (size_t at = 0; at < change.pixels.size(); ++at) {
+    if (change.pixels[at] > kEditThreshold) {
+      mask.pixels[at / 4] = 255;
+    }
+  }
+  return mask;
+}
+
+// `values` (RGB) with the `unknown` pixels filled from smaller and smaller copies of the known
+// ones.
+Image pulled(const Image &values, const Image &unknown) {
+  std::vector<Image> levels{withAlpha(values, inverted(unknown))};
+  while (std::min(levels.back().size.width, levels.back().size.height) > 1) {
+    const Size size = levels.back().size;
+    levels.push_back(
+        resize(levels.back(), {(size.width + 1) / 2, (size.height + 1) / 2}, Filter::Box));
+  }
+  Image filled = std::move(levels.back());
+  levels.pop_back();
+  for (; !levels.empty(); levels.pop_back()) {
+    filled = resize(filled, levels.back().size, Filter::Bilinear);
+    lay(filled, levels.back());
+  }
+  return filled;
+}
+
+// `image` with the `unknown` pixels filled smoothly from the known ones around them.
+Image filledIn(const Image &image, const Image &unknown) {
+  const Image alpha = channel(pulled(toRgb(alphaOf(image)), unknown), 0);
+  Image out = image;
+  paste(out, withAlpha(pulled(toRgb(image), unknown), alpha), {}, unknown);
+  return out;
+}
+
+Image grown(const Image &mask, int pixels) {
+  return maxFilter(mask, 2 * pixels + 1);
+}
+
+// The pixels of the letter painted on a plain face: those far from the face's own tone.
+Image letterMask(const Image &region) {
+  const Image grey = toGrey(region);
+  std::vector<uint8_t> tones = grey.pixels;
+  const auto face = tones.begin() + static_cast<std::ptrdiff_t>(tones.size() * 3 / 4);
+  std::nth_element(tones.begin(), face, tones.end());
+  return mapped(grey, [tone = *face](int value) {
+    return std::abs(value - tone) > 48 ? 255 : 0;
+  });
+}
+
+Image yellowMask(const Image &region) {
+  const Image hsv = toHsv(toRgb(region));
+  Image mask(region.size, 1);
+  for (size_t at = 0; at < mask.pixels.size(); ++at) {
+    const uint8_t hue = hsv.pixels[at * 3];
+    if (hue >= 25 && hue <= 50 && hsv.pixels[at * 3 + 1] > 90 && region.pixels[at * 4 + 3] > 32) {
+      mask.pixels[at] = 255;
+    }
+  }
+  return mask;
+}
+
+Colour pixelOf(const Image &image, size_t index) {
+  Colour colour{};
+  std::copy_n(image.pixels.begin() + static_cast<std::ptrdiff_t>(index * 4), 4, colour.begin());
+  return colour;
+}
+
+// The middle one of the opaque pixels.
+Colour dominant(const Image &image) {
+  std::vector<Colour> opaque;
+  for (size_t at = 0; at < image.pixels.size() / 4; ++at) {
+    if (const Colour colour = pixelOf(image, at); colour[3] > kOpaque) {
+      opaque.push_back(colour);
+    }
+  }
+  if (opaque.empty()) {
+    return {255, 255, 255, 255};
+  }
+  const auto middle = opaque.begin() + static_cast<std::ptrdiff_t>(opaque.size() / 2);
+  std::nth_element(opaque.begin(), middle, opaque.end());
+  return *middle;
+}
+
+// The letter's ink: its darkest opaque pixel.
+Colour darkest(const Image &image, const Image &mask) {
+  const auto light = [](const Colour &colour) {
+    return colour[0] + colour[1] + colour[2];
+  };
+  std::optional<Colour> ink;
+  for (size_t at = 0; at < mask.pixels.size(); ++at) {
+    const Colour colour = pixelOf(image, at);
+    if (mask.pixels[at] != 0 && colour[3] > kOpaque && (!ink || light(colour) < light(*ink))) {
+      ink = colour;
+    }
+  }
+  Colour found = ink.value_or(Colour{});
+  found[3] = 255;
+  return found;
+}
+
+// The +Control Pad's cross as an outline.
+Image cross(Size size, Colour colour, int scale) {
+  const Size large{size.width * kSupersample, size.height * kSupersample};
+  const int stroke = scale * kSupersample;
+  const int arm = large.width * 2 / 7;
+  const double inset = stroke;
+  const double left = (large.width - arm) / 2;
+  const double right = (large.width + arm) / 2;
+  const double top = (large.height - arm) / 2;
+  const double bottom = (large.height + arm) / 2;
+  const double farX = large.width - stroke;
+  const double farY = large.height - stroke;
+  Image layer(large, 4);
+  drawPolygon(layer,
+              std::array<Point, 12>{{{left, inset},
+                                     {right, inset},
+                                     {right, top},
+                                     {farX, top},
+                                     {farX, bottom},
+                                     {right, bottom},
+                                     {right, farY},
+                                     {left, farY},
+                                     {left, bottom},
+                                     {inset, bottom},
+                                     {inset, top},
+                                     {left, top}}},
+              {.fill = {}, .outline = colour, .width = stroke});
+  return resize(layer, size, Filter::Lanczos);
+}
+
+// The art under a prompt drawn on a button face: each row of `box` blended between the art just
+// left and just right of it.
+Image inlayGround(const Image &image, Box box, int scale) {
+  const int height = box.size().height;
+  Image edges({2, height}, 4);
+  const auto edge = [&](int left, int right) {
+    return resizeApart(premultiplied(crop(image, {left, box.top, right, box.bottom})), {1, height},
+                       Filter::Box);
+  };
+  paste(edges, edge(std::max(0, box.left - scale), box.left), {0, 0});
+  paste(edges, edge(box.right, std::min(image.size.width, box.right + scale)), {1, 0});
+  return unmultiplied(resizeApart(edges, box.size(), Filter::Bilinear));
+}
+
+// A texture at the scale of another language's pack copy: that copy where the two textures' pixels
+// are the same, the texture's own pixels enlarged where they differ (its words).
+Image stoodIn(const Image &vanilla, const Image &other, const Image &otherHires) {
+  if (other.size != vanilla.size) {
+    throw std::runtime_error("its stand-in is another size");
+  }
+  Image out = resize(vanilla, otherHires.size, Filter::Lanczos);
+  const Image same = mapped(toGrey(difference(vanilla, other)), [](int value) {
+    return value == 0 ? 255 : 0;
+  });
+  paste(out, otherHires, {}, resize(same, otherHires.size, Filter::Nearest));
+  return out;
+}
+
+std::string replaced(std::string path, std::string_view language) {
+  if (const size_t at = path.find(kLanguage); at != std::string::npos) {
+    path.replace(at, kLanguage.size(), language);
+  }
+  return path;
+}
+
+// Where a colour of the table's lettering styles is.
+Colour styleOf(std::string_view style) {
+  if (style == "white") {
+    return {255, 255, 255, 255};
+  }
+  if (style == "yellow") {
+    return {255, 255, 0, 255};
+  }
+  throw std::runtime_error("no lettering style " + std::string(style));
+}
+
+// What an edit does, which names its value too.
+std::string_view kindOf(const json::Value &edit) {
+  for (const std::string_view kind : {"keep", "copy", "clear", "label", "relabel", "shell", "dpad",
+                                      "glyph", "chord", "art", "ui"}) {
+    if (edit.find(kind) != nullptr) {
+      return kind;
+    }
+  }
+  throw std::runtime_error("an edit of a menu texture names nothing to do");
+}
+
+// Whether a texture's prompt cells name their keys; some but not all is a table's error.
+bool keyed(const json::Array &cells) {
+  size_t prompts = 0;
+  size_t named = 0;
+  size_t padOnly = 0;
+  for (const json::Value &cell : cells) {
+    if (cell.find("glyph") != nullptr) {
+      ++prompts;
+      named += cell.find("key") != nullptr ? 1 : 0;
+      padOnly += json::boolean(cell, "pad_only", false) ? 1 : 0;
+    }
+  }
+  if (named != 0 && named + padOnly != prompts) {
+    throw std::runtime_error(
+        "some of its prompt cells name a key and some are neither keyed nor pad_only");
+  }
+  return named != 0;
+}
+
+class Menus {
+public:
+  Menus(const Kit &kit, std::string_view table, const ReadGame &read,
+        const std::optional<std::filesystem::path> &baseRomfs, const TexturePack *pack)
+      : prompts_(kit), document_(kit.table("sets/" + std::string(table))), read_(read),
+        baseRomfs_(baseRomfs), pack_(pack) {
+    for (const auto &[path, cells] : json::object(document_)) {
+      if (path == "about" || path == "languages" || path == "stand_in") {
+        continue;
+      }
+      const bool each = path.find(kLanguage) != std::string::npos;
+      const json::Array &languages = entries(document_, "languages");
+      if (!each || languages.empty()) {
+        edits_[replaced(path, "")] = &json::array(cells);
+      } else {
+        for (const json::Value &language : languages) {
+          edits_[replaced(path, json::string(language))] = &json::array(cells);
+        }
+      }
+      const json::Value *others = document_.find("stand_in");
+      if (each && others != nullptr) {
+        for (const auto &[language, other] : json::object(*others)) {
+          standIns_[replaced(path, language)] = replaced(path, json::string(other));
+        }
+      }
+    }
+  }
+
+  // Each texture of the table and its edits.
+  [[nodiscard]] const std::map<std::string, const json::Array *> &edits() const {
+    return edits_;
+  }
+  [[nodiscard]] Texture texture(const std::string &path) const;
+  // The pack's vanilla copy with the edits made at its scale; with `keys`, each prompt cell is the
+  // cap of its key.
+  [[nodiscard]] Image composed(const Texture &texture, const json::Array &edits,
+                               const AppKeys *keys) const;
+
+private:
+  [[nodiscard]] std::optional<Image> packCopy(const ctxb::Contents &vanilla) const {
+    const auto file = pack_->replacement(vanilla.image, vanilla.pixels, vanilla.format);
+    return file ? std::optional(readPng(*file)) : std::nullopt;
+  }
+  void make(Image &out, const Texture &texture, const json::Value &edit, std::string_view kind,
+            Box place, const AppKeys *keys) const;
+  [[nodiscard]] Image shell(const json::Value &from, Size cell, Size size, int scale) const;
+
+  Prompts prompts_;
+  json::Value document_;
+  const ReadGame &read_;
+  const std::optional<std::filesystem::path> &baseRomfs_;
+  const TexturePack *pack_;
+  std::map<std::string, const json::Array *> edits_;
+  // A texture of a language the pack has no copies of, to the same one of the language that stands
+  // in for it.
+  std::map<std::string, std::string> standIns_;
+};
+
+Texture Menus::texture(const std::string &path) const {
+  Texture texture;
+  texture.vanilla = ctxb::image(textureFile(read_, path));
+  texture.modded = texture.vanilla;
+  if (baseRomfs_ && std::filesystem::exists(*baseRomfs_ / containerOf(path))) {
+    const ReadGame base = [this](std::string_view file) {
+      return readFile(*baseRomfs_ / file);
+    };
+    texture.modded = ctxb::image(textureFile(base, path));
+  }
+  const Image &vanilla = texture.vanilla.image;
+  if (texture.modded.format != texture.vanilla.format ||
+      texture.modded.image.size != vanilla.size) {
+    throw std::runtime_error("the base mod changed the texture's format or size");
+  }
+  if (pack_ == nullptr) {
+    texture.hires =
+        resize(vanilla, {vanilla.size.width * kNoPackScale, vanilla.size.height * kNoPackScale},
+               Filter::Bicubic);
+    return texture;
+  }
+  std::optional<Image> hires = packCopy(texture.vanilla);
+  if (const auto standIn = standIns_.find(path); !hires && standIn != standIns_.end()) {
+    const ctxb::Contents other = ctxb::image(textureFile(read_, standIn->second));
+    if (const auto otherHires = packCopy(other)) {
+      hires = stoodIn(vanilla, other.image, *otherHires);
+    }
+  }
+  if (!hires) {
+    throw std::runtime_error("the texture pack has no copy of the vanilla texture");
+  }
+  texture.hires = *std::move(hires);
+  return texture;
+}
+
+// Another texture's button face without the yellow letter on it: `from` names the texture and the
+// face's corner, `cell` is its size there.
+Image Menus::shell(const json::Value &from, Size cell, Size size, int scale) const {
+  const json::Array &named = json::array(from);
+  const Texture source = texture(json::string(named.at(0)));
+  const int factor = source.scale();
+  const int left = static_cast<int>(json::integer(named.at(1))) * factor;
+  const int top = static_cast<int>(json::integer(named.at(2))) * factor;
+  const Image region = resize(
+      crop(source.hires, {left, top, left + cell.width * factor, top + cell.height * factor}), size,
+      Filter::Lanczos);
+  // The letter's outline is about one vanilla pixel wide.
+  return filledIn(region, grown(yellowMask(region), scale));
+}
+
+void Menus::make(Image &out, const Texture &texture, const json::Value &edit, std::string_view kind,
+                 Box place, const AppKeys *keys) const {
+  const int scale = texture.scale();
+  const Size size = place.size();
+  const Place corner{place.left, place.top};
+  // Most cells are emptied and drawn anew.
+  const auto draw = [&](const Image &piece) {
+    fill(out, place, {});
+    lay(out, piece, corner);
+  };
+  if (kind == "copy") {
+    const std::vector<double> from = numbers(json::at(edit, "from"));
+    const int left = whole(from.at(0) * scale);
+    const int top = whole(from.at(1) * scale);
+    paste(out, crop(texture.hires, {left, top, left + size.width, top + size.height}), corner);
+  } else if (kind == "clear") {
+    fill(out, place, {});
+  } else if (kind == "label") {
+    draw(prompts_.lettering(size, characters(json::string(json::at(edit, "label"))),
+                            styleOf(json::string(json::at(edit, "style"))), scale));
+  } else if (kind == "relabel") {
+    const Image region = crop(texture.hires, place);
+    const Image letter = letterMask(region);
+    Image blank = filledIn(region, grown(letter, scale / 4));
+    // The new lettering is as tall as the old letter and fits the box's width.
+    const Box old = inkBox(letter).value_or(Box{0, 0, 0, size.height});
+    lay(blank,
+        prompts_.lettering({size.width - scale, old.size().height},
+                           characters(json::string(json::at(edit, "relabel"))),
+                           darkest(region, letter), 0),
+        {scale / 2, old.top});
+    paste(out, blank, corner);
+  } else if (kind == "shell") {
+    const Box cell =
+        scaledBox(edit.find("box") != nullptr ? *edit.find("box") : *edit.find(kind), 1);
+    paste(out, shell(json::at(edit, "from"), cell.size(), size, scale), corner);
+  } else if (kind == "glyph" || kind == "chord") {
+    if (kind == "glyph" && json::boolean(edit, "inlay", false)) {
+      paste(out, inlayGround(texture.hires, place, scale), corner);
+    } else if (!json::boolean(edit, "badge", false)) {
+      fill(out, place, {});
+    }
+    lay(out,
+        keys != nullptr && edit.find("key") != nullptr ? prompts_.key(size, edit, *keys)
+                                                       : prompts_.pad(size, edit),
+        corner);
+  } else if (kind == "art") {
+    draw(prompts_.glyph(size, "hud", json::string(json::at(edit, "art"))));
+  } else if (kind == "ui") {
+    draw(menuPiece(json::string(json::at(edit, "ui")), size, scale));
+  } else if (kind == "dpad") {
+    draw(cross(size, dominant(crop(texture.modded.image, scaledBox(json::at(edit, "dpad"), 1))),
+               scale));
+  }
+}
+
+Image Menus::composed(const Texture &texture, const json::Array &edits, const AppKeys *keys) const {
+  Image out = texture.hires;
+  Image uncovered = edited(texture);
+  for (const json::Value &edit : edits) {
+    const std::string_view kind = kindOf(edit);
+    const json::Value *boxed = edit.find("box");
+    const json::Value &box = boxed != nullptr ? *boxed : json::at(edit, kind);
+    const std::vector<double> edges = numbers(box);
+    drawRectangle(uncovered, {edges.at(0), edges.at(1), edges.at(2) - 1, edges.at(3) - 1},
+                  {.fill = Colour{}, .outline = {}});
+    make(out, texture, edit, kind, scaledBox(box, texture.scale()), keys);
+  }
+  if (const auto stray = inkBox(uncovered)) {
+    throw std::runtime_error("the base mod edited " + std::to_string(stray->left) + ", " +
+                             std::to_string(stray->top) + " to " + std::to_string(stray->right) +
+                             ", " + std::to_string(stray->bottom) +
+                             " of this texture, which its edit table does not cover");
+  }
+  return out;
+}
+
+} // namespace
+
+MenuImages menuImages(const Kit &kit, std::string_view table, const ReadGame &read,
+                      const std::optional<std::filesystem::path> &baseRomfs,
+                      const TexturePack *pack, const AppKeys &keys) {
+  const Menus menus(kit, table, read, baseRomfs, pack);
+  struct Made {
+    std::string name;
+    Bytes pad;
+    std::optional<Bytes> keyboard;
+  };
+  const auto made = each(menus.edits(), [&](const auto &entry) {
+    const auto &[path, edits] = entry;
+    try {
+      const Texture texture = menus.texture(path);
+      const ctxb::Contents &named = texture.modded;
+      Made out{.name = pica::packName(named.image, named.pixels, named.format,
+                                      pack != nullptr && pack->newHash()),
+               .pad = writePng(menus.composed(texture, *edits, nullptr)),
+               .keyboard = {}};
+      if (keyed(*edits)) {
+        out.keyboard = writePng(menus.composed(texture, *edits, &keys));
+      }
+      return out;
+    } catch (const std::exception &error) {
+      throw std::runtime_error(path + ": " + error.what());
+    }
+  });
+  MenuImages out;
+  for (const Made &image : made) {
+    out.images[image.name] = image.pad;
+    if (image.keyboard) {
+      out.keyboard[image.name] = *image.keyboard;
+    }
+  }
+  return out;
+}
+
+} // namespace z3d::setup

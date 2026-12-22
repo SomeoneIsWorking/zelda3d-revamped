@@ -37,15 +37,27 @@ Image readPng(View file) {
   if (loaded == nullptr) {
     fail("a PNG that does not read");
   }
-  const Surface rgba(SDL_ConvertSurface(loaded.get(), SDL_PIXELFORMAT_RGBA32));
+  // Of 16 bits a channel the high byte is kept, as Pillow does; SDL's own conversion rounds.
+  const bool deep = SDL_BITSPERPIXEL(loaded->format) > 32;
+  const Surface rgba(
+      SDL_ConvertSurface(loaded.get(), deep ? SDL_PIXELFORMAT_RGBA64 : SDL_PIXELFORMAT_RGBA32));
   if (rgba == nullptr) {
     fail("a PNG that does not convert");
   }
   Image out({rgba->w, rgba->h}, 4);
+  const size_t values = static_cast<size_t>(rgba->w) * 4;
   for (int y = 0; y < rgba->h; ++y) {
-    std::copy_n(static_cast<const uint8_t *>(rgba->pixels) +
-                    static_cast<ptrdiff_t>(y) * rgba->pitch,
-                static_cast<size_t>(rgba->w) * 4, out.at(0, y));
+    const uint8_t *row =
+        static_cast<const uint8_t *>(rgba->pixels) + static_cast<ptrdiff_t>(y) * rgba->pitch;
+    if (deep) {
+      std::transform(reinterpret_cast<const uint16_t *>(row),
+                     reinterpret_cast<const uint16_t *>(row) + values, out.at(0, y),
+                     [](uint16_t value) {
+                       return static_cast<uint8_t>(value >> 8);
+                     });
+    } else {
+      std::copy_n(row, values, out.at(0, y));
+    }
   }
   return out;
 }

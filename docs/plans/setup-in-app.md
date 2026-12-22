@@ -79,10 +79,10 @@ switches the picker over.
 
 ### Imaging
 
-- 2026-12-22: `imaging`: the image operations and text drawing, pixels equal to Pillow's over 34,000 random cases and
-  1,480 drawn texts (Pillow lays text out with HarfBuzz: advances unhinted, kerning from GPOS). The games' text
-  (fonts, messages, our menus' words) and the pack's moved images equal Python's on both dumps: 11 game files byte
-  for byte, 11 images of 26 million pixels. The HUD, its icons and the menu atlas are to come.
+- 2026-12-22: `imaging`: whole, and equal to Python's: the image operations over 37,000 random cases, 1,480 drawn texts
+  (Pillow lays text out with HarfBuzz: advances unhinted, kerning from GPOS), and on both dumps, with and without
+  their packs, the text (7 game files, 6 images), the pack's moved images (5), the HUD's icons (223 a game), the
+  icon sheets and the menus' images (53 with their keyboard and atlas images). The menu atlas comes drawn in the kit.
 
 ### Models
 

@@ -1,6 +1,7 @@
 #include "imaging/menu_text.hpp"
 
 #include "formats/markup.hpp"
+#include "imaging/tables.hpp"
 
 #include <lucent/text.h>
 
@@ -31,12 +32,6 @@ constexpr size_t kEvents = 8;
 
 uint32_t number(const json::Value &entry, std::string_view key) {
   return static_cast<uint32_t>(json::integer(json::at(entry, key)));
-}
-
-const json::Array &entries(const json::Value &table, std::string_view key) {
-  static const json::Array none;
-  const json::Value *found = table.find(key);
-  return found == nullptr ? none : json::array(*found);
 }
 
 void add(Markups &messages, uint32_t number, std::string markup) {
