@@ -1,0 +1,2 @@
+add_library(z3d_setup_models INTERFACE)
+target_link_libraries(z3d_setup_models INTERFACE z3d_setup_formats)
