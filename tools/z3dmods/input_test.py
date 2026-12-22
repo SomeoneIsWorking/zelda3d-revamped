@@ -1239,7 +1239,8 @@ def _browse_to(session: Session, pad: Gamepad, *names: str) -> None:
             if f"folders: row {name}" in session.expect("folders: row"):
                 break
         pad.button("a")
-        session.expect(f"/{name} (")
+        # The separator before the name is the system's own.
+        session.expect(f"{name} (")
 
 
 def _first_run(session: Session, pad: Gamepad) -> None:
