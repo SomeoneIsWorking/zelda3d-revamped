@@ -1,5 +1,7 @@
 #include "vegetation/cards.hpp"
 
+#include "models/polygons.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -175,26 +177,18 @@ cmb::Model cutToWalls(const cmb::Model &model, size_t mesh, const ClimbableWalls
 
 // A corner's triangles are one group, and a triangle's corners join theirs.
 std::vector<Group> joined(std::span<const CardCorner> corners, Triangles triangles) {
-  std::vector<size_t> parent(triangles.size());
-  std::iota(parent.begin(), parent.end(), size_t{0});
-  const auto root = [&](size_t number) {
-    while (parent[number] != number) {
-      parent[number] = parent[parent[number]];
-      number = parent[number];
-    }
-    return number;
-  };
+  stairs::Groups together(triangles.size());
   std::map<Key, size_t> first;
   for (size_t number = 0; number < triangles.size(); ++number) {
     for (const uint32_t corner : triangles[number]) {
       const Key key = keyOf(corners[corner].position, kSamePlace);
-      parent[root(number)] = root(first.try_emplace(key, number).first->second);
+      together.join(number, first.try_emplace(key, number).first->second);
     }
   }
   std::vector<Group> groups;
   std::map<size_t, size_t> places;
   for (size_t number = 0; number < triangles.size(); ++number) {
-    const auto [place, fresh] = places.try_emplace(root(number), groups.size());
+    const auto [place, fresh] = places.try_emplace(together.of(number), groups.size());
     if (fresh) {
       groups.emplace_back();
     }

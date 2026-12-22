@@ -1,5 +1,6 @@
 #include "vegetation/moss.hpp"
 
+#include "models/polygons.hpp"
 #include "vegetation/painting.hpp"
 
 #include <algorithm>
@@ -141,17 +142,7 @@ double cutRow(double top, double height, int end) {
   return std::floor(top / height + kNone) * height + end;
 }
 
-template <size_t N>
-std::array<double, N> between(const std::array<double, N> &a, const std::array<double, N> &b,
-                              double share) {
-  std::array<double, N> out{};
-  for (size_t part = 0; part < N; ++part) {
-    out[part] = a[part] + (b[part] - a[part]) * share;
-  }
-  return out;
-}
-
-// The triangle's part above a row, as a fan of its corners.
+// The triangle's part above a row, a convex polygon.
 std::vector<CardCorner> above(const Corners &corners, double row) {
   std::vector<CardCorner> out;
   for (size_t corner = 0; corner < 3; ++corner) {
@@ -162,9 +153,9 @@ std::vector<CardCorner> above(const Corners &corners, double row) {
     }
     if ((a.texel[1] - row) * (b.texel[1] - row) < 0) {
       const double share = (row - a.texel[1]) / (b.texel[1] - a.texel[1]);
-      out.push_back({between(a.position, b.position, share),
-                     unit(between(a.normal, b.normal, share)),
-                     between(a.color, b.color, share),
+      out.push_back({stairs::lerp(a.position, b.position, share),
+                     unit(stairs::lerp(a.normal, b.normal, share)),
+                     stairs::lerp(a.color, b.color, share),
                      {a.texel[0] + (b.texel[0] - a.texel[0]) * share, row}});
     }
   }
@@ -203,10 +194,10 @@ cmb::Columns cutCard(const cmb::Model &model, size_t mesh) {
       const std::vector<CardCorner> kept = !sprite && bottom > row + kNone
                                                ? above(corners, row)
                                                : std::vector(corners.begin(), corners.end());
-      for (size_t corner = 1; corner + 1 < kept.size(); ++corner) {
-        appendCorner(out, kept[0], card.size);
-        appendCorner(out, kept[corner], card.size);
-        appendCorner(out, kept[corner + 1], card.size);
+      for (const Corners &piece : stairs::fan(kept)) {
+        for (const CardCorner &corner : piece) {
+          appendCorner(out, corner, card.size);
+        }
       }
     }
   }
