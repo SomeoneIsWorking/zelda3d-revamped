@@ -87,6 +87,7 @@ class HarnessSession:
         self._host.fetch(self._log_path.parent)
         if self._dump_textures:
             self._host.fetch(self._user / "Azahar" / "dump")
+        self._host.release()
 
     def _send(self, line: str) -> str:
         assert self._process and self._process.stdin and self._process.stdout

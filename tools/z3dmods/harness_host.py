@@ -10,10 +10,15 @@ missing. A set is installed there by this program run in src/, inside the host's
 local.json's build_boxes names one, with its data and settings in the mirror. The app talks the
 harness protocol over ssh's stdin and stdout. The run folder comes back when the session ends and is
 deleted there.
+
+The host's queue may run several of our jobs at once, so the mirror has locks of its own, files in
+scratch/locks here: an install waits for the runs that read the mirror and they for it, and two
+runs with one folder go one after the other.
 """
 
 from __future__ import annotations
 
+import fcntl
 import json
 import shlex
 import subprocess
@@ -38,6 +43,8 @@ APP_DATA = "app-data"
 ROMS = "ROM/3DS"
 # A shared host's queue for heavy work, where it has one: `turn.py <project> <command>`.
 TURNS = "agents/turn.py"
+LOCKS = Path("scratch") / "locks"
+MIRROR_LOCK = "mirror"
 # Libraries the host's system has: the ones ldd finds there are not copied.
 SYSTEM_LIBRARIES = ("/lib64/", "/usr/lib64/", "/lib/", "/usr/lib/")
 
@@ -65,6 +72,9 @@ class LocalHost:
     def stop(self, process: subprocess.Popen) -> None:
         process.kill()
 
+    def release(self) -> None:
+        pass
+
 
 class RemoteHost:
     def __init__(self, cfg: Config, name: str) -> None:
@@ -75,6 +85,23 @@ class RemoteHost:
         self._downloads = self._home / ROOT / DOWNLOADS
         self._adopt_old_mirrors()
         self._pid: int | None = None
+        self._locks: list[IO[bytes]] = []
+
+    def _lock(self, name: str, how: int) -> None:
+        """Waits for the lock and holds it until release() or this process ends."""
+        folder = self._cfg.repo / LOCKS
+        folder.mkdir(parents=True, exist_ok=True)
+        file = (folder / f"{self._name}-{name}").open("ab")
+        self._locks.append(file)
+        try:
+            fcntl.flock(file, how | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print(f"{self._name}: waiting for another of our jobs ({name})", flush=True)
+            fcntl.flock(file, how)
+
+    def release(self) -> None:
+        while self._locks:
+            self._locks.pop().close()
 
     def _ssh(self, command: str) -> str:
         done = subprocess.run(["ssh", "-o", "BatchMode=yes", self._name, command], capture_output=True, text=True,
@@ -115,6 +142,8 @@ class RemoteHost:
 
     def prepare(self, cfg: Config, game: GameSet, user: Path, textures: bool | None) -> None:
         """Mirrors what the app reads; rsync sends only what changed since the last run."""
+        self._lock(user.name, fcntl.LOCK_EX)
+        self._lock(MIRROR_LOCK, fcntl.LOCK_SH)
         binary = app.binary(cfg)
         self._send(binary, self.place(binary))
         self._libraries(binary)
@@ -136,6 +165,7 @@ class RemoteHost:
 
     def install(self, cfg: Config, games: list[str]) -> None:
         """Builds and installs the sets there from this checkout as it is, uncommitted changes too."""
+        self._lock(MIRROR_LOCK, fcntl.LOCK_EX)
         sources = self._root / SOURCES
         # env-assets is a link in a worktree, which the .gitignore's folder rule does not match.
         self._send(cfg.repo, sources, "--delete", "--exclude=/env-assets", "--filter=:- .gitignore")
