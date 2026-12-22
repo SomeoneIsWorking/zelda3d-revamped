@@ -53,6 +53,7 @@ reads 0xFE with nothing in hand (run f5), so the press waited for good; a second
 
 ## Not shown
 
-- A not quitting: with the unfixed patch A put the ocarina away on the harness (run p1), and two of the input test's
-  runs were back in play after A and B. The run where neither did anything was not reproduced or explained.
+- Why A did not quit. `inputtest slots` on the Ally with a set from before the fix left the ocarina out after A and B
+  again (2026-12-22); with the set made again from the fixed patch and nothing else changed it goes back to play. On
+  the harness A quits with either patch.
 - The right stick's switch of Z-target was not played again; it reads the stick the camera reads.

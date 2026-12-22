@@ -1,7 +1,7 @@
 ---
 id: 0096
 title: "A game can close the app as it starts"
-status: investigating
+status: resolved
 symptom: "the app ends about a second after a game is picked; the log says: core stopped (status 11) Failed to load savestate"
 state_items: S016, S017
 tags: core,windows
@@ -24,6 +24,9 @@ The app makes one of its own for each game, on the heap in v0.9.0 and on the sta
 there the signal is what the memory held before: `Load` on that run. The core then looks for a savestate that does
 not exist and stops. It is not Windows's alone: any system can start a game over such memory.
 
-Fix: core `6f4890e81` gives each a first value.
+Fix: core `6f4890e81` gives each a first value; the app is pinned to `cba26bc26`, which holds it.
 
-Left: both games seen to play from the Windows package built on it.
+Shown 2026-12-22: the Windows package built on `6f4890e81` ran under Wine as a user named Łukasz, set up both games
+and started each in the same run, and in a second run played OoT3D to Link's house, went back to the picker and
+played MM3D to the lost woods. On Linux with `cba26bc26`, `inputtest stage`,
+`setup`, `slots` and `slots-mm3d` pass, the last two in play in each game.
