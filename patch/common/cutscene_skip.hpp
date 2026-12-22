@@ -1,16 +1,22 @@
-// Start ends a cutscene at once: the remaining script frames run inside the press frame.
+// Start ends a cutscene inside the frame it is pressed: the game's own ticks run, undrawn, until
+// its script ends. Every tick is a whole one, because the actors live through the script's cues: a
+// walk is a speed over the frames left, and a cue passed over leaves its actor standing where it
+// was (docs/plans/cutscene-skip.md).
 #pragma once
 
 #include <stdint.h>
 
 namespace z3dmods {
 
-// Game is the title's layout: enabled, interpret, running, frame, setFrame, endFrame, startPressed,
-// transitionStarted, textIsChoice, messageIsChoice and closeMessage, all static.
+// Game is the title's layout: enabled, interpret, running, frame, startPressed, transitionStarted,
+// textIsChoice, messageIsChoice and closeMessage, all static.
 template <typename Game> class CutsceneSkip {
 public:
+  // The interpreter's call in a tick.
   void step(void *play, void *cutscene, const void *script) {
     idleTicks_ = 0;
+    stepped_ = false;
+    const uint16_t frame = Game::frame(cutscene);
     Game::interpret(play, cutscene, script);
     if (!Game::running(cutscene)) {
       release();
@@ -19,15 +25,33 @@ public:
     if (!latched_ && Game::enabled() && Game::startPressed(play, cutscene)) {
       latched_ = true;
     }
-    if (latched_) {
-      runToEnd(play, cutscene, script);
+    if (!latched_) {
+      return;
     }
+    if (Game::transitionStarted(play)) {
+      // The next scene's cutscene is another one, even in its first tick.
+      release();
+      return;
+    }
+    // A text command holds its end frame until the message has closed, stepping the frame back.
+    stepped_ = Game::frame(cutscene) == frame || closeText(play, script, frame);
   }
 
-  // Once a tick of play, before its update. The game calls the interpreter only while a script
-  // runs, so a script ended inside runToEnd leaves the press held; it still ends a script that
+  // After a tick of the game's update: whether to run another in this frame.
+  bool tick() {
+    const bool more = latched_ && stepped_ && ticks_ < kMaxTicks;
+    stepped_ = false;
+    ticks_ = more ? ticks_ + 1 : 0;
+    if (!more) {
+      heldTicks_ = 0;
+    }
+    return more;
+  }
+
+  // Once a frame of play, before its update. The game calls the interpreter only while a script
+  // runs, so a script that ended leaves the press held for a while; it still ends a script that
   // follows at once (the Deku Tree's speech, then its mouth), never a later one.
-  void tick() {
+  void beginFrame() {
     if (idleTicks_ == kChainTicks) {
       release();
     } else {
@@ -36,10 +60,12 @@ public:
   }
 
 private:
-  // Ticks without a script within which the next one is the same scene's.
+  // Frames without a script within which the next one is the same scene's.
   static constexpr uint32_t kChainTicks = 8;
-  // The script holds at most one frame per u16 value.
-  static constexpr uint32_t kMaxSteps = 0x10000;
+  // Past the longest script's end frame, with its texts' closing.
+  static constexpr uint32_t kMaxTicks = 0x2000;
+  // The ticks a closing text may take in one frame; the frame is drawn then, and the next goes on.
+  static constexpr uint32_t kMaxHeldTicks = 60;
 
   void release() {
     latched_ = false;
@@ -47,38 +73,19 @@ private:
     choiceFrame_ = 0;
   }
 
-  // Steps frames as the game's own update does. A text command holds its end frame until the
-  // message has closed; the skip closes it once and resumes when the game's message update has
-  // finished closing. A choice is left open until the player has answered it; the answer's own
-  // text is then closed like any other.
-  void runToEnd(void *play, void *cutscene, const void *script) {
-    for (uint32_t steps = 0; steps < kMaxSteps; ++steps) {
-      if (!Game::running(cutscene)) {
-        return;
-      }
-      if (Game::transitionStarted(play)) {
-        // The next scene's cutscene is another one, even in its first tick.
-        release();
-        return;
-      }
-      const auto frame = static_cast<uint16_t>(Game::frame(cutscene) + 1);
-      if (static_cast<int32_t>(frame) > Game::endFrame(cutscene, script) + 1) {
-        return;
-      }
-      Game::setFrame(cutscene, frame);
-      Game::interpret(play, cutscene, script);
-      if (Game::frame(cutscene) == frame) {
-        continue;
-      }
-      if (Game::textIsChoice(script, frame) && !choiceAnswered(play, frame)) {
-        return;
-      }
-      if (closedFrame_ != frame) {
-        Game::closeMessage(play);
-        closedFrame_ = frame;
-      }
-      return;
+  // The text holding the script at `frame` is closed once, and the ticks go on until the game's
+  // message update has finished closing it. A choice is left open, and the frames are drawn, until
+  // the player has answered it; the answer's own text is then closed like any other. False: draw.
+  bool closeText(void *play, const void *script, uint16_t frame) {
+    if (Game::textIsChoice(script, frame) && !choiceAnswered(play, frame)) {
+      return false;
     }
+    if (closedFrame_ != frame) {
+      Game::closeMessage(play);
+      closedFrame_ = frame;
+      heldTicks_ = 0;
+    }
+    return ++heldTicks_ < kMaxHeldTicks;
   }
 
   // A choice box prints before it asks, so its question is answered once it has asked and stopped.
@@ -98,10 +105,15 @@ private:
 
   bool latched_ = false;
   bool choiceAsked_ = false;
+  // The tick's script ran under the skip and waits for nothing the player does.
+  bool stepped_ = false;
   uint16_t choiceFrame_ = 0;
   uint16_t closedFrame_ = 0;
-  // Ticks since the interpreter last ran.
+  // Frames since the interpreter last ran.
   uint32_t idleTicks_ = 0;
+  // Ticks run in this frame, and those a closing text has held.
+  uint32_t ticks_ = 0;
+  uint32_t heldTicks_ = 0;
 };
 
 } // namespace z3dmods

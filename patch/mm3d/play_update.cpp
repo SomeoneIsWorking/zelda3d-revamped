@@ -22,6 +22,12 @@ bool inPlainPlay(void *play) {
              static_cast<uint8_t *>(play) + kPlayMessageContext) == kMessageStateNone;
 }
 
+// After a tick, whether either skip runs another; both see every tick.
+static bool skipsTick(void *play) {
+  const bool cutscene = cutsceneSkipTick();
+  return sceneSkipTick(play) || cutscene;
+}
+
 // Play_Update, overridden (hooks.s).
 void updatePlay(void *play) {
   holdCommonOptions();
@@ -32,8 +38,8 @@ void updatePlay(void *play) {
   updateNotebook(play);
   dropUntakenLook();
   playGame(play);
-  while (sceneSkipTick(play)) {
-    sceneSkipBetweenTicks(play);
+  while (skipsTick(play)) {
+    betweenTicks(play);
     playGame(play);
   }
 }

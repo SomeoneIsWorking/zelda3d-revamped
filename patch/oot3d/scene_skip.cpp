@@ -52,10 +52,6 @@ struct Game {
            guest::read<int8_t>(play, kPlayTransitionTrigger) != 0 ||
            guest::function<MessageStateFn>(kMessageGetState)() != kMessageStateNone;
   }
-
-  static void dropPresses(void *play) {
-    guest::write<uint32_t>(play, kPlayInputPressed, 0);
-  }
 };
 
 constinit SceneSkip<Game> skip;
@@ -77,7 +73,9 @@ bool sceneSkipTick(void *play) {
 //   Play_Update; the draw runs the camera, applies the view and clears the byte;
 // - Camera_Finish on the active camera (its tail call, 0x2E2E50): when a look's timer has run
 //   out it hands the view back and frees the player (csMode 7, IN_CUTSCENE cleared).
-void sceneSkipCamera(void *play) {
+// The frame's presses were its first tick's; the next sees none.
+void betweenTicks(void *play) {
+  guest::write<uint32_t>(play, kPlayInputPressed, 0);
   auto *view = static_cast<uint8_t *>(play) + kPlayView;
   if (guest::read<int8_t>(view, kViewUpdateCamera) != 0) {
     int16_t out[3];

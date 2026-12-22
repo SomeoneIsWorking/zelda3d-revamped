@@ -56,7 +56,7 @@ Found by RE (what the game itself treats as "the player is held") and by play:
   `buttonsPressed` during a camera look) while the player was already held when the frame's
   first tick began, so the game had ignored it. A bound of 600 ticks.
 - `patch/common/scene_skip.hpp` is the skip; `patch/<game>/scene_skip.cpp` supplies the game's
-  layout and the steps between ticks (OoT3D `sceneSkipCamera`, MM3D `sceneSkipBetweenTicks`); `play_update.cpp` overrides `Play_Update` in both games and
+  layout and the steps between ticks (`betweenTicks`, which the cutscene skip's ticks share); `play_update.cpp` overrides `Play_Update` in both games and
   runs the ticks (MM3D's was a hook at its start; now an override as OoT3D's).
 
 ## Status

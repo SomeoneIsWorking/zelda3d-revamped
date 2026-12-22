@@ -24,13 +24,20 @@ to the end (flags, items, time of day, entrance, music), with no other change.
   Our payload goes after the base payload in `.bss`, and the installer grows `.bss` in the base
   exheader to cover it.
 - One press of Start ends the cutscene within the frame it is pressed: the player never sees the
-  rest. Inside that frame the patch runs the game's own cutscene interpreter for every remaining
-  frame up to the script's end frame, so every command the script would have issued (destination,
-  flags, time of day, music, the stop command) runs in order, and the game ends the cutscene itself.
-  It sets no flags of its own. The user wants a skip, not a fast forward.
+  rest. Inside that frame the game's own `Play_Update` runs again, tick after tick and undrawn, until
+  the script has ended, with the scene skip's steps between two ticks
+  ([scene-skip.md](scene-skip.md)). Every command the script would have issued runs in order, every
+  actor lives through its cues, and the game ends the cutscene itself. It sets no flags of its own.
+  The user wants a skip, not a fast forward.
+- Whole ticks, since 2026-12-22: the skip first stepped the interpreter alone, so the actors saw
+  one tick of a whole scene. The Skull Kid stayed where a passed-over cue had him (issue 0071), and
+  Link, whose cued walk is the distance left over the frames left, went a corridor's length in one
+  tick and through its wall (issue 0072). The save context matched watching all the same.
+  A tick is about a millisecond of the game's time, so the longest scenes hold the picture for a
+  second or two.
 - Text: a text command holds its end frame while the textbox is open. On a hold the skip closes
-  the box once, stops stepping for that game frame, and resumes once the game has finished closing
-  it; closing again every frame stalls the cutscene. A choice is never closed: the skip
+  the box once and the ticks go on until the game has finished closing it, for at most 60 a frame;
+  closing again every tick stalls the cutscene. A choice is never closed: the skip
   waits there for the player, then closes the answer's own text. A choice box only reports itself
   once it has printed, so the skip reads the held text entry from the script: its type on OoT3D
   (`patch/oot3d/cutscene_script.hpp`), its alternate texts on MM3D, whose scripts mark a question

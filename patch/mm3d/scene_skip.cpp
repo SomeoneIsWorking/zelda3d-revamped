@@ -57,11 +57,6 @@ struct Game {
            guest::function<MessageStateFn>(kMessageGetState)(static_cast<uint8_t *>(play) +
                                                              kPlayMessageContext) != kMessageStateNone;
   }
-
-  static void dropPresses(void *play) {
-    guest::write<uint32_t>(play, kPlayInputPressed, 0);
-    guest::write<uint32_t>(play, kPlayInputPressed2, 0);
-  }
 };
 
 constinit SceneSkip<Game> skip;
@@ -95,7 +90,10 @@ bool sceneSkipTick(void *play) {
 //   form) loads only while the game thread sleeps, as it does between frames. The skip sleeps until
 //   no object is loading, as Play_Main waits for the scene's objects (0x14F6C8), for at most a
 //   second; without it a mask transformation waited out the skip's 600 ticks for Deku Link.
-void sceneSkipBetweenTicks(void *play) {
+// The frame's presses were its first tick's; the next sees none.
+void betweenTicks(void *play) {
+  guest::write<uint32_t>(play, kPlayInputPressed, 0);
+  guest::write<uint32_t>(play, kPlayInputPressed2, 0);
   if (guest::read<int8_t>(play, kPlayViewUpdateCamera) != 0 &&
       guest::read<uint8_t>(kPlayDrawCameraHold) == 0) {
     const auto camera = guest::read<uintptr_t>(

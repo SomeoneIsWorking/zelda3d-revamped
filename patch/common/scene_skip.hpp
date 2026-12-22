@@ -6,7 +6,7 @@
 
 namespace z3dmods {
 
-// Game is the title's layout: enabled, startDown, held, stopped and dropPresses, all static.
+// Game is the title's layout: enabled, startDown, held and stopped, all static.
 // startDown: Start in the pad's held word. Its press is found here: the game leaves it out of its
 // pressed word while a camera look holds the player (Dodongo's Cavern's switch, OoT3D).
 // held: the player is in one of the game's fixed scenes, where the game ignores Start.
@@ -30,8 +30,6 @@ public:
       return false;
     }
     ticks_++;
-    // The frame's presses were the first tick's; the extra ticks see none.
-    Game::dropPresses(play);
     return true;
   }
 

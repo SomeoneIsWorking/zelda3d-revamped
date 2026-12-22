@@ -23,9 +23,9 @@ public:
     updateVineWalls();
     updating_ = true;
     playGame(play);
-    while (sceneSkipTick(play)) {
+    while (skipsTick(play)) {
       updating_ = false;
-      sceneSkipCamera(play);
+      betweenTicks(play);
       updating_ = true;
       playGame(play);
     }
@@ -37,6 +37,12 @@ public:
   }
 
 private:
+  // After a tick, whether either skip runs another; both see every tick.
+  static bool skipsTick(void *play) {
+    const bool cutscene = cutsceneSkipTick();
+    return sceneSkipTick(play) || cutscene;
+  }
+
   bool updating_ = false;
 };
 

@@ -35,16 +35,6 @@ struct Game {
     return guest::read<uint16_t>(cutscene, kCsFrames);
   }
 
-  static void setFrame(void *cutscene, uint16_t frame) {
-    guest::write<uint16_t>(cutscene, kCsFrames, frame);
-  }
-
-  // The interpreter reads the header through a byte copy; the script may be unaligned.
-  static int32_t endFrame(const void * /*cutscene*/, const void *script) {
-    return guest::read<uint8_t>(script, kScriptEndFrame) |
-           (guest::read<uint8_t>(script, kScriptEndFrame + 1) << 8);
-  }
-
   static bool transitionStarted(const void *play) {
     return guest::read<int8_t>(play, kPlayTransitionTrigger) == kTransitionStart;
   }
@@ -84,7 +74,11 @@ void stepCutscene(void *play, void *cutscene, const void *script) {
 }
 
 void updateCutsceneSkip() {
-  skip.tick();
+  skip.beginFrame();
+}
+
+bool cutsceneSkipTick() {
+  return skip.tick();
 }
 
 } // namespace z3dmods::mm3d
