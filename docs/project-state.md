@@ -15,6 +15,8 @@ release; only the Linux AppImage was published. 2026-12-18: v0.8.5 carries the W
 carries Linux, Windows and macOS under the new names; Android is left (S018). The user asked the same day
 that the rename to zelda3d-revamped reach every name the player sees, the saves folder `z3d` kept.
 
+S018, 2026-12-22 (Fedora): the user asked for the touch UI and Android, tested on the tablet.
+
 ## Capability inventory
 
 | ID | Capability or outcome | State | Record |
@@ -36,7 +38,7 @@ that the rename to zelda3d-revamped reach every name the player sees, the saves 
 | S015 | High-resolution HUD | partial | docs/plans/hires-hud.md (MM3D's uncovered sheets) |
 | S016 | Linux and macOS releases | partial: both on v0.8.6; the macOS zip built by the workflow's `macos` job on a hosted runner (macos-26), checked as files (bundle, libraries, checksum), not started on a Mac | docs/releases, docs/plans/packed-app.md |
 | S017 | Windows release | verified: v0.8.5's and v0.8.6's zips, cross-built here from the tag, the app and the tools run under Wine, attached by hand (2026-12-18) | docs/plans/all-platforms.md |
-| S018 | Android | missing | docs/plans/all-platforms.md |
+| S018 | Android, played by touch | missing | docs/plans/0092-android-and-touch.md |
 | S019 | Real shadows | missing | docs/plans/real-shadows.md |
 | S020 | Smooth ground where faces join | missing | docs/plans/smooth-ground.md |
 | S021 | Patches as function overrides | partial | docs/plans/overrides-not-patches.md, docs/plans/single-screen-overrides.md |

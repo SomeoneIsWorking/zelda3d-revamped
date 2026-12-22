@@ -9,8 +9,7 @@ updated: 2026-12-05
 # Setup in the app
 
 The player's set (the mods built from their own dump and downloads) is made by the app itself, in
-C++, on every platform. Packages carry no Python: the app is the whole product, which Android
-needs and every desktop package gets for free.
+C++, on every platform. Packages carry no Python: the app is the whole product.
 
 ## What moves
 
@@ -47,4 +46,4 @@ What stays Python: the maintainer tools (builds, packages, the harness, the inpu
 5. The install step order and settings; the picker calls it in-process; `packed`, the bundled
    CPython and its licences leave every package.
 
-Android starts once step 5 lands, with no Python to carry.
+Android no longer waits for this: it carries the Python setup ([0092](0092-android-and-touch.md)).
