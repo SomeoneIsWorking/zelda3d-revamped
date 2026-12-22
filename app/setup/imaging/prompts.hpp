@@ -34,6 +34,9 @@ public:
   [[nodiscard]] Image pad(Size size, const json::Value &cell) const;
   // The cap of the keys the cell's `key` names, or the mouse button's.
   [[nodiscard]] Image key(Size size, const json::Value &cell, const AppKeys &keys) const;
+  // The silhouette of what a finger presses for it, by the first key the cell names: a slot's ring,
+  // the button of a verb, or a tap on what the prompt stands beside.
+  [[nodiscard]] Image touch(Size size, const json::Value &cell) const;
 
 private:
   const Image &drawing(std::string_view set, std::string_view name) const;

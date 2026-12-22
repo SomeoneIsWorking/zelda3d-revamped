@@ -371,8 +371,12 @@ void drawBackGlyph(const Box &back) {
               back.y + kBackBadgeY - kBackIcon / 2.0F, kBackIcon);
 }
 
+HostDevice deviceInUse() {
+  return static_cast<HostDevice>(slotLink().device);
+}
+
 bool keyboardInUse() {
-  return static_cast<HostDevice>(slotLink().device) == HostDevice::Keyboard;
+  return deviceInUse() == HostDevice::Keyboard;
 }
 
 void drawHeaderText(MenuTab selected) {
@@ -557,7 +561,7 @@ namespace {
 constexpr uint32_t kKeyboardSlots = 8;
 
 // The slots the menus show: the keyboard's eight (1 to 8), or with the pad all eleven, the chord's
-// four behind its badge.
+// four behind its badge; touch taps the pad's cells, which then name no button.
 uint32_t slotsShown() {
   return keyboardInUse() ? kKeyboardSlots : kSlotCount;
 }
@@ -582,7 +586,8 @@ void drawMenuSlots(MenuCanvas &canvas, float x, float y, uint8_t item, int32_t s
     canvas.piece(kAtlasSlotCell, place.left, place.top);
   }
   // The chord's badge, with the pad: the keyboard has no keys for the chord's slots.
-  if (!keyboardInUse()) {
+  const bool labelled = deviceInUse() != HostDevice::Touch;
+  if (deviceInUse() == HostDevice::Pad) {
     constexpr float kChordTop = 4.0F;
     canvas.piece(kAtlasSlotChord, x, y + kSlotsTop + kMenuSlotRowPitch + kChordTop);
   }
@@ -591,10 +596,12 @@ void drawMenuSlots(MenuCanvas &canvas, float x, float y, uint8_t item, int32_t s
   // hangs below its cell, the device's glyph, over the rest at the frame's end.
   for (uint32_t slot = 0; slot < count; ++slot) {
     const MenuSlotPlace place = slotPlace(x, y, slot);
-    canvas.icon(slotIcon(slot),
-                place.left + kAtlasSlotRing.width / 2.0F - kMenuSlotRing -
-                    kMenuSlotGlyphSize / 2.0F,
-                place.top + kMenuSlotGlyphY - kMenuSlotGlyphSize / 2.0F, kMenuSlotGlyphSize);
+    if (labelled) {
+      canvas.icon(slotIcon(slot),
+                  place.left + kAtlasSlotRing.width / 2.0F - kMenuSlotRing -
+                      kMenuSlotGlyphSize / 2.0F,
+                  place.top + kMenuSlotGlyphY - kMenuSlotGlyphSize / 2.0F, kMenuSlotGlyphSize);
+    }
     const uint8_t heldSong = link.songs[slot];
     const bool ringed = heldSong != 0 ? static_cast<int32_t>(heldSong) - 1 == song
                                       : item != kItemNone && link.items[slot] == item;

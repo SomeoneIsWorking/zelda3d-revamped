@@ -49,3 +49,17 @@ tablet (arm64, Android 12, Maleoon 910: Vulkan 1.2, no BC textures, no logic op,
    pace measured; then the APK on a release.
 
 ## Progress
+
+- 2026-12-22, part 3, first version (built on Linux; not yet run in a game): `HostDevice::Touch`,
+  contacts owned by Lucent's `touch::Router` (what `shared/touch-ui` itself composes; its own fixed
+  controls do not fit a HUD that is the buttons), a `touch` place for each button in both games'
+  `hud.toml`, taps in the menus, a `variants/touch` texture set, and fingers in the input test.
+- 2026-12-22, part 3: port-assets is pinned at c477e3e, which holds the touch glyphs; docs/app.md
+  describes touch.
+
+- 2026-12-22: a set install in a fresh checkout no longer reads a glyph another worker is still
+  writing (`glyphs.py`); it stopped the touch sets' first install.
+
+- 2026-12-22, part 3, on the Ally: both games go from the title to play by touch, and MM3D puts an item
+  on a slot. Confirm, back and skip stay off file select and off a room's change; the input test's
+  `touch` scenarios press everything play has (written, not yet passed).

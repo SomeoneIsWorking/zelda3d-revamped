@@ -576,3 +576,288 @@ assign = true
 slot = 7
 rect = [338, 209, 20, 20]
 
+
+# Touch: the HUD is the buttons. `touch` places one for a thumb: its `middle` that many
+# density-independent points inward from the `side` of the window's safe area and down (up when
+# negative) from the top screen's `row`, `size` points wide. The right thumb's stand on the
+# minimap's top edge, the left side is the stick's, which has no place of its own, and what is free on
+# the right turns the camera. A slot is there while it holds something; `mark` is a button's
+# silhouette (port-assets touch-controls) while it shows no item and no word.
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+verb = "sword"
+mark = "sword"
+touch = { side = "right", row = 168, middle = [44, -44], size = 76 }
+label = { at = ["PlayState.bButtonDoAction"], through = "gPlayState", bytes = 2 }
+label_when = [{ at = ["PlayState.bButtonDoActionActive"], through = "gPlayState", bytes = 2, least = 1 }]
+value = { at = ["gCommonData", "CommonData.save", "SaveData.equipment", "EquipmentData.buttonItems", "EQUIP_BUTTON_B"], bytes = 1 }
+value_when = [{ at = ["gCommonData", "CommonData.save", "SaveData.playerForm"], bytes = 1, mask = 3, most = 0 }]
+status = { at = ["gCommonData", "CommonData.buttonStatus", "EQUIP_BUTTON_B"], bytes = 1 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+verb = "action"
+mark = "use"
+touch = { side = "right", row = 168, middle = [124, -38], size = 64 }
+label = { at = ["PlayState.aButtonDoAction"], through = "gPlayState", bytes = 2 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+verb = "shield"
+mark = "shield"
+touch = { side = "right", row = 168, middle = [36, -122], size = 56 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+slot = 0
+touch = { side = "right", row = 168, middle = [96, -112], size = 54 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+slot = 1
+touch = { side = "right", row = 168, middle = [154, -100], size = 50 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+slot = 2
+touch = { side = "right", row = 168, middle = [188, -50], size = 50 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+slot = 3
+touch = { side = "right", row = 168, middle = [29, -176], size = 46 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+slot = 4
+touch = { side = "right", row = 168, middle = [81, -176], size = 46 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+slot = 5
+touch = { side = "right", row = 168, middle = [133, -176], size = 46 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+slot = 6
+touch = { side = "right", row = 168, middle = [185, -176], size = 46 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+slot = 7
+touch = { side = "right", row = 168, middle = [29, -228], size = 46 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+slot = 8
+touch = { side = "right", row = 168, middle = [81, -228], size = 46 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+slot = 9
+touch = { side = "right", row = 168, middle = [133, -228], size = 46 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+slot = 10
+touch = { side = "right", row = 168, middle = [185, -228], size = 46 }
+
+# The left hand's: the target above the stick, and under the hearts what is pressed seldom.
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+verb = "target"
+mark = "target"
+touch = { side = "left", row = 168, middle = [42, -96], size = 64 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+verb = "item_screen"
+mark = "bag"
+touch = { side = "left", row = 44, middle = [30, 24], size = 44 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+verb = "map"
+mark = "map"
+touch = { side = "left", row = 44, middle = [80, 24], size = 44 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+verb = "first_person"
+mark = "view"
+touch = { side = "left", row = 44, middle = [130, 24], size = 44 }
+looks = [
+  { art = "view_return", when = [{ at = ["gPictographOn"], bytes = 2, least = 1 }] },
+  { art = "view_return", when = [{ at = ["PLAYER_VIEW_MODE"], of = "player", bytes = 1, equals = "PLAYER_VIEW_FIRST_PERSON" }] },
+  { art = "view", when = [{ at = ["PlayState.tatlCalling"], through = "gPlayState", bytes = 2, equals = "TATL_CALL_NONE" }] },
+  { art = "tatl_words", when = [{ at = ["PlayState.tatlCalling"], through = "gPlayState", bytes = 2, equals = "TATL_CALL_WORDS" }] },
+  { art = "tatl_hint", when = [{ at = ["PlayState.tatlCalling"], through = "gPlayState", bytes = 2, equals = "TATL_CALL_HINT" }] },
+  { art = "tatl_target", when = [{ at = ["PlayState.tatlCalling"], through = "gPlayState", bytes = 2, equals = "TATL_CALL_TARGET" }] },
+]
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+options = true
+mark = "options"
+touch = { side = "left", row = 44, middle = [180, 24], size = 44 }
+
+# Outside play (the title, a cutscene), for a while after a touch: what a tap on the picture
+# cannot say. File select takes every tap where it draws.
+[[element]]
+kind = "button"
+device = "touch"
+outside = true
+when = [{ at = ["gUiScreenContext", "UiScreenContext.activeScreen"], bytes = 4, except = ["gFileSelectUiScreen", "gOptionsUiScreen"] }]
+frame = "ring"
+button = "a"
+mark = "confirm"
+touch = { side = "right", row = 240, middle = [40, -40], size = 56 }
+
+[[element]]
+kind = "button"
+device = "touch"
+outside = true
+when = [{ at = ["gUiScreenContext", "UiScreenContext.activeScreen"], bytes = 4, except = ["gFileSelectUiScreen", "gOptionsUiScreen"] }]
+frame = "ring"
+button = "b"
+mark = "back"
+touch = { side = "right", row = 240, middle = [102, -36], size = 48 }
+
+[[element]]
+kind = "button"
+device = "touch"
+outside = true
+when = [{ at = ["gUiScreenContext", "UiScreenContext.activeScreen"], bytes = 4, except = ["gFileSelectUiScreen", "gOptionsUiScreen"] }]
+frame = "ring"
+button = "start"
+mark = "skip"
+touch = { side = "right", row = 0, middle = [36, 36], size = 48 }
+
+# Touch's slots on the Items and Masks screens: two columns to tap.
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+assign = true
+slot = 0
+rect = [328, 38, 26, 26]
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+assign = true
+slot = 1
+rect = [362, 38, 26, 26]
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+assign = true
+slot = 2
+rect = [328, 71, 26, 26]
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+assign = true
+slot = 3
+rect = [362, 71, 26, 26]
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+assign = true
+slot = 4
+rect = [328, 104, 26, 26]
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+assign = true
+slot = 5
+rect = [362, 104, 26, 26]
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+assign = true
+slot = 6
+rect = [328, 137, 26, 26]
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+assign = true
+slot = 7
+rect = [362, 137, 26, 26]
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+assign = true
+slot = 8
+rect = [328, 170, 26, 26]
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+assign = true
+slot = 9
+rect = [362, 170, 26, 26]
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+assign = true
+slot = 10
+rect = [328, 203, 26, 26]

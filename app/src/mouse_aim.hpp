@@ -1,5 +1,5 @@
-// The mouse in play, and the pad's sticks while the game's look follows the gyroscope (first
-// person, an aimed item). There the app turns the 3DS for them, so a mouse count turns the view by
+// The mouse, or a finger dragged on the free side, in play, and the pad's sticks while the game's
+// look follows the gyroscope (first person, an aimed item). There the app turns the 3DS for them, so a mouse count turns the view by
 // kDegreesPerCount times the game's mouse sensitivity (PadInput::mouseScale), and a stick at its
 // own rate (stick_aim.hpp), all at once. The game
 // adds the SDK gyroscope reader's direction to the look (decomp docs/motion.md); here the reader is
@@ -31,6 +31,11 @@ class MouseAim final : public GyroSource {
 public:
   // View degrees per mouse count, both axes, at a sensitivity of 1.
   static constexpr double kDegreesPerCount = 0.05;
+
+  // Mouse counts a point (GameWindow::point) of a finger's drag stands for: a third of a degree
+  // for the camera, half that for an aim.
+  static constexpr float kCountsPerPoint = 6.0F;
+  static constexpr float kAimCountsPerPoint = 3.0F;
 
   // `manifest` is the game's z3d-options.json; without its "aim" the mouse stays the stylus.
   MouseAim(GameWindow &window, Emulator &emulator, PadInput &pad, SlotLink &link,

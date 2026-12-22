@@ -134,7 +134,11 @@ void play(const AppConfig &config, GameWindow &window, PadInput &pad, Emulator &
         KeyboardScreen(canvas, window, pad, *keyboard).run();
       } else {
         const GameSetup before = options.setup();
-        (void)OptionsMenu(canvas, window, pad, options, title, game.menuFont, false, &debug).run();
+        if (OptionsMenu(canvas, window, pad, options, title, game.menuFont, false, &debug,
+                        !config.game)
+                .run() == OptionsMenu::Left::ForTitles) {
+          return;
+        }
         // After a loaded state too: a state carries the options block of the run that made it.
         options.apply(emulator, pad);
         remake = screensChanged(before, options.setup());

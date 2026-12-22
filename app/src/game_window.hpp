@@ -1,10 +1,13 @@
 // The app's SDL3 window as the core's EmuWindow: the native surface the Vulkan renderer presents
-// to, the event pump the renderer runs once per emulated frame, and touch from the mouse. Between
-// games the title picker draws on it and pumps it with pollMenu().
+// to, the event pump the renderer runs once per emulated frame, and the stylus from the mouse or a
+// finger. Between games the title picker draws on it and pumps it with pollMenu(). A finger is
+// never also a mouse: SDL makes no mouse events of touches, the window reads them itself.
 #pragma once
 
 #include "app_config.hpp"
 #include "game_screens.hpp"
+#include "pad_input.hpp"
+#include "touch_controls.hpp"
 #include "window_mode.hpp"
 
 #include "core/frontend/emu_window.h"
@@ -12,6 +15,7 @@
 #include <SDL3/SDL_gamepad.h>
 #include <SDL3/SDL_rect.h>
 #include <SDL3/SDL_scancode.h>
+#include <SDL3/SDL_touch.h>
 
 #include <array>
 #include <cstdint>
@@ -23,12 +27,10 @@
 #include <vector>
 
 struct SDL_Window;
+struct SDL_TouchFingerEvent;
 union SDL_Event;
 
 namespace z3d::app {
-
-class PadInput;
-struct Prompt;
 
 // Keys the player's loop acts on while a game runs (mod_swap.hpp): F5 reads the patch again from
 // disk, F6 takes it out or puts it back, F7 turns the texture pack off or on.
@@ -54,8 +56,16 @@ inline constexpr SDL_Scancode kReportKey = SDL_SCANCODE_B;
 // held is the game's instead (pad_input.hpp).
 inline constexpr SDL_Scancode kSettingsKey = SDL_SCANCODE_ESCAPE;
 inline constexpr SDL_GamepadButton kSettingsButton = SDL_GAMEPAD_BUTTON_BACK;
+// Android's Back, which does as kSettingsKey.
+inline constexpr SDL_Scancode kBackKey = SDL_SCANCODE_AC_BACK;
 // Flips fullscreen, as Alt+Enter does.
 inline constexpr SDL_Scancode kFullscreenKey = SDL_SCANCODE_F11;
+
+// A place on a menu that stands for a host input: a click or a tap there presses it.
+struct TapTarget {
+  SDL_FRect box;
+  Prompt presses;
+};
 
 class GameWindow final : public Frontend::EmuWindow {
 public:
@@ -73,10 +83,19 @@ public:
   void setMenuPumps(bool menuPumps) {
     menuPumps_ = menuPumps;
   }
-  // The picker's pump: no touch; left clicks come back in window pixels. `each` is also given
-  // every event, for a screen that reads them itself.
+  // The picker's pump: no stylus; left clicks and taps come back in window pixels, but for those on
+  // a tap target, which press its input. `each` is also given every event, for a screen that reads
+  // them itself, and a finger's as a mouse's.
   [[nodiscard]] std::vector<SDL_FPoint>
   pollMenu(const std::function<void(const SDL_Event &)> &each = {});
+  // The tap targets of the frame just shown, for the next pollMenu alone.
+  void setTapTargets(std::vector<TapTarget> targets) {
+    tapTargets_ = std::move(targets);
+  }
+  // How far a finger was dragged down a menu since the last call, in window pixels.
+  [[nodiscard]] float takeMenuDrag() {
+    return std::exchange(menuDrag_, 0.0F);
+  }
   // A game's title on the window and the window in its layout's shape (core_settings.hpp).
   void boot(const std::string &title);
   // The screens placed again for the core's layout setting, at the window's size, after it
@@ -85,6 +104,14 @@ public:
 
   // The window's size in pixels.
   [[nodiscard]] std::pair<unsigned, unsigned> pixelSize() const;
+  // The part of the window no cutout or system bar covers, in pixels.
+  [[nodiscard]] SDL_FRect safeArea() const;
+  // A density-independent point (a 160th of an inch) in pixels, which sizes what fingers press.
+  [[nodiscard]] float point() const;
+  // The fingers in a game.
+  [[nodiscard]] TouchControls &touch() {
+    return touch_;
+  }
   // What the game shows on the top screen from now on.
   void showScreen(const ScreenMode &mode);
 
@@ -149,8 +176,18 @@ private:
   void pump(bool inGame, const std::function<void(const SDL_Event &)> &each);
   void fitToDisplay();
   void updateLayout();
-  // The pointer pressed, dragged or let go: the stylus through the screen's touch rectangle.
-  void touch(SDL_FPoint at, bool pressed);
+  // The pointer pressed, dragged or let go, in window pixels: the stylus through the screen's
+  // touch rectangle.
+  void stylus(std::optional<SDL_FPoint> at);
+  void finger(const SDL_TouchFingerEvent &event, bool inGame,
+              const std::function<void(const SDL_Event &)> &each);
+  void menuFinger(const SDL_TouchFingerEvent &event, SDL_FPoint at);
+  // A finger's event as the left mouse button's, for a screen that reads the mouse.
+  void fingerAsMouse(const SDL_TouchFingerEvent &event,
+                     const std::function<void(const SDL_Event &)> &each) const;
+  // A click or a tap on a menu.
+  void clicked(SDL_FPoint at);
+  [[nodiscard]] SDL_FPoint pixels(float x, float y) const;
 
   PadInput &pad_;
   bool hidden_;
@@ -167,6 +204,19 @@ private:
   bool settingsByKey_ = false;
   std::optional<ModKey> modKey_;
   bool touching_ = false;
+  // Whether the stylus down is a finger's.
+  bool touchingByFinger_ = false;
+  TouchControls touch_;
+  // The finger on a menu: where it came down and was last, and whether it went further than a tap.
+  struct MenuFinger {
+    SDL_FingerID id;
+    SDL_FPoint origin;
+    SDL_FPoint at;
+    bool strayed;
+  };
+  std::optional<MenuFinger> menuFinger_;
+  float menuDrag_ = 0.0F;
+  std::vector<TapTarget> tapTargets_;
   bool mouseCaptured_ = false;
   SDL_FPoint mouseMotion_{};
   ScreenMode screen_ = kCentredTouch;

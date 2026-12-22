@@ -124,6 +124,10 @@ std::vector<Hint> TitlePicker::hints() const {
   case SetInstall::State::Ready:
     break;
   }
+  if (pad_.lastDevice() == HostDevice::Touch) {
+    // The options over a game have the way back.
+    return {choose(kPlay), options};
+  }
   return {choose(kPlay), options, Hint{{GameWindow::menuPrompt()}, kReturn}};
 }
 

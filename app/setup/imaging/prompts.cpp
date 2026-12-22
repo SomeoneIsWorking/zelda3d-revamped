@@ -18,6 +18,28 @@ namespace {
 constexpr std::string_view kKeyFont = "assets/fonts/NotoSans-Bold-keys.ttf";
 constexpr std::string_view kPadSet = "gamepad-xbox360";
 constexpr std::string_view kKeySet = "keyboard";
+constexpr std::string_view kHudSet = "hud";
+constexpr std::string_view kTouchSet = "touch-controls";
+// The touch set's drawing for a key of the edit table; any other is a tap.
+constexpr std::array kTouchDrawings{
+    std::pair{std::string_view("mouse sword"), std::string_view("sword")},
+    std::pair{std::string_view("mouse shield"), std::string_view("shield")},
+    std::pair{std::string_view("play target"), std::string_view("target")},
+    std::pair{std::string_view("play first_person"), std::string_view("view")},
+    std::pair{std::string_view("play map"), std::string_view("map")},
+    std::pair{std::string_view("play item_screen"), std::string_view("bag")},
+    std::pair{std::string_view("play pause"), std::string_view("bag")},
+    std::pair{std::string_view("name b"), std::string_view("back")},
+    std::pair{std::string_view("pause l"), std::string_view("direction_left")},
+    std::pair{std::string_view("pause r"), std::string_view("direction_right")},
+    std::pair{std::string_view("menu up"), std::string_view("direction_up")},
+    std::pair{std::string_view("menu down"), std::string_view("direction_down")},
+    std::pair{std::string_view("menu left"), std::string_view("direction_left")},
+    std::pair{std::string_view("menu right"), std::string_view("direction_right")},
+    std::pair{std::string_view("stick up"), std::string_view("direction_up")},
+    std::pair{std::string_view("stick down"), std::string_view("direction_down")},
+    std::pair{std::string_view("stick left"), std::string_view("direction_left")},
+    std::pair{std::string_view("stick right"), std::string_view("direction_right")}};
 constexpr Colour kOutline{0, 0, 0, 255};
 constexpr Colour kCapInk{40, 40, 40, 255};
 // What is drawn here is drawn this many times larger and reduced.
@@ -233,6 +255,22 @@ Image Prompts::key(Size size, const json::Value &cell, const AppKeys &keys) cons
                                        label, kCapInk, 0)));
   }
   return layer;
+}
+
+Image Prompts::touch(Size size, const json::Value &cell) const {
+  const bool dimmed = json::boolean(cell, "dimmed", false);
+  const json::Value *bindings = cell.find("key");
+  // A cell without a key is a slot behind the pad's chord.
+  if (bindings == nullptr || json::string(json::array(*bindings).at(0)).starts_with("slot")) {
+    return glyph(size, kHudSet, "ring", dimmed);
+  }
+  if (json::array(*bindings).size() > 1) {
+    return glyph(size, kTouchSet, "stick", dimmed);
+  }
+  const std::string &key = json::string(json::array(*bindings).at(0));
+  const auto *drawing = std::ranges::find(kTouchDrawings, std::string_view(key),
+                                          &std::pair<std::string_view, std::string_view>::first);
+  return glyph(size, kTouchSet, drawing != kTouchDrawings.end() ? drawing->second : "tap", dimmed);
 }
 
 } // namespace z3d::setup

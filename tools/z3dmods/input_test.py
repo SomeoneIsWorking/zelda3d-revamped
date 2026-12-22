@@ -47,9 +47,13 @@ from z3dmods.game_set import GameSet
 WIDTH, HEIGHT = 1280, 720
 # The scenarios run in a smaller window than WIDTH by HEIGHT.
 SMALL = (854, 480)
+# A phone held across, in density-independent points, which are the pixels of a window this small.
+PHONE = (890, 412)
 # The key the shared setup screen (setup-ui) takes a folder question's answer on: its own, not
 # one of the app's tables.
 SETUP_UI_CONFIRM = "Return"
+# The log channel the app names its touch buttons' places on (app/src/hud.cpp).
+ZONES_CHANNEL = "touch-zones"
 # The top screen, which the window fits whole.
 TOP_SCREEN = (400, 240)
 # Every button of an Xbox 360 pad by SDL's gamepad names, which the app's test pad takes.
@@ -82,6 +86,8 @@ class Session:
         args = self._args
         env = {k: v for k, v in os.environ.items() if k not in ("WAYLAND_DISPLAY", "DISPLAY")}
         env[config.TEST_PAD_ENV] = "1"
+        # Where the touch buttons lie, which Fingers presses by name.
+        env["LUCENT_DEBUG"] = ZONES_CHANNEL
         env[config.SILENT_ENV] = "1"
         if self._unpaced:
             env[config.UNPACED_ENV] = "1"
@@ -230,10 +236,14 @@ class Session:
     def click_top(self, x: float, y: float) -> None:
         """A left click at a point of the top screen's 400x240, which the window fits in its
         middle."""
+        self.click(*self.top_share(x, y))
+
+    def top_share(self, x: float, y: float) -> tuple[float, float]:
+        """The window's shares at a point of the top screen's 400x240."""
         _, width, height = self._window()
         scale = min(width / TOP_SCREEN[0], height / TOP_SCREEN[1])
-        self.click(((width - TOP_SCREEN[0] * scale) / 2 + x * scale) / width,
-                   ((height - TOP_SCREEN[1] * scale) / 2 + y * scale) / height)
+        return (((width - TOP_SCREEN[0] * scale) / 2 + x * scale) / width,
+                ((height - TOP_SCREEN[1] * scale) / 2 + y * scale) / height)
 
     def click(self, fx: float, fy: float) -> None:
         """A left click at fraction (fx, fy) of the app window."""
@@ -249,26 +259,36 @@ class Session:
         subprocess.run(["xdotool", "mouseup", "1"], env=self._env, check=True)
 
 
-class Gamepad:
-    """The app's test pad (app/src/test_pad.hpp), attached on first use: only the app sees it."""
+class TestInput:
+    """The app's channel for input no real device makes here (app/src/test_pad.hpp)."""
 
     def __init__(self, session: Session) -> None:
         self._session = session
         self._url = ""
 
-    def _post(self, command: str, **query: str | int) -> None:
+    def _send(self, command: str, **query: str | int) -> None:
         if not self._url:
             line, _ = self._session.logged("test pad: listening on port", 60)
             self._url = f"http://127.0.0.1:{int(line.rsplit(' ', 1)[1])}/"
+        url = self._url + command + ("?" + urllib.parse.urlencode(query) if query else "")
+        with urllib.request.urlopen(urllib.request.Request(url, method="POST"), timeout=10) as reply:
+            reply.read()
+
+
+class Gamepad(TestInput):
+    """The app's test pad, attached on first use: only the app sees it."""
+
+    def __init__(self, session: Session) -> None:
+        super().__init__(session)
+        self._attached = False
+
+    def _post(self, command: str, **query: str | int) -> None:
+        if not self._attached:
+            self._attached = True
             self._send("attach")
             _, attached = self._session.logged("test pad: attached", 10)
             self._session.logged("[pad] opened", 10, attached)
         self._send(command, **query)
-
-    def _send(self, command: str, **query: str | int) -> None:
-        url = self._url + command + ("?" + urllib.parse.urlencode(query) if query else "")
-        with urllib.request.urlopen(urllib.request.Request(url, method="POST"), timeout=10) as reply:
-            reply.read()
 
     def hold(self, name: str, down: bool) -> None:
         self._post("button", name=PAD_BUTTONS[name], down=int(down))
@@ -300,6 +320,66 @@ class Gamepad:
         """The stick of one side, "left" or "right", -32768..32767 with y growing downward, left there."""
         self._post("axis", name=f"{side}x", value=x)
         self._post("axis", name=f"{side}y", value=y)
+
+
+class Fingers(TestInput):
+    """Fingers on the app's window. Places are shares of the window; a touch button is pressed by
+    the name the app gives it: a verb, slot<n>, a, b, start or options."""
+
+    # How often a sliding finger reports, in seconds.
+    EVERY = 0.016
+
+    def _event(self, phase: str, x: float, y: float, finger: int) -> None:
+        self._send("finger", id=finger, phase=phase, x=round(x * 100000), y=round(y * 100000))
+
+    def down(self, x: float, y: float, finger: int = 1) -> None:
+        self._event("down", x, y, finger)
+
+    def up(self, x: float, y: float, finger: int = 1) -> None:
+        self._event("up", x, y, finger)
+
+    def slide(self, start: tuple[float, float], end: tuple[float, float], seconds: float, finger: int = 1) -> None:
+        """A finger that is down moved from `start` to `end`, and left there."""
+        steps = max(1, round(seconds / self.EVERY))
+        for step in range(1, steps + 1):
+            self._event("move", *(a + (b - a) * step / steps for a, b in zip(start, end, strict=True)), finger)
+            time.sleep(self.EVERY)
+
+    def drag(self, start: tuple[float, float], end: tuple[float, float], seconds: float = 0.4, finger: int = 1) -> None:
+        self.down(*start, finger)
+        self.slide(start, end, seconds, finger)
+        self.up(*end, finger)
+
+    def tap(self, x: float, y: float, seconds: float = 0.12, finger: int = 1) -> None:
+        self.down(x, y, finger)
+        time.sleep(seconds)
+        self.up(x, y, finger)
+
+    def tap_top(self, x: float, y: float) -> None:
+        """A tap at a point of the top screen's 400x240."""
+        self.tap(*self._session.top_share(x, y))
+
+    def buttons(self) -> dict[str, tuple[float, float]]:
+        """The touch buttons that are up now, and where."""
+        log = (self._session.out / "gamescope.log").read_text(errors="replace")
+        lines = [line for line in log.splitlines() if "touch zones:" in line]
+        places = (entry.partition("=") for entry in (lines[-1].partition("zones:")[2].split() if lines else []))
+        return {name: (float(at.split(",")[0]), float(at.split(",")[1])) for name, _, at in places if name}
+
+    def place(self, name: str, seconds: float = 5) -> tuple[float, float]:
+        """Where the button `name` is, waited for."""
+        deadline = time.monotonic() + seconds
+        while (at := self.buttons().get(name)) is None:
+            if time.monotonic() > deadline:
+                raise RuntimeError(f"no touch button {name}; up are {sorted(self.buttons())}")
+            time.sleep(0.1)
+        return at
+
+    def press(self, name: str, seconds: float = 0.12, finger: int = 1) -> None:
+        self.tap(*self.place(name), seconds, finger)
+
+    def hold(self, name: str, down: bool, finger: int = 1) -> None:
+        self._event("down" if down else "up", *self.place(name), finger)
 
 
 def _oot3d(session: Session, pad: Gamepad) -> None:
@@ -2192,7 +2272,175 @@ def _debug(session: Session, pad: Gamepad, game: str, file_1: Callable[[Session]
     session.shot("state-loaded")
 
 
-DIRECT = {"options-mm3d": _options_mm3d, "name-mm3d": _name_mm3d, "oot3d": _oot3d, "mm3d": _mm3d, "verbs-mm3d": _verbs_mm3d, "gaps": _gaps, "notebook-mm3d": _notebook_mm3d, "map-zoom-mm3d": _map_zoom_mm3d, "masks-mm3d": _masks_mm3d, "autosave-mm3d": _mm3d_reload, "camera": _camera, "camera-mm3d": _camera_mm3d, "hotswap": _hotswap, "slots": _slots, "slots-small": _slots,
+# File select by touch: File 1 in the list, then its Start.
+TOUCH_FILE_1 = (200, 71)
+TOUCH_START = {"oot3d": (198, 132), "mm3d": (131, 222)}
+# The menus' Back, in their bottom left corner.
+TOUCH_BACK = (28, 220)
+# What a finger finds in play whatever Link holds.
+TOUCH_PLAY = {"sword", "action", "shield", "target", "item_screen", "map", "first_person", "options"}
+# The free side of the screen a drag turns the view on, and where the stick's thumb lands.
+TOUCH_FREE = (0.62, 0.35)
+TOUCH_THUMB = (0.2, 0.72)
+# The bow and the bombs on MM3D's item screen.
+TOUCH_ITEMS_MM3D = ((127, 52), (271, 52))
+TOUCH_ITEMS_OOT3D = ((127, 60),)
+
+
+def _touch_file_1(session: Session, fingers: Fingers, game: str) -> None:
+    """From the boot to File 1 in play by touch: the title's own Start button, then File 1 and its
+    Start where the game draws them."""
+    deadline = time.monotonic() + FILE_1_WITHIN
+    started = False
+    while not (started and "start" not in fingers.buttons()):
+        if time.monotonic() > deadline:
+            raise RuntimeError(f"file select did not open within {FILE_1_WITHIN}s")
+        if "start" in fingers.buttons():
+            started = True
+            fingers.press("start")
+        else:
+            fingers.tap(0.5, 0.5)
+        session.wait(2)
+    session.wait(2)
+    session.shot("files")
+    fingers.tap_top(*TOUCH_FILE_1)
+    session.wait(3)
+    session.shot("file-1")
+    fingers.tap_top(*TOUCH_START[game])
+    session.expect("the screen is for play", 60)
+    fingers.place("sword", 30)
+    session.wait(4)
+
+
+def _touch_only(fingers: Fingers, wanted: set[str]) -> None:
+    missing = wanted - fingers.buttons().keys()
+    if missing:
+        raise RuntimeError(f"no touch button {sorted(missing)}; up are {sorted(fingers.buttons())}")
+
+
+def _touch_play(session: Session, pad: Gamepad, fingers: Fingers) -> None:
+    """Play's moves by finger: the stick, the camera, the sword, a target held under it, the
+    shield, a roll on the action, the first person, and the pad taking over and giving back."""
+    _touch_only(fingers, TOUCH_PLAY)
+    session.shot("play")
+    x, y = TOUCH_THUMB
+    fingers.down(x, y)
+    fingers.slide((x, y), (x, y - 0.12), 0.15)
+    session.wait(0.5)
+    session.shot("walking")
+    fingers.press("action", finger=2)
+    session.wait(0.2)
+    session.shot("roll")
+    fingers.up(x, y - 0.12)
+    session.wait(1.5)
+    before = session.shot("camera-before")
+    session.wait(0.5)
+    still = _picture_change(before, last := session.shot("camera-still"))
+    fingers.drag(TOUCH_FREE, (TOUCH_FREE[0] + 0.15, TOUCH_FREE[1]))
+    session.wait(0.5)
+    turned = _picture_change(last, session.shot("camera-turned"))
+    if turned <= TURN_OVER_STILL * still:
+        raise RuntimeError(f"the view did not turn: the picture changed {turned:.2f}, {still:.2f} without a finger")
+    fingers.press("sword")
+    session.wait(0.15)
+    session.shot("sword")
+    session.wait(1.5)
+    fingers.hold("target", True)
+    session.wait(0.6)
+    session.shot("target-held")
+    fingers.press("sword", finger=2)
+    session.wait(0.15)
+    session.shot("target-held-sword")
+    fingers.hold("target", False)
+    session.wait(1.5)
+    session.shot("target-let-go")
+    fingers.hold("shield", True)
+    session.wait(0.6)
+    session.shot("shield-held")
+    fingers.hold("shield", False)
+    session.wait(1)
+    fingers.press("first_person")
+    session.wait(1)
+    session.shot("first-person")
+    fingers.drag(TOUCH_FREE, (TOUCH_FREE[0] + 0.1, TOUCH_FREE[1]))
+    session.wait(0.5)
+    session.shot("first-person-turned")
+    fingers.press("first_person")
+    session.wait(1.5)
+    # A stick still held when the pad takes over is let go: Link stands.
+    fingers.down(x, y)
+    fingers.slide((x, y), (x, y + 0.12), 0.15)
+    session.wait(0.4)
+    pad.button("rs")
+    session.wait(1)
+    session.shot("pad-took-over")
+    if fingers.buttons():
+        raise RuntimeError(f"the pad left touch buttons up: {sorted(fingers.buttons())}")
+    session.wait(0.5)
+    session.shot("pad-stands")
+    fingers.up(x, y + 0.12)
+    pad.button("rs")
+    session.wait(1)
+    fingers.tap(0.5, 0.5)
+    session.wait(1)
+    _touch_only(fingers, TOUCH_PLAY)
+    session.shot("touch-again")
+
+
+def _touch_menus(session: Session, fingers: Fingers, items: tuple[tuple[int, int], ...]) -> None:
+    """The item screen opened, an item tapped and put on a slot for each of `items`, Back; the
+    first is used in play; the map and the options opened and closed."""
+    fingers.press("item_screen")
+    session.wait(2)
+    session.shot("item-screen")
+    for slot, item in enumerate(items):
+        fingers.tap_top(*item)
+        session.wait(0.6)
+        fingers.press(f"slot{slot}")
+        session.wait(0.6)
+    session.shot("assigned")
+    fingers.tap_top(*TOUCH_BACK)
+    fingers.place("sword", 10)
+    session.wait(1)
+    session.shot("play-slots")
+    _touch_only(fingers, {f"slot{slot}" for slot in range(len(items))})
+    fingers.press("slot0")
+    session.wait(1.5)
+    session.shot("used-slot-0")
+    fingers.press("sword", 0.8)
+    session.wait(0.6)
+    session.shot("used-then-sword")
+    fingers.press("action")
+    session.wait(2)
+    fingers.press("map")
+    session.wait(2)
+    session.shot("map")
+    fingers.tap_top(*TOUCH_BACK)
+    fingers.place("sword", 10)
+    session.wait(1)
+    fingers.press("options")
+    session.expect("options: open for", 10)
+    session.wait(1)
+    session.shot("options")
+
+
+def _touch(session: Session, pad: Gamepad) -> None:
+    """OoT3D by touch, from the title to play and back out of its menus."""
+    fingers = Fingers(session)
+    _touch_file_1(session, fingers, "oot3d")
+    _touch_play(session, pad, fingers)
+    _touch_menus(session, fingers, TOUCH_ITEMS_OOT3D)
+
+
+def _touch_mm3d(session: Session, pad: Gamepad) -> None:
+    """MM3D by touch, as _touch."""
+    fingers = Fingers(session)
+    _touch_file_1(session, fingers, "mm3d")
+    _touch_play(session, pad, fingers)
+    _touch_menus(session, fingers, TOUCH_ITEMS_MM3D)
+
+
+DIRECT = {"touch": _touch, "touch-mm3d": _touch_mm3d, "touch-phone": _touch, "touch-phone-mm3d": _touch_mm3d, "options-mm3d": _options_mm3d, "name-mm3d": _name_mm3d, "oot3d": _oot3d, "mm3d": _mm3d, "verbs-mm3d": _verbs_mm3d, "gaps": _gaps, "notebook-mm3d": _notebook_mm3d, "map-zoom-mm3d": _map_zoom_mm3d, "masks-mm3d": _masks_mm3d, "autosave-mm3d": _mm3d_reload, "camera": _camera, "camera-mm3d": _camera_mm3d, "hotswap": _hotswap, "slots": _slots, "slots-small": _slots,
           "slots-mm3d": _slots_mm3d, "slots-mm3d-small": _slots_mm3d, "aim": _aim, "view-hold": _view_hold, "shield-key": _shield_key, "aim-mm3d": _aim_mm3d,
           "aim-fast": _aim_fast, "camera-fast": _camera_fast, "camera-mq": _camera, "fire": _fire,
           "fire-mm3d": _fire_mm3d, "interp": lambda session, pad: _interp(session, "on", _oot3d_file_1),
@@ -2217,7 +2465,7 @@ DIRECT = {"options-mm3d": _options_mm3d, "name-mm3d": _name_mm3d, "oot3d": _oot3
           "interp-scenes-mm3d": lambda session, pad: _interp_scenes(session, pad, _mm3d_file_1,
                                                                     "mm3d-clock-town.json")}
 # The game a direct scenario launches, when it is not the scenario's name.
-DIRECT_GAME = {"options-mm3d": "mm3d", "name-mm3d": "mm3d", "hotswap": "mm3d", "slots": "oot3d", "slots-small": "oot3d", "slots-mm3d": "mm3d", "slots-mm3d-small": "mm3d",
+DIRECT_GAME = {"touch": "oot3d", "touch-mm3d": "mm3d", "touch-phone": "oot3d", "touch-phone-mm3d": "mm3d", "options-mm3d": "mm3d", "name-mm3d": "mm3d", "hotswap": "mm3d", "slots": "oot3d", "slots-small": "oot3d", "slots-mm3d": "mm3d", "slots-mm3d-small": "mm3d",
                "aim": "oot3d", "view-hold": "oot3d", "shield-key": "oot3d", "aim-mm3d": "mm3d", "verbs-mm3d": "mm3d", "gaps": "oot3d", "notebook-mm3d": "mm3d", "map-zoom-mm3d": "mm3d", "masks-mm3d": "mm3d",
                "autosave-mm3d": "mm3d", "camera": "oot3d", "camera-mm3d": "mm3d", "aim-fast": "oot3d",
                "camera-fast": "oot3d", "camera-mq": "oot3d", "fire": "oot3d", "fire-mm3d": "mm3d",
@@ -2233,9 +2481,9 @@ UNPACED = ("report", "settings", "options", "options-oot3d", "menu-pad", "picker
 RECORDED = ("interp-textures", "interp-textures-mm3d", "interp-turn", "interp-turn-mm3d", "aim-smooth", "aim-stick", "aim-stick-mm3d", "interp-scenes",
             "interp-scenes-mm3d")
 # The window of a scenario that is not WIDTH by HEIGHT.
-SIZES = {"slots-small": SMALL, "slots-mm3d-small": SMALL}
+SIZES = {"touch-phone": PHONE, "touch-phone-mm3d": PHONE, "slots-small": SMALL, "slots-mm3d-small": SMALL}
 # What a scenario puts in its user folder before the app starts.
-PREPARE = {"slots": _oot3d_slots_file, "menus-keys": _menus_keys_file, "slots-small": _oot3d_slots_file, "slots-mm3d": _mm3d_slots_file,
+PREPARE = {"touch": _oot3d_slots_file, "touch-mm3d": _mm3d_slots_file, "touch-phone": _oot3d_slots_file, "touch-phone-mm3d": _mm3d_slots_file, "slots": _oot3d_slots_file, "menus-keys": _menus_keys_file, "slots-small": _oot3d_slots_file, "slots-mm3d": _mm3d_slots_file,
            "slots-mm3d-small": _mm3d_slots_file, "aim": _oot3d_slots_file, "view-hold": _oot3d_slots_file, "shield-key": lambda cfg, user, out: _oot3d_slots_file(cfg, user, out, aimed_on_y=True), "aim-mm3d": _mm3d_slots_file, "verbs-mm3d": _mm3d_slots_file, "masks-mm3d": _mm3d_slots_file, "gaps": _oot3d_slots_file,
            "notebook-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, notebook=True),
            "map-zoom-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, maps=True),

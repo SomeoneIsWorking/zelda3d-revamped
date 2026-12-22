@@ -19,7 +19,7 @@ keyup:<button> (hold across other steps), stick:<x>,<y>,<s> (circle pad, -32767.
 cstick:<x>,<y>,<s> (the New 3DS C-stick, the same way),
 gyro:<x>,<y>,<z>,<s> (the 3DS turning, degrees a second on the core's axes),
 mouse:<dx>,<dy> (the mouse moved by that many counts while the look follows the gyroscope: the aim),
-device:<pad|keyboard> (which device the input stands for: the HUD's prompts follow it),
+device:<pad|keyboard|touch> (which device the input stands for: the HUD's prompts follow it),
 slot:<n>[,<s>] (item slot n, 0 to 10, pressed), slotdown:<n>, slotup:<n>, chord:<on|off> (the chord held),
 record:<name> (every frame from here into <name>.mp4), stoprecord,
 option:<id>,<value> (a game option, docs/app.md "Options"),

@@ -10,8 +10,14 @@
 
 namespace z3d::setup {
 
+struct MenuAtlas {
+  Files images;
+  // The same for the pack's touch variant, whose pieces name no button.
+  Files touch;
+};
+
 // By its file name, as a pack with `newHash` names textures (formats/pica_texture.hpp). Nothing for
 // a game whose menus have no atlas.
-[[nodiscard]] Files menuAtlas(const Kit &kit, std::string_view game, bool newHash);
+[[nodiscard]] MenuAtlas menuAtlas(const Kit &kit, std::string_view game, bool newHash);
 
 } // namespace z3d::setup

@@ -78,6 +78,11 @@ GameWindow::GameWindow(const AppConfig &config, PadInput &pad)
     : pad_(pad), hidden_(config.hidden),
       mode_(hidden_ ? std::filesystem::path() : config.userDir / "window.json", config.bigPicture) {
   SDL_SetHint(SDL_HINT_APP_ID, config.appId.c_str());
+  // A touch is a touch alone, and a mouse never one.
+  SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+  SDL_SetHint(SDL_HINT_MOUSE_TOUCH_EVENTS, "0");
+  // Android's Back is a key the app answers (kBackKey), not the end of the activity.
+  SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
   if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
     throw sdlError("SDL_Init");
   }
@@ -118,8 +123,10 @@ void GameWindow::PollEvents() {
 std::vector<SDL_FPoint> GameWindow::pollMenu(const std::function<void(const SDL_Event &)> &each) {
   // Outside play the mouse is the menus' pointer; MouseAim takes it again in play.
   captureMouse(false);
+  touch_.release();
   clicks_.clear();
   pump(false, each);
+  tapTargets_.clear();
   return std::exchange(clicks_, {});
 }
 
@@ -128,6 +135,35 @@ std::pair<unsigned, unsigned> GameWindow::pixelSize() const {
   int height = 0;
   SDL_GetWindowSizeInPixels(window_, &width, &height);
   return {static_cast<unsigned>(std::max(width, 1)), static_cast<unsigned>(std::max(height, 1))};
+}
+
+SDL_FRect GameWindow::safeArea() const {
+  const auto [width, height] = pixelSize();
+  SDL_Rect safe{};
+  if (hidden_ || !SDL_GetWindowSafeArea(window_, &safe) || safe.w <= 0 || safe.h <= 0) {
+    return {0.0F, 0.0F, static_cast<float>(width), static_cast<float>(height)};
+  }
+  const float density = SDL_GetWindowPixelDensity(window_);
+  return {static_cast<float>(safe.x) * density, static_cast<float>(safe.y) * density,
+          static_cast<float>(safe.w) * density, static_cast<float>(safe.h) * density};
+}
+
+float GameWindow::point() const {
+  const float scale = SDL_GetWindowDisplayScale(window_);
+#ifdef SDL_PLATFORM_ANDROID
+  return scale > 0.0F ? scale : 1.0F;
+#else
+  // A desktop's scale says how large its user wants things, not how large its pixels are, and a
+  // handheld's is often 1: the window counts as at most kTallest points tall.
+  constexpr float kTallest = 540.0F;
+  const auto [width, height] = pixelSize();
+  return std::max(scale, static_cast<float>(std::min(width, height)) / kTallest);
+#endif
+}
+
+SDL_FPoint GameWindow::pixels(float x, float y) const {
+  const float density = SDL_GetWindowPixelDensity(window_);
+  return {x * density, y * density};
 }
 
 void GameWindow::showScreen(const ScreenMode &mode) {
@@ -191,7 +227,7 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
         menuRequested_ = true;
       } else if (event.key.scancode == kReportKey && inGame) {
         reportRequested_ = true;
-      } else if (event.key.scancode == kSettingsKey) {
+      } else if (event.key.scancode == kSettingsKey || event.key.scancode == kBackKey) {
         settingsRequested_ = true;
         settingsByKey_ = true;
       } else if (const auto *mod =
@@ -212,27 +248,42 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
       }
       break;
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
+      if (pad_.lastDevice() == HostDevice::Touch) {
+        pad_.setDevice(HostDevice::Keyboard);
+      }
       if (event.button.button == SDL_BUTTON_LEFT && !mouseCaptured_) {
         if (inGame) {
-          touch({event.button.x, event.button.y}, true);
+          touchingByFinger_ = false;
+          stylus(pixels(event.button.x, event.button.y));
         } else {
-          const float density = SDL_GetWindowPixelDensity(window_);
-          clicks_.push_back({event.button.x * density, event.button.y * density});
+          clicked(pixels(event.button.x, event.button.y));
         }
       }
       break;
     case SDL_EVENT_MOUSE_BUTTON_UP:
       if (event.button.button == SDL_BUTTON_LEFT && touching_) {
-        touch({event.button.x, event.button.y}, false);
+        stylus(std::nullopt);
       }
       break;
     case SDL_EVENT_MOUSE_MOTION:
       if (mouseCaptured_) {
         mouseMotion_.x += event.motion.xrel;
         mouseMotion_.y += event.motion.yrel;
-      } else if (touching_) {
-        touch({event.motion.x, event.motion.y}, true);
+      } else if (touching_ && !touchingByFinger_) {
+        stylus(pixels(event.motion.x, event.motion.y));
       }
+      break;
+    case SDL_EVENT_FINGER_DOWN:
+    case SDL_EVENT_FINGER_MOTION:
+    case SDL_EVENT_FINGER_UP:
+    case SDL_EVENT_FINGER_CANCELED:
+      finger(event.tfinger, inGame, each);
+      break;
+    case SDL_EVENT_WINDOW_FOCUS_LOST:
+    case SDL_EVENT_WINDOW_MINIMIZED:
+    case SDL_EVENT_WILL_ENTER_BACKGROUND:
+      touch_.release();
+      menuFinger_.reset();
       break;
     default:
       pad_.handle(event);
@@ -240,7 +291,134 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
     }
   }
   if (!hidden_) {
+    pad_.setTouch(touch_.held());
     pad_.readHost();
+  }
+  if (pad_.lastDevice() != HostDevice::Touch) {
+    // A key or a pad took over: its hands are not on the screen.
+    touch_.release();
+    pad_.setTouch({});
+  }
+  if (touch_.takeOptions()) {
+    settingsRequested_ = true;
+    settingsByKey_ = false;
+  }
+  if (inGame) {
+    if (const std::optional<SDL_FPoint> at = touch_.stylus()) {
+      touchingByFinger_ = true;
+      stylus(at);
+    } else if (touchingByFinger_) {
+      touchingByFinger_ = false;
+      stylus(std::nullopt);
+    }
+  }
+}
+
+void GameWindow::finger(const SDL_TouchFingerEvent &event, bool inGame,
+                        const std::function<void(const SDL_Event &)> &each) {
+  const auto [width, height] = pixelSize();
+  const SDL_FPoint at{event.x * static_cast<float>(width), event.y * static_cast<float>(height)};
+  if (event.type == SDL_EVENT_FINGER_DOWN) {
+    pad_.setDevice(HostDevice::Touch);
+  }
+  if (!inGame) {
+    if (each) {
+      fingerAsMouse(event, each);
+    }
+    menuFinger(event, at);
+    return;
+  }
+  menuFinger_.reset();
+  if (event.type == SDL_EVENT_FINGER_DOWN) {
+    touch_.began(event.fingerID, at);
+  } else if (event.type == SDL_EVENT_FINGER_MOTION) {
+    touch_.moved(event.fingerID, at);
+  } else {
+    touch_.ended(event.fingerID, at);
+  }
+}
+
+void GameWindow::menuFinger(const SDL_TouchFingerEvent &event, SDL_FPoint at) {
+  // Further than this from where it came down, in points, a finger drags.
+  constexpr float kTapSlop = 12.0F;
+  if (event.type == SDL_EVENT_FINGER_DOWN) {
+    if (!menuFinger_) {
+      menuFinger_ = {event.fingerID, at, at, false};
+    }
+    return;
+  }
+  if (!menuFinger_ || menuFinger_->id != event.fingerID) {
+    return;
+  }
+  MenuFinger &down = *menuFinger_;
+  down.strayed =
+      down.strayed || std::hypot(at.x - down.origin.x, at.y - down.origin.y) > kTapSlop * point();
+  if (down.strayed) {
+    menuDrag_ += at.y - down.at.y;
+  }
+  down.at = at;
+  if (event.type == SDL_EVENT_FINGER_MOTION) {
+    return;
+  }
+  const bool tapped = event.type == SDL_EVENT_FINGER_UP && !down.strayed;
+  const SDL_FPoint origin = down.origin;
+  menuFinger_.reset();
+  if (tapped) {
+    clicked(origin);
+  }
+}
+
+void GameWindow::fingerAsMouse(const SDL_TouchFingerEvent &event,
+                               const std::function<void(const SDL_Event &)> &each) const {
+  if (event.type != SDL_EVENT_FINGER_DOWN && (!menuFinger_ || menuFinger_->id != event.fingerID)) {
+    return;
+  }
+  if (event.type == SDL_EVENT_FINGER_DOWN && menuFinger_) {
+    return;
+  }
+  int width = 0;
+  int height = 0;
+  SDL_GetWindowSize(window_, &width, &height);
+  SDL_Event mouse{};
+  mouse.type = SDL_EVENT_MOUSE_MOTION;
+  mouse.motion.timestamp = event.timestamp;
+  mouse.motion.windowID = event.windowID;
+  mouse.motion.which = SDL_TOUCH_MOUSEID;
+  mouse.motion.x = event.x * static_cast<float>(width);
+  mouse.motion.y = event.y * static_cast<float>(height);
+  each(mouse);
+  if (event.type == SDL_EVENT_FINGER_MOTION) {
+    return;
+  }
+  const bool down = event.type == SDL_EVENT_FINGER_DOWN;
+  SDL_Event button{};
+  button.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+  button.button.timestamp = event.timestamp;
+  button.button.windowID = event.windowID;
+  button.button.which = SDL_TOUCH_MOUSEID;
+  button.button.button = SDL_BUTTON_LEFT;
+  button.button.down = down;
+  button.button.clicks = 1;
+  button.button.x = mouse.motion.x;
+  button.button.y = mouse.motion.y;
+  each(button);
+}
+
+void GameWindow::clicked(SDL_FPoint at) {
+  const auto target = std::ranges::find_if(tapTargets_, [&at](const TapTarget &each) {
+    return SDL_PointInRectFloat(&at, &each.box);
+  });
+  if (target == tapTargets_.end()) {
+    clicks_.push_back(at);
+  } else if (target->presses.pad == kMenuButton) {
+    menuRequested_ = true;
+  } else if (target->presses.pad) {
+    pad_.tapped(*target->presses.pad);
+  } else if (target->presses.key == kSettingsKey) {
+    settingsRequested_ = true;
+    settingsByKey_ = true;
+  } else if (target->presses.key) {
+    pad_.wentDown(*target->presses.key);
   }
 }
 
@@ -311,18 +489,13 @@ void GameWindow::captureMouse(bool captured) {
   }
 }
 
-void GameWindow::touch(SDL_FPoint at, bool pressed) {
-  if (!pressed) {
+void GameWindow::stylus(std::optional<SDL_FPoint> at) {
+  if (!at) {
     touchScreen(std::nullopt);
     return;
   }
-  const float density = SDL_GetWindowPixelDensity(window_);
-  int width = 0;
-  int height = 0;
-  SDL_GetWindowSizeInPixels(window_, &width, &height);
-  const std::optional<TouchPoint> point = screenTouch(static_cast<unsigned>(std::max(width, 1)),
-                                                      static_cast<unsigned>(std::max(height, 1)),
-                                                      screen_, at.x * density, at.y * density);
+  const auto [width, height] = pixelSize();
+  const std::optional<TouchPoint> point = screenTouch(width, height, screen_, at->x, at->y);
   if (point || touching_) {
     touchScreen(point);
   }

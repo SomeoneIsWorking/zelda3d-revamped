@@ -54,7 +54,7 @@ FIELDS = (
 # PadMode, in the app's order (app/src/pad_input.hpp).
 MODES = ("ByName", "Play", "Assign", "Menu")
 # HostDevice, in the app's order (app/src/pad_input.hpp).
-DEVICES = ("Pad", "Keyboard")
+DEVICES = ("Pad", "Keyboard", "Touch")
 # DebugState and DebugAsk, in the app's order (app/src/debug_tools.hpp). NotInPlay is 0, what the
 # block holds before any play update.
 DEBUG_STATES = ("NotInPlay", "Ready", "Cutscene", "SceneChange", "Busy", "Down")

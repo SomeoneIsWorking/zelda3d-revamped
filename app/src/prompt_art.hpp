@@ -25,12 +25,16 @@ namespace z3d::app {
 // The sets (sets/<set>/<name>.svg): an Xbox pad's glyphs, and the key caps and mouse buttons.
 inline constexpr const char *kPadSet = "gamepad-xbox360";
 inline constexpr const char *kKeySet = "keyboard";
+// What a finger presses: silhouettes for the touch controls' buttons.
+inline constexpr const char *kTouchSet = "touch-controls";
 // A key's cap for one character, and the one for a word, this many times as wide as it is tall.
 inline constexpr const char *kKeyCap = "cap";
 inline constexpr const char *kWideCap = "cap_wide";
 inline constexpr float kWideCapAspect = 1.5F;
 // The texture pack's variant with key caps for the game's prompts (app/setup/install/setup.hpp).
 inline constexpr const char *kKeyTextureVariant = "keyboard";
+// And the one that names no button or key, for the touch controls.
+inline constexpr const char *kTouchTextureVariant = "touch";
 
 // The glyph of each pad button a prompt can name.
 inline constexpr std::array kPadGlyphs{

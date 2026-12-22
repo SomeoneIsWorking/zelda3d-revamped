@@ -31,10 +31,11 @@ class OptionsMenu {
 public:
   OptionsMenu(const MenuCanvas &canvas, GameWindow &window, const PadInput &pad,
               GameOptions &options, std::string title, std::string face, bool folders,
-              DebugTools *debug = nullptr);
+              DebugTools *debug = nullptr, bool titles = false);
 
-  enum class Left { Back, ForFolders };
-  // Until the player goes back, asks for the folders, or the window closes.
+  enum class Left { Back, ForFolders, ForTitles };
+  // Until the player goes back, asks for the folders or, over a game with `titles`, for the title
+  // picker, or the window closes.
   [[nodiscard]] Left run();
 
 private:
@@ -45,6 +46,7 @@ private:
       Option,
       Fullscreen,
       Folders,
+      Titles,
       Warp,
       Area,
       Place,
@@ -107,10 +109,12 @@ private:
   // Whether it opens a page.
   [[nodiscard]] static bool opens(const Row &row);
   // A on the selected row: what it changes or does.
-  enum class Did { Stay, Close, Folders };
+  enum class Did { Stay, Close, Folders, Titles };
   [[nodiscard]] Did press();
   // The tab or row under each click.
   [[nodiscard]] Did click(SDL_FPoint at);
+  // The rows follow a finger dragged up or down them, `down` pixels.
+  void scroll(float down);
   void draw();
   void drawTabs(const Screen &screen);
   void drawRows(const Screen &screen);
@@ -144,6 +148,10 @@ private:
   // Where the last frame drew the tabs and the rows, from first_ on, in pixels.
   std::vector<SDL_FRect> tabBoxes_;
   std::vector<SDL_FRect> rowBoxes_;
+  // The arrow before the selected row's choice, which steps it back; empty without one.
+  SDL_FRect earlierBox_{};
+  // What a finger's drag has not scrolled yet, in pixels.
+  float dragged_ = 0.0F;
 };
 
 } // namespace z3d::app

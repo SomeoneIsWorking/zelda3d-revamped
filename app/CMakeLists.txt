@@ -49,6 +49,8 @@ add_executable(z3d
   ${Z3D_RMLUI_BACKENDS}/RmlUi_Platform_SDL.cpp
   src/title_item.cpp
   src/title_picker.cpp
+  src/touch_controls.cpp
+  src/touch_places.cpp
   src/menu_canvas.cpp
   src/prompt_art.cpp
   src/folder_setup.cpp

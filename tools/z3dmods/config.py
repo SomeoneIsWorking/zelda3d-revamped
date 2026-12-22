@@ -87,8 +87,8 @@ class Config:
 
     def glyph_sets(self) -> tuple[Path, ...]:
         """port-assets' drawings (SVG) the menus' images are made of: the Xbox pad's glyphs, the
-        key caps, and the HUD's frames."""
-        glyphs = tuple(self.port_assets / "sets" / name for name in ("gamepad-xbox360", "keyboard", "hud"))
+        key caps, the HUD's frames, and what a finger presses."""
+        glyphs = tuple(self.port_assets / "sets" / name for name in ("gamepad-xbox360", "keyboard", "hud", "touch-controls"))
         if not all(folder.is_dir() for folder in glyphs):
             raise RuntimeError(f"no port-assets checkout at {self.port_assets}: clone "
                                "github.com/SomeoneIsWorking/port-assets there or set PORT_ASSETS_DIR")

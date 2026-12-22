@@ -82,11 +82,14 @@ const char *refusal(Frontend::ValidationError error) {
 KeyboardScreen::KeyboardScreen(const MenuCanvas &canvas, GameWindow &window, const PadInput &pad,
                                KeyboardApplet &applet)
     : canvas_(canvas), window_(window), pad_(pad), applet_(applet), status_(applet.error()) {
+  // The keys are on the screen already: a touch system's own keyboard would cover them.
+  SDL_SetHint(SDL_HINT_ENABLE_SCREEN_KEYBOARD, "0");
   SDL_StartTextInput(window_.sdlWindow());
 }
 
 KeyboardScreen::~KeyboardScreen() {
   SDL_StopTextInput(window_.sdlWindow());
+  SDL_ResetHint(SDL_HINT_ENABLE_SCREEN_KEYBOARD);
 }
 
 std::string KeyboardScreen::text() const {
@@ -312,6 +315,11 @@ void KeyboardScreen::draw() {
     if (!characters_.empty() || applet_.cancellable()) {
       hints.push_back(
           {{PadInput::menuPrompt(&MenuPad::b)}, characters_.empty() ? "Cancel" : "Delete"});
+    }
+  } else if (pad_.lastDevice() == HostDevice::Touch) {
+    // The grid's own keys do the rest.
+    if (applet_.cancellable()) {
+      hints = {{{key(kSettingsKey)}, "Cancel"}};
     }
   } else {
     hints = {{{key(SDL_SCANCODE_RETURN)}, "OK"}, {{key(SDL_SCANCODE_BACKSPACE)}, "Delete"}};

@@ -110,6 +110,8 @@ class Piece:
     width: int
     height: int
     draw: Callable[[ImageDraw.ImageDraw, float], None]
+    # What it is while the screen is played by touch, where that differs: no button's name.
+    touch: Callable[[ImageDraw.ImageDraw, float], None] | None = None
 
 
 def _box(d: ImageDraw.ImageDraw, s: float, box: tuple[float, float, float, float], radius: float,
@@ -223,6 +225,18 @@ def _slot_bar(d: ImageDraw.ImageDraw, s: float) -> None:
             _glyph(d, s, x + SLOT_WIDTH / 2, y + GLYPH_Y, button)
 
 
+def _slot_bar_touch(d: ImageDraw.ImageDraw, s: float) -> None:
+    """The slots' cells alone: a finger presses the cell."""
+    for row, buttons in enumerate(SLOT_ROWS):
+        for column in range(len(buttons)):
+            _slot_cell(d, s, *slot_place(row, column))
+
+
+def _slot_ring_touch(d: ImageDraw.ImageDraw, s: float) -> None:
+    """The ring around a slot's cell with nothing hanging below it."""
+    _box(d, s, (RING / 2, RING / 2, SLOT_WIDTH + 1.5 * RING, SLOT_HEIGHT + 1.5 * RING), 4, None, GOLD, RING)
+
+
 def _slot_ring_box(d: ImageDraw.ImageDraw, s: float) -> None:
     """The ring around a slot's cell and the glyph hanging below it, RING outside both, as one
     rounded box: the glyph is a prompt sheet's cell of any shape (a key cap, a face button)."""
@@ -242,7 +256,7 @@ def _slot_ring(kind: str) -> Piece:
         ring.paste(0, mask=shape)
         d.bitmap((0, 0), ring, fill=GOLD)
 
-    return Piece(f"slot_ring_{kind}", SLOT_WIDTH + 2 * RING, GLYPH_FOOT + 2 * RING, draw)
+    return Piece(f"slot_ring_{kind}", SLOT_WIDTH + 2 * RING, GLYPH_FOOT + 2 * RING, draw, _slot_ring_touch)
 
 
 def _staff(d: ImageDraw.ImageDraw, s: float) -> None:
@@ -258,7 +272,14 @@ def _pill(label: str) -> Piece:
         _box(d, s, (0, 0, width, 12), 6, INK)
         d.text((width / 2 * s, 6 * s), label, font=_font(8, 700, s), fill=PAPER, anchor="mm")
 
-    return Piece(f"pill_{label.lower()}", width, 12, draw)
+    def touch(d: ImageDraw.ImageDraw, s: float) -> None:
+        """A fingertip and the ring it makes."""
+        _box(d, s, (0, 0, width, 12), 6, INK)
+        for radius, fill in ((4.2, None), (2.0, PAPER)):
+            d.ellipse(((width / 2 - radius) * s, (6 - radius) * s, (width / 2 + radius) * s, (6 + radius) * s),
+                      fill=fill, outline=PAPER, width=max(1, round(s)))
+
+    return Piece(f"pill_{label.lower()}", width, 12, draw, touch)
 
 
 def _digit(character: str, name: str) -> Piece:
@@ -296,7 +317,7 @@ MM3D = (
     Piece("chrome", 400, 240, _chrome),
     # The chrome's top down to its header rule, for a tab over a screen the game draws (the Map).
     Piece("header", 400, HEADER_RULE + 2, _chrome),
-    Piece("slot_bar", 6 * SLOT_PITCH + SLOT_WIDTH, SLOT_ROW_PITCH + GLYPH_FOOT, _slot_bar),
+    Piece("slot_bar", 6 * SLOT_PITCH + SLOT_WIDTH, SLOT_ROW_PITCH + GLYPH_FOOT, _slot_bar, _slot_bar_touch),
     *(_slot_ring(kind) for kind in ("round", "pill", "square")),
     Piece("dot_stamp", DOT, DOT, lambda d, s: d.ellipse((0, 0, DOT * s, DOT * s), fill=STAMP)),
     Piece("dot_failed", DOT, DOT,
@@ -365,14 +386,14 @@ def _layout(atlas: Atlas) -> list[Placed]:
     return placed
 
 
-def _drawn(piece: Piece, scale: float, supersample: int) -> Image.Image:
-    """The piece at `scale` pixels a point, drawn larger and reduced for smooth edges."""
+def _drawn(piece: Piece, scale: float, supersample: int, touch: bool) -> Image.Image:
+    """The piece, as it is on touch or not, at `scale` pixels a point, drawn larger and reduced for smooth edges."""
     size = (round(piece.width * scale), round(piece.height * scale))
     times = supersample
     while times > 1 and size[0] * size[1] * times * times > SUPERSAMPLE_PIXELS:
         times -= 1
     large = Image.new("RGBA", (size[0] * times, size[1] * times), (0, 0, 0, 0))
-    piece.draw(ImageDraw.Draw(large), scale * times)
+    (piece.touch if touch and piece.touch else piece.draw)(ImageDraw.Draw(large), scale * times)
     if times == 1:
         return large
     # Reduced with premultiplied colour, so the transparent edge's black does not darken it.
@@ -380,10 +401,10 @@ def _drawn(piece: Piece, scale: float, supersample: int) -> Image.Image:
     return premultiplied.convert("RGBA")
 
 
-def image(atlas: Atlas, scale: float) -> Image.Image:
+def image(atlas: Atlas, scale: float, touch: bool = False) -> Image.Image:
     out = Image.new("RGBA", (round(atlas.side * scale),) * 2, (0, 0, 0, 0))
     for at in _layout(atlas):
-        piece = _drawn(at.piece, scale, atlas.supersample)
+        piece = _drawn(at.piece, scale, atlas.supersample, touch)
         edge = round(PAD / 2 * scale)
         left, top = round(at.x * scale) - edge, round(at.y * scale) - edge
         out.alpha_composite(_bled(piece, edge), (max(left, 0), max(top, 0)), (max(-left, 0), max(-top, 0)))
@@ -410,18 +431,34 @@ def _guest(atlas: Atlas, large: Image.Image) -> tuple[Image.Image, bytes]:
     return small, ctxb.single(pica_texture.encode_rgba4(small), small.width, small.height, pica_texture.RGBA4)
 
 
-def pack_images(game: str, new_hash: bool) -> dict[str, bytes]:
-    """The pack's replacement of the guest's copy, by its file name; none for another game."""
+@dataclass(frozen=True)
+class PackImages:
+    """The pack's replacement of the guest's copy by its file name, and the same for the pack's touch
+    variant where the atlas names buttons."""
+
+    images: dict[str, bytes]
+    touch: dict[str, bytes]
+
+
+def _png(image: Image.Image) -> bytes:
+    out = io.BytesIO()
+    image.save(out, "PNG", compress_level=1)
+    return out.getvalue()
+
+
+def pack_images(game: str, new_hash: bool) -> PackImages:
+    """Empty for a game without an atlas."""
     if game not in GAMES:
-        return {}
+        return PackImages({}, {})
     atlas = ATLASES[game]
     large = image(atlas, atlas.pack_scale)
     small, data = _guest(atlas, large)
     pixels = data[0x48:]
-    out = io.BytesIO()
-    large.save(out, "PNG", compress_level=1)
-    return {pica_texture.pack_name(pica_texture.decode(pixels, small.width, small.height, pica_texture.RGBA4),
-                                   pixels, pica_texture.RGBA4, new_hash): out.getvalue()}
+    name = pica_texture.pack_name(pica_texture.decode(pixels, small.width, small.height, pica_texture.RGBA4),
+                                  pixels, pica_texture.RGBA4, new_hash)
+    touch = any(piece.touch for piece in atlas.pieces)
+    return PackImages({name: _png(large)},
+                      {name: _png(image(atlas, atlas.pack_scale, touch=True))} if touch else {})
 
 
 def generate(game: str, out: Path) -> Path | None:

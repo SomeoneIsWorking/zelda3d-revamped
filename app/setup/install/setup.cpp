@@ -51,6 +51,7 @@ constexpr const char *kFixedImages = "z3dmods-pack-fixes";
 // Images the app chooses to show: variants/<name>.
 constexpr const char *kVariants = "variants";
 constexpr const char *kKeyboard = "keyboard";
+constexpr const char *kTouch = "touch";
 
 Dump dumpOf(const GameSet &set, const PlayerFiles &player) {
   const auto found = player.dumps().find(set.titleId);
@@ -227,14 +228,22 @@ void setUp(const Kit &kit, const GameName &game, const PlayerFiles &player, cons
     const std::scoped_lock lock(naming);
     menus.insert(name);
   };
-  const PutImage keyboard = [&](const std::string &name, const Bytes &png) {
-    shown.write(fs::path(kVariants) / kKeyboard / kMenuImages / name, png);
+  const auto variant = [&shown](const char *device) {
+    return [&shown, device](const std::string &name, const Bytes &png) {
+      shown.write(fs::path(kVariants) / device / kMenuImages / name, png);
+    };
   };
+  const PutImage touch = variant(kTouch);
   const PutImage icon = [&](const std::string &name, const Bytes &png) {
     mods.write(fs::path(kHudIcons) / (name + ".png"), png);
   };
-  menuImages(kit, set.hud, read, files.mod(), pack, menu, keys, keyboard);
-  Files drawn = menuAtlas(kit, game.name, newHash);
+  menuImages(kit, set.hud, read, files.mod(), pack, keys,
+             {.pad = menu, .keyboard = variant(kKeyboard), .touch = touch});
+  MenuAtlas atlas = menuAtlas(kit, game.name, newHash);
+  for (const auto &[name, png] : atlas.touch) {
+    touch(name, png);
+  }
+  Files drawn = std::move(atlas.images);
   if (set.ivy) {
     add(drawn, vegetation::ivyPackImages(newHash));
   }
