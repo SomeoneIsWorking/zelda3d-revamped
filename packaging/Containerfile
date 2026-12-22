@@ -16,7 +16,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 # so they stay the desktop's.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         xz-utils git file clang-22 llvm-22 lld-22 libstdc++-14-dev ninja-build pkg-config python3 \
-        libfreetype-dev libharfbuzz-dev libpng-dev zlib1g-dev \
+        libfreetype-dev libharfbuzz-dev libpng-dev zlib1g-dev libssl-dev liblzma-dev \
         libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev \
         libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev \
         libegl-dev libgl-dev libgbm-dev libdrm-dev libvulkan-dev \

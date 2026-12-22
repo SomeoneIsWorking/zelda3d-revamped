@@ -1,13 +1,11 @@
 """The z3d package for Windows (x86-64), cross-built here with llvm-mingw from the shared
 target-platform checkout, and the zip of it a release carries.
 
-    zelda3d-revamped.exe  the launcher (app/launcher): python\\pythonw.exe -I -m z3dmods.packed play
-    bin/z3d.exe         the app, with the core, SDL3, SDL3_ttf, SDL3_image, FreeType and the C++
-                        runtime linked in, so it imports only DLLs Windows ships
-    python/             uv's relocatable CPython for Windows, with the locked wheels for Windows
+    zelda3d-revamped.exe  the app, with the core, SDL3, SDL3_ttf, SDL3_image, FreeType, OpenSSL, xz, zlib
+                          and the C++ runtime linked in, so it imports only DLLs Windows ships
 
-Vulkan is the system's vulkan-1.dll, which every Vulkan driver installs. The tools' import check
-runs the package's own interpreter under Wine.
+Vulkan is the system's vulkan-1.dll, which every Vulkan driver installs. The app runs here under
+Wine once, for its keys (package.py finish).
 """
 
 from __future__ import annotations
@@ -21,7 +19,7 @@ from z3dmods.config import Config
 
 ZIP = f"{config.PRODUCT}-windows-x86_64.zip"
 # The target-platform libraries the app links (shared/target-platform's libraries.json).
-LIBRARIES = ("SDL3", "SDL3_image", "freetype", "SDL3_ttf")
+LIBRARIES = ("zlib", "openssl", "xz", "SDL3", "SDL3_image", "freetype", "SDL3_ttf")
 # What a cross find_package searches: the core's prefix joins the libraries'.
 JOINED = ("CMAKE_PREFIX_PATH", "CMAKE_FIND_ROOT_PATH")
 
@@ -69,15 +67,13 @@ def build(cfg: Config, out: Path) -> Path:
     """Builds the package folder `out` from this checkout, replacing an earlier one, and the zip beside it."""
     if out.exists():
         shutil.rmtree(out)
-    (out / "bin").mkdir(parents=True)
-    built = app.current_binary(cfg, BUILDER)
-    shutil.copy2(built, out / "bin" / built.name)
-    launcher = out / f"{config.PRODUCT}.exe"
-    shutil.copy2(built.with_name("z3d_launcher.exe"), launcher)
-    print(_platform(cfg, "audit-windows", str(launcher), str(out / "bin" / built.name)), end="")
-    interpreter = package.contents(cfg, out, package.WINDOWS_PYTHON)
+    out.mkdir(parents=True)
+    program = out / f"{config.PRODUCT}.exe"
+    shutil.copy2(app.current_binary(cfg, BUILDER), program)
+    print(_platform(cfg, "audit-windows", str(program)), end="")
+    package.app_contents(cfg, out)
     _licenses(cfg, out / "licenses")
-    package.finish(cfg, out, interpreter, package.WINDOWS_PYTHON)
+    package.finish(cfg, out, ["wine", str(program)])
     archive = out.with_name(ZIP)
     archive.unlink(missing_ok=True)
     shutil.make_archive(str(archive.with_suffix("")), "zip", out.parent, out.name)

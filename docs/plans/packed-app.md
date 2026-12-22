@@ -44,33 +44,19 @@ own patches and of texture packs.
   `code.bps`, `romfs/` and its layers, texture packs of either hash. The app adds none of its
   own; hotswap reuses the core's loader and IPS reader.
 - Each set names the SHA-256 of every third-party input it reads (`"sha256"` under `base` and
-  `textures`; a folder's is the digest of its file listing, `tools/z3dmods/source_check.py`), and
-  `z3dmods install` refuses a copy that differs before it touches the install. Shown: a file added
+  `textures`; a folder's is the digest of its file listing, `app/setup/formats/source_check`), and
+  the setup refuses a copy that differs before it touches the install. Shown: a file added
   to the MM3D pack's folder stops the install and leaves the installed set as it was.
-- The base mod is baked by `z3dmods install` (`install._layer`: the base patch into `code.bin`,
-  ours on top as `code.ips`), not by the app. What an install makes from the player's files is
-  more than that bake: the stepped rooms (`stairs.py`), the menu textures (`hud.py`), the grown
-  exheader and the check of every hook's original word. All of it is Python on game data, so
-  none of it can ship prebuilt.
+- The base mod is baked by the setup (`app/setup/install/code_layer`: the base patch into `code.bin`,
+  ours on top as `code.ips`). What a setup makes from the player's files is more than that bake: the
+  stepped rooms, the menu textures, the grown exheader and the check of every hook's original word.
+  All of it is made of game data, so none of it can ship prebuilt.
 
-## The installer: the Python tools ship beside the app
+## The installer
 The user asked for an installer that sets everything up from their own files: the app plus
-mods, no licensed mods shipped.
-
-Decided: the package carries the tools (`tools/z3dmods`, its locked environment and a Python
-runtime) beside the app, and the app runs them. The install is not rewritten in C++.
-- One implementation. The install is 3000 lines that are already proven on both games: BPS and
-  IPS, the stepped rooms (CMB and ZSI rewriting, the collision budget), the menu textures (font
-  and SVG rendering), the grown exheader, the hook checks. A C++ copy would be a second
-  implementation of every one of those rules until the Python is deleted, and the tools
-  (`run`, `inputtest`, the decomp readers) need the Python readers anyway.
-- It runs once per game, on files on disk. Nothing in it is on the frame path, so
-  C++ buys the player nothing.
-- The cost is package size: a Python runtime and the wheels (Pillow, the SVG and font
-  renderers), tens of megabytes beside a core library of that order.
-- The GPL does not reach it: the tools are a separate program the app starts, MIT like the rest
-  of our files.
-The C++ rewrite stays the fallback if a platform cannot carry a Python runtime (Android).
+mods, no licensed mods shipped. Up to v0.9.0 a package carried the Python tools and a Python to run
+them. Since 2026-12-22 the app makes the sets itself, in C++, and no package holds Python
+([setup-in-app.md](setup-in-app.md)).
 
 ### Slices
 1. Built: the picker sets up a game whose set is missing.
@@ -88,19 +74,14 @@ The C++ rewrite stays the fallback if a platform cannot carry a Python runtime (
    (asked for in GitHub issue 1 on 2026-12-17).
 
 ### The picker's setup
-- The app is told the tools with `--tools <program> [<argument>]...` (the rest of the command
-  line) and runs them as child processes whose printed lines it reads (`app/src/tool_process`).
 - `app/src/set_install`: a game wants a setup when its options manifest
   (`Azahar/load/mods/<title id>/z3d-options.json`) is missing from the user folder, or names
-  other inputs than the library does ("A set made by another package" below). It runs
-  `<tools> setup --user <folder> <dump>`.
+  other inputs than the kit does ("A set made by another package" below). It runs `setup::setUp`
+  on a thread of its own.
 - The picker's bottom line for such a game reads "A  Set up from your game", or "A  Set up
   again for this version". A opens a screen of its own, "Setting up <title>" over the setup's
-  last line; when it ends with the set in place the game boots with its options read again,
-  otherwise the screen says "Setup failed" over the refusal (the lines that start with "! ")
-  until A.
-- `z3dmods setup --user <folder> <dump>` (`tools/z3dmods/setup.py`) finds the set by the dump's
-  title ID and runs `install` on that dump into `<folder>/Azahar/load`.
+  stage; when it ends with the set in place the game boots with its options read again,
+  otherwise the screen says "Setup failed" over the refusal until A.
 
 ### How long a setup takes
 User, 2026-12-14, after a first start on the Ally: the setup ran far too long, and one should take
@@ -108,49 +89,38 @@ about 30 seconds at the most. The rooms (stairs, ivy, lawn, ground fades and tex
 one after another on one core: 5 minutes 40 on the Ally's OoT3D. Asked whether it could be done
 ahead of time, the answer was that the rooms come from the player's dump and never ship (a set's
 diffs could, if the user allows it). What was done instead, 2026-12-15:
-- `tools/z3dmods/cores.py`, a process pool (forkserver; spawn on Windows) over every core:
-  `each` maps a step over its items, `each_later` and `later` start work whose result is taken
-  later. The rooms' steps run per room (stairs per room and style, their collision per scene),
-  and the HUD art, the text, the icons, the ivy's growth, the lawn and the fades start at once
-  and are collected when needed.
-- The hot loops in numpy (ETC1 and PICA texture codecs, CMB vertices, the ground and lawn sampling,
-  the icon clean-up), the ivy's cover check incremental, the stone's painting cached.
-- Proof: the built rooms are byte-identical to the serial build's (a pickle of `_made_rooms` for
-  OoT3D compared field by field), with 0.97 T instructions against 3.83 T.
-- The Ally (OoT3D, the room cache deleted, the `install` phases timed): 26.2 s, of which the rooms
-  are 17.9 s.
+- The work was spread over every core and its hot loops made cheaper: 26.2 s for OoT3D on the Ally.
+- In C++ (2026-12-22, the maintainer's machine): 23.4 s for OoT3D and 30.7 s for MM3D, most of it the
+  menus' images; the rooms take 4.4 s and 2.5 s.
 
 ### The first run
-- A package's launcher lists the dumps in the folder `<user>/folders.json` names. With none
-  (no file yet, an empty or unplugged folder) the library it writes is empty and the picker
+- The app lists the dumps in the folder `<user>/folders.json` names. With none
+  (no file yet, an empty or unplugged folder) the picker
   opens the folder question instead of its tiles (`app/src/folder_setup`): the dump folder. The
   mods folder is the player's to add things to and is asked only from the options.
 - Each is the shared setup screen (`shared/setup-ui`, one requirement, the player's own
   location adopted) drawn with the picker's renderer; its button opens the app's folder browser
   (`app/src/folder_browser`), which a pad, the keyboard or the mouse walks. No system dialog,
   no terminal.
-- The tools take the answer: `<tools> folders --user <folder> --roms <folder>` refuses a
-  folder without a dump of either game, and otherwise keeps it in `folders.json` and writes the
-  library; `--mods <folder>` keeps the mods folder. The app then reads the library and opens
-  the picker.
-- `z3d --roms <folder> --mods <folder>` still sets them from a terminal, for a maintainer.
+- `setup::PlayerFiles` takes the answer: a folder without a dump of either game is refused, any other
+  kept in `folders.json`; the mods folder is kept as it is.
+- `zelda3d-revamped --roms <folder> --mods <folder>` still sets them from a terminal, for a maintainer.
 - The picker's options end in "Games and mods folders", which asks both again, each showing
   the folder set now; a question dismissed keeps its folder.
 
 ### The player's mod downloads
 - A set names each third-party source by what it is, where to get it and its SHA-256 (`"from"`
-  and `"sha256"` under `base` and `textures`), never by a path. `source_check.py` looks through
+  and `"sha256"` under `base` and `textures`), never by a path. The setup looks through
   one folder for them: the base mod is the folder holding the set's code patch whose every
   entry has the set's digest, the texture pack the folder named after the title ID with the
   set's digest. A `.zip` or `.tar` left in the folder is unpacked beside itself first.
 - The folder is `env-assets/downloads` in a checkout, and in a package the one the options
   took (`"mods"` in `folders.json`), `<user>/mods` without one.
 - Nothing in it is needed. A base mod the folder has no right copy of is downloaded from where
-  its authors publish it (`mod_download.py`, `base.download` in the set: The One Screen's files
-  from its repository at the set's commit, Project Restoration's release `.7z`, read by
-  `sevenzip.py` with Python's own LZMA) into `<app data>/downloads/<title id>` and checked by the
+  its authors publish it (`app/setup/formats/mod_download`, `base.download` in the set: The One Screen's files
+  from its repository at the set's commit, Project Restoration's release `.7z`) into `<user>/downloads/<title id>` and checked by the
   same hashes. A set made without a texture pack draws the menu edits on the game's own
-  textures, four times their size (`hud.py`), with Azahar's names for a pack without a config.
+  textures, four times their size, with Azahar's names for a pack without a config.
 - A `.7z` packed with LZMA or LZMA2 alone is unpacked too; a `.rar`, or a `.7z` with filters,
   is named for the player to unpack.
 - Refusals are written for the player: a file that is not a decrypted dump, a dump of another
@@ -160,54 +130,41 @@ diffs could, if the user allows it). What was done instead, 2026-12-15:
 ### The prebuilt patch
 - A set says where its patch's payload starts (`"payload"`: the page after the base mod's
   `.bss`); the install refuses a base exheader that leaves another address.
-- `z3dmods package` builds each patch for that address and saves it as
-  `prebuilt/<game>/code.ips` and `hooks.json` (the payload's range and the base code each hook
-  replaces). In a package `patch_build.patch` reads those; the install checks every hook's
-  word against the player's baked code as before.
-- The tools read guest names from the decomp, which a package does not carry: it has
-  `prebuilt/<game>/symbols.json`, the decomp's globals, field offsets, sizes and defines
-  (no function map), and `patch/<game>/*.toml`. Both decomps are public.
+- The kit carries each patch built for that address (`prebuilt/<game>/code.ips` and `hooks.json`,
+  the payload's range and the base code each hook replaces); the setup checks every hook's word
+  against the player's baked code.
+- The setup needs guest names from the decomp, which a package does not carry: the kit has
+  `prebuilt/<game>/symbols.json`, the decomp's functions, globals, field offsets, sizes and defines.
+  Both decomps are public.
 
 ### The drawn glyphs
-- `hud.py` draws port-assets' pad glyphs over the 3DS button prompts of the menu textures.
-  `glyphs.py` gives it each glyph as a 1024-pixel image, which it scales down: a checkout has
-  ImageMagick draw the SVG on first use (`build/glyphs/`), `z3dmods package` draws the whole
-  set into `prebuilt/glyphs/`, and a package reads those. One drawing path; the player's
-  machine runs no ImageMagick.
+- The menu textures' button prompts are port-assets' SVG drawings, which ImageMagick draws at 1024
+  pixels into the kit (`prebuilt/glyphs/`, `glyphs.py`) and the setup scales down. The player's
+  machine reads no SVG.
 
 ### A set made by another package
-- `set_inputs.py` digests what of ours a set is made from: `sets/`, the patch
-  (`patch/<game>`, `patch/common`, and in a package `prebuilt/<game>`), the drawn glyphs and
-  the tools, and the app's key bindings (`z3d --keys`), which the text's key caps are drawn
-  from. The install writes it into the options manifest as `"inputs"`.
-- A package's launcher writes the digest it would get now into each library entry. The picker
-  compares the two (`SetInstall::state`): a set with another digest, or none, reads "A  Set up
-  again for this version" and A makes it again over the old one. The saves are not touched.
-- A checkout's library names no digest: its sets are the maintainer's to install.
+- `set_inputs.py` digests what of ours a set is made from: the kit, with the app's key bindings
+  (`z3d --keys`), which the text's key caps are drawn from, and the setup's own source. The kit's
+  options manifest holds it as `"inputs"`, and so does each set made from it.
+- The picker compares the two (`SetInstall::state`): a set with another digest, or none, reads "A  Set
+  up again for this version" and A makes it again over the old one. The saves are not touched.
 
 ### The package
-`z3dmods package` makes `build/package/zelda3d-revamped` (`tools/z3dmods/package.py`, 171 MB) and
-`build/package/zelda3d-revamped-x86_64.AppImage` (53 MB):
-- `z3d`, the launcher; `bin/z3d`; `lib/`: the core and every library the app links (SDL3,
-  SDL3_ttf, SDL3_image, freetype, harfbuzz, png and what they need) but the C and C++
-  runtimes. Vulkan is the desktop's loader, which the core opens itself;
-- `python/`, uv's relocatable CPython 3.12 with the locked wheels (Pillow) in its
-  site-packages, and `tools/z3dmods/` on its path: no system Python, no uv;
-- `sets/`, `patch/<game>/*.toml`, `prebuilt/<game>/`, `prebuilt/glyphs/`, `assets/`
-  (port-assets' sets and key typeface), `fonts/` (the picker's), `LICENSE`;
+`z3dmods package` makes `build/package/zelda3d-revamped` (`tools/z3dmods/package.py`, 86 MB) and
+`build/package/zelda3d-revamped-x86_64.AppImage` (33 MB):
+- `zelda3d-revamped`, the app, which finds the rest beside itself (`app/src/package_files`); `lib/`: the
+  core and every library the app links (SDL3, SDL3_ttf, SDL3_image, freetype, harfbuzz, png, OpenSSL,
+  xz and what they need) but the C and C++ runtimes. Vulkan is the desktop's loader, which the core
+  opens itself;
+- `kit/` (`tools/z3dmods/kit.py`), `assets/` (port-assets' sets and key typeface), `fonts/` (the
+  menus'), `LICENSE`;
 - `SOURCE.txt`, the GPL's source: the commit of this repository and of every checkout the build
   was made from (`tools/z3dmods/sources.py`: the core, Lucent, setup-ui, RmlUi, port-assets),
   marked "with uncommitted changes" where a checkout's tracked files differ from it;
 - `licenses/`: the core's GPL and the licences its externals carry, Lucent's, setup-ui's and
   RmlUi's, the SDL libraries' as the image installed them, each other library's Ubuntu
-  `copyright` file (by the package that owns the file), CPython's, and a `README.txt` that
-  says which is which;
-- `AppRun` (a link to the launcher), `z3d.desktop` and `z3d.svg`, which make the folder an
-  AppDir;
-- `package.json`, which tells `config.py` this is a package.
-The launcher runs `python -I -m z3dmods.packed play`: it lists the dumps in the player's
-folder that a set is made for, writes the library and starts the app with `z3dmods.packed` as
-its tools.
+  `copyright` file (by the package that owns the file), and a `README.txt` that says which is which;
+- `AppRun` (a link to the app), the desktop entry and the icon, which make the folder an AppDir.
 
 The two forms are the same files:
 - The folder keeps the player's data in `user/` inside it when that exists, so one folder
@@ -231,10 +188,9 @@ maintainer's:
   (`build/app`) is not what a package holds.
 - The libraries in `lib/` are the ones the app links there, copied out of the container.
 - The build names no folder of the maintainer's machine: source files are compiled under
-  their checkout's name (`-ffile-prefix-map`), the app has no run path (the launcher names
-  `lib/`), and Python's build variables get back the prefix its distribution ships. The build
+  their checkout's name (`-ffile-prefix-map`), and the app's run path is `$ORIGIN/lib` alone. The build
   refuses a package in which any file holds the home folder's path, the dump folder's or the
-  downloads', or is Python bytecode (`package._check_private`).
+  downloads' (`package.check_private`).
 - What a desktop must have: glibc 2.39 and GCC 13's libstdc++ (Ubuntu 24.04, Debian 13,
   Fedora 40 or newer), a Vulkan driver, and the X11 or Wayland libraries SDL3 opens. The
   build refuses a package in which any program or library needs a newer glibc.

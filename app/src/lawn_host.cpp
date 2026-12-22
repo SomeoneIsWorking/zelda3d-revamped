@@ -22,7 +22,7 @@ namespace z3d::app {
 
 namespace {
 
-// A scene table's header and tuft (tools/z3dmods/lawn.py).
+// A scene table's header and tuft (app/setup/models/lawn.hpp).
 struct TableHead {
   uint32_t count;
   uint16_t columns;
@@ -39,7 +39,7 @@ struct Tuft {
   uint8_t turn;
 };
 static_assert(sizeof(TableHead) == 20 && sizeof(Tuft) == 16);
-// An ivy table's instance is the core's (tools/z3dmods/ivy.py writes it so).
+// An ivy table's instance is the core's (app/setup/vegetation/ivy.hpp writes it so).
 static_assert(sizeof(VideoCore::IvyInstance) == 40);
 
 // GPU virtual addresses of VRAM to its physical ones.
@@ -94,12 +94,17 @@ LawnHost::LawnHost(Emulator &emulator, const std::filesystem::path &manifest)
     return;
   }
   if (link->at("trail") != VideoCore::LawnTrailPoints) {
-    throw std::runtime_error(manifest.string() +
-                             ": the patch's lawn trail is not the core's; install the game's set again");
+    throw std::runtime_error(
+        manifest.string() +
+        ": the patch's lawn trail is not the core's; install the game's set again");
   }
   linked_ = true;
-  layout_ = Layout{link->at("lawn_scene"), link->at("lawn_marker"), link->at("lawn_ticks"),
-                   link->at("lawn_eye"),   link->at("lawn_at"),     link->at("lawn_trail"),
+  layout_ = Layout{link->at("lawn_scene"),
+                   link->at("lawn_marker"),
+                   link->at("lawn_ticks"),
+                   link->at("lawn_eye"),
+                   link->at("lawn_at"),
+                   link->at("lawn_trail"),
                    link->has("ivy_marker") ? link->at("ivy_marker") : 0,
                    link->has("ivy_table") ? link->at("ivy_table") : 0};
   frameObservation_ = emulator_.onFrame([this] {
@@ -144,7 +149,9 @@ void LawnHost::update() {
   if (sceneChanged || ivy != ivy_ || table != ivyTable_) {
     ivy_ = ivy;
     ivyTable_ = table;
-    showIvy(scene != 0 && ivy != 0 && table != IvyTable::None ? loadIvy(static_cast<uint16_t>(scene - 1)) : nullptr);
+    showIvy(scene != 0 && ivy != 0 && table != IvyTable::None
+                ? loadIvy(static_cast<uint16_t>(scene - 1))
+                : nullptr);
   }
   scene_ = scene;
 }
@@ -170,14 +177,16 @@ std::shared_ptr<const VideoCore::LawnScene> LawnHost::load(uint16_t scene) const
     Tuft tuft{};
     std::memcpy(&tuft, data.data() + tuftsAt + i * sizeof(Tuft), sizeof(tuft));
     const float turn = static_cast<float>(tuft.turn) * kTurn;
-    lawn->instances.push_back({tuft.x, tuft.y, tuft.z, turn, static_cast<float>(tuft.color[0]) / 255.0F,
+    lawn->instances.push_back({tuft.x, tuft.y, tuft.z, turn,
+                               static_cast<float>(tuft.color[0]) / 255.0F,
                                static_cast<float>(tuft.color[1]) / 255.0F,
                                static_cast<float>(tuft.color[2]) / 255.0F, turn * kPhaseSpread});
   }
   lawn->view = [this] {
     return view();
   };
-  lucent::info("lawn", "scene {}: {} tufts in {} by {} cells", scene, head.count, head.columns, head.rows);
+  lucent::info("lawn", "scene {}: {} tufts in {} by {} cells", scene, head.count, head.columns,
+               head.rows);
   return lawn;
 }
 
@@ -187,7 +196,8 @@ std::shared_ptr<const VideoCore::LawnScene> LawnHost::loadIvy(uint16_t scene) co
     return nullptr;
   }
   const std::filesystem::path path =
-      (ivyTable_ == IvyTable::Stems ? ivyFolder_ / "hang" : ivyFolder_) / (std::to_string(scene) + ".bin");
+      (ivyTable_ == IvyTable::Stems ? ivyFolder_ / "hang" : ivyFolder_) /
+      (std::to_string(scene) + ".bin");
   const std::vector<uint8_t> data = readFile(path);
   if (data.empty()) {
     return nullptr;
@@ -202,8 +212,8 @@ std::shared_ptr<const VideoCore::LawnScene> LawnHost::loadIvy(uint16_t scene) co
   ivy->view = [this] {
     return view();
   };
-  lucent::info("lawn", "scene {}: {} ivy leaves and stem steps in {} by {} cells", scene, count, ivy->columns,
-               ivy->rows);
+  lucent::info("lawn", "scene {}: {} ivy leaves and stem steps in {} by {} cells", scene, count,
+               ivy->columns, ivy->rows);
   return ivy;
 }
 

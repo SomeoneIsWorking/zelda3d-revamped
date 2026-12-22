@@ -1,5 +1,5 @@
 """Our MIT code patch for a game: built with clang/lld into an ELF, then IPS records relative to
-.text. A package carries the build (`prebuilt/<game>/`: `code.ips` and `hooks.json`, the payload's
+.text. The kit carries the build (`prebuilt/<game>/`: `code.ips` and `hooks.json`, the payload's
 range and the base code each hook replaces), so the player's machine needs no compiler."""
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from z3dmods import config, ips, menu_atlas, menu_pieces, menu_text, options, slot_link, slot_places, symbols
+from z3dmods import ips, menu_atlas, menu_pieces, menu_text, options, slot_link, slot_places, symbols
 
 SHT_PROGBITS, SHT_NOBITS, SHF_ALLOC = 1, 8, 2
 
@@ -36,32 +36,12 @@ class Patch:
 
 
 def save(patch: Patch, folder: Path) -> None:
-    """Writes a build for a package."""
+    """Writes a build for the kit."""
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "code.ips").write_bytes(ips.build(patch.records))
     hooks = {"payload": patch.payload_start, "payload_end": patch.payload_end, "link": patch.link,
              "expected": {str(offset): original.hex() for offset, original in patch.expected.items()}}
     (folder / "hooks.json").write_text(json.dumps(hooks, indent=2) + "\n")
-
-
-def _load(folder: Path) -> Patch:
-    hooks = json.loads((folder / "hooks.json").read_text())
-    expected = {int(offset): bytes.fromhex(original) for offset, original in hooks["expected"].items()}
-    return Patch(ips.parse((folder / "code.ips").read_bytes()), expected, hooks["payload"], hooks["payload_end"],
-                 hooks.get("link"))
-
-
-def patch(repo: Path, game: str, payload: int) -> Patch:
-    """The game's patch with its payload at `payload`: the package's build where there is one,
-    else built here from patch/<game>/."""
-    folder = repo / config.PREBUILT / game
-    if not folder.is_dir():
-        return build(repo, game, payload, repo / "build" / "patch" / game)
-    shipped = _load(folder)
-    if shipped.payload_start != payload:
-        raise RuntimeError(f"the shipped {game} patch is built for 0x{shipped.payload_start:X}, "
-                           f"and the base mod leaves 0x{payload:X}")
-    return shipped
 
 
 # macOS: Homebrew's LLVM, which is not on PATH; Apple's clang is the one there, and it has no lld.

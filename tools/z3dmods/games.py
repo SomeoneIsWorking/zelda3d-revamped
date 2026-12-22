@@ -8,6 +8,9 @@ from pathlib import Path
 
 from z3dmods import symbols, system_config
 
+# The games we have a set for (app/setup/install/game_set.hpp kGames).
+TITLES = {"oot3d": "Ocarina of Time 3D", "mm3d": "Majora's Mask 3D"}
+
 
 @dataclass(frozen=True)
 class Layout:

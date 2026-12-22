@@ -59,4 +59,9 @@ def output(cfg: Config, command: list[str]) -> str:
     return subprocess.run(_command(cfg, command), check=True, capture_output=True, text=True).stdout
 
 
-BUILDER = app.Builder(TOOLCHAIN, lambda cfg: cfg.repo / "build" / "package-app", run, sources.package_flags)
+def _flags(cfg: Config) -> list[str]:
+    # The package's lib/ beside the app, for its libraries' own libraries too: that takes the older DT_RPATH.
+    return [*sources.package_flags(cfg, "$ORIGIN/lib"), "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--disable-new-dtags"]
+
+
+BUILDER = app.Builder(TOOLCHAIN, lambda cfg: cfg.repo / "build" / "package-app", run, _flags)

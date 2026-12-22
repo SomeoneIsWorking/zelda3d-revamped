@@ -21,6 +21,7 @@
 #include "mod_swap.hpp"
 #include "mouse_aim.hpp"
 #include "options_menu.hpp"
+#include "package_files.hpp"
 #include "pad_input.hpp"
 #include "player.hpp"
 #include "repl.hpp"
@@ -177,25 +178,21 @@ int direct(const AppConfig &config, const GameSetup &game, PadInput &pad) {
 int picker(const AppConfig &config, PadInput &pad) {
   GameWindow window(config, pad);
   const std::unique_ptr<TestPad> test = testPad(config);
-  GameLibrary library = GameLibrary::load(config.library);
-  if (library.games().empty()) {
-    // The tools know no dump yet: the player says where theirs are, and the tools list them.
-    if (!config.tools.empty() &&
-        !FolderSetup(window, pad, config).run(FolderSetup::Asking::First)) {
-      return 0;
-    }
-    library = GameLibrary::load(config.library);
+  const setup::Kit kit(config.kit);
+  setup::PlayerFiles player(kit, config.userDir);
+  takeFolders(player, config);
+  if (player.dumps().empty() &&
+      !FolderSetup(window, pad, config, player).run(FolderSetup::Asking::First)) {
+    return 0;
   }
-  if (library.games().empty()) {
-    throw std::runtime_error("library " + config.library.string() + " names no games");
-  }
-  SetInstall install(config.tools, config.userDir);
+  GameLibrary library = GameLibrary::load(kit, player);
+  SetInstall install(kit, player, config.userDir);
   std::vector<GameOptions> options = loadAll(config, library, install);
   while (true) {
     std::optional<TitlePicker::Picked> picked;
     {
       const MenuCanvas canvas(window, config);
-      TitlePicker picker(canvas, window, pad, library, options, install, !config.tools.empty());
+      TitlePicker picker(canvas, window, pad, library, options, install);
       picked = picker.run();
     }
     if (!picked) {
@@ -203,10 +200,10 @@ int picker(const AppConfig &config, PadInput &pad) {
     }
     const std::optional<size_t> chosen = picked->game;
     if (!chosen) {
-      if (!FolderSetup(window, pad, config).run(FolderSetup::Asking::Again)) {
+      if (!FolderSetup(window, pad, config, player).run(FolderSetup::Asking::Again)) {
         return 0;
       }
-      library = GameLibrary::load(config.library);
+      library = GameLibrary::load(kit, player);
       options = loadAll(config, library, install);
       continue;
     }
@@ -250,6 +247,10 @@ int main(int argc, char **argv) {
       z3d::app::GameWindow::listKeys(std::cout);
       return 0;
     }
+    if (!config.setUp.empty()) {
+      return z3d::app::setUpAlone(config);
+    }
+    z3d::app::PackageFiles::offerVulkan();
     const z3d::app::TermSignal signals;
     z3d::app::applyCoreSettings(config);
     const z3d::app::CoreLog log;

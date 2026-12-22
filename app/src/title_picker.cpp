@@ -115,11 +115,12 @@ void quad(SDL_Renderer *renderer, std::array<SDL_FPoint, 4> corners, SDL_Texture
 
 } // namespace
 
-TitlePicker::TitlePicker(const MenuCanvas &canvas, GameWindow &window, PadInput &pad, const GameLibrary &library,
-                         std::vector<GameOptions> &options, SetInstall &install, bool folders)
-    : canvas_(canvas), renderer_(canvas.renderer()), font_(canvas.font()),
-      window_(window), pad_(pad), library_(library), options_(options), install_(install),
-      folders_(folders), sides_(library.games().size()) {
+TitlePicker::TitlePicker(const MenuCanvas &canvas, GameWindow &window, PadInput &pad,
+                         const GameLibrary &library, std::vector<GameOptions> &options,
+                         SetInstall &install)
+    : canvas_(canvas), renderer_(canvas.renderer()), font_(canvas.font()), window_(window),
+      pad_(pad), library_(library), options_(options), install_(install),
+      sides_(library.games().size()) {
   if (sides_.empty() || sides_.size() > 2) {
     throw std::runtime_error("the title picker shows one or two games, not " +
                              std::to_string(sides_.size()));
@@ -160,7 +161,9 @@ TitlePicker::~TitlePicker() {
 
 std::vector<Hint> TitlePicker::hints() const {
   const Hint options{{PadInput::menuPrompt(&MenuPad::x)}, kOptions};
-  const auto choose = [](const char *words) { return Hint{{PadInput::menuPrompt(&MenuPad::a)}, words}; };
+  const auto choose = [](const char *words) {
+    return Hint{{PadInput::menuPrompt(&MenuPad::a)}, words};
+  };
   switch (install_.state(library_.games()[selected_].setup)) {
   case SetInstall::State::Missing:
     return {choose(kSetUp), options};
@@ -306,7 +309,7 @@ std::optional<TitlePicker::Picked> TitlePicker::run() {
     if (now.options && !before.options) {
       OptionsMenu menu(canvas_, window_, pad_, options_[selected_],
                        library_.games()[selected_].title,
-                       library_.games()[selected_].setup.menuFont, folders_);
+                       library_.games()[selected_].setup.menuFont, true);
       if (menu.run() == OptionsMenu::Left::ForFolders) {
         return Picked{};
       }
@@ -450,7 +453,8 @@ bool TitlePicker::setUp(size_t index) {
   return false;
 }
 
-void TitlePicker::drawSetUp(const std::string &heading, const std::string &line, std::span<const Hint> below) {
+void TitlePicker::drawSetUp(const std::string &heading, const std::string &line,
+                            std::span<const Hint> below) {
   const Stage current = stage();
   // The titles are made again at their size on the stage's next frame.
   textHeight_ = 0.0F;

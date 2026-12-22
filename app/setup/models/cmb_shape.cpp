@@ -2,6 +2,8 @@
 #include "models/cmb_layout.hpp"
 
 #include <type_traits>
+#include <algorithm>
+#include <limits>
 
 namespace z3d::setup::cmb {
 namespace {

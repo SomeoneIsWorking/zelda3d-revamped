@@ -162,7 +162,7 @@ Each ships as the `code.ips` that rides on the set's baked `code.bin`.
   runs.
 - Our own Xbox glyph textures for both games: [plans/xbox-glyphs.md](plans/xbox-glyphs.md).
 - The games' own text from outline fonts, and its prompts' words for our inputs
-  (`tools/z3dmods/text.py`, tables in `sets/text/`; [plans/pc-controls-hud.md](plans/pc-controls-hud.md),
+  (`app/setup/imaging/text`, tables in `sets/text/`; [plans/pc-controls-hud.md](plans/pc-controls-hud.md),
   "Outline fonts"). The fonts are in `sets/fonts/` with their licences, both SIL OFL 1.1, which
   lets them be kept, bundled and redistributed with the tools as they are:
 

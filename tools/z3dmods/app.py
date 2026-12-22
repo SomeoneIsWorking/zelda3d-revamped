@@ -21,7 +21,11 @@ from z3dmods import config, options
 from z3dmods.config import Config
 
 if TYPE_CHECKING:
-    from z3dmods.install import GameSet
+    from z3dmods.game_set import GameSet
+
+# The picker's font, in the checkout: Open Sans Bold (SIL Open Font License 1.1, OpenSans-OFL.txt
+# beside it), from github.com/googlefonts/opensans fonts/ttf. The games' fonts are beside it.
+UI_FONT = Path("app") / "fonts" / "OpenSans-Bold.ttf"
 
 # The fork's z3d-harness branch the app is built against.
 AZAHAR_REVISION = "0bb145f08"
@@ -165,20 +169,21 @@ def seed_user(cfg: Config, user: Path, fresh: bool) -> None:
             shutil.copytree(source, target / name, symlinks=True)
     for name in LINKED:
         source = cfg.azahar_data / name
-        if source.exists() and not (target / name).exists():
+        source.mkdir(parents=True, exist_ok=True)
+        if not (target / name).exists():
             (target / name).symlink_to(source, target_is_directory=True)
 
 
 def launch_args(cfg: Config, game: GameSet, user: Path, resolution: int | None,
                 textures: bool | None = None, place: Callable[[Path], Path] = lambda path: path) -> list[str]:
     """`resolution` is the render scale (1 is the 3DS's own 400x240 top screen), None for the
-    window's size and the player's choice; `textures` overrides the set's custom textures. `place`
+    window's size and the player's choice; `textures` False leaves the set's custom textures out. `place`
     gives each file's path where the app runs (harness_host.py)."""
     args = [str(place(binary(cfg))), "--rom", str(place(cfg.rom(game.title_id))), "--user", str(place(user)),
             "--assets", str(place(cfg.port_assets))]
     if resolution is not None:
         args += ["--resolution", str(resolution)]
-    if uses_textures(game, textures):
+    if textures is not False:
         args.append("--textures")
     return args + ["--options", str(options_manifest(game))]
 
@@ -186,8 +191,3 @@ def launch_args(cfg: Config, game: GameSet, user: Path, resolution: int | None,
 def options_manifest(game: GameSet) -> Path:
     """The installed patch's options manifest, relative to a user folder."""
     return Path("Azahar/load/mods") / game.title_id / options.MANIFEST
-
-
-def uses_textures(game: GameSet, textures: bool | None = None) -> bool:
-    """The set's custom textures (a pack, or our own menu textures), unless `textures` overrides them."""
-    return (game.textures is not None or game.hud is not None) if textures is None else textures

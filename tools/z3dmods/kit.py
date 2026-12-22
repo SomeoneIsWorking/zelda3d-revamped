@@ -12,24 +12,26 @@ from pathlib import Path
 from z3dmods import (
     config,
     debug_places,
+    games,
     glyphs,
-    hud,
     menu_atlas,
     options,
     patch_build,
-    play,
     set_inputs,
-    stairs_stone,
     symbols,
 )
 from z3dmods.app_keys import AppKeys
 from z3dmods.config import Config
-from z3dmods.install import GameSet
+from z3dmods.game_set import GameSet
 
 # The menus' drawn sheet at the pack's size, and the file name each kind of pack finds it by.
 MENU_ATLAS = "menu-atlas"
 # Where each debug place's scene is in the game's code (debug_places.checks).
 DEBUG_CHECKS = "debug-checks.json"
+# The decomp's names of a game's exact build.
+SYMBOLS = "symbols.json"
+# The app's `--keys` listing.
+WHOLE = Path(config.PREBUILT) / "keys.txt"
 
 
 def _table(source: Path, target: Path) -> None:
@@ -66,35 +68,49 @@ def _menu_atlas(game: str, folder: Path) -> None:
         (folder / f"{MENU_ATLAS}.json").write_text(json.dumps(names, indent=1) + "\n")
 
 
-def write(cfg: Config, out: Path) -> Path:
-    """Writes the kit into `out`, which it replaces."""
-    keys = AppKeys(cfg).listing
+def folder(cfg: Config) -> Path:
+    """Where `z3dmods kit` makes the kit."""
+    return cfg.repo / "build" / "kit"
+
+
+def current(cfg: Config) -> Path:
+    """The kit as it was last written, written now when it never was."""
+    made = folder(cfg)
+    return made if (made / WHOLE).exists() else write(cfg, made)
+
+
+def write(cfg: Config, out: Path, keys: str | None = None) -> Path:
+    """Writes the kit into `out`, which it replaces. `keys` is the `--keys` listing of the app the kit
+    goes with, this checkout's without it."""
     if out.exists():
         shutil.rmtree(out)
     for source in sorted(p for p in (cfg.repo / "sets").rglob("*") if p.is_file()):
         _table(source, out / source.relative_to(cfg.repo))
-    for name in play.TITLES:
-        game = GameSet.named(cfg.repo, name)
+    for svgs in (*cfg.glyph_sets(), cfg.repo / glyphs.STONE):
+        glyphs.save(svgs, out / config.PREBUILT / glyphs.FOLDER)
+    # The keys as the app binds them, which the prompts' key caps are drawn for: a set made before
+    # they changed is made again.
+    (out / WHOLE).write_text(AppKeys(cfg).listing if keys is None else keys)
+    font = cfg.key_font()
+    _table(font, out / "assets" / font.relative_to(cfg.port_assets))
+    patches = {}
+    for name in games.TITLES:
         for source in sorted((cfg.repo / "patch" / name).glob("*.toml")):
             _table(source, out / source.relative_to(cfg.repo))
         built = out / config.PREBUILT / name
-        patch = patch_build.build(cfg.repo, name, game.payload, cfg.repo / "build" / "patch" / name)
-        patch_build.save(patch, built)
+        payload = GameSet.named(cfg.repo, name).payload
+        patches[name] = patch_build.build(cfg.repo, name, payload, cfg.repo / "build" / "patch" / name)
+        patch_build.save(patches[name], built)
         decomp = symbols.load(cfg.repo, name)
         names = {"functions": decomp.functions, "globals": decomp.globals, "offsets": decomp.offsets,
                  "sizes": decomp.sizes, "defines": _values(decomp)}
-        (built / symbols.PACKAGED).write_text(json.dumps(names, indent=1) + "\n")
+        (built / SYMBOLS).write_text(json.dumps(names, indent=1) + "\n")
         _menu_atlas(name, built)
-        # A set always has every layer its options name (install writes each stairs layer's folder).
-        layers = {layer.folder for option in options.load(cfg.repo, name) for layer in option.layers}
-        (built / options.MANIFEST).write_text(options.manifest(
-            cfg.repo, name, patch.payload_start, layers, patch.link, set_inputs.digest(cfg.repo, name, keys),
-            debug_places.listed(cfg.repo, name)))
         (built / DEBUG_CHECKS).write_text(json.dumps(debug_places.checks(cfg.repo, name), indent=1) + "\n")
-    for svgs in (cfg.glyph_set(), cfg.glyph_set().parent / hud.KEY_SET, cfg.hud_set(), stairs_stone.STONE_SVG.parent):
-        glyphs.save(svgs, out / config.PREBUILT / glyphs.FOLDER)
-    # The keys as the app binds them, which the prompts' key caps are drawn for.
-    (out / config.PREBUILT / "keys.txt").write_text(keys)
-    font = cfg.key_font()
-    _table(font, out / "assets" / font.relative_to(cfg.port_assets))
+    digests = {name: set_inputs.digest(cfg.repo, out, name, tuple(games.TITLES.keys() - {name})) for name in games.TITLES}
+    for name, patch in patches.items():
+        # A set always has every layer its options name (the setup writes each stairs layer's folder).
+        layers = {layer.folder for option in options.load(cfg.repo, name) for layer in option.layers}
+        (out / config.PREBUILT / name / options.MANIFEST).write_text(options.manifest(
+            cfg.repo, name, patch.payload_start, layers, patch.link, digests[name], debug_places.listed(cfg.repo, name)))
     return out

@@ -14,6 +14,7 @@
 #include <cmath>
 #include <set>
 #include <vector>
+#include <iterator>
 
 namespace z3d::setup::stairs {
 namespace {

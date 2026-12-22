@@ -15,6 +15,7 @@
 #include <optional>
 #include <set>
 #include <vector>
+#include <limits>
 
 namespace z3d::setup::stairs {
 namespace {

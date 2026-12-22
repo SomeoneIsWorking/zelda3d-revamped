@@ -10,6 +10,7 @@
 #include <numeric>
 #include <stdexcept>
 #include <vector>
+#include <optional>
 
 namespace z3d::setup::vegetation {
 namespace {

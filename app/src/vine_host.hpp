@@ -16,12 +16,12 @@ namespace z3d::app {
 enum class VineStyle : uint8_t {
   // The pack's card alone, its joins fixed by the install.
   Card = 0,
-  // Leafy ivy over the card cleared away (tools/z3dmods/ivy.py).
+  // Leafy ivy over the card cleared away (app/setup/vegetation/ivy.hpp).
   Ivy = 1,
 };
 
 // The pack's variant that hides the climbing cards' painted vines under the ivy
-// (tools/z3dmods/ivy.py).
+// (app/setup/vegetation/ivy.hpp).
 inline constexpr const char *kIvyTextureVariant = "vines-ivy";
 
 class VineHost {

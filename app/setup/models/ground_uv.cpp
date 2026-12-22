@@ -7,6 +7,9 @@
 #include <numbers>
 #include <set>
 #include <unordered_map>
+#include <algorithm>
+#include <cmath>
+#include <limits>
 
 namespace z3d::setup::ground {
 namespace {

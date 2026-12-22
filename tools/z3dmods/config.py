@@ -1,5 +1,5 @@
-"""The one reader of the environment and of the local settings: a checkout's gitignored
-env-assets/local.json, or a package's folders file in the player's data (package.py)."""
+"""The one reader of the environment and of the local settings: the checkout's gitignored
+env-assets/local.json."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import os
 import shutil
 import subprocess
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -32,11 +32,11 @@ ENV_ASSETS = next((p for p in (REPO / "env-assets", _main_checkout(REPO) / "env-
 @dataclass(frozen=True)
 class Config:
     repo: Path
-    # The player's own third-party mod downloads, searched by the sets' hashes (source_check.py).
+    # The player's own third-party mod downloads, which the setup searches by the sets' hashes.
     mod_sources: Path
     azahar_data: Path
     azahar_config: Path
-    # Standalone Azahar, which the checkout's tools run; a package has none, nor a machine without openSU's.
+    # Standalone Azahar, which the tools run; None on a machine without openSU's.
     azahar_appimage: Path | None
     roms: dict[str, Path]
     # The SomeoneIsWorking/azahar checkout the app builds inside (local.json "azahar_source").
@@ -50,43 +50,32 @@ class Config:
     session_env: dict[str, str]
     # The shared port-assets checkout ($PORT_ASSETS_DIR, else shared/port-assets beside this repo's parent).
     port_assets: Path
-    # This program as another program starts it: the app (its --tools), the desktop entry.
+    # This program as the desktop entry starts it.
     tool_command: tuple[str, ...]
-    # The picker's font and the folder of the app's shared libraries, where a package brings them.
-    bundled_font: Path | None = None
-    libraries: Path | None = None
-    # A package (package.py), whose sets its picker keeps up with it; a checkout's are the
-    # maintainer's to install.
-    packaged: bool = False
     # Builds' parallel jobs; 0 leaves it to ninja.
     jobs: int = 0
-    # The ssh hosts whose toolchain is in a distrobox, by host: the box (local.json "build_boxes").
-    build_boxes: dict[str, str] = field(default_factory=dict)
 
     def rom(self, title_id: str) -> Path:
         if title_id not in self.roms:
             raise KeyError(f"no dump of {title_id} is known")
         return self.roms[title_id]
 
+    def rom_folder(self) -> Path:
+        """The one folder of the dumps, which the setup and the picker look in."""
+        folders = {rom.parent for rom in self.roms.values()}
+        if len(folders) != 1:
+            raise RuntimeError(f"the dumps in local.json are not in one folder: {sorted(map(str, folders))}")
+        return folders.pop()
+
     def app_env(self) -> dict[str, str]:
-        """The environment the app runs in: the player's session and the package's libraries."""
-        env = dict(os.environ, **self.session_env)
-        if self.libraries is not None:
-            # macOS: the core opens MoltenVK by its file name, which dyld looks up on the fallback path.
-            env["DYLD_FALLBACK_LIBRARY_PATH" if sys.platform == "darwin" else "LD_LIBRARY_PATH"] = str(self.libraries)
-        return env
+        """The environment the app runs in: the player's session."""
+        return dict(os.environ, **self.session_env)
 
     def mods_dir(self, title_id: str) -> Path:
         return self.azahar_data / "load" / "mods" / title_id
 
     def textures_dir(self, title_id: str) -> Path:
         return self.azahar_data / "load" / "textures" / title_id
-
-    def ui_font(self) -> Path:
-        """The title picker's outline font: the package's copy, or the checkout's (UI_FONT)."""
-        if self.bundled_font is None or not self.bundled_font.exists():
-            raise RuntimeError(f"the picker's font is missing: {self.bundled_font}")
-        return self.bundled_font
 
     def key_font(self) -> Path:
         """port-assets' key-label typeface, which new HUD lettering uses."""
@@ -96,26 +85,19 @@ class Config:
                                "github.com/SomeoneIsWorking/port-assets there or set PORT_ASSETS_DIR")
         return font
 
-    def glyph_set(self) -> Path:
-        """port-assets' Xbox pad glyphs (SVG), which the HUD's button prompts are drawn from."""
-        glyphs = self.port_assets / "sets" / "gamepad-xbox360"
-        if not glyphs.is_dir():
+    def glyph_sets(self) -> tuple[Path, ...]:
+        """port-assets' drawings (SVG) the menus' images are made of: the Xbox pad's glyphs, the
+        key caps, and the HUD's frames."""
+        glyphs = tuple(self.port_assets / "sets" / name for name in ("gamepad-xbox360", "keyboard", "hud"))
+        if not all(folder.is_dir() for folder in glyphs):
             raise RuntimeError(f"no port-assets checkout at {self.port_assets}: clone "
                                "github.com/SomeoneIsWorking/port-assets there or set PORT_ASSETS_DIR")
         return glyphs
 
-    def hud_set(self) -> Path:
-        """port-assets' HUD frames (SVG): the button rings and the rest the play HUD is drawn from."""
-        return self.glyph_set().parent / "hud"
 
-
-# The picker's font, in the checkout: Open Sans Bold (SIL Open Font License 1.1, OpenSans-OFL.txt
-# beside it), from github.com/googlefonts/opensans fonts/ttf.
-UI_FONT = Path("app") / "fonts" / "OpenSans-Bold.ttf"
-# Moves the app's data (saves included) for a test run of the installed shortcut (input_test.py).
+# Moves the app's data (saves included) for a test run of the installed shortcut or of a package
+# (input_test.py).
 APP_DATA_ENV = "Z3D_APP_DATA"
-# Names another folder of mod downloads for a test run.
-MOD_SOURCES_ENV = "Z3D_MOD_SOURCES"
 # Opens the app's loopback channel for the input tests' gamepad (app/src/test_pad.hpp).
 TEST_PAD_ENV = "Z3D_TEST_PAD"
 # The app plays no sound: set for every run a tool makes.
@@ -140,46 +122,16 @@ def _session_env() -> dict[str, str]:
     return {key: found[key] for key in SESSION_KEYS if key in found}
 
 
-# A package's folder of what a checkout builds from source: each game's patch and names, the glyphs.
+# The kit's folder of what a checkout builds from source: each game's patch and names, the glyphs.
 PREBUILT = "prebuilt"
 # The product's name in every file and folder the player sees: the downloads, the package's
 # folder and launcher, the desktop entry and its icon, the macOS bundle.
 PRODUCT = "zelda3d-revamped"
-# The players' data folder keeps the name the first releases gave it, so their saves stay.
-PLAYER_DATA = "z3d"
-# The app's file name inside a package (bin/), which the player never starts.
+# The app's file name in its build tree.
 APP_FILE = "z3d.exe" if sys.platform == "win32" else "z3d"
-# What marks REPO as a package (package.py) and not a checkout.
-PACKAGE_MARK = "package.json"
-# The player's folders, in a package's app data: {"roms": <folder>, "mods": <folder>}.
+# The player's folders, in the app's user folder: {"roms": <folder>, "mods": <folder>}
+# (app/setup/install/player_files.hpp).
 FOLDERS = "folders.json"
-
-
-def _packaged(data_home: Path) -> Config:
-    """A package's layout (package.py): everything beside the tools, the player's data in
-    `user/` inside it when that exists (a portable install), else in their data folder."""
-    portable = REPO / "user"
-    app_data = Path(os.environ.get(APP_DATA_ENV) or (portable if portable.is_dir() else data_home / PLAYER_DATA))
-    folders = json.loads((app_data / FOLDERS).read_text()) if (app_data / FOLDERS).exists() else {}
-    return Config(
-        repo=REPO,
-        mod_sources=Path(os.environ.get(MOD_SOURCES_ENV) or folders.get("mods") or app_data / "mods"),
-        azahar_data=app_data / "Azahar",
-        azahar_config=app_data / "Azahar" / "config",
-        azahar_appimage=None,
-        roms={},
-        azahar_source=None,
-        dependencies=REPO,
-        app_binary=REPO / "bin" / APP_FILE,
-        app_data=app_data,
-        session_env=_session_env(),
-        port_assets=REPO / "assets",
-        # UTF-8 mode: the sets are UTF-8 and Windows reads text in its ANSI code page otherwise.
-        tool_command=(sys.executable, "-I", "-X", "utf8", "-m", "z3dmods.packed"),
-        bundled_font=REPO / "fonts" / UI_FONT.name,
-        libraries=REPO / "lib",
-        packaged=True,
-    )
 
 
 def _checkout_data(data_home: Path) -> Path:
@@ -195,11 +147,6 @@ def _checkout_data(data_home: Path) -> Path:
 def load() -> Config:
     home = Path.home()
     data_home = Path(os.environ.get("XDG_DATA_HOME") or home / ".local/share")
-    if (REPO / PACKAGE_MARK).exists():
-        if sys.platform == "win32":
-            # A Windows player's data is in their roaming app data.
-            return _packaged(Path(os.environ["APPDATA"]))
-        return _packaged(data_home)
     config_home = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
     uv = shutil.which("uv")
     if uv is None:
@@ -209,7 +156,7 @@ def load() -> Config:
     installed = data_home / "opensu/emulators/azahar/installed.json"
     return Config(
         repo=REPO,
-        mod_sources=Path(os.environ.get(MOD_SOURCES_ENV) or env_assets / "downloads"),
+        mod_sources=env_assets / "downloads",
         azahar_data=data_home / "azahar-emu",
         azahar_config=config_home / "azahar-emu",
         azahar_appimage=installed.parent / json.loads(installed.read_text())["file"] if installed.exists() else None,
@@ -221,6 +168,4 @@ def load() -> Config:
         session_env=_session_env(),
         port_assets=Path(os.environ.get("PORT_ASSETS_DIR") or home / "repo" / "shared" / "port-assets"),
         tool_command=(uv, "--directory", str(REPO), "run", "--frozen", "z3dmods"),
-        bundled_font=REPO / UI_FONT,
-        build_boxes=local.get("build_boxes", {}),
     )

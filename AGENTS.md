@@ -13,7 +13,7 @@ Ocarina of Time 3D (USA, 0004000000033500) and Majora's Mask 3D (USA, 0004000000
   source by name, where to get it and its SHA-256, never a path.
 - `tools/z3dmods/`: the maintainer CLI (`uv run --frozen z3dmods ...`).
 - `env-assets/local.json` (gitignored): ROM paths per title ID. `env-assets/downloads/<mod>/`: each
-  third-party download in its own folder; a setup unpacks a .zip or .tar beside it, and a .7z or .rar is unpacked by hand (any layout works: sources are found by hash). `env-assets/backup/`: the player's
+  third-party download in its own folder; a setup unpacks a .zip, .tar or .7z beside it, and a .rar is unpacked by hand (any layout works: sources are found by hash). `env-assets/backup/`: the player's
   Azahar config and data, copied before any change. `decomp/<game>/`: each game's
   decomp as a submodule (`git submodule update --init decomp/oot3d decomp/mm3d`, not recursive):
   guest addresses and RE findings live there, and a finding a change needs is committed to the
@@ -21,7 +21,8 @@ Ocarina of Time 3D (USA, 0004000000033500) and Majora's Mask 3D (USA, 0004000000
 
 ## Commands
 - `uv run --frozen z3dmods rominfo <rom.3ds>`: title, remaster version and `code.bin` hash.
-- `uv run --frozen z3dmods install oot3d mm3d`: install the sets into the player's Azahar.
+- `uv run --frozen z3dmods install oot3d mm3d`: writes the kit (`build/kit`, what the app's setup in
+  `app/setup/` takes from this repository) and has the app make the sets in the player's Azahar.
 - `uv run --frozen z3dmods run <game> <name> <steps...>`: the player's
   Azahar headless in a Gamescope headless session on the player's data; keys go in as XTest events
   on the player's keyboard bindings, frames and RAM come over Azahar's RPC server, and the player's
@@ -36,9 +37,8 @@ Ocarina of Time 3D (USA, 0004000000033500) and Majora's Mask 3D (USA, 0004000000
   where the sets are built too (the user, the same day: building on the Ally is fine; Fedora is
   short on RAM). Each checkout's app, sets and run folders are mirrored to
   `~/agents/zelda3d-revamped/remote/<checkout folder>` there and the run folder comes back.
-  `... z3dmods install <game> --host ally` builds the set there, in the Ally's one shared
-  container (`"build_boxes"` in `env-assets/local.json`; re-harness `machines`,
-  taking its turn in that machine's queue (`~/agents/turn.py`) where it has one). The app builds against the pinned Azahar fork's
+  `... z3dmods install <game> --host ally` has the app make the set there,
+  taking its turn in that machine's queue (`~/agents/turn.py`) where it has one. The app builds against the pinned Azahar fork's
   core (`"azahar_source"` in `env-assets/local.json`), installed once per revision under
   `azahar-core/` in the shared dependency prefix (`Config.dependencies`); see [docs/app.md](docs/app.md). Rebuild the app: `ninja -C build/app`.
 - `... z3dmods play [game]`: the z3d app in a window with the installed sets: its title picker, or
@@ -46,7 +46,7 @@ Ocarina of Time 3D (USA, 0004000000033500) and Majora's Mask 3D (USA, 0004000000
   `... z3dmods shortcut` adds the per-machine desktop shortcut (the picker); `--host ally` builds the
   package and installs it in `~/Games/z3d` on the Ally with its own shortcuts; the player's data there stays.
 - macOS (Apple silicon): the same checkout builds and plays. Needs Homebrew's `cmake ninja
-  sdl3 sdl3_ttf sdl3_image molten-vk vulkan-loader vulkan-headers llvm lld librsvg` (the patch is built
+  sdl3 sdl3_ttf sdl3_image molten-vk vulkan-loader vulkan-headers openssl@3 xz llvm lld librsvg` (the patch is built
   with Homebrew's LLVM, not Apple's clang; glyphs are drawn by rsvg-convert, since Homebrew's
   ImageMagick has no librsvg); the core draws through MoltenVK on the window's
   CAMetalLayer. `z3dmods shortcut` there builds the package and installs it as `/Applications/zelda3d-revamped.app`
@@ -59,8 +59,8 @@ Ocarina of Time 3D (USA, 0004000000033500) and Majora's Mask 3D (USA, 0004000000
   `build/package/zelda3d-revamped-x86_64.AppImage`. macOS: `build/package/zelda3d-revamped.app` and `zelda3d-revamped-macos-arm64.zip`,
   runs with no Homebrew. `--windows`, on Linux: the Windows package cross-built with
   llvm-mingw from `~/repo/shared/target-platform` (pinned in `sources.py`; its libraries under
-  `~/dev/target-platform`), `build/package/windows/zelda3d-revamped` and `zelda3d-revamped-windows-x86_64.zip`; its tools'
-  import check runs under Wine.
+  `~/dev/target-platform`), `build/package/windows/zelda3d-revamped` and `zelda3d-revamped-windows-x86_64.zip`; the app
+  is started once under Wine.
   `--jobs N` sets its ninja jobs.
 - `uv run --frozen z3dmods sources`: on a machine without them, clones the checkouts a package is
   built from (the core, Lucent, setup-ui, bug-report, RmlUi, port-assets) at their pinned revisions and

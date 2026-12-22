@@ -9,6 +9,8 @@
 #include "models/stairs.hpp"
 #include "models/stone_texture.hpp"
 
+#include <optional>
+
 namespace z3d::setup::stairs {
 
 // Whether a stair texture's paint reads as stone. A flight that narrows or bends as it climbs does

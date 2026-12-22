@@ -1,11 +1,13 @@
 // The folder questions: the folder of the player's dumps on the first run, and from the picker's
 // options that and then the folder of their mod downloads, each asked on the shared setup screen
-// (setup-ui) in the game window, chosen in the folder browser and taken by the tools, which keep
-// them in <user>/folders.json and write the library (docs/plans/packed-app.md). Asked again, a
+// (setup-ui) in the game window, chosen in the folder browser and kept with the player's files
+// (setup::PlayerFiles). Asked again, a
 // question the player dismisses keeps its folder.
 #pragma once
 
 #include "app_config.hpp"
+
+#include "install/player_files.hpp"
 
 namespace z3d::app {
 
@@ -14,8 +16,9 @@ class PadInput;
 
 class FolderSetup {
 public:
-  FolderSetup(GameWindow &window, const PadInput &pad, const AppConfig &config)
-      : window_(window), pad_(pad), config_(config) {
+  FolderSetup(GameWindow &window, const PadInput &pad, const AppConfig &config,
+              setup::PlayerFiles &player)
+      : window_(window), pad_(pad), config_(config), player_(player) {
   }
 
   enum class Asking { First, Again };
@@ -26,6 +29,7 @@ private:
   GameWindow &window_;
   const PadInput &pad_;
   const AppConfig &config_;
+  setup::PlayerFiles &player_;
 };
 
 } // namespace z3d::app

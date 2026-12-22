@@ -3,7 +3,7 @@
 // is held where it stopped and shown grey. Left and right (or a click on the other side) move the
 // edge across; A, Start or a click on the selected side picks it, the edge slides out of the
 // window, the picked game plays on and the other is unloaded. X opens the selected game's options,
-// whose last row asks for the games and mods folders again when the picker can change them. A
+// whose last row asks for the games and mods folders again. A
 // game whose set is missing shows its icon and is set up from the player's dump when picked
 // (set_install.hpp). It draws on the canvas it is given (menu_canvas.hpp); the games render off
 // the window meanwhile and are shown from their frames.
@@ -37,8 +37,7 @@ class TitlePicker {
 public:
   // `options` holds one entry per game of the library, in its order; the library has one or two.
   TitlePicker(const MenuCanvas &canvas, GameWindow &window, PadInput &pad,
-              const GameLibrary &library, std::vector<GameOptions> &options, SetInstall &install,
-              bool folders);
+              const GameLibrary &library, std::vector<GameOptions> &options, SetInstall &install);
   ~TitlePicker();
   TitlePicker(const TitlePicker &) = delete;
   TitlePicker &operator=(const TitlePicker &) = delete;
@@ -103,7 +102,6 @@ private:
   const GameLibrary &library_;
   std::vector<GameOptions> &options_;
   SetInstall &install_;
-  bool folders_;
   std::vector<Side> sides_;
   float textHeight_ = 0.0F;
   size_t selected_ = 0;

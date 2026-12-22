@@ -4,26 +4,17 @@
 #include "core/loader/loader.h"
 #include "core/loader/smdh.h"
 
-#include <lucent/json.h>
 #include <lucent/text.h>
 
 #include <cstring>
-#include <fstream>
-#include <iterator>
 #include <stdexcept>
 
 namespace z3d::app {
 namespace {
 
 constexpr int kLargeIcon = 48;
-
-const std::string &member(const lucent::json::Value &entry, std::string_view key) {
-  const lucent::json::Value *value = entry.find(key);
-  if (value == nullptr || value->string() == nullptr) {
-    throw std::runtime_error("library entry wants a string \"" + std::string(key) + "\"");
-  }
-  return *value->string();
-}
+// The set's options, in the kit and in the installed set (tools/z3dmods/options.py MANIFEST).
+constexpr const char *kManifest = "z3d-options.json";
 
 uint32_t rgba(uint16_t rgb565) {
   // A channel's top bits again below it, so its largest value becomes 255.
@@ -59,33 +50,25 @@ void readSmdh(Game &game) {
 
 } // namespace
 
-GameLibrary GameLibrary::load(const std::filesystem::path &path) {
-  std::ifstream file(path);
-  const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-  std::string error;
-  const auto document = lucent::json::parse(text, error);
-  if (!document || document->array() == nullptr) {
-    throw std::runtime_error("library " + path.string() + " is not a JSON array " + error);
-  }
+GameLibrary GameLibrary::load(const setup::Kit &kit, const setup::PlayerFiles &player) {
   GameLibrary library;
-  for (const lucent::json::Value &entry : *document->array()) {
+  for (const setup::GameName &known : setup::kGames) {
+    const setup::GameSet set = setup::GameSet::load(kit, known);
+    const auto dump = player.dumps().find(set.titleId);
+    if (dump == player.dumps().end()) {
+      continue;
+    }
     Game game;
-    game.setup.rom = member(entry, "rom");
-    const lucent::json::Value *textures = entry.find("textures");
-    game.setup.customTextures =
-        textures != nullptr && textures->boolean() != nullptr && *textures->boolean();
-    if (const lucent::json::Value *options = entry.find("options");
-        options != nullptr && options->string() != nullptr) {
-      game.setup.options = *options->string();
-    }
-    if (const lucent::json::Value *inputs = entry.find("inputs");
-        inputs != nullptr && inputs->string() != nullptr) {
-      game.setup.inputs = *inputs->string();
-    }
-    if (const lucent::json::Value *font = entry.find("font");
-        font != nullptr && font->string() != nullptr) {
-      game.setup.menuFont = *font->string();
-    }
+    game.setup.name = known.name;
+    game.setup.rom = dump->second;
+    // The menus' images at least are ours, whether or not the player has a pack.
+    game.setup.customTextures = true;
+    game.setup.options =
+        std::filesystem::path("Azahar") / "load" / "mods" / set.titleId / kManifest;
+    const setup::json::Value manifest =
+        kit.table("prebuilt/" + std::string(known.name) + "/" + kManifest);
+    game.setup.inputs = setup::json::string(setup::json::at(manifest, "inputs"));
+    game.setup.menuFont = known.menuFont;
     readSmdh(game);
     library.games_.push_back(std::move(game));
   }

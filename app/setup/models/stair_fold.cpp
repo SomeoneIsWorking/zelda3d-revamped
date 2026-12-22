@@ -8,6 +8,7 @@
 #include <limits>
 #include <map>
 #include <set>
+#include <iterator>
 
 namespace z3d::setup::stairs {
 namespace {

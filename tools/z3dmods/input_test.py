@@ -35,13 +35,12 @@ from z3dmods import (
     package,
     play,
     shortcut,
-    source_check,
     steps,
     symbols,
 )
 from z3dmods.app_keys import AppKeys
 from z3dmods.config import Config
-from z3dmods.install import GameSet
+from z3dmods.game_set import GameSet
 
 WIDTH, HEIGHT = 1280, 720
 # The scenarios run in a smaller window than WIDTH by HEIGHT.
@@ -824,7 +823,7 @@ def _without_set(cfg: Config, user: Path, out: Path, name: str = SETUP_GAME) -> 
 
 
 def _setup(session: Session, pad: Gamepad) -> None:
-    """A game whose set is missing: the picker says so, A runs the tools' installer on the
+    """A game whose set is missing: the picker says so, A runs the setup on the
     player's dump with its stages on screen, and the game boots with the set it made."""
     session.expect("picker: on")
     session.wait(2)
@@ -1102,13 +1101,13 @@ def _fire_mm3d(session: Session, pad: Gamepad) -> None:
 
 
 def _setup_refused(session: Session, pad: Gamepad) -> None:
-    """A setup the installer refuses: the picker shows why, and A goes back to the tiles."""
+    """A dump the setup refuses: the picker shows why, and A goes back to the tiles."""
     session.expect("picker: on")
     session.wait(2)
     pad.stick(32767, 0, 0.3)
     session.expect("picker: on Majora")
     pad.button("a")
-    session.expect("installer ended with 1", 300)
+    session.expect("refused:", 300)
     session.wait(1)
     session.shot("refused")
     pad.button("a")
@@ -1144,17 +1143,20 @@ def _wrong_dump(cfg: Config, out: Path) -> Config:
     with cfg.rom(title_id).open("rb") as stream:
         data = bytearray(stream.read(dump.offset + dump.exefs_offset + dump.exefs_size))
     data[dump.offset + dump.exefs_offset + 0x1200] ^= 0xFF
-    wrong = out / "dumps" / f"{play.TITLES[SETUP_GAME]} (another revision).3ds"
+    wrong = out / "dumps" / f"{games.TITLES[SETUP_GAME]} (another revision).3ds"
     wrong.parent.mkdir(parents=True)
     wrong.write_bytes(data)
     # The core reads the icon only from an image of the whole size; the rest is a hole.
     os.truncate(wrong, cfg.rom(title_id).stat().st_size)
-    return replace(cfg, roms=cfg.roms | {title_id: wrong})
+    for other, rom in cfg.roms.items():
+        if other != title_id:
+            (wrong.parent / rom.name).symlink_to(rom)
+    return replace(cfg, roms={tid: wrong if tid == title_id else wrong.parent / rom.name for tid, rom in cfg.roms.items()})
 
 
-def _base_mod(cfg: Config) -> Path:
-    """The folder of SETUP_GAME's base mod among the downloads."""
-    base = GameSet.named(cfg.repo, SETUP_GAME).base
+def _base_mod(cfg: Config, name: str = SETUP_GAME) -> Path:
+    """The folder of a game's base mod among the downloads."""
+    base = GameSet.named(cfg.repo, name).base
     return next(p for p in cfg.mod_sources.rglob(base["code_patch"]) if p.is_file()).parent
 
 
@@ -1183,13 +1185,11 @@ def _archived_mod(cfg: Config, out: Path) -> Config:
     game = GameSet.named(cfg.repo, ARCHIVE_GAME)
     mods = out / "mods"
     mods.mkdir(parents=True)
-    unpacked = source_check.find_files(cfg.mod_sources, game.base["name"], game.base["from"],
-                                       game.base["code_patch"], game.base["sha256"])
+    unpacked = _base_mod(cfg, ARCHIVE_GAME)
     download = next(p for p in cfg.mod_sources.iterdir() if unpacked.is_relative_to(p))
-    (archive,) = (p for p in download.iterdir() if p.is_file() and p.name.endswith(source_check.UNPACKED))
+    (archive,) = (p for p in download.iterdir() if p.is_file() and p.name.endswith((".zip", ".tar", ".tar.gz", ".7z")))
     os.link(archive, mods / archive.name)
-    pack = source_check.find_folder(cfg.mod_sources, game.textures["name"], game.textures["from"],
-                                    game.textures["folder"], game.textures["sha256"])
+    pack = next(p for p in cfg.mod_sources.rglob(Path(game.textures["folder"]).name) if p.is_dir())
     shutil.copytree(pack, mods / "textures" / pack.name, copy_function=os.link)
     return replace(cfg, mod_sources=mods)
 
@@ -2177,9 +2177,6 @@ PREPARE = {"slots": _oot3d_slots_file, "menus-keys": _menus_keys_file, "slots-sm
 # Scenarios on the picker as `z3dmods play` starts it, on the test's own user folder.
 PICKER = {"menu-pad": _menu_pad, "setup": _setup, "setup-wrong-dump": _setup_refused, "setup-missing-mod": _setup_download,
           "setup-different-mod": _setup_download, "setup-archive": _setup_archive}
-# The picker scenarios whose tools start on app data of their own, so that nothing was
-# downloaded before them.
-FRESH_DOWNLOADS = ("setup-missing-mod", "setup-different-mod")
 # The player's files a picker scenario runs on, when they are not the config's.
 FILES = {"setup-wrong-dump": _wrong_dump, "setup-missing-mod": _missing_mod, "setup-different-mod": _different_mod,
          "setup-archive": _archived_mod}
@@ -2221,16 +2218,12 @@ def _session(cfg: Config, scenario: str, out: Path) -> Session:
             name = DIRECT_GAME[scenario]
             (out / "presents").mkdir(parents=True)
             args = app.launch_args(cfg, GameSet.named(cfg.repo, name), user, 1) + [
-                "--title", play.TITLES[name], "--app-id", play.DESKTOP_ID, "--record", str(out / "presents")]
+                "--title", games.TITLES[name], "--app-id", play.DESKTOP_ID, "--record", str(out / "presents")]
         return Session(out, args, keys,
                        size=SIZES.get(scenario, (WIDTH, HEIGHT)), unpaced=scenario in UNPACED)
     if scenario in PICKER:
         files = FILES[scenario](cfg, out) if scenario in FILES else cfg
-        # The picker's tools are a program of their own: they are told the test's downloads.
-        env = {config.MOD_SOURCES_ENV: str(files.mod_sources)}
-        if scenario in FRESH_DOWNLOADS:
-            env[config.APP_DATA_ENV] = str(out / "data")
-        return Session(out, play.launch_args(files, None, user), keys, env, unpaced=scenario in UNPACED)
+        return Session(out, play.launch_args(files, None, user), keys, unpaced=scenario in UNPACED)
     entry = Path.home() / ".local/share/applications" / f"{play.DESKTOP_ID}.desktop"
     if not entry.exists():
         raise RuntimeError(f"{entry} is missing; run z3dmods shortcut")

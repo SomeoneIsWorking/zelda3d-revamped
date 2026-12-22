@@ -1,5 +1,5 @@
 # Our own messages for the pause menu the patch draws (tools/z3dmods/menu_text.py,
-# docs/plans/single-screen-menu-mockups.md). Markup is gmsg.py's: {25:1} A, {25:2} B, {25:5} L,
+# docs/plans/single-screen-menu-mockups.md). Markup is app/setup/formats/gmsg.hpp's: {25:1} A, {25:2} B, {25:5} L,
 # {25:6} R (decomp/mm3d docs/message.md). The words are the game's own where it has them.
 
 # "Select Item": its entry bytes are a label's.

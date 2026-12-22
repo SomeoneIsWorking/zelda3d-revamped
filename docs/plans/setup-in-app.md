@@ -14,7 +14,7 @@ C++, on every platform. Packages carry no Python: the app is the whole product. 
 
 ## What moves
 
-What `z3dmods.packed` runs today (`folders`, `setup`), about 8,000 lines of Python:
+What the Python tools did up to v0.9.0, about 8,000 lines:
 
 - Containers and formats: CCI/NCCH/RomFS and `.code` LZ (`ctr`), LzS (`lzs`), GAR, CTXB, ZSI rooms
   and scene collision (`zsi`), CMB models (`cmb`), BPS and IPS patches, QBF and GZFX fonts, QM and
@@ -32,7 +32,7 @@ What stays Python: the maintainer tools (builds, packages, the harness, the inpu
 ## Rules for the move
 
 - One implementation. Each module moves whole and its Python copy is deleted in the same change; the
-  maintainer tools that need a moved step call the app's `--setup` mode, never a second copy.
+  maintainer tools that need a moved step call the app's `--set-up` mode, never a second copy.
 - Proof per module: the C++ output matches the Python output byte for byte on both dumps, for every
   non-image file. Resampled images are checked by eye on the screen that shows them, since filters
   differ in rounding.
@@ -62,8 +62,8 @@ What the setup takes from us comes as a *kit*, one folder in the package made by
 sets and tables at their repository paths with TOML as JSON, each game's patch as built, the decomp's
 names and values, the glyphs drawn. The app needs no compiler, decomp, TOML or SVG reader.
 
-The Python modules stay the reference while the parts land, and are all deleted in the change that
-switches the picker over.
+The Python modules were the reference while the parts landed, and were all deleted in the change that
+switched the picker over.
 
 ## Progress
 
@@ -110,4 +110,14 @@ switches the picker over.
   code, our patch and the exheader written. Every changed room, and the six choices of stairs (OoT3D's 393 files in
   4.4 s, MM3D's 277 in 2.5 s): too quick to keep between setups, so the room cache
   goes. All equal to the Python's sets byte for byte. The whole setup is one
-  call (`setUp`). Left: that call compared whole, the app on it, the packages without Python.
+  call (`setUp`), equal to the Python's in both games (OoT3D's 635 mod and 2,200 texture files, MM3D's
+  509 and 1,666; only the records' digests differ), in 23.4 s and 30.7 s.
+- 2026-12-22: the app runs it (`app/src/set_install`), on its first run and from the picker, and without
+  a window for the maintainer's `install` (`--set-up`). The Python setup is gone, some 7,000 lines, with
+  `tool_process`, the Windows launcher and the bundled Python.
+- 2026-12-22: the packages without Python. Linux: 86 MB unpacked (171 before), AppImage 33 MB (53); MM3D's set made
+  by the packaged app with no mods folder, the base mod downloaded. Windows, under Wine: 70 MB, zip 29 MB (46); its
+  MM3D set of 2,176 files is the Linux one's, the images equal by pixels (they are packed by another zlib). Both
+  games' sets made on the Ally by `install`.
+- Left: the picker's own setup by the input test (`setup` and its failures) and a package's first run on the Ally,
+  a macOS package, and Android's ([0092](0092-android-and-touch.md)).

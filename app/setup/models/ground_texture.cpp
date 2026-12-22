@@ -10,6 +10,7 @@
 #include <cmath>
 #include <numeric>
 #include <tuple>
+#include <optional>
 
 namespace z3d::setup::ground {
 namespace {

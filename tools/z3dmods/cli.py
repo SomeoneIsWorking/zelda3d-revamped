@@ -25,12 +25,12 @@ from z3dmods import (
     package_mac,
     package_windows,
     play,
-    setup,
     shortcut,
     sources,
     steps,
     system_config,
 )
+from z3dmods.game_set import GameSet
 
 
 def rominfo(args: argparse.Namespace) -> None:
@@ -51,21 +51,17 @@ def rominfo(args: argparse.Namespace) -> None:
 
 def install_set(args: argparse.Namespace) -> None:
     cfg = config.load()
+    kit.write(cfg, kit.folder(cfg))
     if args.host:
         harness_host.RemoteHost(cfg, args.host).install(cfg, args.games)
         return
     for name in args.games:
-        game = install.GameSet.named(cfg.repo, name)
-        print(f"{name}: installed into {install.install(cfg, game)}")
-
-
-def setup_game(args: argparse.Namespace) -> None:
-    setup.setup(config.load(), args.rom, args.user)
+        print(f"{name}: installed into {install.install(cfg, name)}")
 
 
 def run_steps(args: argparse.Namespace) -> None:
     cfg = config.load()
-    game = install.GameSet.named(cfg.repo, args.game)
+    game = GameSet.named(cfg.repo, args.game)
     out = cfg.repo / "scratch" / "runs" / args.name
     if args.harness:
         # A run shows the checkout as it is: the app is brought up to date first (an unchanged one
@@ -95,7 +91,7 @@ def input_check(args: argparse.Namespace) -> None:
 
 def check_pack(args: argparse.Namespace) -> None:
     cfg = config.load()
-    game = install.GameSet.named(cfg.repo, args.game)
+    game = GameSet.named(cfg.repo, args.game)
     checked = pack_check.run(args.dump, cfg.textures_dir(game.title_id), args.out, args.worst)
     for item in checked:
         if item.off:
@@ -139,15 +135,11 @@ def main() -> None:
     info = commands.add_parser("rominfo", help="print title, revision and code hashes of a .3ds")
     info.add_argument("images", nargs="+", type=Path)
     info.set_defaults(run=rominfo)
-    inst = commands.add_parser("install", help="install a game's mod set into Azahar")
+    inst = commands.add_parser("install", help="make a game's mod set with the app's setup, from a kit written now, into Azahar")
     inst.add_argument("games", nargs="+", choices=["oot3d", "mm3d"])
-    inst.add_argument("--host", help="build and install it on this ssh host instead, from this checkout as it is, "
+    inst.add_argument("--host", help="make it on this ssh host instead, "
                       "for run --harness --host there")
     inst.set_defaults(run=install_set)
-    made = commands.add_parser("setup", help="install the set of a dump's game into a z3d app user folder; the app's picker runs this")
-    made.add_argument("--user", type=Path, required=True, help="the app's user folder (holds Azahar/)")
-    made.add_argument("rom", type=Path)
-    made.set_defaults(run=setup_game)
     run = commands.add_parser("run", help="run the player's Azahar headless through scripted steps")
     run.add_argument("game", choices=["oot3d", "mm3d"])
     run.add_argument("name", help="run folder under scratch/runs/")

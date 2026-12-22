@@ -13,7 +13,7 @@ from typing import Self
 
 from z3dmods import app, harness_host, system_config
 from z3dmods.config import Config
-from z3dmods.install import GameSet
+from z3dmods.game_set import GameSet
 
 FPS = 60
 # Azahar's Settings::NativeButton order: the bits of the app's `input` command.

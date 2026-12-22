@@ -1,14 +1,13 @@
 """The z3d package for macOS (Apple silicon): `zelda3d-revamped.app`, whose Contents/Resources is the package
 folder package.py describes, and the zip of it a release carries.
 
-    Contents/MacOS/zelda3d-revamped  the launcher: Resources/python/bin/python3 -I -m z3dmods.packed play
-    Contents/Resources/bin/z3d  the app, built on this Mac against Homebrew's libraries
+    Contents/MacOS/zelda3d-revamped  the app, built on this Mac against Homebrew's libraries
     Contents/Resources/lib/     the core, the Vulkan loader, MoltenVK and every Homebrew library they
                                 and the app link, each named @rpath/<file> so the bundle needs no Homebrew
-    Contents/Resources/vulkan/  MoltenVK's driver file, which the launcher hands the loader
+    Contents/Resources/vulkan/  MoltenVK's driver file, which the app hands the loader
+                                (app/src/package_files.cpp offerVulkan)
 
-The core and SDL open Vulkan as libvulkan.dylib, which dyld finds in lib/ on the library fallback
-path config.app_env sets. Everything is signed ad hoc.
+The core and SDL open Vulkan as libvulkan.dylib, which dyld finds in lib/ on the app's run path. Everything is signed ad hoc.
 """
 
 from __future__ import annotations
@@ -24,13 +23,6 @@ from z3dmods.config import Config
 ZIP = f"{config.PRODUCT}-macos-arm64.zip"
 # Where Homebrew installs on Apple silicon; a library linked from anywhere else is the system's.
 HOMEBREW = "/opt/homebrew"
-LAUNCHER = """#!/bin/sh
-# z3d: opens the title picker, which asks for your folders on its first run.
-here=$(cd "$(dirname "$0")/../Resources" && pwd)
-# The bundled Vulkan loader finds the bundled MoltenVK through this driver file.
-export VK_DRIVER_FILES="$here/vulkan/icd.d/MoltenVK_icd.json"
-exec "$here/python/bin/python3" -I -m z3dmods.packed play "$@"
-"""
 # MoltenVK's driver file for the loader, relative to Resources/vulkan/icd.d.
 DRIVER = """{
     "file_format_version": "1.0.0",
@@ -43,9 +35,14 @@ DRIVER = """{
 """
 
 
+def _flags(cfg: Config) -> list[str]:
+    # Homebrew keeps its OpenSSL off the default paths, beside the system's.
+    return [*sources.package_flags(cfg), f"-DOPENSSL_ROOT_DIR={HOMEBREW}/opt/openssl@3"]
+
+
 # The package's own core and app, built with sources.package_flags apart from the development build (app.HOST).
 BUILDER = app.Builder(f"{app.TOOLCHAIN}-package", lambda cfg: cfg.repo / "build" / "package-app",
-                      lambda _cfg, command: subprocess.run(command, check=True), sources.package_flags)
+                      lambda _cfg, command: subprocess.run(command, check=True), _flags)
 
 
 def _run(*command: str) -> str:
@@ -120,7 +117,7 @@ def _bundle_libraries(binary: Path, core: Path, out: Path, licenses: Path) -> No
     drivers = out.parent / "vulkan" / "icd.d"
     drivers.mkdir(parents=True)
     (drivers / "MoltenVK_icd.json").write_text(DRIVER)
-    _run("install_name_tool", "-add_rpath", "@executable_path/../lib", str(binary))
+    _run("install_name_tool", "-add_rpath", "@executable_path/../Resources/lib", str(binary))
     for path in copied.values():
         _run("install_name_tool", "-add_rpath", "@loader_path", str(path))
     for keg in sorted(k for k in kegs if k is not None):
@@ -150,21 +147,17 @@ def folder(cfg: Config) -> Path:
 
 def build(cfg: Config, bundle: Path) -> Path:
     """Builds `bundle` (the .app) from this checkout, replacing an earlier one, and the zip beside it."""
-    resources = shortcut.mac_bundle(bundle, cfg.repo / "app" / "icon" / "z3d.svg", LAUNCHER)
-    (resources / "bin").mkdir()
-    binary = resources / "bin" / "z3d"
-    shutil.copy2(app.current_binary(cfg, BUILDER), binary)
+    resources = shortcut.mac_bundle(bundle, cfg.repo / "app" / "icon" / "z3d.svg")
+    program = bundle / "Contents" / "MacOS" / config.PRODUCT
+    shutil.copy2(app.current_binary(cfg, BUILDER), program)
     core = next(app.core_prefix(cfg, BUILDER).glob("lib*/libazahar_core*.dylib"))
     print("package: bundling libraries", flush=True)
-    _bundle_libraries(binary, core, resources / "lib", resources / "licenses")
-    print("package: Python, the tools and the sets", flush=True)
-    interpreter = package.contents(cfg, resources)
-    # uv names libpython by the folder it unpacked it into, here inside this bundle; the
-    # interpreter does not link it, and an extension that does finds it through @rpath.
-    for library in (resources / "python" / "lib").glob("libpython*.dylib"):
-        if not library.is_symlink():
-            _run("install_name_tool", "-id", f"@rpath/{library.name}", str(library))
-    package.finish(cfg, resources, interpreter)
+    _bundle_libraries(program, core, resources / "lib", resources / "licenses")
+    package.app_contents(cfg, resources)
+    # What was renamed runs only once it is signed again, and the kit's keys are the app's own.
+    _sign(bundle)
+    print("package: the kit", flush=True)
+    package.finish(cfg, resources, [str(program)])
     print("package: signing", flush=True)
     _sign(bundle)
     archive = bundle.with_name(ZIP)

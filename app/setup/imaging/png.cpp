@@ -12,6 +12,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string_view>
+#include <cmath>
 
 namespace z3d::setup {
 namespace {

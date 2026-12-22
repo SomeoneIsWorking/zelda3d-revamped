@@ -1,8 +1,8 @@
 // Lawn grass (docs/plans/3d-vegetation.md): the install's marker model, one tuft of white blades
-// in the lawn's material (tools/z3dmods/lawn.py), drawn once a frame after the actors, lit as the
+// in the lawn's material (app/setup/models/lawn.hpp), drawn once a frame after the actors, lit as the
 // rooms are. The z3d app's renderer draws that draw once a tuft of the scene's lawn; the link
 // block tells the app the marker's vertices, the scene, and what each draw's blades bend from.
-// Ivy's marker (tools/z3dmods/ivy.py), a leaf and a stem step in the climbable cards' material, is
+// Ivy's marker (app/setup/vegetation/ivy.hpp), a leaf and a stem step in the climbable cards' material, is
 // drawn the same way right after it, once a leaf or step of one of the scene's ivy tables: its ivy
 // (the climbing walls' and the moss's hanging stems as ivy) while the climbing_vines choice is Ivy,
 // else its hanging stems alone; none in a scene with neither (vine_walls.cpp's scenes table).

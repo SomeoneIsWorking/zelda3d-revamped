@@ -38,39 +38,38 @@ only. It links the core's shared library, so it is GPL-2.0-or-later as linked. T
 | `option <id> <value>` | sets a game option and writes the patch's block (Options below) |
 | `patch on` / `patch off` / `textures on` / `textures off` | swaps the running game's mods (Hotswap below) |
 
-Flags (`src/app_config.hpp`): `--user`, then either `--rom` with `--textures` and `--options <json>`, or `--library <json>` and
-`--font <ttf>` for the picker (never `--hidden`); `--title`, `--app-id`, `--resolution`, `--hidden`,
+Flags (`src/app_config.hpp`): `--user`, then either `--rom` with `--textures` and `--options <json>`, or `--kit <folder>`,
+`--font <ttf>` and `--assets <folder>` for the picker (never `--hidden`), which `--roms` and `--mods` tell the player's folders;
+with neither it is a package's app and finds those beside itself (`src/package_files`); `--title`, `--app-id`, `--resolution`, `--hidden`,
 `--dump-textures` (the core writes every texture without a replacement as PNG under
 `<user>/Azahar/dump/textures/<title id>/`; `z3dmods run ... --harness --dump-textures`),
 `--record <dir>` (the window's play: every present's top screen, in-betweens included, as
 `<dir>/<index>.png`, written on a thread of its own by `src/frame_recorder`; `z3dmods inputtest
 interp-textures` and `interp-textures-mm3d` record File 1's scene loading with the window's
 asynchronous custom textures, at render scale 1 so the writes keep up).
-`tools/z3dmods/app.py` derives a game's from its set: textures when it has a
-pack, render scale 1 for the tools and 3 for play. `play.py` writes the library,
-`<user>/library.json`, an array of `{"rom", "textures", "options", "font"}` per set (and
-`"inputs"` in a package), and takes its font from the checkout (`app/fonts/OpenSans-Bold.ttf`, Open Sans Bold under the
+`tools/z3dmods/app.py` derives a game's from its set. `play.py` passes the picker the checkout's kit
+(`build/kit`), dumps and downloads, and the font `app/fonts/OpenSans-Bold.ttf` (Open Sans Bold under the
 SIL Open Font License 1.1).
 
-Setup: `--tools <program> [<argument>]...` (the rest of the command line) is the tools as the
-picker runs them (`play.py` passes `Config.tool_command`), each run a child process whose
-printed lines it reads (`src/tool_process`); a tool's refusal is its lines that start with "! ".
-- `<tools> setup --user <user> <dump>` makes a game's set. `SetInstall` (`src/set_install`) asks
-  for it when the options manifest is missing from the user folder, or when its `"inputs"` is
-  not the library entry's (a set made by another package, plans/packed-app.md). Until a wanted
-  set is made the picker keeps that game on default options and does not read its manifest, which
-  an older package may have written in another format. The picker shows
-  the setup's last line until it ends, then boots the game; when it fails it shows the refusal,
-  shrunk until it fits, until A.
-- `<tools> folders --user <user> --roms <folder>` and `--mods <folder>` take the player's
-  folders. With an empty library the picker opens `FolderSetup` (`src/folder_setup`) first: the
+Setup (`app/setup/`, [plans/setup-in-app.md](plans/setup-in-app.md)):
+- `SetInstall` (`src/set_install`) asks for a game's set when the options manifest is missing from the
+  user folder, or when its `"inputs"` is not the kit's (a set made by another package,
+  plans/packed-app.md), and makes it on a thread of its own. Until a wanted set is made the picker
+  keeps that game on default options and does not read its manifest, which an older package may have
+  written in another format. The picker shows the setup's stage until it ends, then boots the game;
+  when it fails it shows the refusal, shrunk until it fits, until A. A window closed meanwhile ends the
+  setup at its next piece of work, the last set as it was.
+- `--set-up <game>` with `--kit` and `--user` makes the set without a window, a line a stage
+  (`z3dmods install`).
+- With no dump known the picker opens `FolderSetup` (`src/folder_setup`) first: the
   shared setup screen (`shared/setup-ui`, drawn with the picker's renderer and fed the window's
   events) asks for the dump folder (the mods folder only from the options: a setup downloads the
   base mods it has no copy of, docs/plans/packed-app.md). Its button opens `FolderBrowser`
   (`src/folder_browser`): the folders of one place as rows with its files listed under them; Up
   and Down pick a row, A opens it, B goes to the parent, X or Start takes the folder shown, a
   click opens a row, F10 or Guide gives up. A name too long for its line loses its middle. A folder
-  the tools refuse (no dump of either game in it) stays on the screen with the reason.
+  without a dump of either game stays on the screen with the reason. `setup::PlayerFiles` keeps the
+  answers in `<user>/folders.json`.
 - The options' rows scroll to keep the selected one above the footer. Display ends with
   "Fullscreen" (`WindowMode`, `<user>/window.json`, on unless the player turned it off), the
   same switch F11 and Alt+Enter flip anywhere in the window.
@@ -626,9 +625,9 @@ it on that machine instead (`tools/z3dmods/host_install.py`): `~/Games/z3d/` is 
 `~/ROM/3DS/`), the mod downloads in `user/mods/`, the sets its picker makes from them and the
 app's saves (copied from here only when the host has none). `user/` without the sets and the
 downloads is copied to `~/Games/z3d-backups/user-<time>.tar` first. Its menu and Desktop entries
-run the package's launcher. Re-run it after a change.
+run the package's app. Re-run it after a change.
 
-- First run, 2026-11-14, `z3dmods inputtest first-run` (the package's launcher on an empty data
+- First run, 2026-11-14, `z3dmods inputtest first-run` (the package's program on an empty data
   folder, a pad, a key and a click) and `first-run-appimage` (the same from the AppImage): the
   screen asks "Where are your 3DS games?"; A opens the browser on the home folder; an empty
   folder taken with X comes back as "No dump of Ocarina of Time 3D or Majora's Mask 3D is in

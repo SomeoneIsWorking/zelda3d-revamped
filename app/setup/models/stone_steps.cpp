@@ -6,6 +6,8 @@
 #include <cmath>
 #include <map>
 #include <set>
+#include <iterator>
+#include <optional>
 
 namespace z3d::setup::stairs {
 namespace {

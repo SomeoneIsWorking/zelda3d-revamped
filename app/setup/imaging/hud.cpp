@@ -20,6 +20,8 @@
 #include <stdexcept>
 #include <utility>
 #include <vector>
+#include <iterator>
+#include <cmath>
 
 namespace z3d::setup {
 namespace {

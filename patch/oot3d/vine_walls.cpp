@@ -1,7 +1,7 @@
 // The climbing vine walls (docs/plans/3d-vegetation.md): the player's choice of how they show
 // (options.toml's climbing_vines), the pack's card alone with its joins fixed or ivy grown over it,
 // and the install's scenes table of which scenes have ivy and hanging stems
-// (tools/z3dmods/vine_walls.py). The ivy is drawn over the card by the lawn's pass
+// (app/setup/vegetation/painting.hpp). The ivy is drawn over the card by the lawn's pass
 // (lawn_grass.cpp); the link block tells the app the choice, by which it selects the pack's
 // variant that hides the card's painting under the ivy (app/src/vine_host.hpp).
 #include "options.hpp"
@@ -22,12 +22,12 @@ namespace {
 enum Style : uint8_t { kCard = 0, kIvy = 1, kStyles = 2 };
 
 inline constexpr char kScenesPath[] = "rom:/vines/scenes.bin";
-// The scenes table: a byte a scene id (vine_walls.py's SCENE_BYTES).
+// The scenes table: a byte a scene id (app/setup/vegetation/painting.hpp's SCENE_BYTES).
 inline constexpr int32_t kSceneBytes = 256;
 
 class VineWalls {
 public:
-  // What the install made for the play state's scene (vine_walls.py's scenes table); 0 for none.
+  // What the install made for the play state's scene (app/setup/vegetation/painting.hpp's scenes table); 0 for none.
   uint8_t scene(uint8_t *play) {
     if (!scenesRead_) {
       scenesRead_ = true;

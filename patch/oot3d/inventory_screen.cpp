@@ -1,6 +1,6 @@
 // Our inventory. The item screen keeps its book, BACK, tabs, cursor and items, drawn by its model
 // and layouts over two layouts of ours from the screen's sheet (menu_pieces.hpp, drawn by
-// tools/z3dmods/menu_art.py): a slate panel nine-sliced around the grid and a rounded cell under
+// app/setup/imaging/menu_art.hpp): a slate panel nine-sliced around the grid and a rounded cell under
 // each of its items. pause_screens.cpp moves the screen's own panel and tabs' bar off the screen,
 // BACK into the bottom left corner; the grid's place is item_grid.cpp's.
 #include "inventory_screen.hpp"

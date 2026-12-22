@@ -1,7 +1,7 @@
 // The single-screen menus' canvas: layouts of the game's own kind in four pools, the menu atlas's
 // pieces (tools/z3dmods/menu_atlas.py, shared with MM3D's menus), the game's item icons, the
 // glyphs of the game's text font from a white copy of its static glyph texture
-// (tools/z3dmods/text.py, menu_sheet) and the message text's prompt icons from its own sheet.
+// (app/setup/imaging/text.hpp, menu_sheet) and the message text's prompt icons from its own sheet.
 // The text is the game's message file's (patch/oot3d/menu_text.toml adds ours), laid out with the
 // font's own advances (font_atlas.hpp). Decomp docs/pause.md and docs/message.md.
 #include "menu_canvas.hpp"
@@ -19,7 +19,7 @@ using SetIconFn = void (*)(void *layout, int32_t node, int32_t item);
 using QmFindFn = const uint8_t *(*)(const void *file, uint32_t number);
 using QmAtFn = const uint8_t *(*)(const void *file, uint32_t offset);
 
-// The white copy of the static glyph texture (text.py's menu_sheet): sixteen cells a row.
+// The white copy of the static glyph texture (app/setup/imaging/text.hpp's menu_sheet): sixteen cells a row.
 inline constexpr char kFontSheet[] = "rom:/menu/z3d_font.ctxb";
 inline constexpr float kFontSheetSide = 256.0F;
 inline constexpr float kGlyphCell = 16.0F;
@@ -27,7 +27,7 @@ inline constexpr uint32_t kGlyphColumns = 16;
 // The message text's prompt icons' sheet (decomp z3Dmessage.hpp MESSAGE_ICON_*).
 inline constexpr char kIconSheet[] = "rom:/message/parts.ctxb";
 inline constexpr float kIconSheetSize[2] = {256.0F, 128.0F};
-// A message's codes: a prefix, the code, its argument bytes (tools/z3dmods/qm.py, from the game's
+// A message's codes: a prefix, the code, its argument bytes (app/setup/formats/qm.hpp, from the game's
 // table at 0x4D6708); a line break, the end and a prompt icon.
 inline constexpr uint8_t kPrefix = 0x7F;
 inline constexpr uint8_t kCodeEnd = 0x00;

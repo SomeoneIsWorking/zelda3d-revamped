@@ -17,8 +17,8 @@ namespace z3d::app {
 
 // The file of a set's art in a port-assets copy, and the art drawn at a size; null when the
 // file is missing or unreadable (SDL_GetError says why). The caller destroys the surface.
-[[nodiscard]] std::filesystem::path setArtFile(const std::filesystem::path &assets, std::string_view set,
-                                               std::string_view name);
+[[nodiscard]] std::filesystem::path setArtFile(const std::filesystem::path &assets,
+                                               std::string_view set, std::string_view name);
 [[nodiscard]] SDL_Surface *loadSetArt(const std::filesystem::path &assets, std::string_view set,
                                       std::string_view name, int width, int height);
 
@@ -29,7 +29,7 @@ inline constexpr const char *kKeySet = "keyboard";
 inline constexpr const char *kKeyCap = "cap";
 inline constexpr const char *kWideCap = "cap_wide";
 inline constexpr float kWideCapAspect = 1.5F;
-// The texture pack's variant with key caps for the game's prompts (tools/z3dmods/install.py).
+// The texture pack's variant with key caps for the game's prompts (app/setup/install/setup.hpp).
 inline constexpr const char *kKeyTextureVariant = "keyboard";
 
 // The glyph of each pad button a prompt can name.
@@ -60,8 +60,9 @@ inline constexpr std::array kPadGlyphs{
 }
 
 // The cap of each mouse button a prompt can name (SDL_BUTTON_*), in the key set.
-inline constexpr std::array kMouseCaps{std::pair{uint8_t{SDL_BUTTON_LEFT}, std::string_view("mouse_left")},
-                                       std::pair{uint8_t{SDL_BUTTON_RIGHT}, std::string_view("mouse_right")},
-                                       std::pair{uint8_t{SDL_BUTTON_MIDDLE}, std::string_view("mouse_middle")}};
+inline constexpr std::array kMouseCaps{
+    std::pair{uint8_t{SDL_BUTTON_LEFT}, std::string_view("mouse_left")},
+    std::pair{uint8_t{SDL_BUTTON_RIGHT}, std::string_view("mouse_right")},
+    std::pair{uint8_t{SDL_BUTTON_MIDDLE}, std::string_view("mouse_middle")}};
 
 } // namespace z3d::app

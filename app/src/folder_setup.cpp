@@ -3,7 +3,8 @@
 #include "folder_browser.hpp"
 #include "game_window.hpp"
 #include "menu_canvas.hpp"
-#include "tool_process.hpp"
+
+#include "base/refused.hpp"
 
 #include <SDL3/SDL.h>
 #include <lucent/log.h>
@@ -21,9 +22,10 @@ namespace z3d::app {
 namespace {
 
 struct Ask {
-  // The tools' flag that takes the folder (tools/z3dmods/packed.py `folders`), and its name.
+  // The app's flag for the same folder.
   const char *flag;
-  const char *name;
+  const std::filesystem::path &(setup::PlayerFiles::*kept)() const;
+  void (setup::PlayerFiles::*take)(const std::filesystem::path &);
   const char *message;
   const char *label;
   const char *hint;
@@ -38,11 +40,12 @@ constexpr const char *kFooter = "A or Enter: choose the folder";
 constexpr const char *kFooterAgain =
     "A or Enter: choose the folder. B or Esc: keep the one you have.";
 constexpr std::array kAsks{
-    Ask{"--roms", "roms", "Where are your 3DS games?",
-        "The folder with your game dumps (.3ds or .cci)",
+    Ask{"--roms", &setup::PlayerFiles::roms, &setup::PlayerFiles::takeRoms,
+        "Where are your 3DS games?", "The folder with your game dumps (.3ds or .cci)",
         "Zelda3D: Revamped plays Ocarina of Time 3D and Majora's Mask 3D from your own dumps.",
         "Your games folder"},
-    Ask{"--mods", "mods", "Where are your mod downloads?", "The folder with your mod downloads",
+    Ask{"--mods", &setup::PlayerFiles::mods, &setup::PlayerFiles::takeMods,
+        "Where are your mod downloads?", "The folder with your mod downloads",
         "Optional: a texture pack, or a base mod you downloaded yourself. Setting a game up "
         "downloads the base mods it has no copy of. A .zip, .tar or .7z left there is unpacked "
         "for you.",
@@ -60,25 +63,14 @@ std::filesystem::path home() {
   return path.has_filename() ? path : path.parent_path();
 }
 
-// The folder the tools hold for `what`; empty when none is set.
-std::string kept(const Ask &what, const AppConfig &config) {
-  std::vector<std::string> command = config.tools;
-  command.insert(command.end(),
-                 {"folders", "--user", lucent::text::utf8(config.userDir), "--kept", what.name});
-  ToolProcess tool;
-  tool.start(command);
-  tool.wait();
-  return tool.exitCode() == 0 ? tool.lastLine() : std::string();
-}
-
 // False when the window closes before the question is answered.
 bool ask(const Ask &what, FolderSetup::Asking asking, GameWindow &window, const PadInput &pad,
-         const AppConfig &config) {
+         const AppConfig &config, setup::PlayerFiles &player) {
   const MenuCanvas canvas(window, config);
   setup_ui::Config screen;
   screen.title = kTitle;
   screen.message = what.message;
-  const std::string now = kept(what, config);
+  const std::string now = lucent::text::utf8((player.*what.kept)());
   screen.hint = now.empty() ? std::string(what.hint) : kNow + now + "\n" + what.hint;
   lucent::info("menu", "folders: {} is {}", what.flag, now.empty() ? "not set" : now);
   screen.footer = asking == FolderSetup::Asking::Again ? kFooterAgain : kFooter;
@@ -86,20 +78,15 @@ bool ask(const Ask &what, FolderSetup::Asking asking, GameWindow &window, const 
   screen.placement = setup_ui::Placement::Adopt;
   screen.browse_label = kBrowse;
   screen.again_label = kAgain;
-  setup_ui::Session session(
-      screen, setup_ui::SessionOptions{}, [&](const std::vector<setup_ui::StagedFile> &chosen) {
-        std::vector<std::string> command = config.tools;
-        command.insert(command.end(), {"folders", "--user", lucent::text::utf8(config.userDir),
-                                       what.flag, lucent::text::utf8(chosen.front().path)});
-        ToolProcess tool;
-        tool.start(command);
-        tool.wait();
-        if (tool.exitCode() == 0) {
-          return std::string();
-        }
-        return tool.failure().empty() ? "The tools ended with " + std::to_string(tool.exitCode())
-                                      : tool.failure();
-      });
+  setup_ui::Session session(screen, setup_ui::SessionOptions{},
+                            [&](const std::vector<setup_ui::StagedFile> &chosen) {
+                              try {
+                                (player.*what.take)(chosen.front().path);
+                                return std::string();
+                              } catch (const setup::Refused &refused) {
+                                return std::string(refused.what());
+                              }
+                            });
   setup_ui::ViewOptions options;
   options.font_path = lucent::text::utf8(config.font);
   options.host_renderer = canvas.renderer();
@@ -149,7 +136,7 @@ bool FolderSetup::run(Asking asking) {
   // The first run asks for the dumps alone: the mods folder holds only what the player adds.
   const std::span asks = asking == Asking::First ? std::span(kAsks).first(1) : std::span(kAsks);
   return std::ranges::all_of(asks, [this, asking](const Ask &what) {
-    return ask(what, asking, window_, pad_, config_);
+    return ask(what, asking, window_, pad_, config_, player_);
   });
 }
 

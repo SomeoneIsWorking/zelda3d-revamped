@@ -13,12 +13,13 @@ namespace z3d::app {
 
 // What one game boots with.
 struct GameSetup {
+  // Its set's name (setup::kGames); empty for a direct launch.
+  std::string name;
   std::filesystem::path rom;
   bool customTextures = false;
   // The installed patch's z3d-options.json (game_options.hpp), relative to the user folder.
   std::filesystem::path options;
-  // What the tools would make the set from now (tools/z3dmods/set_inputs.py); empty for a set
-  // that is kept as it is.
+  // What the set would be made from now (the kit's options manifest, tools/z3dmods/set_inputs.py).
   std::string inputs;
   // The game's text typeface for the screens that look like its menus: a file beside --font, which
   // is used when this is empty.
@@ -30,17 +31,18 @@ struct GameSetup {
 };
 
 struct AppConfig {
-  // A direct launch; without it the window opens the title picker over `library`.
+  // A direct launch; without it the window opens the title picker over the player's dumps.
   std::optional<GameSetup> game;
   // A direct launch's option choices, set before the game boots: --option <id>=<value>.
   std::vector<std::pair<std::string, uint8_t>> options;
-  // The tools' list of games (game_library.hpp) and the picker's outline font.
-  std::filesystem::path library;
+  // What the setup takes from us (setup::Kit), and the picker's outline font.
+  std::filesystem::path kit;
   std::filesystem::path font;
-  // The tools' program and arguments (tools/z3dmods), which the picker runs to set up a game
-  // whose set is missing (set_install.hpp) and to take the player's folders (folder_setup.hpp).
-  // Everything after --tools on the command line.
-  std::vector<std::string> tools;
+  // The player's folders when they are given here and not chosen in the window.
+  std::filesystem::path roms;
+  std::filesystem::path mods;
+  // --set-up <game>: make that game's set, a line a stage, and leave.
+  std::string setUp;
   // A port-assets copy (sets/, fonts/), which the play HUD and the picker's hints draw from; a
   // direct launch without one draws no HUD.
   std::filesystem::path assets;
@@ -72,11 +74,15 @@ struct AppConfig {
   bool unpaced = false;
 
   // z3d --keys
+  // Without --rom and --kit it is a package's app: what it needs is beside it (package_files.hpp),
+  // and the player's data is there in user/ when that exists, else in their data folder.
+  // z3d [--roms <dir>] [--mods <dir>]
   // z3d --user <dir> (--rom <3ds> [--textures] [--options <json>] [--option
-  // <id>=<value>]... [--assets <dir>] | --library <json> --font <ttf> --assets <dir>)
+  // <id>=<value>]... [--assets <dir>] | --kit <dir> --font <ttf> --assets <dir> [--roms <dir>]
+  // [--mods <dir>])
   //     [--title t] [--app-id id] [--resolution n] [--hidden] [--dump-textures] [--record <dir>]
-  //     [--tools <program> [<argument>]...]
-  // Environment: Z3D_TEST_PAD, Z3D_SILENT, Z3D_UNPACED.
+  // z3d --set-up <oot3d|mm3d> --user <dir> --kit <dir> [--roms <dir>] [--mods <dir>]
+  // Environment: Z3D_APP_DATA (a package's data folder), Z3D_TEST_PAD, Z3D_SILENT, Z3D_UNPACED.
   [[nodiscard]] static AppConfig parse(int argc, char **argv);
 };
 

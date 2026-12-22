@@ -93,7 +93,7 @@ label = "Skip Kaepora Gaebora's talks"
 default = false
 
 # The climbing vine walls (docs/plans/3d-vegetation.md): the pack's card alone with its joins
-# fixed, or leafy ivy grown over the card with its painting hidden (tools/z3dmods/ivy.py). Both are
+# fixed, or leafy ivy grown over the card with its painting hidden (app/setup/vegetation/ivy.hpp). Both are
 # installed side by side, so a change shows at once (patch/oot3d/vine_walls.cpp and
 # lawn_grass.cpp, app/src/vine_host.hpp and lawn_host.hpp).
 [[option]]

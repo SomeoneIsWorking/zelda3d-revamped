@@ -14,6 +14,7 @@
 #include <set>
 #include <stdexcept>
 #include <vector>
+#include <iterator>
 
 namespace z3d::setup {
 namespace {

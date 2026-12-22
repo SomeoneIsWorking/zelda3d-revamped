@@ -65,8 +65,8 @@ def _mac_icon(svg: Path, icns: Path) -> None:
         subprocess.run(["iconutil", "-c", "icns", str(iconset), "-o", str(icns)], check=True)
 
 
-def mac_bundle(bundle: Path, svg: Path, launcher: str) -> Path:
-    """A macOS app at `bundle` whose executable is the shell script `launcher`; returns its
+def mac_bundle(bundle: Path, svg: Path) -> Path:
+    """A macOS app at `bundle` whose executable the caller puts at Contents/MacOS/<PRODUCT>; returns its
     Contents/Resources, which the caller fills."""
     contents = bundle / "Contents"
     if bundle.exists():
@@ -87,9 +87,6 @@ def mac_bundle(bundle: Path, svg: Path, launcher: str) -> Path:
         "<key>LSApplicationCategoryType</key><string>public.app-category.games</string>\n"
         "<key>NSHighResolutionCapable</key><true/>\n"
         "</dict></plist>\n")
-    executable = contents / "MacOS" / config.PRODUCT
-    executable.write_text(launcher)
-    executable.chmod(0o755)
     return contents / "Resources"
 
 

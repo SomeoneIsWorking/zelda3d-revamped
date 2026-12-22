@@ -1,5 +1,5 @@
 # Henriko Magnifico OoT3D 4K 5.0a, 1080p variant: images drawn off the game's layout
-# (tools/z3dmods/pack_fixes.py).
+# (app/setup/imaging/pack_fixes.hpp).
 
 # The treasure chest (docs/issues/chest-textures.md): the middle column is drawn narrow and the
 # strip right of it wide and 5 texels high, so the lid's band took the column's edge and the

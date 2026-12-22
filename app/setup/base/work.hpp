@@ -6,11 +6,23 @@
 #include <functional>
 #include <iterator>
 #include <future>
+#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <vector>
 
 namespace z3d::setup {
+
+// Thrown out of work the app has abandoned.
+struct Abandoned : std::runtime_error {
+  Abandoned() : std::runtime_error("the app is leaving") {
+  }
+};
+
+// The app is leaving: work under way ends with Abandoned at its next item, and none begins again.
+void abandonWork();
+// Throws Abandoned once it has been.
+void checkAbandoned();
 
 // Calls work(0) to work(count - 1), each once, on every core, and returns when all are done. The
 // first exception is thrown here. A call from inside such work runs its own work itself.

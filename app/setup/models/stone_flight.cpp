@@ -5,6 +5,7 @@
 #include <limits>
 #include <map>
 #include <tuple>
+#include <iterator>
 
 namespace z3d::setup::stairs {
 namespace {

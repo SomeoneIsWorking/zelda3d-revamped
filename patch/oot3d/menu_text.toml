@@ -1,5 +1,5 @@
 # Our own messages for the single-screen pause menus the patch draws (tools/z3dmods/menu_text.py,
-# docs/plans/oot3d-single-screen.md). Markup is qm.py's: {24:06} A, {24:07} B, {24:08} X, {24:09} Y,
+# docs/plans/oot3d-single-screen.md). Markup is app/setup/formats/qm.hpp's: {24:06} A, {24:07} B, {24:08} X, {24:09} Y,
 # {24:0a} L, {24:0b} R (decomp/oot3d docs/message.md). The words are the game's own where it has
 # them. Numbered past the game's last message, 0x8125.
 first = 0x9000

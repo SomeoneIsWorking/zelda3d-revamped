@@ -1,79 +1,45 @@
 """The z3d package for Linux: one folder that plays and sets games up with nothing else installed
 but the desktop's own libraries (docs/plans/packed-app.md).
 
-    zelda3d-revamped    the launcher: `python/bin/python3 -I -m z3dmods.packed play`
+    zelda3d-revamped    the app, which finds the rest beside itself (app/src/package_files.hpp)
     AppRun, zelda3d-revamped.desktop, zelda3d-revamped.svg
                         what makes the folder an AppDir; `appimage` packs it into one file
-    bin/z3d, lib/       the app and every library it links but the C and C++ runtimes, built
-                        in a container of an older distribution (build_container.py)
-    python/             a relocatable CPython (uv's), with the locked wheels in its site-packages
-    tools/z3dmods/      these tools; the app runs `z3dmods.packed folders` and `setup`
-    sets/, patch/       the sets and each patch's tables (options, HUD, overlay)
-    prebuilt/<game>/    our patch built for the set's base, and the decomp's names the tools read
-    prebuilt/glyphs/    port-assets' pad glyphs, key caps and HUD rings drawn for the menu textures, and the stone stairs' stone
-    assets/, fonts/     port-assets' glyphs and key typeface, the picker's font
+    lib/                every library the app links but the C and C++ runtimes, built in a container
+                        of an older distribution (build_container.py)
+    kit/                what the app's own setup takes from us (kit.py)
+    assets/, fonts/     port-assets' glyphs and key typeface, the menus' fonts
     SOURCE.txt          the commit of every checkout the build was made from (the GPL's source)
     licenses/           the licence of everything in it that is not ours
 
 Nothing third-party that is not ours to give is in it: no game data, no mod. The player's data
-is `user/` inside the folder when that exists, else their data folder (config.py); an AppImage
-is read-only, so it always uses the data folder.
+is `user/` inside the folder when that exists, else their data folder; an AppImage is read-only,
+so it always uses the data folder.
 """
 
 from __future__ import annotations
 
-import json
+import hashlib
 import os
 import re
 import shutil
 import subprocess
-from dataclasses import dataclass
 from pathlib import Path
 
-from z3dmods import (
-    app,
-    build_container,
-    config,
-    glyphs,
-    hud,
-    patch_build,
-    play,
-    shortcut,
-    source_check,
-    sources,
-    stairs_stone,
-    symbols,
-)
+from z3dmods import app, build_container, config, kit, play, shortcut, sources
 from z3dmods.config import Config
-from z3dmods.install import GameSet
 
-PYTHON = "3.12.16"
-# What a relocatable CPython carries that the tools never import.
-PYTHON_UNUSED = ("include", "share", "lib/tcl*", "lib/tk*", "lib/itcl*", "lib/thread*", "lib/libtcl*", "lib/libtk*",
-                 "lib/python*/test", "lib/python*/tkinter", "lib/python*/idlelib", "lib/python*/ensurepip",
-                 "lib/python*/turtledemo", "lib/python*/lib2to3", "lib/python*/config-*", "lib/pkgconfig",
-                 # Windows' layout.
-                 "tcl", "Lib/test", "Lib/tkinter", "Lib/idlelib", "Lib/ensurepip", "Lib/turtledemo", "Lib/lib2to3")
 # The libraries the app takes from the desktop: the C and C++ runtimes, which a package cannot
 # stand in for. Every other one it links comes along (the font, text and image libraries with
 # what they need). Vulkan is not linked: the core opens the desktop's loader.
 DESKTOP_LIBRARIES = ("linux-vdso", "ld-linux", "libc.", "libm.", "libgcc_s", "libstdc++")
-# What python-build-standalone's sysconfig names as its prefix, where uv writes the folder it
-# installed into.
-PYTHON_PREFIX = "/install"
 APPIMAGE = f"{config.PRODUCT}-x86_64.AppImage"
-LAUNCHER = """#!/bin/sh
-# Zelda3D: Revamped: opens the title picker, which asks for your folders on its first run.
-here=$(dirname "$(readlink -f "$0")")
-exec "$here/python/bin/python3" -I -m z3dmods.packed play "$@"
-"""
 SOURCE = """z3d links Azahar's core (GPL-2.0-or-later), so this build as a whole is under the GPL
 (licenses/azahar/license.txt). Our own files are MIT (LICENSE). Its source, each at the commit
 this build was made from:
   https://github.com/SomeoneIsWorking/zelda3d-revamped at {revision}
 {sources}
-azahar is the core, with its submodules; lucent, setup-ui, bug-report and RmlUi are built into bin/z3d;
-port-assets is assets/ and what prebuilt/glyphs/ is drawn from.
+azahar is the core, with its submodules; lucent, setup-ui, bug-report and RmlUi are built into the app;
+port-assets is assets/ and what kit/prebuilt/glyphs/ is drawn from.
 lib/ holds SDL3, SDL3_ttf and SDL3_image built from the release tarballs that
 packaging/Containerfile names, and Ubuntu 24.04's own builds of the rest (apt source <package>).
 """
@@ -82,19 +48,18 @@ LICENSES = """The licences of what this package holds that is not ours.
 azahar/             the core, lib/libazahar_core.so: license.txt (GPL-2.0), and under externals/
                     the libraries its source tree carries, of which the core builds in a part
 lucent/, setup-ui/, bug-report/, RmlUi/
-                    built into bin/z3d
+                    built into the app
 SDL3/, SDL3_ttf/, SDL3_image/
                     lib/libSDL3*.so
 ubuntu/<package>    the other libraries in lib/, each Ubuntu 24.04 package's copyright file
-python/             python/: CPython (also python/lib/python*/LICENSE.txt); the wheels keep
-                    theirs in python/lib/python*/site-packages/*.dist-info
 appimage-runtime    the AppImage's own first bytes: github.com/AppImage/type2-runtime
                     (MIT), release {runtime}
-assets/LICENSE      port-assets' glyphs (MIT), which prebuilt/glyphs/ is drawn from
+assets/LICENSE      port-assets' glyphs (MIT), which kit/prebuilt/glyphs/ is drawn from
 assets/fonts/OFL.txt
-                    port-assets' Noto Sans key lettering (SIL Open Font License 1.1)
+                    port-assets' Noto Sans key lettering, also in kit/assets/fonts (SIL Open Font
+                    License 1.1)
 fonts/OFL.txt       Open Sans, the picker's font (SIL Open Font License 1.1)
-sets/fonts/*-OFL.txt
+kit/sets/fonts/*-OFL.txt
                     Arimo and Jost, the games' text fonts, one weight of each also in fonts/ for
                     the options (SIL Open Font License 1.1)
 """
@@ -106,59 +71,6 @@ def _run(*command: str) -> str:
     return subprocess.run(command, check=True, capture_output=True, text=True).stdout
 
 
-@dataclass(frozen=True)
-class Python:
-    """The CPython a package carries: uv's relocatable build for the package's platform."""
-    # What `uv python install` is asked for.
-    request: str
-    # The interpreter and the site-packages folder, in its folder.
-    interpreter: str
-    site: str | None
-    # The platform uv picks wheels for when the interpreter cannot run here; None for this machine's.
-    wheels: str | None = None
-    # What runs the interpreter here.
-    runner: tuple[str, ...] = ()
-
-
-HOST_PYTHON = Python(PYTHON, "bin/python3", None)
-WINDOWS_PYTHON = Python(f"cpython-{PYTHON}-windows-x86_64-none", "python.exe", "Lib/site-packages",
-                        "x86_64-pc-windows-msvc", ("wine",))
-
-
-def _python(out: Path, python: Python) -> Path:
-    """A relocatable CPython in `out`/python with the locked wheels; returns its interpreter."""
-    staging = out / "python-install"
-    _run("uv", "python", "install", python.request, "--no-bin", "--install-dir", str(staging))
-    (installed,) = (p for p in staging.glob("cpython-*") if not p.is_symlink())
-    installed.rename(out / "python")
-    shutil.rmtree(staging)
-    for pattern in PYTHON_UNUSED:
-        for path in (out / "python").glob(pattern):
-            shutil.rmtree(path) if path.is_dir() else path.unlink()
-    interpreter = out / "python" / python.interpreter
-    requirements = out / "requirements.txt"
-    _run("uv", "export", "--frozen", "--no-dev", "--no-emit-project", "--directory", str(config.REPO),
-         "--format", "requirements-txt", "-o", str(requirements))
-    site = out / "python" / python.site if python.site else next((out / "python" / "lib").glob("python*/site-packages"))
-    target = (["--python-platform", python.wheels, "--python-version", PYTHON] if python.wheels
-              else ["--python", str(interpreter)])
-    _run("uv", "pip", "install", *target, "--target", str(site), "--require-hashes", "-r", str(requirements))
-    requirements.unlink()
-    # The wheels' console scripts (numpy's f2py) start with this interpreter's path, and the app
-    # runs none of them.
-    for scripts in (site / "bin", site / "Scripts"):
-        if scripts.is_dir():
-            shutil.rmtree(scripts)
-    # uv runs the interpreter to ask what it is, which leaves bytecode naming this folder.
-    for cache in list((out / "python").rglob("__pycache__")):
-        shutil.rmtree(cache)
-    # The tools stay beside the sets they read (config.REPO is two folders above them).
-    (site / "z3d.pth").write_text(Path(os.path.relpath(out / "tools", site)).as_posix() + "\n")
-    for built in (out / "python" / "lib").glob("python*/_sysconfigdata_*.py"):
-        built.write_text(built.read_text().replace(str(installed), PYTHON_PREFIX))
-    return interpreter
-
-
 def _libraries(cfg: Config, binary: Path, core: Path, out: Path, licenses: Path) -> None:
     """The libraries `binary` links in the build container, copied out of it into `out`, and
     their licences into `licenses`: the ones built into the image as they installed theirs,
@@ -166,11 +78,17 @@ def _libraries(cfg: Config, binary: Path, core: Path, out: Path, licenses: Path)
     out.mkdir()
     (licenses / "ubuntu").mkdir(parents=True)
     shutil.copyfile(core, out / core.name)
-    linked = []
-    for line in build_container.output(cfg, ["ldd", str(binary)]).splitlines():
+    # The app's run path names the package's lib/, where the core is not yet: it is asked by itself.
+    needed = "".join(build_container.output(cfg, ["ldd", str(file)]) for file in (binary, core))
+    found = {}
+    for line in needed.splitlines():
         name, _, rest = line.strip().partition(" => ")
-        if not name.startswith((*DESKTOP_LIBRARIES, core.stem)) and rest.startswith("/"):
-            linked.append(rest.split()[0])
+        if not name.startswith((*DESKTOP_LIBRARIES, core.stem)):
+            if rest.startswith("/"):
+                found[name] = rest.split()[0]
+            elif "not found" in rest:
+                raise RuntimeError(f"{binary.name} links {name}, which the build image lacks")
+    linked = sorted(found.values())
     build_container.run(cfg, ["cp", "-L", *linked, str(out)])
     build_container.run(cfg, ["cp", "-r", "/usr/local/share/licenses/.", str(licenses)])
     packaged = [path for path in linked if not path.startswith("/usr/local/")]
@@ -185,7 +103,7 @@ def license_files(folder: Path) -> list[Path]:
                   and p.suffix.lower() in ("", ".txt", ".md", ".gplv2", ".gplv3"))
 
 
-def _licenses(cfg: Config, out: Path, python: Path) -> None:
+def _licenses(cfg: Config, out: Path) -> None:
     """The licences of the sources the build was made from, and the package's list of them."""
     for source in sources.SOURCES:
         folder = source.folder(cfg)
@@ -200,9 +118,6 @@ def _licenses(cfg: Config, out: Path, python: Path) -> None:
             kept = out / "azahar" / "externals" / folder.relative_to(externals) / file.name
             kept.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(file, kept)
-    (out / "python").mkdir()
-    shutil.copyfile(next(python.glob("LICENSE.txt"), None) or next((python / "lib").glob("python*/LICENSE.txt")),
-                    out / "python" / "LICENSE.txt")
     (out / "README.txt").write_text(LICENSES.format(runtime=sources.RUNTIME_RELEASE))
 
 
@@ -228,16 +143,14 @@ def _check_floor(out: Path) -> None:
         raise RuntimeError(f"these need a glibc newer than {floor}: {', '.join(newer)}")
 
 
-def _check_private(cfg: Config, out: Path) -> None:
+def check_private(cfg: Config, out: Path) -> None:
     """Refuses a package that names this machine: a file holding the home folder's path, the
-    dump folder's or a download's, or bytecode, which records where it was compiled. A GitHub
-    runner's home folder names no one, and the wheels built on those runners (Pillow's macOS
-    libraries) hold it, so there it is left out."""
+    dump folder's or a download's. A GitHub runner's home folder names no one, so there it is left out."""
     home = [] if os.environ.get("GITHUB_ACTIONS") == "true" else [str(Path.home()).encode()]
     private = [*home, *(str(rom.parent).encode() for rom in cfg.roms.values()), str(cfg.mod_sources).encode()]
     found = []
     for path in sorted(p for p in out.rglob("*") if p.is_file() and not p.is_symlink()):
-        if path.suffix == ".pyc" or any(word in path.read_bytes() for word in private):
+        if any(word in path.read_bytes() for word in private):
             found.append(str(path.relative_to(out)))
     if found:
         raise RuntimeError(f"these name this machine's folders: {', '.join(found)}")
@@ -247,7 +160,7 @@ def _runtime(cfg: Config) -> Path:
     runtime = sources.runtime(cfg)
     if not runtime.exists():
         raise RuntimeError(f"the AppImage runtime is missing: uv run --frozen z3dmods sources fetches {runtime}")
-    if source_check.digest(runtime) != sources.RUNTIME_SHA256:
+    if hashlib.sha256(runtime.read_bytes()).hexdigest() != sources.RUNTIME_SHA256:
         raise RuntimeError(f"{runtime} is not release {sources.RUNTIME_RELEASE}'s runtime")
     return runtime
 
@@ -275,66 +188,46 @@ def folder(cfg: Config) -> Path:
     return cfg.repo / "build" / "package" / config.PRODUCT
 
 
-def contents(cfg: Config, out: Path, python: Python = HOST_PYTHON) -> Path:
-    """What a package holds on every platform, written into `out`: the tools and their Python,
-    the sets, the prebuilt patches and glyphs, the fonts, the sources and our licences. Returns
-    the interpreter."""
-    shutil.copytree(cfg.repo / "tools" / "z3dmods", out / "tools" / "z3dmods",
-                    ignore=shutil.ignore_patterns("__pycache__"))
-    shutil.copytree(cfg.repo / "sets", out / "sets")
-    for name in play.TITLES:
-        game = GameSet.named(cfg.repo, name)
-        (out / "patch" / name).mkdir(parents=True)
-        for table in (cfg.repo / "patch" / name).glob("*.toml"):
-            shutil.copyfile(table, out / "patch" / name / table.name)
-        built = out / config.PREBUILT / name
-        patch_build.save(patch_build.build(cfg.repo, name, game.payload, cfg.repo / "build" / "patch" / name), built)
-        symbols.save(symbols.load(cfg.repo, name), built / symbols.PACKAGED)
-    glyphs.save(cfg.glyph_set(), out / config.PREBUILT / glyphs.FOLDER)
-    glyphs.save(cfg.glyph_set().parent / hud.KEY_SET, out / config.PREBUILT / glyphs.FOLDER)
-    glyphs.save(cfg.hud_set(), out / config.PREBUILT / glyphs.FOLDER)
-    glyphs.save(stairs_stone.STONE_SVG.parent, out / config.PREBUILT / glyphs.FOLDER)
+def app_contents(cfg: Config, out: Path) -> None:
+    """What the app reads on every platform beside the kit, written into `out`: port-assets' drawings
+    and fonts, the menus' fonts, the sources and our licences."""
     for part in ("sets", "fonts"):
         shutil.copytree(cfg.port_assets / part, out / "assets" / part)
     shutil.copyfile(cfg.port_assets / "LICENSE", out / "assets" / "LICENSE")
     (out / "fonts").mkdir()
-    for font in cfg.ui_font().parent.glob("*.ttf"):
+    fonts = (cfg.repo / app.UI_FONT).parent
+    for font in fonts.glob("*.ttf"):
         shutil.copyfile(font, out / "fonts" / font.name)
-    shutil.copyfile(cfg.ui_font().with_name("OpenSans-OFL.txt"), out / "fonts" / "OFL.txt")
+    shutil.copyfile(fonts / "OpenSans-OFL.txt", out / "fonts" / "OFL.txt")
     shutil.copyfile(cfg.repo / "app" / "icon" / "z3d.svg", out / shortcut.ICON)
     shutil.copyfile(cfg.repo / "LICENSE", out / "LICENSE")
     built_from = "\n".join(f"  {source.url} at {sources.built_from(source.folder(cfg))}" for source in sources.SOURCES)
     (out / "SOURCE.txt").write_text(SOURCE.format(revision=sources.built_from(cfg.repo), sources=built_from))
-    interpreter = _python(out, python)
-    _licenses(cfg, out / "licenses", out / "python")
-    return interpreter
+    _licenses(cfg, out / "licenses")
 
 
-def finish(cfg: Config, out: Path, interpreter: Path, python: Python = HOST_PYTHON) -> None:
-    """Marks `out` a whole package once its tools import, and refuses one naming this machine."""
-    revision = _run("git", "-C", str(cfg.repo), "rev-parse", "HEAD").strip()
-    # The mark comes last: a folder with it is a whole package.
-    (out / config.PACKAGE_MARK).write_text(json.dumps({"revision": revision, "azahar": app.AZAHAR_REVISION}) + "\n")
-    _run(*python.runner, str(interpreter), "-I", "-B", "-c", "import z3dmods.packed")
-    _check_private(cfg, out)
+def finish(cfg: Config, out: Path, program: list[str]) -> None:
+    """Writes the kit for the package's app, which `program` starts here on the package's own
+    libraries, and refuses a package naming this machine."""
+    environment = {key: value for key, value in os.environ.items() if key != "LD_LIBRARY_PATH"}
+    keys = subprocess.run([*program, "--keys"], check=True, capture_output=True, text=True, env=environment).stdout
+    kit.write(cfg, out / "kit", keys)
+    check_private(cfg, out)
 
 
 def build(cfg: Config, out: Path) -> Path:
     """Builds the Linux package folder `out` from this checkout, replacing an earlier one."""
     if out.exists():
         shutil.rmtree(out)
-    (out / "bin").mkdir(parents=True)
-    binary = app.current_binary(cfg, build_container.BUILDER)
-    shutil.copy2(binary, out / "bin" / binary.name)
+    out.mkdir(parents=True)
+    program = out / config.PRODUCT
+    shutil.copy2(app.current_binary(cfg, build_container.BUILDER), program)
     core = next(app.core_prefix(cfg, build_container.BUILDER).glob("lib*/libazahar_core.so"))
-    _libraries(cfg, binary, core, out / "lib", out / "licenses")
-    launcher = out / config.PRODUCT
-    launcher.write_text(LAUNCHER)
-    launcher.chmod(0o755)
+    _libraries(cfg, program, core, out / "lib", out / "licenses")
     # What makes the folder an AppDir: its entry point, desktop entry and icon.
-    (out / "AppRun").symlink_to(launcher.name)
-    (out / f"{play.DESKTOP_ID}.desktop").write_text(shortcut.desktop_entry(launcher.name))
-    interpreter = contents(cfg, out)
+    (out / "AppRun").symlink_to(program.name)
+    (out / f"{play.DESKTOP_ID}.desktop").write_text(shortcut.desktop_entry(program.name))
+    app_contents(cfg, out)
     _check_floor(out)
-    finish(cfg, out, interpreter)
+    finish(cfg, out, [str(program)])
     return out

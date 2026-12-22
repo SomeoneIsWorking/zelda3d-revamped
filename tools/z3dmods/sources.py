@@ -48,7 +48,7 @@ def _azahar(cfg: Config) -> Path:
 
 SOURCES = (
     Source("azahar", "https://github.com/SomeoneIsWorking/azahar", app.AZAHAR_REVISION, _azahar, submodules=True),
-    Source("lucent", "https://github.com/SomeoneIsWorking/lucent", "f6424e17190d7ae50591fc44fa9a77f7e6b51ffb",
+    Source("lucent", "https://github.com/SomeoneIsWorking/lucent", "42f200d9615a2ffcb9607bb5c35c6dd6777e9f82",
            _home("lucent")),
     Source("setup-ui", "https://github.com/SomeoneIsWorking/setup-ui", "068d38d7481fb7c92afc335bfd75f0a2bb9dd2e7",
            _home("setup-ui")),
@@ -56,21 +56,23 @@ SOURCES = (
            _home("bug-report")),
     Source("RmlUi", "https://github.com/mikke89/RmlUi", "ba95ffe8bfb6370efb2cdcca927eaad4710c5413", _home("RmlUi")),
     Source("port-assets", "https://github.com/SomeoneIsWorking/port-assets",
-           "0ec00f3150a8706b43fbb6dbe653d91f7bc9f6ff", lambda cfg: cfg.port_assets),
+           "140c856630c4717b0f668717128526d9c7e6c426", lambda cfg: cfg.port_assets),
     # The Windows toolchain and libraries (package_windows.py).
     Source("target-platform", "https://github.com/SomeoneIsWorking/target-platform",
-           "0fc13233f16ae0a3c71514bfc39413a994978ae9", _home("target-platform")),
+           "e064da5aa54132f8dc30e6ea0adf31456eca3d93", _home("target-platform")),
 )
 
 
-def package_flags(cfg: Config) -> list[str]:
+def package_flags(cfg: Config, run_path: str | None = None) -> list[str]:
     """CMake flags that keep this machine's folders out of what a package holds: a source file is
-    named from its checkout, and the app has no run path (each package finds its libraries itself)."""
+    named from its checkout, and what is built has `run_path` alone, or none."""
     home = Path.home()
     named = {app.azahar_source(cfg): "azahar", cfg.repo: "z3d", cfg.dependencies / "azahar-core": "azahar-core",
              **{home / checkout: name for name, checkout in HOME_CHECKOUTS.items()}, home: "builder"}
     maps = " ".join(f"-ffile-prefix-map={folder}={name}" for folder, name in named.items())
-    return [f"-DCMAKE_C_FLAGS={maps}", f"-DCMAKE_CXX_FLAGS={maps}", "-DCMAKE_SKIP_RPATH=ON"]
+    run = (["-DCMAKE_SKIP_RPATH=ON"] if run_path is None
+           else ["-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON", f"-DCMAKE_INSTALL_RPATH={run_path}"])
+    return [f"-DCMAKE_C_FLAGS={maps}", f"-DCMAKE_CXX_FLAGS={maps}", *run]
 
 
 def folder(cfg: Config, name: str) -> Path:

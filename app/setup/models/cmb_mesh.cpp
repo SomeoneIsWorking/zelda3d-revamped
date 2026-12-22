@@ -2,6 +2,7 @@
 #include "models/cmb_layout.hpp"
 
 #include <set>
+#include <algorithm>
 
 namespace z3d::setup::cmb {
 namespace {

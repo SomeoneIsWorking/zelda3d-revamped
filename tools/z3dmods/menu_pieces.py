@@ -1,4 +1,4 @@
-"""Where our own menu pieces (menu_art.py) sit in their sheets: the game set's HUD table's "ui"
+"""Where our own menu pieces (app/setup/imaging/menu_art.hpp) sit in their sheets: the game set's HUD table's "ui"
 cells. The patch gets a generated `menu_pieces.hpp` with each piece's cell in its sheet's pixels,
 named after the piece and, for a tab, its word (kMenuPieceTabGear)."""
 

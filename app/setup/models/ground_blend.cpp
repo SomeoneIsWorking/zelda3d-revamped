@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <tuple>
+#include <iterator>
 
 namespace z3d::setup::ground {
 namespace {

@@ -8,6 +8,9 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # The SomeoneIsWorking/azahar core, installed once per revision (tools/z3dmods/app.py).
 find_package(AzaharCore CONFIG REQUIRED)
 set(LUCENT_ROOT "$ENV{HOME}/repo/lucent" CACHE PATH "Shared Lucent checkout")
+# The setup unpacks the players' archives and downloads a missing base mod.
+set(LUCENT_BUILD_ZIP ON)
+set(LUCENT_BUILD_ONLINE ON)
 add_subdirectory("${LUCENT_ROOT}" "${CMAKE_BINARY_DIR}/lucent" EXCLUDE_FROM_ALL)
 # Windows links SDL3 in, so the app imports only DLLs Windows ships.
 if(WIN32)
@@ -18,6 +21,8 @@ endif()
 find_package(SDL3 REQUIRED CONFIG COMPONENTS ${Z3D_SDL3_LINKAGE})
 find_package(SDL3_ttf REQUIRED CONFIG)
 find_package(SDL3_image REQUIRED CONFIG)
+# The set's maker: the player's mods built from their own files, after SDL3_image.
+add_subdirectory(setup)
 # The shared first-run screen (RmlUi from the checkout beside it), after SDL3.
 set(SETUP_UI_ROOT "$ENV{HOME}/repo/shared/setup-ui" CACHE PATH "Shared setup-ui checkout")
 add_subdirectory("${SETUP_UI_ROOT}" "${CMAKE_BINARY_DIR}/setup-ui" EXCLUDE_FROM_ALL)
@@ -47,7 +52,7 @@ add_executable(z3d
   src/prompt_art.cpp
   src/folder_setup.cpp
   src/folder_browser.cpp
-  src/tool_process.cpp
+  src/package_files.cpp
   src/set_install.cpp
   src/game_window.cpp
   src/window_mode.cpp
@@ -80,14 +85,11 @@ add_executable(z3d
   src/mod_swap.cpp
   src/player.cpp)
 target_sources(z3d PRIVATE $<IF:$<BOOL:${WIN32}>,src/term_signal_windows.cpp,src/term_signal_posix.cpp>)
-target_link_libraries(z3d PRIVATE AzaharCore::azahar_core lucent SDL3::SDL3 SDL3_ttf::SDL3_ttf SDL3_image::SDL3_image setup_ui::setup_ui bug_report::bug_report)
+target_link_libraries(z3d PRIVATE AzaharCore::azahar_core z3d_setup_install lucent SDL3::SDL3 SDL3_ttf::SDL3_ttf SDL3_image::SDL3_image setup_ui::setup_ui bug_report::bug_report)
 target_include_directories(z3d PRIVATE "${Z3D_RMLUI_BACKENDS}")
 target_compile_definitions(z3d PRIVATE RMLUI_SDL_VERSION_MAJOR=3)
 target_compile_options(z3d PRIVATE -Wall -Wextra -Werror)
 if(WIN32)
   # The game's window with no console; SDL_main.h gives it WinMain.
   set_target_properties(z3d PROPERTIES WIN32_EXECUTABLE ON)
-  add_executable(z3d_launcher WIN32 launcher/windows_launcher.cpp)
-  target_compile_options(z3d_launcher PRIVATE -Wall -Wextra -Werror -municode)
-  target_link_options(z3d_launcher PRIVATE -municode)
 endif()

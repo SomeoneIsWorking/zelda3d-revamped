@@ -9,6 +9,7 @@
 #include <fstream>
 #include <stdexcept>
 #include <vector>
+#include <cstring>
 
 namespace z3d::setup::ctr {
 namespace {
