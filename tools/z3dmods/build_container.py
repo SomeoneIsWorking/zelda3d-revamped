@@ -18,6 +18,8 @@ IMAGE = "localhost/z3d-package-build"
 CONTAINERFILE = "packaging/Containerfile"
 # The image's distribution, in the name of the core's prefix.
 TOOLCHAIN = "clang-ubuntu24.04"
+# The container's own compiler cache, under the home folder: its clang is not the host's.
+CCACHE = ".cache/zelda3d-revamped/ccache"
 # The newest glibc the image links against: what a desktop must have (package.py checks it).
 GLIBC_FLOOR = (2, 39)
 
@@ -37,9 +39,13 @@ def _command(cfg: Config, command: list[str]) -> list[str]:
     home = Path.home()
     cores = cfg.dependencies / "azahar-core"
     cores.mkdir(parents=True, exist_ok=True)
-    mounts = [f"{cfg.repo}:{cfg.repo}", f"{cores}:{cores}", f"{app.azahar_source(cfg)}:{app.azahar_source(cfg)}:ro",
+    cache = home / CCACHE
+    cache.mkdir(parents=True, exist_ok=True)
+    mounts = [f"{cfg.repo}:{cfg.repo}", f"{cores}:{cores}", f"{cache}:{cache}", f"{app.azahar_source(cfg)}:{app.azahar_source(cfg)}:ro",
               *(f"{home / checkout}:{home / checkout}:ro" for checkout in sources.HOME_CHECKOUTS.values())]
-    words = ["podman", "run", "--rm", "--userns=keep-id", "--security-opt", "label=disable", "-e", f"HOME={home}"]
+    words = ["podman", "run", "--rm", "--userns=keep-id", "--security-opt", "label=disable", "-e", f"HOME={home}",
+             "-e", f"CCACHE_DIR={cache}", "-e", f"CCACHE_BASEDIR={home}", "-e", "CCACHE_NOHASHDIR=1",
+             "-e", "CCACHE_MAXSIZE=5G"]
     for mount in mounts:
         words += ["-v", mount]
     return [*words, image(cfg), *command]

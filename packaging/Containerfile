@@ -65,3 +65,8 @@ RUN set -eu; \
         -DSDLIMAGE_BACKEND_STB=ON -DSDLIMAGE_PNG_LIBPNG=ON -DSDLIMAGE_WEBP=OFF \
         -DSDLIMAGE_AVIF=OFF -DSDLIMAGE_JXL=OFF -DSDLIMAGE_TIF=OFF -DSDLIMAGE_SAMPLES=OFF \
         -DSDLIMAGE_TESTS=OFF
+
+# The core and the app compile through ccache; build_container.py mounts its folder.
+RUN apt-get update && apt-get install -y --no-install-recommends ccache \
+    && rm -rf /var/lib/apt/lists/*
+ENV CMAKE_C_COMPILER_LAUNCHER=ccache CMAKE_CXX_COMPILER_LAUNCHER=ccache
