@@ -1,5 +1,6 @@
 #include "formats/source_check.hpp"
 
+#include "base/player_storage.hpp"
 #include "base/refused.hpp"
 #include "base/work.hpp"
 #include "formats/archive.hpp"
@@ -67,6 +68,27 @@ bool notUnpacked(const fs::directory_entry &entry) {
   return stem && !fs::exists(unpackedAt(entry.path(), *stem));
 }
 
+void unpackOnce(const fs::path &archive, const fs::path &target, const Say &say) {
+  if (fs::exists(target)) {
+    return;
+  }
+  const std::string name = utf8(archive.filename());
+  say("Unpacking " + name);
+  // Whole under its own name only: an unpacking that stopped is done again.
+  fs::path partial = target;
+  partial += ".partial";
+  fs::remove_all(partial);
+  fs::create_directories(partial.parent_path());
+  try {
+    unpackArchive(archive, partial);
+  } catch (const Unreadable &error) {
+    fs::remove_all(partial);
+    say(name + " does not open here: " + error.what());
+    return;
+  }
+  fs::rename(partial, target);
+}
+
 std::string joined(const std::vector<std::string> &names) {
   std::string out;
   for (const std::string &name : names) {
@@ -75,8 +97,17 @@ std::string joined(const std::vector<std::string> &names) {
   return out;
 }
 
+// `folder` is the player's own on a desktop; on Android it is where the app unpacks their archives.
+std::string whereItGoes([[maybe_unused]] const fs::path &folder) {
+#ifdef __ANDROID__
+  return "Leave the download as it is in your mods folder";
+#else
+  return "Unpack it into " + utf8(folder);
+#endif
+}
+
 [[noreturn]] void refuse(std::string lines, const fs::path &folder, const Source &source) {
-  lines += "\nGet it from " + source.origin + "\nUnpack it into " + utf8(folder);
+  lines += "\nGet it from " + source.origin + "\n" + whereItGoes(folder);
   std::vector<std::string> archives;
   for (const fs::path &archive : under(folder, notUnpacked)) {
     archives.push_back(utf8(archive.filename()));
@@ -147,28 +178,19 @@ std::string digest(const fs::path &path) {
 }
 
 void unpack(const fs::path &folder, const Say &say) {
-  const auto archives = under(folder, [](const fs::directory_entry &entry) {
-    return entry.is_regular_file() && archiveStem(utf8(entry.path().filename()));
-  });
-  for (const fs::path &archive : archives) {
-    const std::string name = utf8(archive.filename());
-    const fs::path target = unpackedAt(archive, *archiveStem(name));
-    if (fs::exists(target)) {
-      continue;
+  for (const fs::path &archive : under(folder, [](const fs::directory_entry &entry) {
+         return entry.is_regular_file() && archiveStem(utf8(entry.path().filename()));
+       })) {
+    unpackOnce(archive, unpackedAt(archive, *archiveStem(utf8(archive.filename()))), say);
+  }
+}
+
+void unpackChosen(const fs::path &folder, const fs::path &into, const Say &say) {
+  for (const fs::path &archive : chosenFiles(folder)) {
+    if (const auto stem = archiveStem(utf8(archive.filename()))) {
+      const fs::path place = into / archive.parent_path().lexically_relative(folder);
+      unpackOnce(archive, place.lexically_normal() / utf8Path(*stem), say);
     }
-    say("Unpacking " + name);
-    // Whole under its own name only: an unpacking that stopped is done again.
-    fs::path partial = target;
-    partial += ".partial";
-    fs::remove_all(partial);
-    try {
-      unpackArchive(archive, partial);
-    } catch (const Unreadable &error) {
-      fs::remove_all(partial);
-      say(name + " does not open here: " + error.what());
-      continue;
-    }
-    fs::rename(partial, target);
   }
 }
 

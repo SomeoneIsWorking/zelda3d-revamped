@@ -35,6 +35,10 @@ struct Source {
 // Unpacks every archive in `folder` that has no unpacked folder beside it yet. One that does not
 // open is left, and a refusal names it for the player to unpack.
 void unpack(const std::filesystem::path &folder, const Say &say);
+// The same for a chosen folder (base/player_storage.hpp), which can only be read: its archives are
+// unpacked under `into`. What the player unpacked in it themselves is not looked at.
+void unpackChosen(const std::filesystem::path &folder, const std::filesystem::path &into,
+                  const Say &say);
 
 // The folder under `folder` whose entries `expected` (path in it -> digest) are the set's. `anchor`
 // is the entry that is a file: every file of its name is tried as that entry.

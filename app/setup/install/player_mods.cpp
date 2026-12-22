@@ -1,5 +1,6 @@
 #include "install/player_mods.hpp"
 
+#include "base/player_storage.hpp"
 #include "base/refused.hpp"
 #include "formats/mod_download.hpp"
 
@@ -25,12 +26,16 @@ fs::path baseMod(const GameSet &set, const fs::path &mods, const fs::path &user,
 
 PlayerMods playerMods(const GameSet &set, const fs::path &mods, const fs::path &user,
                       const Say &say) {
-  if (fs::is_directory(mods)) {
+  fs::path searched = mods;
+  if (isChosen(mods)) {
+    searched = user / "unpacked";
+    source_check::unpackChosen(mods, searched, say);
+  } else if (fs::is_directory(mods)) {
     source_check::unpack(mods, say);
   }
-  PlayerMods found{.base = baseMod(set, mods, user, say), .textures = {}};
+  PlayerMods found{.base = baseMod(set, searched, user, say), .textures = {}};
   if (set.textures) {
-    found.textures = source_check::findPack(mods, set.textures->source, set.textures->folder,
+    found.textures = source_check::findPack(searched, set.textures->source, set.textures->folder,
                                             set.textures->digest);
   }
   return found;

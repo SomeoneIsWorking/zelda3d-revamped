@@ -65,3 +65,18 @@ tablet (arm64, Android 12, Maleoon 910: Vulkan 1.2, no BC textures, no logic op,
 - 2026-12-22: the Azahar fork's core builds for arm64 (`7201d9332`, its branch `android-core`, not pushed yet).
   It runs on native paths, and holds the window only while it presents, since Android lets a window have one
   producer and the picker draws on the same one.
+- 2026-12-22: written: the app as `libmain.so`, its release of the window when Android puts
+  it away, the player's folders, and `z3dmods package --android`.
+- 2026-12-22: the APK carries the kit in place of the tools and `prebuilt/`; `android-port` builds liblzma beside
+  OpenSSL and FreeType (its `lzma` capability). The setup library and Lucent's archives and downloads compile for
+  arm64 with `-fexperimental-library`, which the NDK's libc++ needs for `std::jthread`.
+- 2026-12-22: `z3dmods package --android` builds the APK (65 MB, arm64 alone, 16 KB pages, debug-signed). It
+  runs on the tablet: the picker over OoT3D's live stage, the title with the set's textures, a file made with a
+  touch on the name keyboard's OK, the opening and the item screen, by the test pad. No crash. The set and the
+  dump were copied there from the PC.
+- 2026-12-22: the tablet's GPU takes 16 vertex inputs and the lawn and the ivy need 18, so it draws neither.
+- 2026-12-22: a debug build takes `am start --esa z3d.args <words>` in place of the picker's command line and
+  `--esa z3d.env <NAME=value>` as its environment (`Z3D_SILENT=1`, `Z3D_TEST_PAD=1`).
+- To do before the merge: the fork's change also alters how the desktop presents, so one windowed run on the Ally:
+  a boot, a resize or fullscreen toggle, the options over the game and back, and quitting. The desktop core and
+  app build with it.

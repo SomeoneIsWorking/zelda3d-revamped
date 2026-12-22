@@ -1,6 +1,7 @@
 #include "install/player_files.hpp"
 
 #include "base/file.hpp"
+#include "base/player_storage.hpp"
 #include "base/refused.hpp"
 #include "formats/ctr.hpp"
 
@@ -27,6 +28,25 @@ bool dumpNamed(const fs::path &file) {
   return suffix == ".3ds" || suffix == ".cci";
 }
 
+// The files that lie in `folder` itself, sorted; none when there is no such folder.
+std::vector<fs::path> filesOf(const fs::path &folder) {
+  std::vector<fs::path> files;
+  if (isChosen(folder)) {
+    files = chosenFiles(folder);
+    std::erase_if(files, [&folder](const fs::path &file) {
+      return file.parent_path() != folder;
+    });
+  } else if (fs::is_directory(folder)) {
+    for (const auto &entry : fs::directory_iterator(folder)) {
+      if (entry.is_regular_file()) {
+        files.push_back(entry.path());
+      }
+    }
+  }
+  std::ranges::sort(files);
+  return files;
+}
+
 fs::path folderOf(const json::Value &folders, std::string_view key) {
   const std::string text = json::string(folders, key, "");
   return {std::u8string(text.begin(), text.end())};
@@ -36,21 +56,14 @@ fs::path folderOf(const json::Value &folders, std::string_view key) {
 
 std::map<std::string, fs::path> dumpsIn(const Kit &kit, const fs::path &folder) {
   std::map<std::string, fs::path> found;
-  if (!fs::is_directory(folder)) {
-    return found;
-  }
   std::set<std::string> ours;
   for (const GameName &game : kGames) {
     ours.insert(GameSet::load(kit, game).titleId);
   }
-  std::vector<fs::path> files;
-  for (const auto &entry : fs::directory_iterator(folder)) {
-    if (entry.is_regular_file() && dumpNamed(entry.path())) {
-      files.push_back(entry.path());
+  for (const fs::path &file : filesOf(folder)) {
+    if (!dumpNamed(file)) {
+      continue;
     }
-  }
-  std::ranges::sort(files);
-  for (const fs::path &file : files) {
     try {
       const std::string title = ctr::Ncch::open(file).titleId();
       if (ours.contains(title)) {
@@ -81,7 +94,7 @@ void PlayerFiles::takeRoms(const fs::path &folder) {
     for (const GameName &game : kGames) {
       names += (names.empty() ? "" : " or ") + std::string(game.title);
     }
-    throw Refused("No dump of " + names + " is in " + lucent::text::utf8(folder) +
+    throw Refused("No dump of " + names + " is in " + shownFolder(folder) +
                   "\nChoose the folder that holds your .3ds or .cci files");
   }
   roms_ = folder;

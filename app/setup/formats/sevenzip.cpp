@@ -1,5 +1,6 @@
 #include "formats/sevenzip.hpp"
 
+#include "base/player_storage.hpp"
 #include "formats/unpacked_file.hpp"
 #include "formats/unreadable.hpp"
 #include "formats/xz.hpp"
@@ -7,7 +8,6 @@
 #include <lucent/text.h>
 
 #include <algorithm>
-#include <fstream>
 #include <memory>
 #include <numeric>
 #include <string>
@@ -392,8 +392,11 @@ Listing listingOf(std::istream &archive) {
 } // namespace
 
 void extract(const std::filesystem::path &archive, const std::filesystem::path &target) {
-  std::ifstream stream(archive, std::ios::binary);
-  const Listing listing = listingOf(stream);
+  const PlayerFile file = openPlayerFile(archive);
+  if (!file.stream) {
+    throw Unreadable("it cannot be opened");
+  }
+  const Listing listing = listingOf(*file.stream);
   std::vector<std::string> names;
   for (size_t index = 0; index < listing.names.size(); ++index) {
     if (!listing.empty[index]) {
@@ -411,17 +414,17 @@ void extract(const std::filesystem::path &archive, const std::filesystem::path &
   std::filesystem::create_directories(target);
   auto name = names.begin();
   Bytes piece(kPiece);
-  eachFolder(stream, listing.streams, [&](const Folder &folder, FolderReader &from) {
+  eachFolder(*file.stream, listing.streams, [&](const Folder &folder, FolderReader &from) {
     for (uint64_t left : folder.files) {
-      UnpackedFile file(target, *name++);
+      UnpackedFile unpacked(target, *name++);
       while (left != 0) {
         const auto part =
             std::span(piece).first(static_cast<size_t>(std::min<uint64_t>(left, piece.size())));
         from.fill(part);
-        file.write(part);
+        unpacked.write(part);
         left -= part.size();
       }
-      file.close();
+      unpacked.close();
     }
   });
 }
