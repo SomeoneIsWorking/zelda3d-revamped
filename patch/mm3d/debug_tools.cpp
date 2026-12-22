@@ -39,13 +39,10 @@ DebugState stateOf(void *play) {
       guest::read<uint8_t>(play, kPlayTransitionMode) != 0) {
     return DebugState::SceneChange;
   }
-  const auto player =
-      guest::read<uintptr_t>(play, kPlayActorCtx + kActorCtxLists +
-                                       kActorCatPlayer * kActorListEntrySize + kActorListHead);
-  if (player == 0 || guest::read<uint16_t>(save(), kSaveHealth) == 0) {
+  const void *actor = playerOf(play);
+  if (actor == nullptr || guest::read<uint16_t>(save(), kSaveHealth) == 0) {
     return DebugState::Down;
   }
-  const auto *actor = reinterpret_cast<const void *>(player);
   const auto flags = guest::read<uint32_t>(actor, kPlayerStateFlags1);
   if ((flags & kPlayerStateDead) != 0) {
     return DebugState::Down;

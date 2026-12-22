@@ -7,6 +7,8 @@ namespace z3dmods::mm3d {
 
 // Plain play: no cutscene, scene change or text box, the HUD up.
 bool inPlainPlay(void *play);
+// Link's actor, or null while the scene has none.
+const void *playerOf(const void *play);
 
 // The Debug menu's requests: first, so a warp asks before the game's update (debug_tools.cpp).
 void updateDebugTools(void *play);
@@ -14,6 +16,8 @@ void updateSlotItems(void *play);
 // Plays a learned song list entry on the ocarina once play is back (slot_items.cpp).
 void playSongFromMenu(uint32_t entry);
 void updateAutosave(void *play);
+// The look button answers Tatl while she calls (tatl_call.cpp).
+void updateTatlCall(void *play);
 void updateNotebook(void *play);
 // The game's options held at the player's (common_options.cpp).
 void holdCommonOptions();

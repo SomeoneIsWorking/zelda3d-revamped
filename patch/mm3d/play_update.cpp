@@ -22,6 +22,12 @@ bool inPlainPlay(void *play) {
              static_cast<uint8_t *>(play) + kPlayMessageContext) == kMessageStateNone;
 }
 
+const void *playerOf(const void *play) {
+  return guest::read<const void *>(play, kPlayActorCtx + kActorCtxLists +
+                                             kActorCatPlayer * kActorListEntrySize +
+                                             kActorListHead);
+}
+
 // After a tick, whether either skip runs another; both see every tick.
 static bool skipsTick(void *play) {
   const bool cutscene = cutsceneSkipTick();
@@ -34,6 +40,7 @@ void updatePlay(void *play) {
   updateDebugTools(play);
   updateCutsceneSkip();
   updateSlotItems(play);
+  updateTatlCall(play);
   updateAutosave(play);
   updateNotebook(play);
   dropUntakenLook();

@@ -413,7 +413,9 @@ first look whose `when` holds is drawn, dim while `dim` reads nonzero. OoT3D's V
 F): Navi while she calls, the camera in first person and where the scene has two fixed cameras,
 else the eye, dim while the game takes no press (decomp/oot3d `docs/hud.md`, "The view icon";
 `hud-view`). MM3D's is one too: the camera in first person and in the pictograph box's view,
-else the eye (decomp/mm3d `docs/hud.md`, "The view icon"; `mmview`). A value `of = "player"`
+else the eye (decomp/mm3d `docs/hud.md`, "The view icon"; `mmview`); while Tatl calls it is the
+fairy of her prompt, and the button answers her (`patch/mm3d/tatl_call.cpp`; the same doc,
+"Tatl's call"), her prompt over the hearts being hidden. A value `of = "player"`
 is read off the player actor.
 
 The buttons are the same in both games: the pad's diamond and RB's ring beside Y top right,

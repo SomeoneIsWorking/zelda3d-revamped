@@ -83,6 +83,9 @@ heart_3 = [482, 18, 12, 12]
 heart_4 = [482, 2, 12, 12]
 view = [444, 119, 40, 30]
 view_return = [444, 166, 40, 30]
+tatl_target = [88, 0, 25, 26]
+tatl_hint = [114, 0, 25, 26]
+tatl_words = [140, 0, 25, 26]
 
 [[element]]
 kind = "hearts"
@@ -177,6 +180,8 @@ when = [
 # View, the touch screen's own icon for the look (MainScreen_UpdateButtons shows one of its three):
 # the camera in first person and in the pictograph box's view, else the eye. The pictograph box's
 # own icon, which the game shows once it is held, is left out: R3 and F press ZL, which looks.
+# While Tatl calls, the fairy of the game's own prompt is in the eye's place: the button answers her
+# (tatl_call.cpp), and the prompt itself is hidden (base_hud.cpp).
 [[element]]
 kind = "prompt"
 device = "pad"
@@ -185,7 +190,7 @@ rect = [290, 6, 24, 18]
 looks = [
   { art = "view_return", when = [{ at = ["gPictographOn"], bytes = 2, least = 1 }] },
   { art = "view_return", when = [{ at = ["PLAYER_VIEW_MODE"], of = "player", bytes = 1, equals = "PLAYER_VIEW_FIRST_PERSON" }] },
-  { art = "view" },
+  { art = "view", when = [{ at = ["PlayState.tatlCalling"], through = "gPlayState", bytes = 2, equals = "TATL_CALL_NONE" }] },
 ]
 
 [[element]]
@@ -196,7 +201,37 @@ rect = [292, 40, 24, 18]
 looks = [
   { art = "view_return", when = [{ at = ["gPictographOn"], bytes = 2, least = 1 }] },
   { art = "view_return", when = [{ at = ["PLAYER_VIEW_MODE"], of = "player", bytes = 1, equals = "PLAYER_VIEW_FIRST_PERSON" }] },
-  { art = "view" },
+  { art = "view", when = [{ at = ["PlayState.tatlCalling"], through = "gPlayState", bytes = 2, equals = "TATL_CALL_NONE" }] },
+]
+
+[[element]]
+kind = "prompt"
+device = "pad"
+verb = "first_person"
+rect = [290, 2, 24, 25]
+when = [
+  { at = ["PLAYER_VIEW_MODE"], of = "player", bytes = 1, equals = "PLAYER_VIEW_NONE" },
+  { at = ["gPictographOn"], bytes = 2, most = 0 },
+]
+looks = [
+  { art = "tatl_words", when = [{ at = ["PlayState.tatlCalling"], through = "gPlayState", bytes = 2, equals = "TATL_CALL_WORDS" }] },
+  { art = "tatl_hint", when = [{ at = ["PlayState.tatlCalling"], through = "gPlayState", bytes = 2, equals = "TATL_CALL_HINT" }] },
+  { art = "tatl_target", when = [{ at = ["PlayState.tatlCalling"], through = "gPlayState", bytes = 2, equals = "TATL_CALL_TARGET" }] },
+]
+
+[[element]]
+kind = "prompt"
+device = "keyboard"
+verb = "first_person"
+rect = [292, 36, 24, 25]
+when = [
+  { at = ["PLAYER_VIEW_MODE"], of = "player", bytes = 1, equals = "PLAYER_VIEW_NONE" },
+  { at = ["gPictographOn"], bytes = 2, most = 0 },
+]
+looks = [
+  { art = "tatl_words", when = [{ at = ["PlayState.tatlCalling"], through = "gPlayState", bytes = 2, equals = "TATL_CALL_WORDS" }] },
+  { art = "tatl_hint", when = [{ at = ["PlayState.tatlCalling"], through = "gPlayState", bytes = 2, equals = "TATL_CALL_HINT" }] },
+  { art = "tatl_target", when = [{ at = ["PlayState.tatlCalling"], through = "gPlayState", bytes = 2, equals = "TATL_CALL_TARGET" }] },
 ]
 
 # Play: the pad's diamond and RB at its corner top right, the D-pad's cross under the hearts.

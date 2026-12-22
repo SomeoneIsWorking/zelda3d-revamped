@@ -37,18 +37,16 @@ struct Game {
   // Play_InCsMode's player terms, as Player_Update reads them: what holds the player in a
   // chest's opening, a door and an actor's or a switch's camera look.
   static bool held(const void *play) {
-    const auto player = guest::read<uintptr_t>(play, kPlayActorCtx + kActorCtxLists +
-                                                         kActorCatPlayer * kActorListEntrySize +
-                                                         kActorListHead);
-    if (player == 0) {
+    const void *actor = playerOf(play);
+    if (actor == nullptr) {
       return false;
     }
-    const auto *actor = reinterpret_cast<const void *>(player);
     const auto flags = guest::read<uint32_t>(actor, kPlayerStateFlags1);
     if ((flags & kPlayerStateDead) != 0) {
       return false;
     }
-    return (flags & kPlayerStateInCutscene) != 0 || guest::read<uint8_t>(actor, kPlayerCsAction) != 0;
+    return (flags & kPlayerStateInCutscene) != 0 ||
+           guest::read<uint8_t>(actor, kPlayerCsAction) != 0;
   }
 
   static bool stopped(void *play) {

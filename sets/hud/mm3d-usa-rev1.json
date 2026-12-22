@@ -13,7 +13,7 @@
     {"glyph": "back", "box": [240, 0, 256, 16], "key": ["play map"]},
     {"glyph": "dpad", "box": [96, 16, 112, 32], "key": ["menu up", "menu left", "menu down", "menu right"]},
     {"glyph": "dpad_up", "box": [112, 16, 128, 32], "key": ["menu up"]},
-    {"glyph": "dpad_right", "box": [128, 16, 144, 32], "key": ["menu right"]},
+    {"glyph": "rs", "box": [128, 16, 144, 32], "key": ["play first_person"]},
     {"glyph": "dpad_down", "box": [144, 16, 160, 32], "key": ["menu down"]},
     {"chord": ["lb", "start"], "box": [160, 16, 176, 32], "key": ["play pause"]},
     {"glyph": "dpad_vertical", "box": [176, 16, 192, 32], "key": ["menu up", "menu down"]},
