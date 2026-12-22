@@ -176,7 +176,7 @@ def _packaged(data_home: Path) -> Config:
         port_assets=REPO / "assets",
         # UTF-8 mode: the sets are UTF-8 and Windows reads text in its ANSI code page otherwise.
         tool_command=(sys.executable, "-I", "-X", "utf8", "-m", "z3dmods.packed"),
-        bundled_font=next((REPO / "fonts").glob("*.ttf")),
+        bundled_font=REPO / "fonts" / UI_FONT.name,
         libraries=REPO / "lib",
         packaged=True,
     )

@@ -173,13 +173,14 @@ struct MenuKey {
 // The picker's keys: confirm and back as in a game's menus, X for a game's options. A button's
 // first key is the one its hint shows.
 constexpr std::array kMenuKeys{
-    MenuKey{SDL_SCANCODE_E, &MenuPad::a},       MenuKey{SDL_SCANCODE_RETURN, &MenuPad::a},
+    MenuKey{SDL_SCANCODE_RETURN, &MenuPad::a},  MenuKey{SDL_SCANCODE_E, &MenuPad::a},
     MenuKey{SDL_SCANCODE_SPACE, &MenuPad::a},   MenuKey{SDL_SCANCODE_BACKSPACE, &MenuPad::b},
     MenuKey{SDL_SCANCODE_X, &MenuPad::x},       MenuKey{SDL_SCANCODE_Y, &MenuPad::y},
     MenuKey{SDL_SCANCODE_W, &MenuPad::up},      MenuKey{SDL_SCANCODE_S, &MenuPad::down},
     MenuKey{SDL_SCANCODE_A, &MenuPad::left},    MenuKey{SDL_SCANCODE_D, &MenuPad::right},
     MenuKey{SDL_SCANCODE_UP, &MenuPad::up},     MenuKey{SDL_SCANCODE_DOWN, &MenuPad::down},
     MenuKey{SDL_SCANCODE_LEFT, &MenuPad::left}, MenuKey{SDL_SCANCODE_RIGHT, &MenuPad::right},
+    MenuKey{SDL_SCANCODE_Q, &MenuPad::previous}, MenuKey{SDL_SCANCODE_E, &MenuPad::next},
 };
 
 struct MenuButton {
@@ -197,6 +198,8 @@ constexpr std::array kMenuButtons{
     MenuButton{SDL_GAMEPAD_BUTTON_DPAD_DOWN, &MenuPad::down},
     MenuButton{SDL_GAMEPAD_BUTTON_DPAD_LEFT, &MenuPad::left},
     MenuButton{SDL_GAMEPAD_BUTTON_DPAD_RIGHT, &MenuPad::right},
+    MenuButton{SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, &MenuPad::previous},
+    MenuButton{SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, &MenuPad::next},
 };
 
 // MenuPad's buttons by name, for listKeys.
@@ -205,6 +208,7 @@ constexpr std::array kMenuNames{
     std::pair{"x", &MenuPad::x},       std::pair{"y", &MenuPad::y},
     std::pair{"up", &MenuPad::up},     std::pair{"down", &MenuPad::down},
     std::pair{"left", &MenuPad::left}, std::pair{"right", &MenuPad::right},
+    std::pair{"previous", &MenuPad::previous}, std::pair{"next", &MenuPad::next},
 };
 
 struct StickKey {
@@ -383,10 +387,10 @@ void PadInput::wentDown(SDL_GamepadButton button) {
 }
 
 MenuPad PadInput::shownMenu(const MenuPad &held, const MenuPad &down, const MenuPad &shown,
-                           MenuPad &pending) {
-  static constexpr std::array kButtons{&MenuPad::up,   &MenuPad::down, &MenuPad::left,
-                                       &MenuPad::right, &MenuPad::a,    &MenuPad::b,
-                                       &MenuPad::x,    &MenuPad::y,    &MenuPad::start};
+                            MenuPad &pending) {
+  static constexpr std::array kButtons{
+      &MenuPad::up, &MenuPad::down, &MenuPad::left,  &MenuPad::right,    &MenuPad::a,   &MenuPad::b,
+      &MenuPad::x,  &MenuPad::y,    &MenuPad::start, &MenuPad::previous, &MenuPad::next};
   MenuPad out;
   for (bool MenuPad::*button : kButtons) {
     const bool pressed = pending.*button || down.*button;

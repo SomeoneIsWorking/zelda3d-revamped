@@ -20,6 +20,9 @@ struct GameSetup {
   // What the tools would make the set from now (tools/z3dmods/set_inputs.py); empty for a set
   // that is kept as it is.
   std::string inputs;
+  // The game's text typeface for the screens that look like its menus: a file beside --font, which
+  // is used when this is empty.
+  std::string menuFont;
   // Folders beside the game's mods romfs/ that are layered over it (the core's romfs_layers).
   std::vector<std::string> romfsLayers;
   // Render scale of the 3DS's 400x240; 0 follows the window's size (the core's own choice).

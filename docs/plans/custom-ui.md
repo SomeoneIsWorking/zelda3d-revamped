@@ -1,7 +1,7 @@
 ---
 id: 65
 title: zelda3d-revamped: a custom UI for the picker and options
-status: planned
+status: in-progress
 created: 2026-12-21
 ---
 
@@ -25,6 +25,19 @@ X-Men Legends II, Little Fighter 2 and zelda3d-revamped.
 - Generic art (button prompts, device icons) still comes from `port-assets`.
 - Shown as frames from the running game, one option at a time; after two rejected options, a
   numbered sheet of choices.
+
+- Settled 2026-12-22 for the options (Escape) screen: it should resemble the game's menus, or the
+  custom inventory we have; built as the second, a sibling of the single-screen pause menus: their paper
+  panel, gold frame, tabs, cursor and footer, in each game's own typeface.
+
+## Progress
+
+- 2026-12-22, the options screen (`app/src/options_menu.*`): the categories are the header's tabs (LB
+  and RB, Q and E, or the mouse), the rows are cells under them with the gold cursor, the prompts
+  are in the footer, and one Back closes it. Colours and places are `tools/z3dmods/menu_atlas.py`'s,
+  drawn by `MenuCanvas::box` at the window's resolution. The typefaces are `app/fonts`' Arimo Medium
+  (OoT3D) and Jost SemiBold (MM3D), one weight of each of `sets/fonts`.
+- Left: the title picker, the name entry (`keyboard_screen`), the folder screens and the bug report.
 
 ## Done when
 

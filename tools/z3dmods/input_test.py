@@ -1428,7 +1428,7 @@ def _options(session: Session, pad: Gamepad) -> None:
     session.key("menu", "a")
     session.expect("options: cutscene_skip = Off")
     session.shot("skip-off")
-    menu("b")
+    _option_tabs(session)
     _option_category(session, "fullscreen", menu)
     session.shot("fullscreen-row")
     session.key("menu", "a")
@@ -1436,8 +1436,6 @@ def _options(session: Session, pad: Gamepad) -> None:
     session.shot("fullscreen-off")
     session.key("window", "fullscreen")
     session.expect("fullscreen on")
-    menu("b")
-    session.expect("options: category ")
     menu("b")
     session.expect("picker: on ")
     session.shot("picker")
@@ -1475,11 +1473,9 @@ def _options_oot3d(session: Session, pad: Gamepad) -> None:
     session.key("menu", "a")
     session.expect("options: quick_text = Off")
     session.shot("quick-text-off")
-    menu("b")
+    _option_tabs(session)
     _option_category(session, "frame_interpolation", menu)
     session.shot("frame-interpolation-row")
-    menu("b")
-    session.expect("options: category ")
     menu("b")
     session.expect("picker: on ")
     session.key("menu", "a")
@@ -1674,14 +1670,56 @@ def _files_mm3d(session: Session, pad: Gamepad) -> None:
     session.wait(0.5)
     session.shot("options-controls")
     menu("b")
-    session.expect("options: category ", 5)
-    menu("b")
     session.expect("options: closed", 5)
     session.wait(2)
     session.shot("start-page")
     session.click_top(29, 221)
     session.wait(2)
     session.shot("returned")
+
+
+def _options_mm3d(session: Session, pad: Gamepad) -> None:
+    """MM3D's options over its title: the tabs, Warp's page and an area's rows past the foot of the
+    screen, Back out of both pages, a tab and a row picked with the mouse and the row changed by a
+    second click, and the pad's Back closing them."""
+    session.wait(20)
+    session.key("window", "settings")
+    session.expect("options: open for", 10)
+
+    def arrow(way: str) -> None:
+        session.press([way.capitalize()])
+        session.wait(0.2)
+
+    _option_category(session, "warp", arrow, "gameplay")
+    session.shot("debug")
+    session.key("menu", "a")
+    session.expect("options: page Warp", 5)
+    session.wait(0.5)
+    session.shot("warp")
+    session.key("menu", "a")
+    session.expect("options: page ", 5)
+    session.press(["Up"])
+    session.wait(0.5)
+    session.shot("places-end")
+    session.key("menu", "b")
+    session.expect("options: page closed", 5)
+    session.wait(0.2)
+    session.key("menu", "b")
+    session.expect("options: page closed", 5)
+    # Points of the 426 by 240 window: the first tab, the second row.
+    session.click(50 / 426, 16 / 240)
+    session.expect("options: category Gameplay", 5)
+    session.click(0.5, 65 / 240)
+    session.expect("options: row quick_text", 5)
+    session.click(0.5, 65 / 240)
+    session.expect("options: quick_text = ", 5)
+    session.shot("clicked")
+    pad.button("rb")
+    session.expect("options: category ", 5)
+    session.wait(0.5)
+    session.shot("pad")
+    pad.button("b")
+    session.expect("options: closed", 5)
 
 
 def _name_mm3d(session: Session, pad: Gamepad) -> None:
@@ -1730,8 +1768,8 @@ _STICK_WAYS = {"up": (0, -32767), "down": (0, 32767), "right": (32767, 0)}
 
 def _option_category(session: Session, row: str, press: Callable[[str], object],
                      shot: str | None = None) -> None:
-    """From the open options' categories, presses "down" (with `press`) to the category that lists
-    `row`, "right" into it and "down" to the row, each step waiting on the menu's log line."""
+    """From the open options, goes tab by tab to the category that lists `row` and presses "down"
+    (with `press`) to the row, each step waiting on the menu's log line."""
     def step(way: str) -> None:
         # A press right after a release would read as held.
         session.wait(0.2)
@@ -1744,13 +1782,19 @@ def _option_category(session: Session, row: str, press: Callable[[str], object],
     for _ in range(8):
         if row in line.split("options: category ", 1)[1].split(":", 1)[1].split():
             break
-        step("down")
+        session.wait(0.2)
+        session.key("menu", "next")
         line = session.expect("options: category ", 5)
     else:
         raise RuntimeError(f"the options have no category with {row}")
-    step("right")
     while not session.expect("options: row ", 5).endswith(f"options: row {row}"):
         step("down")
+
+
+def _option_tabs(session: Session) -> None:
+    """The options' next tab, for a row of another category than the last one looked for."""
+    session.wait(0.2)
+    session.key("menu", "next")
 
 
 def _option_row(session: Session, row: str, key: str) -> None:
@@ -2060,7 +2104,7 @@ def _debug(session: Session, pad: Gamepad, game: str, file_1: Callable[[Session]
     session.shot("state-loaded")
 
 
-DIRECT = {"name-mm3d": _name_mm3d, "oot3d": _oot3d, "mm3d": _mm3d, "verbs-mm3d": _verbs_mm3d, "gaps": _gaps, "notebook-mm3d": _notebook_mm3d, "map-zoom-mm3d": _map_zoom_mm3d, "masks-mm3d": _masks_mm3d, "autosave-mm3d": _mm3d_reload, "camera": _camera, "camera-mm3d": _camera_mm3d, "hotswap": _hotswap, "slots": _slots, "slots-small": _slots,
+DIRECT = {"options-mm3d": _options_mm3d, "name-mm3d": _name_mm3d, "oot3d": _oot3d, "mm3d": _mm3d, "verbs-mm3d": _verbs_mm3d, "gaps": _gaps, "notebook-mm3d": _notebook_mm3d, "map-zoom-mm3d": _map_zoom_mm3d, "masks-mm3d": _masks_mm3d, "autosave-mm3d": _mm3d_reload, "camera": _camera, "camera-mm3d": _camera_mm3d, "hotswap": _hotswap, "slots": _slots, "slots-small": _slots,
           "slots-mm3d": _slots_mm3d, "slots-mm3d-small": _slots_mm3d, "aim": _aim, "view-hold": _view_hold, "shield-key": _shield_key, "aim-mm3d": _aim_mm3d,
           "aim-fast": _aim_fast, "camera-fast": _camera_fast, "camera-mq": _camera, "fire": _fire,
           "fire-mm3d": _fire_mm3d, "interp": lambda session, pad: _interp(session, "on", _oot3d_file_1),
@@ -2083,7 +2127,7 @@ DIRECT = {"name-mm3d": _name_mm3d, "oot3d": _oot3d, "mm3d": _mm3d, "verbs-mm3d":
           "interp-scenes-mm3d": lambda session, pad: _interp_scenes(session, pad, _mm3d_file_1,
                                                                     "mm3d-clock-town.json")}
 # The game a direct scenario launches, when it is not the scenario's name.
-DIRECT_GAME = {"name-mm3d": "mm3d", "hotswap": "mm3d", "slots": "oot3d", "slots-small": "oot3d", "slots-mm3d": "mm3d", "slots-mm3d-small": "mm3d",
+DIRECT_GAME = {"options-mm3d": "mm3d", "name-mm3d": "mm3d", "hotswap": "mm3d", "slots": "oot3d", "slots-small": "oot3d", "slots-mm3d": "mm3d", "slots-mm3d-small": "mm3d",
                "aim": "oot3d", "view-hold": "oot3d", "shield-key": "oot3d", "aim-mm3d": "mm3d", "verbs-mm3d": "mm3d", "gaps": "oot3d", "notebook-mm3d": "mm3d", "map-zoom-mm3d": "mm3d", "masks-mm3d": "mm3d",
                "autosave-mm3d": "mm3d", "camera": "oot3d", "camera-mm3d": "mm3d", "aim-fast": "oot3d",
                "camera-fast": "oot3d", "camera-mq": "oot3d", "fire": "oot3d", "fire-mm3d": "mm3d",

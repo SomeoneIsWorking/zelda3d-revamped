@@ -17,6 +17,8 @@ from z3dmods.config import Config
 from z3dmods.install import GameSet
 
 TITLES = {"oot3d": "Ocarina of Time 3D", "mm3d": "Majora's Mask 3D"}
+# Each game's text typeface at its weight (sets/text), beside the picker's font: the options' words.
+MENU_FONTS = {"oot3d": "Arimo-Medium.ttf", "mm3d": "Jost-SemiBold.ttf"}
 # The desktop entry (shortcut.py) and window app id, so the window gets its icon.
 DESKTOP_ID = config.PRODUCT
 
@@ -53,7 +55,7 @@ def write_library(cfg: Config, folder: Path, rom_folder: Path | None = None) -> 
         if rom_folder is not None:
             rom = rom_folder / rom.name
         entry = {"rom": str(rom), "textures": app.uses_textures(game),
-                 "options": str(app.options_manifest(game))}
+                 "options": str(app.options_manifest(game)), "font": MENU_FONTS[name]}
         if cfg.packaged:
             # The picker sets a game up again when its set was made from something else.
             entry[set_inputs.KEY] = set_inputs.digest(cfg.repo, name, keys)
@@ -79,7 +81,8 @@ def launch_args(cfg: Config, name: str | None, user: Path) -> list[str]:
         return picker_args(app.binary(cfg), write_library(cfg, user), cfg.ui_font(), cfg.port_assets, user,
                            cfg.tool_command)
     return app.launch_args(cfg, GameSet.named(cfg.repo, name), user, None) + [
-        "--title", TITLES[name], "--app-id", DESKTOP_ID, "--font", str(cfg.ui_font())]
+        "--title", TITLES[name], "--app-id", DESKTOP_ID, "--font", str(cfg.ui_font()),
+        "--menu-font", MENU_FONTS[name]]
 
 
 def play(cfg: Config, name: str | None) -> int:

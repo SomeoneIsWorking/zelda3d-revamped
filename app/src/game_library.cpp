@@ -75,6 +75,9 @@ GameLibrary GameLibrary::load(const std::filesystem::path &path) {
     if (const lucent::json::Value *inputs = entry.find("inputs"); inputs != nullptr && inputs->string() != nullptr) {
       game.setup.inputs = *inputs->string();
     }
+    if (const lucent::json::Value *font = entry.find("font"); font != nullptr && font->string() != nullptr) {
+      game.setup.menuFont = *font->string();
+    }
     readSmdh(game);
     library.games_.push_back(std::move(game));
   }

@@ -48,7 +48,7 @@ interp-textures` and `interp-textures-mm3d` record File 1's scene loading with t
 asynchronous custom textures, at render scale 1 so the writes keep up).
 `tools/z3dmods/app.py` derives a game's from its set: textures when it has a
 pack, render scale 1 for the tools and 3 for play. `play.py` writes the library,
-`<user>/library.json`, an array of `{"rom", "textures", "options"}` per set (and
+`<user>/library.json`, an array of `{"rom", "textures", "options", "font"}` per set (and
 `"inputs"` in a package), and takes its font from the checkout (`app/fonts/OpenSans-Bold.ttf`, Open Sans Bold under the
 SIL Open Font License 1.1).
 
@@ -71,7 +71,7 @@ printed lines it reads (`src/tool_process`); a tool's refusal is its lines that 
   and Down pick a row, A opens it, B goes to the parent, X or Start takes the folder shown, a
   click opens a row, F10 or Guide gives up. A name too long for its line loses its middle. A folder
   the tools refuse (no dump of either game in it) stays on the screen with the reason.
-- The options' rows scroll to keep the selected one above the hints. Display ends with
+- The options' rows scroll to keep the selected one above the footer. Display ends with
   "Fullscreen" (`WindowMode`, `<user>/window.json`, on unless the player turned it off), the
   same switch F11 and Alt+Enter flip anywhere in the window.
 - The options' System category, "Games and mods folders", runs `FolderSetup` again: B or Escape on a
@@ -206,10 +206,13 @@ button is the same whichever game was played last. Their hint lines are drawn by
 
 ## Options
 Each game has its own options, opened with X on its picker tile or Esc in play (`options_menu`):
-their categories down the left (Gameplay, Controls, Display, Sound, and System when the picker has
-the tools, which holds the row that asks for the folders again, Setup above) and the chosen one's
-rows on the right. Up and Down pick a category and A or Right opens it; there Up and Down pick a
-row, A, Left or Right change it and B or X goes back to the categories, where B or X leaves.
+drawn like the single-screen pause menus (their panel, tabs and cursor from
+`tools/z3dmods/menu_atlas.py`, in the game's text typeface: `"font"` in the library, `--menu-font` for
+a direct launch, a file beside `--font`). The categories are the header's tabs (Gameplay, Controls,
+Display, Sound, and System when the picker has the tools, which holds the row that asks for the folders
+again, Setup above), the chosen one's rows are under them. LB and RB, or Q and E, change the tab; Up and
+Down pick a row, A, Left or Right change it and B or X leaves. The mouse picks a tab or a row, and
+changes the row the cursor is on.
 `GameOptions` owns the options; each has the category it is listed under:
 
 - The patch's switches come from the manifest the install writes beside the set,

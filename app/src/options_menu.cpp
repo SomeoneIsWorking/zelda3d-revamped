@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <string_view>
 #include <utility>
 
@@ -18,9 +19,9 @@ namespace z3d::app {
 namespace {
 
 constexpr const char *kSelect = "Select";
-constexpr const char *kOpen = "Open";
 constexpr const char *kChange = "Change";
 constexpr const char *kBack = "Back";
+constexpr const char *kClose = "Close";
 constexpr const char *kFolders = "Games and mods folders";
 constexpr const char *kFoldersChange = "Change";
 constexpr const char *kFoldersRow = "folders";
@@ -35,22 +36,53 @@ constexpr const char *kDebugSet = "Set";
 // The categories in the order they are listed; one not named here comes after them.
 constexpr std::array<std::string_view, 5> kCategoryOrder{"Gameplay", "Controls", kDisplay, "Sound",
                                                          kSystem};
-constexpr Rgb kChosen{224, 186, 72};
-constexpr Rgb kPlain{236, 238, 242};
-constexpr Rgb kDim{140, 144, 152};
-// Text heights as shares of the window's height, capped by its width so a row fits a narrow window.
-constexpr float kHeadingShare = 1.0F / 16.0F;
-constexpr float kRowShare = 1.0F / 24.0F;
-constexpr float kHeadingWidthShare = 1.0F / 16.0F;
-constexpr float kRowWidthShare = 1.0F / 27.0F;
-constexpr float kMargin = 0.06F;
-// The rows' left edge, right of the categories.
-constexpr float kRowsLeft = 0.3F;
-constexpr float kRowPitch = 1.9F;
-constexpr float kRowsTop = 0.24F;
-constexpr float kHintsTop = 0.9F;
-// Debug's line under its rows: why the game refuses its asks now.
-constexpr float kStatusTop = 0.84F;
+// The single-screen pause menus' colours and places, in points (tools/z3dmods/menu_atlas.py).
+constexpr Rgb kInk{58, 40, 28};
+constexpr Rgb kPaper{236, 224, 196};
+constexpr Rgb kDark{44, 30, 22};
+constexpr Rgb kGold{214, 170, 70};
+constexpr Rgb kDim{150, 130, 105};
+constexpr Rgb kCellFill{245, 236, 212};
+constexpr Rgb kCellEdge{200, 180, 140};
+constexpr SDL_FPoint kScreen{400.0F, 240.0F};
+constexpr float kPanelInset = 4.0F;
+constexpr float kPanelRadius = 8.0F;
+constexpr float kPanelBorder = 2.0F;
+constexpr float kRuleInset = 10.0F;
+constexpr float kHeaderRule = 29.0F;
+// The footer's rule and its prompts' middle, up from the screen's foot.
+constexpr float kFooterRule = 20.0F;
+constexpr float kFooterMiddle = 13.0F;
+constexpr float kFooterText = 9.5F;
+constexpr float kTabLeft = 22.0F;
+constexpr float kTabTop = 8.0F;
+constexpr float kTabHeight = 16.0F;
+constexpr float kTabWidth = 52.0F;
+constexpr float kTabGap = 4.0F;
+constexpr float kTabRadius = 4.0F;
+constexpr float kTabText = 11.5F;
+// The paper either side of a name wider than a tab.
+constexpr float kTabRoom = 7.0F;
+constexpr float kTabPrompt = 13.0F;
+constexpr float kRowInset = 24.0F;
+constexpr float kRowsTop = 37.0F;
+constexpr float kRowHeight = 17.0F;
+constexpr float kRowPitch = 20.0F;
+constexpr float kRowRadius = 3.0F;
+constexpr float kRowText = 11.0F;
+constexpr float kRowPad = 9.0F;
+// The cursor outside its row, as around an item's cell.
+constexpr float kCursorGrow = 2.0F;
+constexpr float kPageText = 9.0F;
+constexpr float kPageHeight = 13.0F;
+// Debug's line above the footer: why the game refuses its asks now.
+constexpr float kStatusHeight = 14.0F;
+constexpr float kScrollInset = 14.0F;
+constexpr float kScrollWidth = 3.0F;
+constexpr const char *kEarlier = "\u2039";
+constexpr const char *kLater = "\u203A";
+// Between a choice and the arrows beside it.
+constexpr float kArrowGap = 5.0F;
 
 struct Held {
   bool up = false;
@@ -59,18 +91,23 @@ struct Held {
   bool right = false;
   bool change = false;
   bool back = false;
+  bool previous = false;
+  bool next = false;
 
   static Held from(const MenuPad &pad) {
-    return {pad.up, pad.down, pad.left, pad.right, pad.a, pad.b || pad.x};
+    // E is both the next tab and A.
+    return {pad.up,         pad.down,     pad.left, pad.right, pad.a && !pad.next,
+            pad.b || pad.x, pad.previous, pad.next};
   }
 };
 
 } // namespace
 
 OptionsMenu::OptionsMenu(const MenuCanvas &canvas, GameWindow &window, const PadInput &pad,
-                         GameOptions &options, std::string title, bool folders, DebugTools *debug)
+                         GameOptions &options, std::string title, std::string face, bool folders,
+                         DebugTools *debug)
     : canvas_(canvas), renderer_(canvas.renderer()), window_(window), pad_(pad), options_(options),
-      title_(std::move(title)), debug_(debug) {
+      title_(std::move(title)), face_(std::move(face)), debug_(debug) {
   const auto add = [this](std::string_view name, Row row) {
     auto found = std::ranges::find(categories_, name, &Category::name);
     if (found == categories_.end()) {
@@ -151,7 +188,7 @@ std::pair<std::string, std::string> OptionsMenu::rowText(const Row &row) const {
   case Row::Kind::Refill:
     return {"Refill hearts, magic and rupees", {}};
   case Row::Kind::Time:
-    return {"Time", "< " + debug_->times()[time_].label + " >"};
+    return {"Time", debug_->times()[time_].label};
   case Row::Kind::SaveState:
     return {"Save state", {}};
   case Row::Kind::LoadState:
@@ -161,9 +198,6 @@ std::pair<std::string, std::string> OptionsMenu::rowText(const Row &row) const {
 }
 
 const char *OptionsMenu::changeWord() const {
-  if (!inRows_) {
-    return kOpen;
-  }
   switch (row().kind) {
   case Row::Kind::Warp:
   case Row::Kind::Area:
@@ -240,9 +274,9 @@ bool OptionsMenu::act() {
     return done;
   case Row::Kind::LoadState:
     done = debug_->loadState();
-    status_ = done ? std::string()
-                   : debug_->savedState() ? "That state is from another install of this game"
-                                          : "No state saved yet";
+    status_ = done                   ? std::string()
+              : debug_->savedState() ? "That state is from another install of this game"
+                                     : "No state saved yet";
     return done;
   case Row::Kind::Option:
   case Row::Kind::Fullscreen:
@@ -264,6 +298,44 @@ void OptionsMenu::pickCategory(size_t index) {
     rows += " " + rowId(each);
   }
   lucent::info("menu", "options: category {}:{}", categories_[category_].name, rows);
+  select(0);
+}
+
+bool OptionsMenu::steps(const Row &row) const {
+  return row.kind == Row::Kind::Option || row.kind == Row::Kind::Fullscreen ||
+         row.kind == Row::Kind::Time;
+}
+
+OptionsMenu::Did OptionsMenu::press() {
+  if (row().kind == Row::Kind::Folders) {
+    return Did::Folders;
+  }
+  // Debug's rows act on A; the Time row's choice is stepped by left and right alone.
+  if (debug_ != nullptr && categories_[category_].name == kDebug) {
+    return act() ? Did::Close : Did::Stay;
+  }
+  step(1);
+  return Did::Stay;
+}
+
+OptionsMenu::Did OptionsMenu::click(SDL_FPoint at) {
+  const auto under = [&at](const SDL_FRect &box) {
+    return SDL_PointInRectFloat(&at, &box);
+  };
+  if (const auto tab = std::ranges::find_if(tabBoxes_, under); tab != tabBoxes_.end()) {
+    pickCategory(static_cast<size_t>(tab - tabBoxes_.begin()));
+    return Did::Stay;
+  }
+  const auto box = std::ranges::find_if(rowBoxes_, under);
+  if (box == rowBoxes_.end()) {
+    return Did::Stay;
+  }
+  const size_t index = first_ + static_cast<size_t>(box - rowBoxes_.begin());
+  if (index == selected_) {
+    return press();
+  }
+  select(index);
+  return Did::Stay;
 }
 
 void OptionsMenu::select(size_t index) {
@@ -306,11 +378,9 @@ OptionsMenu::Left OptionsMenu::run() {
   lucent::info("menu", "options: open for {}", title_);
   MenuMeter meter(canvas_, "options");
   pickCategory(category_);
-  if (inRows_) {
-    select(selected_);
-  }
-  while (!window_.closeRequested()) {
-    (void)window_.pollMenu();
+  Did did = Did::Stay;
+  while (!window_.closeRequested() && did == Did::Stay) {
+    const std::vector<SDL_FPoint> clicks = window_.pollMenu();
     const Held now = Held::from(pad_.menu());
     const auto pressed = [&](bool Held::*button) {
       return now.*button && !(before.*button);
@@ -318,111 +388,154 @@ OptionsMenu::Left OptionsMenu::run() {
     if (window_.takeMenuRequest() || window_.takeSettingsRequest()) {
       break;
     }
-    if (!inRows_) {
-      const size_t count = categories_.size();
-      if (pressed(&Held::up)) {
-        pickCategory((category_ + count - 1) % count);
-      }
-      if (pressed(&Held::down)) {
-        pickCategory((category_ + 1) % count);
-      }
-      if (pressed(&Held::right) || pressed(&Held::change)) {
-        inRows_ = true;
-        select(0);
-      } else if (pressed(&Held::back)) {
+    const size_t tabs = categories_.size();
+    if (pressed(&Held::previous)) {
+      pickCategory((category_ + tabs - 1) % tabs);
+    }
+    if (pressed(&Held::next)) {
+      pickCategory((category_ + 1) % tabs);
+    }
+    const size_t count = rows().size();
+    if (pressed(&Held::up)) {
+      select((selected_ + count - 1) % count);
+    }
+    if (pressed(&Held::down)) {
+      select((selected_ + 1) % count);
+    }
+    if (pressed(&Held::left)) {
+      step(-1);
+    }
+    if (pressed(&Held::right)) {
+      step(1);
+    }
+    if (pressed(&Held::change)) {
+      did = press();
+    }
+    if (!clicks.empty() && did == Did::Stay) {
+      // One a frame: what is under the next may have moved.
+      did = click(clicks.front());
+    }
+    if (pressed(&Held::back) && did == Did::Stay) {
+      if (pages_.empty()) {
         break;
       }
-    } else {
-      const size_t count = rows().size();
-      if (pressed(&Held::up)) {
-        select((selected_ + count - 1) % count);
-      }
-      if (pressed(&Held::down)) {
-        select((selected_ + 1) % count);
-      }
-      if (pressed(&Held::change) && row().kind == Row::Kind::Folders) {
-        lucent::info("menu", "options: closed for the folders");
-        return Left::ForFolders;
-      }
-      // Debug's rows act on A; the Time row's choice is stepped by left and right alone.
-      const bool acts = debug_ != nullptr && categories_[category_].name == kDebug;
-      if (pressed(&Held::left)) {
-        step(-1);
-      }
-      if (pressed(&Held::right) || (!acts && pressed(&Held::change))) {
-        step(1);
-      }
-      if (acts && pressed(&Held::change) && act()) {
-        break;
-      }
-      if (pressed(&Held::back)) {
-        if (!pages_.empty()) {
-          closePage();
-        } else {
-          inRows_ = false;
-          pickCategory(category_);
-        }
-      }
+      closePage();
     }
     before = now;
     draw();
     meter.frame();
   }
+  if (did == Did::Folders) {
+    lucent::info("menu", "options: closed for the folders");
+    return Left::ForFolders;
+  }
   lucent::info("menu", "options: closed");
   return Left::Back;
 }
 
-void OptionsMenu::text(TTF_Font *font, const std::string &line, float x, float y, Rgb color,
-                       bool rightAligned) {
-  TTF_Text *made = canvas_.label(font, line, color);
-  canvas_.draw(made, rightAligned ? x - textSize(made).x : x, y);
+OptionsMenu::Screen OptionsMenu::screen() const {
+  const SDL_FPoint pixels = canvas_.size();
+  const float scale = std::min(pixels.x / kScreen.x, pixels.y / kScreen.y);
+  return {{pixels.x / scale, pixels.y / scale}, scale};
 }
 
-void OptionsMenu::draw() {
-  int w = 0;
-  int h = 0;
-  SDL_GetCurrentRenderOutputSize(renderer_, &w, &h);
-  const auto width = static_cast<float>(std::max(w, 1));
-  const auto height = static_cast<float>(std::max(h, 1));
-  SDL_SetRenderDrawColor(renderer_, 18, 20, 26, SDL_ALPHA_OPAQUE);
-  SDL_RenderClear(renderer_);
-  const float left = width * kMargin;
-  const float rowsLeft = width * kRowsLeft;
-  const float right = width * (1.0F - kMargin);
-  std::string heading = title_;
-  for (const Page &page : pages_) {
-    heading += " / " + page.name;
+float OptionsMenu::text(const Screen &screen, const std::string &line, float size, SDL_FPoint at,
+                        Rgb ink, Align align) {
+  TTF_Text *made = canvas_.label(canvas_.font(std::round(size * screen.scale), face_), line, ink);
+  const SDL_FPoint lettering = textSize(made);
+  const float share = align == Align::Left ? 0.0F : align == Align::Middle ? 0.5F : 1.0F;
+  canvas_.draw(made, std::round(at.x * screen.scale - lettering.x * share),
+               std::round(at.y * screen.scale - lettering.y / 2.0F));
+  return lettering.x / screen.scale;
+}
+
+void OptionsMenu::drawTabs(const Screen &screen) {
+  const float s = screen.scale;
+  const float middle = kTabTop + kTabHeight / 2.0F;
+  const HostDevice device = pad_.lastDevice();
+  const auto prompt = [&](bool MenuPad::*held, float x) {
+    const Prompt by = PadInput::menuPrompt(held);
+    const float tall = std::round(kTabPrompt * s);
+    const float wide = canvas_.prompt(by, device, {}, tall, false);
+    canvas_.prompt(by, device,
+                   {std::round(x * s - wide / 2.0F), std::round(middle * s - tall / 2.0F)}, tall,
+                   true);
+  };
+  // Each tab as wide as its name asks; all of them narrower when the row is too long.
+  std::vector<float> widths;
+  float total = 0.0F;
+  TTF_Font *font = canvas_.font(std::round(kTabText * s), face_);
+  for (const Category &category : categories_) {
+    const float name = textSize(canvas_.label(font, category.name, kInk)).x / s;
+    widths.push_back(std::max(kTabWidth, name + 2.0F * kTabRoom));
+    total += widths.back() + kTabGap;
   }
-  text(canvas_.font(std::min(height * kHeadingShare, width * kHeadingWidthShare)), heading, left,
-       height * 0.08F, kPlain, false);
-  const float size = std::min(height * kRowShare, width * kRowWidthShare);
-  TTF_Font *font = canvas_.font(size);
-  const float pitch = size * kRowPitch;
-  float y = height * kRowsTop;
+  const float fit = std::min((screen.size.x - 2.0F * kTabLeft) / total, 1.0F);
+  tabBoxes_.clear();
+  prompt(&MenuPad::previous, (kPanelInset + kPanelBorder + kTabLeft) / 2.0F);
+  float x = kTabLeft;
   for (size_t i = 0; i < categories_.size(); ++i) {
     const bool chosen = i == category_;
-    text(font, categories_[i].name, left, y, chosen && !inRows_ ? kChosen : chosen ? kPlain : kDim, false);
-    y += pitch;
+    const float wide = widths[i] * fit;
+    const SDL_FRect box{x * s, kTabTop * s, wide * s, kTabHeight * s};
+    canvas_.box(box, {kTabRadius * s, chosen ? kInk : kPaper, kInk, std::max(s, 1.0F)});
+    text(screen, categories_[i].name, kTabText * fit, {x + wide / 2.0F, middle},
+         chosen ? kPaper : kInk, Align::Middle);
+    tabBoxes_.push_back(box);
+    x += wide + kTabGap * fit;
   }
-  // The rows that fit above the hints (and Debug's status line); the list scrolls to keep the
-  // selected one among them.
-  const std::vector<Row> &rows = this->rows();
-  const bool debug = debug_ != nullptr && categories_[category_].name == kDebug;
-  const float bottom = debug ? kStatusTop : kHintsTop;
-  const auto shown = std::max<size_t>(static_cast<size_t>(height * (bottom - kRowsTop) / pitch), 1);
-  first_ = std::clamp(first_, selected_ + 1 > shown ? selected_ + 1 - shown : 0, selected_);
-  const size_t last = std::min(rows.size(), first_ + shown);
-  y = height * kRowsTop;
-  for (size_t i = first_; i < last; ++i) {
-    const Rgb color = inRows_ && i == selected_ ? kChosen : kPlain;
-    const auto [label, value] = rowText(rows[i]);
-    text(font, label, rowsLeft, y, color, false);
-    if (!value.empty()) {
-      text(font, value, right, y, color, true);
+  prompt(&MenuPad::next, x + (kTabLeft - kPanelInset) / 2.0F - kTabGap);
+}
+
+void OptionsMenu::drawRow(const Screen &screen, const Row &row, const SDL_FRect &box,
+                          bool selected) {
+  const float s = screen.scale;
+  const SDL_FRect pixels{box.x * s, box.y * s, box.w * s, box.h * s};
+  if (selected) {
+    const float grow = kCursorGrow * s;
+    canvas_.box({pixels.x - grow, pixels.y - grow, pixels.w + 2.0F * grow, pixels.h + 2.0F * grow},
+                {(kRowRadius + kCursorGrow) * s, kGold, kGold, 0.0F});
+  }
+  canvas_.box(pixels, {kRowRadius * s, kCellFill, kCellEdge, selected ? 0.0F : std::max(s, 1.0F)});
+  const auto [label, value] = rowText(row);
+  const float middle = box.y + box.h / 2.0F;
+  text(screen, label, kRowText, {box.x + kRowPad, middle}, kInk, Align::Left);
+  if (value.empty()) {
+    return;
+  }
+  float right = box.x + box.w - kRowPad;
+  // The arrows' room is kept on every row, so a choice stays put as the cursor comes.
+  const bool stepped = steps(row);
+  const float arrow =
+      textSize(canvas_.label(canvas_.font(std::round(kRowText * s), face_), kLater, kInk)).x / s;
+  if (stepped) {
+    if (selected) {
+      text(screen, kLater, kRowText, {right, middle}, kInk, Align::Right);
     }
-    y += pitch;
+    right -= arrow + kArrowGap;
   }
-  if (debug) {
+  const float wide =
+      text(screen, value, kRowText, {right, middle}, selected ? kInk : kDim, Align::Right);
+  if (stepped && selected) {
+    text(screen, kEarlier, kRowText, {right - wide - kArrowGap, middle}, kInk, Align::Right);
+  }
+}
+
+void OptionsMenu::drawRows(const Screen &screen) {
+  float top = kRowsTop;
+  if (!pages_.empty()) {
+    std::string path;
+    for (const Page &page : pages_) {
+      path += (path.empty() ? "" : " / ") + page.name;
+    }
+    text(screen, path, kPageText, {kRowInset, top + kPageHeight / 2.0F - kCursorGrow}, kDim,
+         Align::Left);
+    top += kPageHeight;
+  }
+  float bottom = screen.size.y - kFooterRule - kCursorGrow;
+  const std::vector<Row> &rows = this->rows();
+  if (debug_ != nullptr && categories_[category_].name == kDebug) {
+    bottom -= kStatusHeight;
     // What was refused, or why the game would refuse a warp now.
     std::string line = status_;
     if (const std::string_view why = DebugTools::refusal(debug_->state());
@@ -430,18 +543,73 @@ void OptionsMenu::draw() {
       line = "Warp, Refill and Time wait: " + std::string(why);
     }
     if (!line.empty()) {
-      text(font, line, rowsLeft, height * kStatusTop, kDim, false);
+      text(screen, line, kPageText, {kRowInset, bottom + kStatusHeight / 2.0F}, kDim, Align::Left);
     }
   }
-  // Back is Esc on the keyboard, the key that opens the options over a game.
+  // The rows that fit; the list scrolls to keep the selected one among them.
+  const auto shown =
+      std::max<size_t>(static_cast<size_t>((bottom - top + kRowPitch - kRowHeight) / kRowPitch), 1);
+  first_ = std::min(first_, rows.size() > shown ? rows.size() - shown : 0);
+  first_ = std::clamp(first_, selected_ + 1 > shown ? selected_ + 1 - shown : 0, selected_);
+  const size_t last = std::min(rows.size(), first_ + shown);
+  rowBoxes_.clear();
+  float y = top;
+  for (size_t i = first_; i < last; ++i) {
+    const SDL_FRect box{kRowInset, y, screen.size.x - 2.0F * kRowInset, kRowHeight};
+    drawRow(screen, rows[i], box, i == selected_);
+    const float s = screen.scale;
+    rowBoxes_.push_back({box.x * s, box.y * s, box.w * s, box.h * s});
+    y += kRowPitch;
+  }
+  if (last - first_ < rows.size()) {
+    const float s = screen.scale;
+    const float tall = static_cast<float>(shown) * kRowPitch - (kRowPitch - kRowHeight);
+    const auto share = [&](size_t count) {
+      return tall * static_cast<float>(count) / static_cast<float>(rows.size());
+    };
+    const float x = screen.size.x - kScrollInset - kScrollWidth;
+    const float radius = kScrollWidth / 2.0F * s;
+    canvas_.box({x * s, top * s, kScrollWidth * s, tall * s}, {radius, kCellEdge, kCellEdge, 0.0F});
+    canvas_.box({x * s, (top + share(first_)) * s, kScrollWidth * s, share(shown) * s},
+                {radius, kGold, kGold, 0.0F});
+  }
+}
+
+void OptionsMenu::drawFooter(const Screen &screen) {
+  // Back is Esc on the keyboard, the key that opens the options over a game; in a page Esc still
+  // leaves them all, so its Back is Backspace.
   Prompt back = PadInput::menuPrompt(&MenuPad::b);
-  back.key = kSettingsKey;
-  const Hint select{{PadInput::menuPrompt(&MenuPad::up), PadInput::menuPrompt(&MenuPad::down)},
-                    kSelect};
+  if (pages_.empty()) {
+    back.key = kSettingsKey;
+  }
   const std::array hints{
-      select, Hint{{PadInput::menuPrompt(&MenuPad::a)}, changeWord()},
-      Hint{{back}, kBack}};
-  canvas_.hints(hints, pad_.lastDevice(), {left, height * kHintsTop}, size, right - left, false);
+      Hint{{PadInput::menuPrompt(&MenuPad::up), PadInput::menuPrompt(&MenuPad::down)}, kSelect},
+      Hint{{PadInput::menuPrompt(&MenuPad::a)}, changeWord()},
+      Hint{{back}, pages_.empty() ? kClose : kBack}};
+  const float size = std::round(kFooterText * screen.scale);
+  const float tall = std::round(size * MenuCanvas::kHintArtShare);
+  canvas_.hintsFromRight(hints, pad_.lastDevice(),
+                         {(screen.size.x - kRuleInset - kPanelInset) * screen.scale,
+                          std::round((screen.size.y - kFooterMiddle) * screen.scale - tall / 2.0F)},
+                         size, kInk, face_);
+}
+
+void OptionsMenu::draw() {
+  const Screen screen = this->screen();
+  const float s = screen.scale;
+  SDL_SetRenderDrawColor(renderer_, kDark.r, kDark.g, kDark.b, SDL_ALPHA_OPAQUE);
+  SDL_RenderClear(renderer_);
+  canvas_.box({kPanelInset * s, kPanelInset * s, (screen.size.x - 2.0F * kPanelInset) * s,
+               (screen.size.y - 2.0F * kPanelInset) * s},
+              {kPanelRadius * s, kPaper, kGold, kPanelBorder * s});
+  for (const float y : {kHeaderRule, screen.size.y - kFooterRule}) {
+    canvas_.fill(kGold, {std::round(kRuleInset * s), std::round(y * s),
+                         std::round((screen.size.x - 2.0F * kRuleInset) * s),
+                         std::max(std::round(s), 1.0F)});
+  }
+  drawTabs(screen);
+  drawRows(screen);
+  drawFooter(screen);
   canvas_.present();
 }
 

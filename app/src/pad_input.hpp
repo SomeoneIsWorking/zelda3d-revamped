@@ -89,6 +89,10 @@ struct MenuPad {
   bool x = false;
   bool y = false;
   bool start = false;
+  // The tabs left and right of the one that is up. On the keyboard `next` shares its key with a, and
+  // a screen with tabs reads it first.
+  bool previous = false;
+  bool next = false;
 };
 
 // What the player last pressed something on; the mouse counts as the keyboard.

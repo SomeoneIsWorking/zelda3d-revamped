@@ -305,7 +305,8 @@ std::optional<TitlePicker::Picked> TitlePicker::run() {
     }
     if (now.options && !before.options) {
       OptionsMenu menu(canvas_, window_, pad_, options_[selected_],
-                       library_.games()[selected_].title, folders_);
+                       library_.games()[selected_].title,
+                       library_.games()[selected_].setup.menuFont, folders_);
       if (menu.run() == OptionsMenu::Left::ForFolders) {
         return Picked{};
       }

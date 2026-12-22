@@ -1,12 +1,14 @@
-// The options screen of one game, drawn on the title picker's canvas: the options' categories down
-// the left, the chosen one's rows on the right. Up and down pick a category, A or right opens it;
-// in a category up and down pick an option, left, right or A change it and B goes back to the
-// categories. B on the categories, Esc, View, F10 or Guide go back. Changes are saved as they are
-// made. Display also holds a Fullscreen row (game_window.hpp); with `folders`, System holds a row
-// that leaves to change the games and mods folders (folder_setup.hpp). With `debug` (over a
-// running game) a Debug category follows: Warp opens a page of areas and each a page of its
-// places, B going back a page; a place, Refill, Time (left and right pick it, A sets it) and the
-// state rows act with A and close the menu, or say why the game refuses (debug_tools.hpp).
+// The options screen of one game, drawn on the title picker's canvas as the single-screen pause
+// menus are (tools/z3dmods/menu_atlas.py): the paper panel in its gold frame, the options'
+// categories as the tabs of its header, the chosen one's rows under them and the prompts in its
+// footer, in the game's own typeface. Previous and next (LB and RB, Q and E) change the tab; up and
+// down pick a row, left, right or A change it. B, Esc, View, F10 or Guide go back. The mouse picks
+// a tab or a row, and changes the row it is on already. Changes are saved as they are made. Display
+// also holds a Fullscreen row (game_window.hpp); with `folders`, System holds a row that leaves to
+// change the games and mods folders (folder_setup.hpp). With `debug` (over a running game) a Debug
+// category follows: Warp opens a page of areas and each a page of its places, B going back a page;
+// a place, Refill, Time (left and right pick it, A sets it) and the state rows act with A and close
+// the menu, or say why the game refuses (debug_tools.hpp).
 #pragma once
 
 #include "menu_canvas.hpp"
@@ -26,7 +28,8 @@ class GameWindow;
 class OptionsMenu {
 public:
   OptionsMenu(const MenuCanvas &canvas, GameWindow &window, const PadInput &pad,
-              GameOptions &options, std::string title, bool folders, DebugTools *debug = nullptr);
+              GameOptions &options, std::string title, std::string face, bool folders,
+              DebugTools *debug = nullptr);
 
   enum class Left { Back, ForFolders };
   // Until the player goes back, asks for the folders, or the window closes.
@@ -64,6 +67,14 @@ private:
     size_t from = 0;
   };
 
+  // Points of the pause menus' 400 by 240 screen on the window: `size` in points, `scale` pixels
+  // each.
+  struct Screen {
+    SDL_FPoint size;
+    float scale;
+  };
+  [[nodiscard]] Screen screen() const;
+
   // Each logs the menu's new state, which the input tests wait on.
   void pickCategory(size_t index);
   void select(size_t index);
@@ -83,9 +94,22 @@ private:
   void closePage();
   // A on a Debug row: true when the menu closes for it.
   bool act();
+  // Whether the selected row's choices step with left and right.
+  [[nodiscard]] bool steps(const Row &row) const;
+  // A on the selected row: what it changes or does.
+  enum class Did { Stay, Close, Folders };
+  [[nodiscard]] Did press();
+  // The tab or row under each click.
+  [[nodiscard]] Did click(SDL_FPoint at);
   void draw();
-  void text(TTF_Font *font, const std::string &line, float x, float y, Rgb color,
-            bool rightAligned);
+  void drawTabs(const Screen &screen);
+  void drawRows(const Screen &screen);
+  void drawRow(const Screen &screen, const Row &row, const SDL_FRect &box, bool selected);
+  void drawFooter(const Screen &screen);
+  enum class Align : uint8_t { Left, Middle, Right };
+  // `line` in points: its middle down at `at.y`; gives its width.
+  float text(const Screen &screen, const std::string &line, float size, SDL_FPoint at, Rgb ink,
+             Align align);
 
   const MenuCanvas &canvas_;
   SDL_Renderer *renderer_;
@@ -93,6 +117,8 @@ private:
   const PadInput &pad_;
   GameOptions &options_;
   std::string title_;
+  // The font file the words are in (MenuCanvas::font).
+  std::string face_;
   std::vector<Category> categories_;
   DebugTools *debug_;
   std::vector<Page> pages_;
@@ -101,11 +127,12 @@ private:
   // Why the last Debug row did nothing, shown under the rows.
   std::string status_;
   size_t category_ = 0;
-  // In the rows of the category, or on the categories.
-  bool inRows_ = false;
   size_t selected_ = 0;
   // The first row drawn.
   size_t first_ = 0;
+  // Where the last frame drew the tabs and the rows, from first_ on, in pixels.
+  std::vector<SDL_FRect> tabBoxes_;
+  std::vector<SDL_FRect> rowBoxes_;
 };
 
 } // namespace z3d::app

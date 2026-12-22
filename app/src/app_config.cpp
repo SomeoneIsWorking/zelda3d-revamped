@@ -9,7 +9,7 @@ namespace {
 
 constexpr std::string_view kUsage =
     "usage: z3d --help | z3d --keys | z3d --user <dir> (--rom <3ds> [--textures] [--options "
-    "<json>] [--option <id>=<value>]... | "
+    "<json>] [--option <id>=<value>]... [--menu-font <file beside --font>] | "
     "--library <json> --font <ttf> --assets <dir>) [--assets <dir>] [--title <text>] "
     "[--app-id <id>] [--resolution <1..10>] [--hidden] [--dump-textures] [--record <dir>] "
     "[--tools <program> [<argument>]...]";
@@ -84,6 +84,8 @@ AppConfig AppConfig::parse(int argc, char **argv) {
       config.library = value;
     } else if (flag == "--font") {
       config.font = value;
+    } else if (flag == "--menu-font") {
+      game.menuFont = value;
     } else if (flag == "--assets") {
       config.assets = value;
     } else if (flag == "--user") {

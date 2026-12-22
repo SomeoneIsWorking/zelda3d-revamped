@@ -10,6 +10,7 @@
 #include <lucent/count_histogram.h>
 #include <lucent/thread_work_counter.h>
 
+#include <compare>
 #include <cstdint>
 #include <filesystem>
 #include <map>
@@ -17,6 +18,7 @@
 #include <string>
 #include <string_view>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 struct SDL_Renderer;
@@ -33,12 +35,22 @@ struct Rgb {
   uint8_t r;
   uint8_t g;
   uint8_t b;
+  auto operator<=>(const Rgb &) const = default;
 };
 inline constexpr Rgb kMenuBackground{18, 20, 26};
 inline constexpr Rgb kMenuTile{34, 38, 48};
 inline constexpr Rgb kMenuSelected{224, 186, 72};
 inline constexpr Rgb kMenuText{236, 238, 242};
 inline constexpr Rgb kMenuDim{150, 156, 170};
+
+// A box with round corners: its radius, fill, and an edge drawn inside it.
+struct BoxStyle {
+  float radius = 0.0F;
+  Rgb fill{};
+  Rgb edge{};
+  float border = 0.0F;
+  auto operator<=>(const BoxStyle &) const = default;
+};
 
 // What some of the host's inputs do on a screen: each input, then the words.
 struct Hint {
@@ -70,6 +82,8 @@ public:
   [[nodiscard]] SDL_FPoint size() const;
   void clear() const;
   void fill(Rgb color, const SDL_FRect &rect) const;
+  // Smooth at the size it is drawn; `rect` goes to whole pixels.
+  void box(const SDL_FRect &rect, const BoxStyle &style) const;
   // The frame into `texture`, made again when its size changed; `grey` shows it grey at
   // kGreyLight, as a game that is held.
   void upload(SDL_Texture *&texture, const Frame &frame, bool grey) const;
@@ -79,8 +93,8 @@ public:
   // Text drawn with its top left at (x, y).
   void draw(TTF_Text *text, float x, float y) const;
   // The menu font at `size` pixels: a copy of it per size, so that drawing at several sizes in a
-  // frame never flushes a font's glyphs.
-  [[nodiscard]] TTF_Font *font(float size) const;
+  // frame never flushes a font's glyphs. `face` is a font file beside the menu font instead of it.
+  [[nodiscard]] TTF_Font *font(float size, const std::string &face = {}) const;
   // `line` laid out in `font` (one of font(size)'s) and `color`, made once and kept while each
   // frame draws it; the canvas owns it.
   [[nodiscard]] TTF_Text *label(TTF_Font *font, const std::string &line, Rgb color) const;
@@ -105,11 +119,22 @@ public:
   // or the middle of its top edge when `centred`. The font keeps its size.
   void hints(std::span<const Hint> line, HostDevice device, SDL_FPoint at, float size, float width,
              bool centred) const;
+  // The same line on a light ground: its right end at `right`, its words in `ink` and the font `face`.
+  void hintsFromRight(std::span<const Hint> line, HostDevice device, SDL_FPoint right, float size,
+                      Rgb ink, const std::string &face) const;
+  // One input's art `tall` pixels high at `at`; gives its width.
+  float prompt(const Prompt &by, HostDevice device, SDL_FPoint at, float tall, bool draw) const;
 
 private:
-  // Both draw only when `draw`, and give the width they take.
-  float hintLine(std::span<const Hint> line, HostDevice device, SDL_FPoint at, float size, bool draw) const;
-  float prompt(const Prompt &by, HostDevice device, SDL_FPoint at, float tall, bool draw) const;
+  // Draws only when `draw`, and gives the width it takes.
+  struct Words {
+    Rgb ink = kMenuDim;
+    std::string face;
+    // A tile of the ink under the D-pad's glyphs, whose pressed arm is white, for a light ground.
+    bool tiled = false;
+  };
+  float hintLine(std::span<const Hint> line, HostDevice device, SDL_FPoint at, float size, bool draw,
+                 const Words &words) const;
   // A set's art `height` pixels tall, made once per height.
   [[nodiscard]] SDL_Texture *art(std::string_view set, std::string_view name, int width, int height) const;
 
@@ -139,8 +164,10 @@ private:
   TTF_TextEngine *engine_ = nullptr;
   TTF_Font *font_ = nullptr;
   std::filesystem::path assets_;
+  std::filesystem::path fontFolder_;
+  mutable std::map<BoxStyle, SDL_Texture *> boxes_;
   mutable std::map<std::string, Art> art_;
-  mutable std::map<float, Sized> fonts_;
+  mutable std::map<std::pair<std::string, float>, Sized> fonts_;
   mutable std::map<LabelKey, Label> labels_;
   mutable Work work_;
   mutable uint32_t generation_ = 0;

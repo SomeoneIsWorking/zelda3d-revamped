@@ -95,7 +95,8 @@ assets/fonts/OFL.txt
                     port-assets' Noto Sans key lettering (SIL Open Font License 1.1)
 fonts/OFL.txt       Open Sans, the picker's font (SIL Open Font License 1.1)
 sets/fonts/*-OFL.txt
-                    Arimo and Jost, the games' text fonts (SIL Open Font License 1.1)
+                    Arimo and Jost, the games' text fonts, one weight of each also in fonts/ for
+                    the options (SIL Open Font License 1.1)
 """
 # How a licence file is named in a source tree.
 LICENSE_NAMES = ("license", "licence", "copying", "copyright", "notice")
@@ -297,7 +298,8 @@ def contents(cfg: Config, out: Path, python: Python = HOST_PYTHON) -> Path:
         shutil.copytree(cfg.port_assets / part, out / "assets" / part)
     shutil.copyfile(cfg.port_assets / "LICENSE", out / "assets" / "LICENSE")
     (out / "fonts").mkdir()
-    shutil.copyfile(cfg.ui_font(), out / "fonts" / cfg.ui_font().name)
+    for font in cfg.ui_font().parent.glob("*.ttf"):
+        shutil.copyfile(font, out / "fonts" / font.name)
     shutil.copyfile(cfg.ui_font().with_name("OpenSans-OFL.txt"), out / "fonts" / "OFL.txt")
     shutil.copyfile(cfg.repo / "app" / "icon" / "z3d.svg", out / shortcut.ICON)
     shutil.copyfile(cfg.repo / "LICENSE", out / "LICENSE")
