@@ -1,9 +1,9 @@
 // The title's and file select's touch screens on the top screen, as OoT3D's file select shows its
 // touch screen there: their draws queue the game's own layouts on the top screen at full size, in
 // its middle. File select's list takes the place of the top screen's title bar (layout_draws.cpp
-// skips it) over its background, clipped to the touch screen's right edge as that edge
-// clipped it, so what the game parks past it stays hidden; Return in the corner and the Start page
-// (file_start_page.cpp) take the whole width. The game hit-tests touches where it draws, so the
+// skips it) over its background; Return in the corner and the Start page (file_start_page.cpp,
+// which also keeps what the game parks past the touch screen's edge out of sight) take the whole
+// width. The game hit-tests touches where it draws, so the
 // stylus's 320 columns span the top screen's 400 while these screens are up (decomp docs/ui.md
 // "Title and file select").
 #include "top_touch_screen.hpp"
@@ -125,9 +125,6 @@ private:
 
 constinit QueueClip queueClip;
 
-// The list's rect: left of the touch screen's right edge.
-inline constexpr TopRect kFilesRect{0.0F, 0.0F, kCentred.x + kTouchWidth, kTopHeight};
-
 } // namespace
 
 // TitleScreen_Draw's tail call queueing PRESS START (layout_draws.cpp). The screen draws before its
@@ -141,14 +138,12 @@ void drawTitlePressStart(void *manager, void *layout, int32_t /*queue*/, int32_t
   queueLayout(manager, layout, kDrawQueueTop3, order);
 }
 
-// FileSelectScreen_Draw's queueing of the list, in a top queue of its own so it can be clipped
-// while the Start page is not up.
+// FileSelectScreen_Draw's queueing of the list, over the whole top screen: its black fades that
+// too.
 void drawFileList(void *manager, void *layout, int32_t /*queue*/, int32_t order) {
   place(layout, kCentred);
   queueLayout(manager, layout, kDrawQueueTop1, order);
-  if (!fileStartPageShown(reinterpret_cast<void *>(kFileSelectUiScreen))) {
-    queueClip.arm(kFilesRect);
-  }
+  placeFileStartRow(reinterpret_cast<void *>(kFileSelectUiScreen));
 }
 
 // FileSelectScreen_Draw's tail call queueing its prompts, over everything; the black that dims

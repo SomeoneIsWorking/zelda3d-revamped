@@ -1,7 +1,7 @@
 ---
 id: 0067
 title: "File select fades only the middle of the screen"
-status: investigating
+status: resolved
 symptom: "the fade over file select leaves a lighter band at each side"
 tags: mm3d,file-select,fade
 created: 2026-12-18
@@ -18,7 +18,11 @@ Root cause: the file list's layout has a black of its own, `black_screen`, the t
 wide. In the report's state it lies from 40 to 360 at half strength over the top background's black,
 which spans the screen; only the prompts' black had been widened.
 
-Fix: `FileStartPage::build` (patch/mm3d/file_start_page.cpp) widens it to the top screen. Built; to be
-seen in the game. On the files page the list is still clipped at x 360, which hides the Start
-button's edge waiting beside it, so if that page fades with this black its right 40 pixels stay
-lighter: look for it there too.
+Fix: `FileStartPage::build` (patch/mm3d/file_start_page.cpp) widens it to the top screen.
+
+In the game, on the files page ("Save completed") the black still ended at x 360, since
+the list was clipped there to hide the Start page's buttons waiting beside it. Those buttons now wait
+under the screen (`FileStartPage::placeRow`) and the list is not clipped.
+
+Seen in the game 2026-12-22 (harness on the Ally): "Save completed" lies on black from edge to edge, and
+"Start playing on this file?" fades out evenly over the whole screen, its buttons with it.

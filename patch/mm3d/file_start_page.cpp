@@ -43,6 +43,7 @@ inline constexpr Button kCopy{"btn_copy_g", nullptr, {66, 118, 150, 156}};
 inline constexpr Button kErase{"btn_delete_g", nullptr, {170, 118, 254, 156}};
 inline constexpr Button kOptions{"btn_option_g", "cursor_option_g", {94, 162, 226, 200}};
 inline constexpr Button kRow[] = {kStart, kCopy, kErase, kOptions};
+inline constexpr size_t kRowCount = sizeof(kRow) / sizeof(kRow[0]);
 inline constexpr const char *kCopyEraseCursor = "cursor_copy_del_g";
 inline constexpr const char *kCopyEraseCursorParts[] = {"cursor_copy_del_fx",
                                                         "cursor_copy_del_base"};
@@ -101,19 +102,31 @@ public:
     for (const char *row : kRows) {
       ui::set(ui::find(list, row), kUiWidgetScale, 1.0F / kRowsStretch, kUiWidgetScaleX, 1.0F);
     }
-    for (size_t i = 0; i < sizeof(kRow) / sizeof(kRow[0]); ++i) {
-      const Offset at = rowOffset(i);
-      ui::place(ui::find(list, kRow[i].group), at.x, at.y, kRowScale);
-      if (kRow[i].cursor != nullptr) {
-        ui::place(ui::find(list, kRow[i].cursor), at.x, at.y, kRowScale);
-      }
+    for (size_t i = 0; i < kRowCount; ++i) {
+      groups_[i] = ui::find(list, kRow[i].group);
+      cursors_[i] = kRow[i].cursor != nullptr ? ui::find(list, kRow[i].cursor) : nullptr;
     }
+    copyEraseCursor_ = ui::find(list, kCopyEraseCursor);
+    placeRow(shown(screen));
     // The black that fades the list out and in is the touch screen's width.
     auto *black = ui::find(list, "black_screen");
     ui::moveX(black, -kTouchLeft);
     ui::set(black, kUiWidgetScale, kTopWidth / kTouchWidth, kUiWidgetScaleX, 1.0F);
+  }
+
+  // The game leaves the row waiting just past the touch screen's right edge, which the top screen
+  // shows: it waits under the screen instead while another page is up.
+  void placeRow(bool up) {
+    const float down = up ? 0.0F : kTopWidth;
+    for (size_t i = 0; i < kRowCount; ++i) {
+      const Offset at = rowOffset(i);
+      ui::place(groups_[i], at.x, at.y + down, kRowScale);
+      if (cursors_[i] != nullptr) {
+        ui::place(cursors_[i], at.x, at.y + down, kRowScale);
+      }
+    }
     // Its x is the cursor animation's; its parts carry the row's.
-    ui::place(ui::find(list, kCopyEraseCursor), 0.0F, rowOffset(1).y, kRowScale);
+    ui::place(copyEraseCursor_, 0.0F, rowOffset(1).y + down, kRowScale);
   }
 
   void update(const void *screen) {
@@ -135,9 +148,11 @@ public:
   // hidden.
   void drawDetails(const void *screen, void *manager, void *layout, int32_t order) const {
     const float left = (kTouchLeft + kRowsRest - ui::drawnX(firstRow_)) / kRowsTravel;
-    const float x = sliding(screen)
-                        ? (1.0F - (left < 0.0F ? 0.0F : left > 1.0F ? 1.0F : left)) * kTopWidth
-                        : 0.0F;
+    const float x = sliding(screen) ? (1.0F - (left < 0.0F   ? 0.0F
+                                               : left > 1.0F ? 1.0F
+                                                             : left)) *
+                                          kTopWidth
+                                    : 0.0F;
     ui::place(ui::root(layout), shown(screen) ? x : kTopWidth, kPlateMargin - kPlateTop, 1.0F);
     if (!shown(screen)) {
       return;
@@ -159,6 +174,9 @@ private:
   // The list's widgets the page reads or moves after its build: the first file row, which the
   // plate's slide follows as it is drawn every frame, and the parts of Copy's and Erase's glow.
   uint8_t *firstRow_ = nullptr;
+  uint8_t *groups_[kRowCount]{};
+  uint8_t *cursors_[kRowCount]{};
+  uint8_t *copyEraseCursor_ = nullptr;
   uint8_t *copyEraseParts_[sizeof(kCopyEraseCursorParts) / sizeof(kCopyEraseCursorParts[0])]{};
 };
 
@@ -166,8 +184,8 @@ constinit FileStartPage startPage;
 
 } // namespace
 
-bool fileStartPageShown(const void *screen) {
-  return FileStartPage::shown(screen);
+void placeFileStartRow(const void *screen) {
+  startPage.placeRow(FileStartPage::shown(screen));
 }
 
 // FileSelectScreen_Init, overridden: the game's, then the Start page built.
