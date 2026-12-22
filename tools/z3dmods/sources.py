@@ -59,7 +59,7 @@ SOURCES = (
            "140c856630c4717b0f668717128526d9c7e6c426", lambda cfg: cfg.port_assets),
     # The Windows toolchain and libraries (package_windows.py).
     Source("target-platform", "https://github.com/SomeoneIsWorking/target-platform",
-           "e064da5aa54132f8dc30e6ea0adf31456eca3d93", _home("target-platform")),
+           "dc0d24866b33ed2003ec95e282bdd2208747c9ea", _home("target-platform")),
 )
 
 

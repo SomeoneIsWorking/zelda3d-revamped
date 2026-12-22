@@ -93,4 +93,8 @@ target_compile_options(z3d PRIVATE -Wall -Wextra -Werror)
 if(WIN32)
   # The game's window with no console; SDL_main.h gives it WinMain.
   set_target_properties(z3d PROPERTIES WIN32_EXECUTABLE ON)
+  # File names in UTF-8, or a user folder with a letter outside the system's code page cannot be
+  # opened. The Windows toolchain file has the function.
+  enable_language(RC)
+  target_platform_utf8_manifest(z3d)
 endif()
