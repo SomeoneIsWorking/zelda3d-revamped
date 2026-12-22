@@ -78,8 +78,9 @@ switches the picker over.
 
 ### Imaging
 
-- 2026-12-22: `imaging`: PNG, resampling, channels, compositing, filters and drawing, pixels equal to Pillow's over
-  34,000 random cases. Text and the HUD, font and menu modules are to come.
+- 2026-12-22: `imaging`: PNG, resampling, channels, compositing, filters, drawing and text, pixels equal to Pillow's
+  over 34,000 random cases and 1,480 drawn texts (Pillow lays text out with HarfBuzz: advances unhinted,
+  kerning from GPOS). The HUD, font and menu modules are to come.
 
 ### Models
 
