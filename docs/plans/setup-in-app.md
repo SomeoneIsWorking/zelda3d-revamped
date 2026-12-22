@@ -91,3 +91,6 @@ switches the picker over.
 ### Install
 
 - Not started.
+- 2026-12-22: `vegetation` begun: `base/vectors.hpp` sums as Python does (compensated), which the plants branch on.
+- 2026-12-22: `imaging`'s operations declared (PNG, resampling, channels, compositing, filters, drawing, text).
+- 2026-12-22: `formats`: the headers of the containers, textures, packs, fonts and messages.
