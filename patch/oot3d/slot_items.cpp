@@ -53,6 +53,9 @@ struct Store {
 static_assert(sizeof(Store) <= kSaveUnusedSize);
 constexpr uint8_t kStoreMarker = 0x5A;
 
+// Player.heldItemId with nothing in hand once a Bomb has been used, where it is kItemNone before.
+constexpr uint8_t kItemPutAway = 0xFE;
+
 class SlotItems {
 public:
   void update(void *play) {
@@ -287,9 +290,12 @@ private:
   // Whether Link's hands are empty and done putting an item away.
   static bool handsEmpty(void *play) {
     const uintptr_t player = playerOf(play);
-    return player == 0 ||
-           (guest::read<uint8_t>(player + kPlayerHeldItemId) == kItemNone &&
-            guest::read<int8_t>(player + kPlayerItemAction) == kPlayerItemActionNone);
+    if (player == 0) {
+      return true;
+    }
+    const uint8_t inHand = itemInHand(play);
+    return (inHand == kItemNone || inHand == kItemPutAway) &&
+           guest::read<int8_t>(player + kPlayerItemAction) == kPlayerItemActionNone;
   }
 
   // Whether `item` on this lane takes the item in Link's hand off its last button.

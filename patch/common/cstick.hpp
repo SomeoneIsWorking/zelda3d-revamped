@@ -1,4 +1,6 @@
 // The New 3DS C-stick, read from the ir:rst service's shared memory (3dbrew IR_RST layout).
+// ir:rst takes two clients at once, and a base mod may be one (The One Screen reads ZL and ZR from
+// it), so a patch is one client: readCStick is the only way to the stick.
 #pragma once
 
 #include "ctr.hpp"
@@ -11,6 +13,8 @@ struct StickPosition {
   int16_t x = 0;
   int16_t y = 0;
 };
+
+namespace detail {
 
 class CStick {
 public:
@@ -76,5 +80,14 @@ private:
   State state_ = State::Closed;
   uint32_t memory_ = 0;
 };
+
+inline constinit CStick cStick;
+
+} // namespace detail
+
+// The stick's place now; false, with `out` as it was, while ir:rst cannot be reached.
+inline bool readCStick(StickPosition *out) {
+  return detail::cStick.read(out);
+}
 
 } // namespace z3dmods

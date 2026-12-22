@@ -54,7 +54,7 @@ public:
   // True when this tick's L is the switch to a pick, which is in nextTargetActor.
   bool step(void *player, void *play) {
     StickPosition stick;
-    if (!cstick_.read(&stick)) {
+    if (!readCStick(&stick)) {
       return false;
     }
     const int32_t x = stick.x;
@@ -151,7 +151,6 @@ private:
     return guest::function<IgnoredFn>(kSurfaceIgnoredByProjectiles)(collision, polygon, bgId) != 0;
   }
 
-  CStick cstick_;
   bool armed_ = false;
 };
 

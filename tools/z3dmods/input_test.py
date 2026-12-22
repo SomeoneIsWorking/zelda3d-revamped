@@ -553,7 +553,8 @@ def _slots(session: Session, pad: Gamepad) -> None:
     session.shot("ocarina")
     pad.button("rb")
     session.wait(1.5)
-    pad.stick(32767, 0, 0.2)
+    # From Zelda's Lullaby down to Epona's Song.
+    pad.stick(0, 32767, 0.2)
     session.wait(0.5)
     pad.dpad("up")
     session.wait(0.5)

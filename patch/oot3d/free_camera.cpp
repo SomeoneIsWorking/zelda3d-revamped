@@ -147,7 +147,7 @@ public:
     const LookTurn look = step ? takeLook() : LookTurn{};
     // Centred where ir:rst cannot be opened: the mouse still turns the camera.
     StickPosition stick;
-    (void)cstick_.read(&stick);
+    (void)readCStick(&stick);
     if (!options().freeCamera || !eligible(camera)) {
       engaged_ = false;
       return;
@@ -281,7 +281,6 @@ private:
     guest::function<LookAtFn>(kViewLookAt)(view, &viewEye, &viewAt, &up);
   }
 
-  CStick cstick_;
   bool engaged_ = false;
   int16_t pitch_ = 0;
   int16_t yaw_ = 0;
