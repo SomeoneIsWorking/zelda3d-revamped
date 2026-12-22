@@ -1,7 +1,7 @@
 ---
 id: 0072
 title: "A skipped cutscene leaves the game stuck in the dark"
-status: investigating
+status: resolved
 symptom: "softlock after Start: Deku Link in a black place, nothing more happens"
 state_items: S010
 tags: mm3d,cutscene-skip,softlock
@@ -23,4 +23,5 @@ corridor.
 
 Fix: the skip runs the game's whole ticks, undrawn, until the script ends, instead of its interpreter
 alone (docs/plans/cutscene-skip.md, "Whole ticks"). Checked against a model of the game: a walk
-driven by speed ends where watching ends it. Built; to be seen in the game.
+driven by speed ends where watching ends it. Seen in the game 2026-12-22 (harness on the Ally):
+Start 134 frames into the corridor leaves Link at x 0, z -655 in the lit room, and he walks on.

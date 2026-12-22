@@ -1,7 +1,7 @@
 ---
 id: 0075
 title: "Tatl's prompt sits on the hearts and its button does nothing"
-status: investigating
+status: resolved
 symptom: "a D-pad cross, a red dot and \"Tatl\" over the hearts; the D-pad does not call Tatl"
 state_items: S015
 tags: mm3d,hud,input
@@ -32,4 +32,7 @@ report's saved state has her call up (`PlayState.tatlCalling` 0x2A).
 - Her message that says which button to press shows the look button (`sets/hud/mm3d-usa-rev1.json`).
 
 On the report's state the HUD's conditions pick the red fairy, and on one without a call the eye.
-Not yet seen in the running game.
+
+Seen in the game 2026-12-22 (harness on the Ally), on the opening dungeon's Deku Flower: the red fairy is
+in the eye's place, nothing lies over the hearts, and the look button opens her talk, whose text names
+that button.
