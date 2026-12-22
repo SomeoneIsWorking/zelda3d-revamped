@@ -1,7 +1,7 @@
 ---
 id: 0083
 title: "The item counts on the Items tab are unreadable"
-status: investigating
+status: resolved
 symptom: "white block digits cover the item icons"
 state_items: S001
 tags: oot3d,menus
@@ -22,4 +22,5 @@ our paper cells. A cell's count is now in the menu's type on a small plate at th
 none: "Carried: 5 / 10" beside it says it.
 
 Checked: the patch builds, and the atlas's plates and digits, laid out as the patch does, are
-legible for one and two digits. Not yet seen in a running game.
+legible for one and two digits. Seen in the game 2026-12-22 (harness on the
+Ally) with 5, 15 and 8 on the cells.
