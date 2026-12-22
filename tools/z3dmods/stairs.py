@@ -41,6 +41,12 @@ MAX_CURB = 0.25
 # crease's own shadow line (z2_danpei's dkh_step_01 paints one under a riser less dark than it).
 MIN_RISER = 1 / 16
 KEY = 1e-3
+# Flights that wear less than this much of a texture's width share it with other art.
+SHARED = 0.8
+# A curb there is at least this much of the texture's width; less is the worn columns' own edge.
+CURB = 0.02
+# A flight whose sides run further off its climb than this (Worn.askew) is not a rectangle.
+ASKEW = 0.3
 # Normals are stored as signed bytes.
 NORMAL_STEPS = 127
 EPSILON = 1e-9
@@ -79,6 +85,8 @@ class Profile:
     # The step columns' mean colour: its hue in degrees and its saturation.
     hue: float = 0.0
     saturation: float = 0.0
+    # Whether a flight that wears it has sides that run askew of its climb (Worn).
+    askew: bool = False
 
 
 def profile(image: Image.Image) -> Profile:
@@ -214,6 +222,11 @@ def _climb(p: list[tuple[float, float, float]], v: list[float], steps: Profile) 
     return d
 
 
+def _faces_up(p: list[tuple[float, float, float]]) -> bool:
+    """Whether a drawn triangle is seen from above: the underside of a porch wears steps' paint too."""
+    return _cross(_sub(p[1], p[0]), _sub(p[2], p[0]))[1] > 0
+
+
 def _key(position: tuple[float, ...]) -> tuple[int, ...]:
     return tuple([round(x / KEY) for x in position])
 
@@ -232,8 +245,9 @@ def resized(positions, uvs, indices: list[int], steps: Profile, rise: float) -> 
     climbs = []
     for i in range(0, len(indices) - 2, 3):
         tri = indices[i:i + 3]
-        d = _climb([positions[j] for j in tri], [uvs[j][1] for j in tri], steps)
-        if d is None:
+        corners = [positions[j] for j in tri]
+        d = _climb(corners, [uvs[j][1] for j in tri], steps)
+        if d is None or not _faces_up(corners):
             continue
         climbs.append((tri, abs(d[1]) / steps.steps_per_tile))
         for j in tri:
@@ -275,8 +289,10 @@ class Stairs:
             return key
 
         for tri in triangles:
-            d = _climb([positions[i] for i in tri], [uvs[i][1] for i in tri], steps)
-            if d is None:
+            corners = [positions[i] for i in tri]
+            d = _climb(corners, [uvs[i][1] for i in tri], steps)
+            # A collision floor's pieces (no texture slot) are wound either way.
+            if d is None or (uv_slot is not None and not _faces_up(corners)):
                 continue
             for i in tri:
                 total = sums.setdefault(_key(positions[i]), [0.0, 0.0, 0.0, 0.0])
@@ -524,11 +540,66 @@ def _flat(triangles, extras: list[str]) -> tuple[dict[str, list[tuple[float, ...
     return columns, indices
 
 
-def painted(model: cmb.Cmb, texture: cmb.Texture, pack: TexturePack | None) -> tuple[Image.Image, Profile]:
+@dataclass(frozen=True)
+class Worn:
+    """How a model's sloped faces wear a stair texture."""
+
+    # The columns they wear, as fractions of the tile.
+    columns: tuple[float, float]
+    # How far a side runs off the climb, at the most: the cosine between the way u grows and the
+    # way uphill, both seen from above. 0 on a rectangular flight, more where one narrows or bends.
+    askew: float
+
+
+def worn(model: cmb.Cmb, slot: int) -> Worn:
+    low, high, askew = 1.0, 0.0, 0.0
+    for shape_index in sorted({mesh.shape for mesh in model.meshes if model.materials[mesh.material][0] == slot}):
+        shape = model.shapes[shape_index]
+        uvs = model.vertices(shape, "tex0")
+        if uvs is None:
+            continue
+        positions, indices = model.vertices(shape, "position"), model.indices(shape)
+        for i in range(0, len(indices) - 2, 3):
+            tri = indices[i:i + 3]
+            corners = [positions[j] for j in tri]
+            n = _cross(_sub(corners[1], corners[0]), _sub(corners[2], corners[0]))
+            size = math.sqrt(_dot(n, n))
+            if size < EPSILON or not math.cos(MAX_SLOPE) <= n[1] / size <= math.cos(MIN_SLOPE):
+                continue
+            u = [uvs[j][0] for j in tri]
+            tile = math.floor(min(u) + KEY)
+            low, high = min(low, min(u) - tile), max(high, max(u) - tile)
+            (ax, _, az), (bx, _, bz) = _sub(corners[1], corners[0]), _sub(corners[2], corners[0])
+            # The gradient of u seen from above, times the triangle's area there.
+            gx = (u[1] - u[0]) * bz - (u[2] - u[0]) * az
+            gz = (u[2] - u[0]) * ax - (u[1] - u[0]) * bx
+            if (across := math.hypot(gx, gz) * math.hypot(n[0], n[2])) > EPSILON:
+                askew = max(askew, abs(gx * n[0] + gz * n[2]) / across)
+    # Strips that run over the tile's side wear all of it.
+    return Worn((max(0.0, low), high) if low < high <= 1 + KEY else (0.0, 1.0), askew)
+
+
+def painted(model: cmb.Cmb, slot: int, pack: TexturePack | None) -> tuple[Image.Image, Profile]:
     """The texture as the player sees it, the pack's replacement when it has one, and the steps it
     paints. Azahar names it by the first level alone."""
+    texture = model.textures[slot]
     data = model.texture_data(texture)[:pica_texture.level_size(texture.width, texture.height, texture.format)]
-    return _painted(data, texture.width, texture.height, texture.format, pack)
+    image, steps = _painted(data, texture.width, texture.height, texture.format, pack)
+    use = worn(model, slot)
+    return image, replace(_shared_curbs(image, steps, use.columns), askew=use.askew > ASKEW)
+
+
+def _shared_curbs(image: Image.Image, steps: Profile, columns: tuple[float, float]) -> Profile:
+    """The steps with the curbs of a sheet its flights share with other art, whose own sides
+    `profile` reads: a side where it found none has the one painted inside the worn `columns`."""
+    if columns[1] - columns[0] > SHARED:
+        return steps
+    left, right = (round(c * image.width) for c in columns)
+    first, last = (left + c * (right - left) for c in
+                   _curbs(image.convert("L").crop((left, 0, right, image.height)), steps.steps_per_tile))
+    inside = CURB * image.width
+    return replace(steps, first=first / image.width if steps.first == 0 and first > left + inside else steps.first,
+                   last=last / image.width if steps.last == 1 and last < right - inside else steps.last)
 
 
 @functools.cache
@@ -652,7 +723,7 @@ def shape_ramps(model: cmb.Cmb, shape_index: int, steps: Profile, rise: float) -
         tri = indices[i:i + 3]
         corners = tuple(positions[j] for j in tri)
         coordinates = tuple(uvs[j] for j in tri)
-        if _climb(list(corners), [uv[1] for uv in coordinates], steps) is not None:
+        if _faces_up(corners) and _climb(list(corners), [uv[1] for uv in coordinates], steps) is not None:
             out.append((tri, Ramp(corners, coordinates, steps, shape=(model.name, shape_index))))
     return out
 
@@ -660,7 +731,7 @@ def shape_ramps(model: cmb.Cmb, shape_index: int, steps: Profile, rise: float) -
 def ramps(model: cmb.Cmb, named: str, pack: TexturePack | None, rise: float) -> list[Ramp]:
     """Every ramp triangle `rebuild` steps, its painted steps `rise` units high."""
     return [ramp for shape_index, slot in _stair_shapes(model, named)
-            for _, ramp in shape_ramps(model, shape_index, painted(model, model.textures[slot], pack)[1], rise)]
+            for _, ramp in shape_ramps(model, shape_index, painted(model, slot, pack)[1], rise)]
 
 
 @dataclass(frozen=True)
@@ -734,13 +805,13 @@ def rebuild(model: cmb.Cmb, named: str, pack: TexturePack | None, style) -> tupl
     # Read before any shape or texture changes: two shapes can share one texture.
     images, profiles = {}, {}
     for _, slot in found:
-        images[slot], profiles[slot] = painted(model, model.textures[slot], pack)
+        images[slot], profiles[slot] = painted(model, slot, pack)
     for shape_index, slot in found:
         current = cmb.Cmb.parse(data)
         texture = current.textures[slot]
         shape = current.shapes[shape_index]
         arrays = current.arrays(shape)
-        if not {"position", "normal", "tex0"} <= set(arrays):
+        if not {"position", "tex0"} <= set(arrays):
             raise ValueError(f"{texture.name}: shape {shape_index} has arrays {arrays}")
         extras = [name for name in arrays if name not in ("position", "normal")]
         columns = [current.vertices(shape, name) for name in extras]
@@ -753,6 +824,9 @@ def rebuild(model: cmb.Cmb, named: str, pack: TexturePack | None, style) -> tupl
         if triangles is None:
             continue
         vertices, indices = _flat(triangles, extras)
+        # A shape its material draws unlit has no normals (the Forest and Spirit Temples' flights).
+        if "normal" not in arrays:
+            del vertices["normal"]
         data = current.with_shape(shape_index, vertices, indices)
         stepped.append((texture.name, slot))
     for slot in sorted({slot for _, slot in stepped}):

@@ -31,7 +31,7 @@
   },
   "patch": "oot3d",
   "payload": "0x64C000",
-  "stairs": "kaidan",
+  "stairs": "kaidan|frs(boss)?_step_0|s00_step_01|sp5_step_01|rm_grav_kdan_01|dg06_stair_01",
   "grass": "^s\\d\\d_kusa_\\d\\d$",
   "vines": {
     "stems": "^dg01_tuta_02",

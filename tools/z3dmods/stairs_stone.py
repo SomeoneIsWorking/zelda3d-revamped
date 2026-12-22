@@ -28,6 +28,8 @@ from PIL import Image
 from z3dmods import cmb, config, etc1, glyphs, pica_texture
 from z3dmods.stairs import (
     KEY,
+    MAX_SLOPE,
+    MIN_SLOPE,
     Painted,
     Profile,
     Ramp,
@@ -340,6 +342,12 @@ def _inset(low: float, high: float, texels: float) -> tuple[float, float]:
     return (0.0, 1.0) if low <= 0 and high >= 1 else (low + texels, high - texels)
 
 
+def _underside(corners: list[tuple[float, float, float]]) -> bool:
+    """Whether a triangle slopes as stairs do and faces down."""
+    down = _unit(_cross(_sub(corners[1], corners[0]), _sub(corners[2], corners[0])))[1]
+    return math.cos(MAX_SLOPE) <= -down <= math.cos(MIN_SLOPE)
+
+
 def stone_rect(source: cmb.Cmb, slot: int, steps: Profile, rise: float) -> Rect:
     """The stone's place in texture `slot`: the widest run of step columns the flights paint, and
     across it the widest band of rows no other triangle of those shapes samples, so they keep the
@@ -350,9 +358,13 @@ def stone_rect(source: cmb.Cmb, slot: int, steps: Profile, rise: float) -> Rect:
         stepped = {tuple(tri) for tri, _ in shape_ramps(source, index, steps, rise)}
         shape = source.shapes[index]
         uvs = source.vertices(shape, "tex0")
+        positions = source.vertices(shape, "position")
         indices = source.indices(shape)
         for i in range(0, len(indices) - 2, 3):
             tri = indices[i:i + 3]
+            # A porch's sloped underside in the steps' paint wears the stone with them.
+            if tuple(tri) not in stepped and _underside([positions[j] for j in tri]):
+                continue
             box = _in_tile([uvs[j][0] for j in tri]), _in_tile([uvs[j][1] for j in tri])
             (climbs if tuple(tri) in stepped else painted).append(box)
     if not climbs:
@@ -391,7 +403,10 @@ BEIGE = (38.0, 60.0)
 
 def reads_as_stone(steps: Profile) -> bool:
     """Whether a stair texture's paint reads as stone, so its flights take our stone steps; the
-    rest (wood, sand, earth, grass) keep the painted fold."""
+    rest (wood, sand, earth, grass) keep the painted fold. So does a flight that narrows or bends
+    as it climbs: the stone steps are laid out on a rectangle, the fold follows the paint."""
+    if steps.askew:
+        return False
     return steps.saturation <= GREY or BEIGE[0] <= steps.hue <= BEIGE[1]
 
 

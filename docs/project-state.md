@@ -28,8 +28,8 @@ that the rename to zelda3d-revamped reach every name the player sees, the saves 
 | S007 | Lawn bending underfoot too strong (it read as a tank rolling over the grass); the first fix overshot to no visible bend | verified: separate footprints, run lb-final against lb-base2 | docs/issues/0001-lawn-bend-too-strong.md |
 | S008 | Both games in one app, title picker, setup from the player's files | verified | README, docs/plans/title-stage.md, docs/plans/setup-in-app.md (in-app setup planned) |
 | S009 | 60 fps replay interpolation (G002) | partial | S002, docs/plans/replay-interpolation.md |
-| S010 | Press-Start cutscene skip, both games | partial: skips work; open: scenes ending without Start (0082), actors left behind (0071), a softlock (0072), scenes that cannot be skipped (0088) | docs/plans/cutscene-skip.md |
-| S011 | Stepped stairs | verified | docs/plans/oot3d-stairs.md |
+| S010 | Press-Start cutscene skip, both games | partial: skips work; fixes built, not yet seen in the game: scenes ending without Start (0082), actors left behind (0071), a softlock (0072), scenes that cannot be skipped (0088) | docs/plans/cutscene-skip.md |
+| S011 | Stepped stairs | partial: verified but for seven OoT3D flights added 2026-12-22, not yet seen in the game (0078) | docs/plans/oot3d-stairs.md |
 | S012 | PC controls, Xbox glyphs, mouse camera and aim, free camera | verified | docs/plans/pc-controls-hud.md, docs/plans/xbox-glyphs.md, docs/plans/pad-features.md (gyro toggles left) |
 | S013 | Quick Text and autosave | verified | docs/plans/oot3d-qol.md, docs/plans/mm3d-qol.md |
 | S014 | 3D grass (host lawn, sway, bending) | verified | S007, docs/plans/3d-vegetation.md |

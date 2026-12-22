@@ -158,6 +158,11 @@ painted fold at the layer's rise, collision included. `install` prints each text
 | OoT3D | `s12_kaidan_01` | Gerudo's Fortress | 35 | 0.46 | painted |
 | OoT3D | `s15_kaidan_01` | Hyrule Castle | 55 | 0.20 | stone |
 | OoT3D | `s16_kaidan_01` | Death Mountain Trail | 33 | 0.59 | painted |
+| OoT3D | `s00_step_01` | Hyrule Field | 51 | 0.32 | painted (it bends) |
+| OoT3D | `sp5_step_01` | Sacred Forest Meadow | 56 | 0.27 | stone |
+| OoT3D | `frs_step_01`, `_02`, `frsboss_step_01` | Forest Temple, its boss room | 56, 56, 57 | 0.23, 0.26, 0.18 | stone |
+| OoT3D | `rm_grav_kdan_01` | the graveyard's race tomb | 54 | 0.20 | stone |
+| OoT3D | `dg06_stair_01`, `_01s` | Spirit Temple | 36, 34 | 0.55, 0.61 | painted |
 | MM3D | `Z2mitu_step_00`, `_01` | Woodfall Temple 3, 10 | 57, 55 | 0.22, 0.28 | stone |
 | MM3D | `cleast`, `clsouth`, `clwest_step_01` | Clock Town | 33 | 0.29 | stone |
 | MM3D | `clnorth_en_step` | North Clock Town | 40 | 0.26 | stone |
