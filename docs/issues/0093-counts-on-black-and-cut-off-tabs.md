@@ -24,5 +24,5 @@ left of the grid look unfinished.
   bottoms, and their shadow's, are closed with their own top edges (the "flip" copy).
 
 Seen in OoT3D (input test `slots`, 2026-12-22): no box in play or in the inventory; the
-inventory's digits are set wide apart. MM3D's are checked as images only. The game's own pause
+inventory's digits are set wide apart. Seen in MM3D (`slots-mm3d`) too. The game's own pause
 screens are no longer offered with plan 0094.
