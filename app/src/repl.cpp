@@ -295,7 +295,8 @@ std::string Repl::execute(const std::string &line) {
     return interpolation_.setMode(mode->second) ? "ok" : "err the game has no draw section to hook";
   }
   if (command == "debug") {
-    static constexpr std::array kStates{"not-in-play", "ready", "cutscene", "scene-change", "busy", "down"};
+    static constexpr std::array kStates{"not-in-play",  "ready", "cutscene",
+                                        "scene-change", "busy",  "down"};
     std::string what;
     args >> what;
     const DebugState state = debug_.state();
