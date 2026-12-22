@@ -50,4 +50,13 @@ template <typename T> void append(Bytes &data, const T &value) {
   data.insert(data.end(), bytes.begin(), bytes.end());
 }
 
+inline void extend(Bytes &data, View more) {
+  data.insert(data.end(), more.begin(), more.end());
+}
+
+// Zeros up to the next multiple of `align`.
+inline void pad(Bytes &data, size_t align) {
+  data.resize((data.size() + align - 1) / align * align);
+}
+
 } // namespace z3d::setup

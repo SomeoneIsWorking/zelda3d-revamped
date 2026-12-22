@@ -84,7 +84,8 @@ switches the picker over.
 
 ### Models
 
-- 2026-12-22: `models`: the headers of the models (`cmb`), rooms and scenes (`zsi`) and collision limits (`bgcheck`).
+- 2026-12-22: `models`: the headers of the models (`cmb`), rooms and scenes (`zsi`) and collision limits (`bgcheck`); `math.hypot`
+  to Python's last bit.
 
 ### Vegetation
 

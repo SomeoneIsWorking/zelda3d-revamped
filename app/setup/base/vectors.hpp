@@ -5,7 +5,9 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cfloat>
 #include <initializer_list>
+#include <stdexcept>
 
 namespace z3d::setup {
 
@@ -36,6 +38,42 @@ inline double sum(std::initializer_list<double> values) {
     total.add(value);
   }
   return total.value();
+}
+
+// Python's math.hypot(), which is nearer than the C library's and so not always the same.
+inline double hypot(std::initializer_list<double> values) {
+  double most = 0.0;
+  for (const double value : values) {
+    most = std::fmax(most, std::fabs(value));
+  }
+  if (most == 0.0 || !std::isfinite(most) || values.size() < 2) {
+    return most;
+  }
+  if (most < DBL_MIN) {
+    throw std::range_error("a length below what a double holds whole");
+  }
+  int exponent = 0;
+  (void)std::frexp(most, &exponent);
+  const double scale = std::ldexp(1.0, -exponent);
+  // The squares' sum, begun at 1 so that each addition is the larger one's; what the products and
+  // the additions round off is added up beside it.
+  double total = 1.0;
+  double products = 0.0;
+  double additions = 0.0;
+  const auto square = [&](double a, double b) {
+    const double product = a * b;
+    const double before = total;
+    total = before + product;
+    products += std::fma(a, b, -product);
+    additions += (before - total) + product;
+  };
+  for (const double value : values) {
+    square(value * scale, value * scale);
+  }
+  double length = std::sqrt(total - 1.0 + (products + additions));
+  square(-length, length);
+  length += (total - 1.0 + (products + additions)) / (2.0 * length);
+  return length / scale;
 }
 
 // Python's round(): a half goes to the even neighbour.
