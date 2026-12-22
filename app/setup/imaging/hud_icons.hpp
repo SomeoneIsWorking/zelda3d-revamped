@@ -30,14 +30,12 @@
 
 namespace z3d::setup {
 
-// Each image by its name without an ending: an item's id or a piece's name. `code` is the game's,
-// `pack` null for a player without one. Nothing for a game without a table.
-[[nodiscard]] Files hudIcons(const Kit &kit, std::string_view game, const ReadGame &read,
-                             const TexturePack *pack, View code);
-
-// The pack's copy of the icon sheet with each icon's cell cut as the HUD's icons are, by its file
-// name: the game's menus draw the icons straight from the sheet. Nothing without a pack's copy.
-[[nodiscard]] Files cleanedIconSheet(const Kit &kit, std::string_view game, const ReadGame &read,
-                                     const TexturePack *pack);
+// Gives `icon` each image by its name without an ending: an item's id or a piece's name. `sheet`
+// gets the pack's copy of the icon sheet with each icon's cell cut as the HUD's icons are, by its
+// file name: the game's menus draw the icons straight from the sheet. Nothing of it without a
+// pack's copy, and nothing at all for a game without a table. `code` is the game's, `pack` null for
+// a player without one.
+void hudIcons(const Kit &kit, std::string_view game, const ReadGame &read, const TexturePack *pack,
+              View code, const PutImage &icon, const PutImage &sheet);
 
 } // namespace z3d::setup

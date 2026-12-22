@@ -23,6 +23,7 @@
 #include "vegetation/ivy_art.hpp"
 
 #include <algorithm>
+#include <mutex>
 #include <optional>
 #include <set>
 #include <stdexcept>
@@ -145,27 +146,23 @@ void writeMods(const PlacedFolder &mods, const GameFiles &files, const SetRooms 
 }
 
 struct SetImages {
-  MenuImages menus;
   Files text;
   // Images of the pack's moved or drawn anew.
   Files fixed;
 };
 
 void writeTextures(const PlacedFolder &textures, const TexturePack *pack, const SetImages &images,
-                   const SetRooms &rooms) {
+                   std::set<std::string> menus, const SetRooms &rooms) {
   if (pack != nullptr) {
     // The core keeps one image a texture: ours stand in for the pack's of the same name.
-    std::set<std::string> ours;
-    for (const Files *files : {&images.menus.images, &images.fixed, &rooms.stone}) {
+    for (const Files *files : {&images.fixed, &rooms.stone}) {
       for (const auto &[name, data] : *files) {
-        ours.insert(name);
+        menus.insert(name);
       }
     }
-    textures.copy(pack->root(), {}, ours);
+    textures.copy(pack->root(), {}, menus);
   }
   textures.write(kFixedImages, images.fixed);
-  textures.write(kMenuImages, images.menus.images);
-  textures.write(fs::path(kVariants) / kKeyboard / kMenuImages, images.menus.keyboard);
   textures.write(fs::path(kVariants) / vegetation::kIvyVariant, rooms.hiddenVines);
   textures.write(kTextImages, images.text);
   textures.write(kStairImages, rooms.stone);
@@ -228,15 +225,30 @@ void setUp(const Kit &kit, const GameName &game, const PlayerFiles &player, cons
   images.text = std::move(text.images);
 
   say("Drawing the menus");
-  images.menus = menuImages(kit, set.hud, read, files.mod(), pack, keys);
-  add(images.menus.images, menuAtlas(kit, game.name, newHash));
-  if (set.ivy) {
-    add(images.menus.images, vegetation::ivyPackImages(newHash));
-  }
-  add(images.menus.images, cleanedIconSheet(kit, game.name, read, pack));
-  for (const auto &[name, png] : hudIcons(kit, game.name, read, pack, code)) {
+  // Written as they are made: held together they are hundreds of megabytes.
+  PlacedFolder shown(user / kTexturesFolder / set.titleId);
+  std::set<std::string> menus;
+  std::mutex naming;
+  const PutImage menu = [&](const std::string &name, const Bytes &png) {
+    shown.write(fs::path(kMenuImages) / name, png);
+    const std::scoped_lock lock(naming);
+    menus.insert(name);
+  };
+  const PutImage keyboard = [&](const std::string &name, const Bytes &png) {
+    shown.write(fs::path(kVariants) / kKeyboard / kMenuImages / name, png);
+  };
+  const PutImage icon = [&](const std::string &name, const Bytes &png) {
     mods.write(fs::path(kHudIcons) / (name + ".png"), png);
+  };
+  menuImages(kit, set.hud, read, files.mod(), pack, keys, menu, keyboard);
+  Files drawn = menuAtlas(kit, game.name, newHash);
+  if (set.ivy) {
+    add(drawn, vegetation::ivyPackImages(newHash));
   }
+  for (const auto &[name, png] : drawn) {
+    menu(name, png);
+  }
+  hudIcons(kit, game.name, read, pack, code, icon, menu);
   if (sources.textures && set.textures->fixes) {
     add(images.fixed, fixedImages(kit, *set.textures->fixes, *sources.textures));
   }
@@ -246,8 +258,7 @@ void setUp(const Kit &kit, const GameName &game, const PlayerFiles &player, cons
   mods.record({{"base", set.base.source.name},
                {"patch", std::string(game.name)},
                {"stairs", set.stairs ? "yes" : "no"}});
-  PlacedFolder shown(user / kTexturesFolder / set.titleId);
-  writeTextures(shown, pack, images, rooms);
+  writeTextures(shown, pack, images, std::move(menus), rooms);
   shown.record({{"textures", sources.textures ? set.textures->source.name : ""},
                 {"hud", set.hud},
                 {"text", set.text}});

@@ -32,21 +32,16 @@
 
 namespace z3d::setup {
 
-// By the pack's file names.
-struct MenuImages {
-  Files images;
-  Files keyboard;
-};
-
 inline constexpr size_t kMenusAtOnce = 2;
 
-// `table` is the edits' under sets/, `read` the game's own files and `baseRomfs` the folder of
-// those the base mod replaces. Without a pack the edits go on the game's own textures enlarged.
+// Gives each texture's image to `image` and each keyboard one to `keyboard`, by the pack's file
+// name. `table` is the edits' under sets/, `read` the game's own files and `baseRomfs` the folder
+// of those the base mod replaces. Without a pack the edits go on the game's own textures enlarged.
 // `atOnce` textures are worked on together, on no more cores than there are: each of a 4K pack's
 // takes up to 200 MB meanwhile.
-[[nodiscard]] MenuImages menuImages(const Kit &kit, std::string_view table, const ReadGame &read,
-                                    const std::optional<std::filesystem::path> &baseRomfs,
-                                    const TexturePack *pack, const AppKeys &keys,
-                                    size_t atOnce = kMenusAtOnce);
+void menuImages(const Kit &kit, std::string_view table, const ReadGame &read,
+                const std::optional<std::filesystem::path> &baseRomfs, const TexturePack *pack,
+                const AppKeys &keys, const PutImage &image, const PutImage &keyboard,
+                size_t atOnce = kMenusAtOnce);
 
 } // namespace z3d::setup

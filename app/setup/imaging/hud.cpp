@@ -465,48 +465,33 @@ Image Menus::composed(const Texture &texture, const json::Array &edits, const Ap
 
 } // namespace
 
-MenuImages menuImages(const Kit &kit, std::string_view table, const ReadGame &read,
-                      const std::optional<std::filesystem::path> &baseRomfs,
-                      const TexturePack *pack, const AppKeys &keys, size_t atOnce) {
+void menuImages(const Kit &kit, std::string_view table, const ReadGame &read,
+                const std::optional<std::filesystem::path> &baseRomfs, const TexturePack *pack,
+                const AppKeys &keys, const PutImage &image, const PutImage &keyboard,
+                size_t atOnce) {
   const Menus menus(kit, table, read, baseRomfs, pack);
-  struct Made {
-    std::string name;
-    Bytes pad;
-    std::optional<Bytes> keyboard;
-  };
-  const auto make = [&](const std::string &path, const json::Array *edits) {
+  const auto make = [&](const std::string &path, const json::Array &edits) {
     try {
       const Texture texture = menus.texture(path);
       const ctxb::Contents &named = texture.modded;
-      Made out{.name = pica::packName(named.image, named.pixels, named.format,
-                                      pack != nullptr && pack->newHash()),
-               .pad = writePng(menus.composed(texture, *edits, nullptr)),
-               .keyboard = {}};
-      if (keyed(*edits)) {
-        out.keyboard = writePng(menus.composed(texture, *edits, &keys));
+      const std::string name = pica::packName(named.image, named.pixels, named.format,
+                                              pack != nullptr && pack->newHash());
+      image(name, writePng(menus.composed(texture, edits, nullptr)));
+      if (keyed(edits)) {
+        keyboard(name, writePng(menus.composed(texture, edits, &keys)));
       }
-      return out;
     } catch (const std::exception &error) {
       throw std::runtime_error(path + ": " + error.what());
     }
   };
-  std::vector<Made> made(menus.edits().size());
   std::atomic<size_t> next = 0;
-  forEach(std::min(atOnce, made.size()), [&](size_t) {
-    for (size_t index = next++; index < made.size(); index = next++) {
+  forEach(std::min(atOnce, menus.edits().size()), [&](size_t) {
+    for (size_t index = next++; index < menus.edits().size(); index = next++) {
       const auto &[path, edits] =
           *std::next(menus.edits().begin(), static_cast<std::ptrdiff_t>(index));
-      made[index] = make(path, edits);
+      make(path, *edits);
     }
   });
-  MenuImages out;
-  for (Made &image : made) {
-    if (image.keyboard) {
-      out.keyboard[image.name] = *std::move(image.keyboard);
-    }
-    out.images[image.name] = std::move(image.pad);
-  }
-  return out;
 }
 
 } // namespace z3d::setup

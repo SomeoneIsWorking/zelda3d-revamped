@@ -139,65 +139,72 @@ struct IconGrid {
   }
 };
 
-struct Icon {
-  std::string name;
-  Box box;
-};
-
-std::vector<Icon> itemIcons(const json::Value &table, const Symbols &symbols, View code) {
-  const IconGrid grid(table);
-  std::vector<Icon> icons;
-  const auto add = [&](size_t item, int frame) {
-    if (frame < grid.icons) {
-      icons.push_back({std::to_string(item), grid.cell(frame)});
-    }
-  };
+// The items each icon of the sheet shows, by their ids.
+std::vector<std::vector<std::string>> itemsOf(const json::Value &table, const IconGrid &grid,
+                                              const Symbols &symbols, View code) {
+  std::vector<std::vector<std::string>> items(static_cast<size_t>(grid.icons));
   const json::Value *frames = table.find("frames");
   if (frames == nullptr) {
-    for (int frame = 0; frame < grid.icons; ++frame) {
-      add(static_cast<size_t>(frame), frame);
+    for (size_t icon = 0; icon < items.size(); ++icon) {
+      items[icon].push_back(std::to_string(icon));
     }
-    return icons;
+    return items;
   }
   const View listed =
       slice(code, symbols.global(json::string(*frames)) - kCodeBase,
             static_cast<size_t>(symbols.define(json::string(json::at(table, "count")))));
   const int64_t none = symbols.define(json::string(json::at(table, "none")));
   for (size_t item = 0; item < listed.size(); ++item) {
-    if (listed[item] != none) {
-      add(item, listed[item]);
+    if (listed[item] != none && listed[item] < items.size()) {
+      items[listed[item]].push_back(std::to_string(item));
     }
   }
-  return icons;
+  return items;
 }
 
-void addIcons(Files &out, const Sheet &sheet, const std::vector<Icon> &icons) {
-  const auto images = each(icons, [&sheet](const Icon &icon) {
-    return iconPng(sheet.art(icon.box));
+void makeIcons(Sheet sheet, const json::Value &table, const Symbols &symbols, View code,
+               const PutImage &putIcon, const PutImage &putSheet) {
+  const IconGrid grid(table);
+  const auto items = itemsOf(table, grid, symbols, code);
+  // The cells share no pixel, so each is cut and put back while others are.
+  forEach(items.size(), [&](size_t index) {
+    const Box cell = grid.cell(static_cast<int>(index));
+    const Image art = sheet.art(cell);
+    if (!items[index].empty()) {
+      const Bytes png = iconPng(art);
+      for (const std::string &item : items[index]) {
+        putIcon(item, png);
+      }
+    }
+    if (sheet.packName) {
+      const Box place = scaled(cell, sheet.scale);
+      paste(sheet.image, art, {place.left, place.top});
+    }
   });
-  for (size_t index = 0; index < icons.size(); ++index) {
-    out[icons[index].name] = images[index];
+  if (sheet.packName) {
+    putSheet(*sheet.packName, writePng(sheet.image));
   }
 }
 
 // Each action word of a language's sheet, its cell cut to the ink's width at the cell's height.
-void addWords(Files &out, const Sheet &sheet, const json::Value &table, const Symbols &symbols,
-              const std::string &prefix) {
+void makeWords(const Sheet &sheet, const json::Value &table, const Symbols &symbols,
+               const std::string &prefix, const PutImage &put) {
   const std::vector<double> first = numbers(json::at(table, "first"));
   const std::vector<double> cell = numbers(json::at(table, "cell"));
   const auto rows = static_cast<int>(json::integer(json::at(table, "rows")));
   const int64_t none = symbols.define(json::string(json::at(table, "none")));
   const int64_t count = symbols.define(json::string(json::at(table, "count")));
-  for (int number = 0; number < count; ++number) {
+  forEach(static_cast<size_t>(count), [&](size_t index) {
+    const auto number = static_cast<int>(index);
     const int left = whole(first.at(0) + number / rows * cell.at(0));
     const int top = whole(first.at(1) + number % rows * cell.at(1));
     const Image word = sheet.cut({left, top, left + whole(cell[0]), top + whole(cell[1])});
     const auto ink = inkBox(inked(word, kWordInk));
     if (number != none && ink) {
-      out[prefix + std::to_string(number)] =
-          iconPng(crop(word, {ink->left, 0, ink->right, word.size.height}));
+      put(prefix + std::to_string(number),
+          iconPng(crop(word, {ink->left, 0, ink->right, word.size.height})));
     }
-  }
+  });
 }
 
 json::Value hudTable(const Kit &kit, std::string_view game) {
@@ -207,61 +214,38 @@ json::Value hudTable(const Kit &kit, std::string_view game) {
 
 } // namespace
 
-Files hudIcons(const Kit &kit, std::string_view game, const ReadGame &read, const TexturePack *pack,
-               View code) {
+void hudIcons(const Kit &kit, std::string_view game, const ReadGame &read, const TexturePack *pack,
+              View code, const PutImage &icon, const PutImage &sheet) {
   const json::Value tables = hudTable(kit, game);
-  Files out;
   if (tables.is_null()) {
-    return out;
+    return;
   }
   const Symbols symbols = kit.symbols(game);
   if (const json::Value *art = tables.find("art")) {
-    std::vector<Icon> pieces;
+    const Sheet pieces(read, pack, json::string(json::at(*art, "sheet")));
     for (const auto &[name, place] : json::object(*art)) {
       if (name != "sheet") {
         const std::vector<double> box = numbers(place);
-        pieces.push_back({name,
-                          {whole(box.at(0)), whole(box.at(1)), whole(box.at(0) + box.at(2)),
-                           whole(box.at(1) + box.at(3))}});
+        icon(name,
+             iconPng(pieces.art({whole(box.at(0)), whole(box.at(1)), whole(box.at(0) + box.at(2)),
+                                 whole(box.at(1) + box.at(3))})));
       }
     }
-    addIcons(out, Sheet(read, pack, json::string(json::at(*art, "sheet"))), pieces);
   }
   if (const json::Value *icons = tables.find("icons")) {
-    addIcons(out, Sheet(read, pack, json::string(json::at(*icons, "sheet"))),
-             itemIcons(*icons, symbols, code));
+    makeIcons(Sheet(read, pack, json::string(json::at(*icons, "sheet"))), *icons, symbols, code,
+              icon, sheet);
   }
   if (const json::Value *words = tables.find("words")) {
     for (const auto &[language, folder] : json::object(json::at(*words, "languages"))) {
-      std::string sheet = json::string(json::at(*words, "sheet"));
-      if (const size_t at = sheet.find(kLanguage); at != std::string::npos) {
-        sheet.replace(at, kLanguage.size(), json::string(folder));
+      std::string file = json::string(json::at(*words, "sheet"));
+      if (const size_t at = file.find(kLanguage); at != std::string::npos) {
+        file.replace(at, kLanguage.size(), json::string(folder));
       }
-      addWords(out, Sheet(read, pack, sheet), *words, symbols,
-               "word_" + std::to_string(languageNumber(language)) + "_");
+      makeWords(Sheet(read, pack, file), *words, symbols,
+                "word_" + std::to_string(languageNumber(language)) + "_", icon);
     }
   }
-  return out;
-}
-
-Files cleanedIconSheet(const Kit &kit, std::string_view game, const ReadGame &read,
-                       const TexturePack *pack) {
-  const json::Value tables = hudTable(kit, game);
-  const json::Value *table = tables.find("icons");
-  if (table == nullptr || pack == nullptr) {
-    return {};
-  }
-  const Sheet sheet(read, pack, json::string(json::at(*table, "sheet")));
-  if (!sheet.packName) {
-    return {};
-  }
-  const IconGrid grid(*table);
-  Image cleaned = sheet.image;
-  for (int icon = 0; icon < grid.icons; ++icon) {
-    const Box box = scaled(grid.cell(icon), sheet.scale);
-    paste(cleaned, sheet.art(grid.cell(icon)), {box.left, box.top});
-  }
-  return {{*sheet.packName, writePng(cleaned)}};
 }
 
 } // namespace z3d::setup

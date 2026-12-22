@@ -83,7 +83,8 @@ switches the picker over.
   (Pillow lays text out with HarfBuzz: advances unhinted, kerning from GPOS), and on both dumps, with and without
   their packs, the text (7 game files, 6 images), the pack's moved images (5), the HUD's icons (223 a game), the
   icon sheets and the menus' images (58 with their keyboard and atlas images, the counts' digits and MM3D's tabs
-  among them). The menu atlas comes drawn in the kit. The menus are made two at a time, in under 600 MB.
+  among them). The menu atlas comes drawn in the kit. The menus are made two at a time and written as they are made,
+  in under 400 MB; the whole stage takes 7 s (OoT3D) and 9 s (MM3D) on 8 cores.
 
 ### Models
 
