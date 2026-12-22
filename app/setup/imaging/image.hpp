@@ -24,10 +24,11 @@ struct Box {
   [[nodiscard]] Size size() const {
     return {right - left, bottom - top};
   }
+  bool operator==(const Box &) const = default;
 };
 
-// 8 bits a channel, rows from the top: 1 channel (a mask or grey), 3 (RGB) or 4 (RGBA, alpha not
-// multiplied in).
+// 8 bits a channel, rows from the top: 1 channel (a mask or grey), 2 (grey and alpha), 3 (RGB) or 4
+// (RGBA, alpha not multiplied in unless said).
 struct Image {
   Size size;
   int channels = 4;
