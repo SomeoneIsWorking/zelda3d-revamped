@@ -36,6 +36,8 @@ DATA_HOME = "xdg-data"
 CONFIG_HOME = "xdg-config"
 APP_DATA = "app-data"
 ROMS = "ROM/3DS"
+# A shared host's queue for heavy work, where it has one: `turn.py <project> <command>`.
+TURNS = "agents/turn.py"
 # Libraries the host's system has: the ones ldd finds there are not copied.
 SYSTEM_LIBRARIES = ("/lib64/", "/usr/lib64/", "/lib/", "/usr/lib/")
 
@@ -163,6 +165,9 @@ class RemoteHost:
         box = cfg.build_boxes.get(self._name)
         if box is not None:
             command = ["distrobox", "enter", box, "--", *command]
+        turns = self._home / TURNS
+        if self._ssh(f"test -f {shlex.quote(str(turns))} && echo yes || true") == "yes":
+            command = ["python3", str(turns), config.PRODUCT, "nice", *command]
         script = f"cd {shlex.quote(str(sources))} && {shlex.join(command)}"
         subprocess.run(["ssh", "-T", "-o", "BatchMode=yes", self._name, script], check=True)
 

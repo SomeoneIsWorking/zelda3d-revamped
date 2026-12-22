@@ -37,7 +37,8 @@ Ocarina of Time 3D (USA, 0004000000033500) and Majora's Mask 3D (USA, 0004000000
   short on RAM). Each checkout's app, sets and run folders are mirrored to
   `~/agents/zelda3d-revamped/remote/<checkout folder>` there and the run folder comes back.
   `... z3dmods install <game> --host ally` builds the set there, in the Ally's one shared
-  container (`"build_boxes"` in `env-assets/local.json`; re-harness `machines`). The app builds against the pinned Azahar fork's
+  container (`"build_boxes"` in `env-assets/local.json`; re-harness `machines`,
+  taking its turn in that machine's queue (`~/agents/turn.py`) where it has one). The app builds against the pinned Azahar fork's
   core (`"azahar_source"` in `env-assets/local.json`), installed once per revision under
   `azahar-core/` in the shared dependency prefix (`Config.dependencies`); see [docs/app.md](docs/app.md). Rebuild the app: `ninja -C build/app`.
 - `... z3dmods play [game]`: the z3d app in a window with the installed sets: its title picker, or
