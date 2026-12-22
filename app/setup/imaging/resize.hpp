@@ -34,5 +34,6 @@ struct MeshCell {
 
 // Turned clockwise by quarter turns.
 [[nodiscard]] Image turned(const Image &image, int quarters);
+[[nodiscard]] Image upsideDown(const Image &image);
 
 } // namespace z3d::setup

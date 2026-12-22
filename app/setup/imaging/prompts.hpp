@@ -23,6 +23,8 @@ public:
   // `text` over an outline of `stroke` pixels in black.
   [[nodiscard]] Image lettering(Size size, std::u32string_view text, Colour colour,
                                 int stroke) const;
+  // `text` a letter to each equal part of the width, all of one size and on one line.
+  [[nodiscard]] Image row(Size size, std::u32string_view text, Colour colour, int stroke) const;
   // A drawing of one of the kit's glyph sets; `dimmed` for a button that cannot be used now.
   [[nodiscard]] Image glyph(Size size, std::string_view set, std::string_view name,
                             bool dimmed = false) const;

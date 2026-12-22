@@ -7,6 +7,8 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
+#include <limits>
 #include <stdexcept>
 #include <vector>
 
@@ -42,6 +44,15 @@ Size larger(Size size) {
 
 int dimmedValue(int value) {
   return static_cast<int>(value * kDimmed);
+}
+
+void letter(Image &layer, const Font &font, Point at, std::u32string_view text, Colour colour,
+            int stroke) {
+  if (stroke == 0) {
+    font.draw(layer, at, text, colour);
+  } else {
+    font.drawOutlined(layer, at, text, colour, stroke, kOutline);
+  }
 }
 
 void layCentred(Image &image, const Image &piece) {
@@ -104,12 +115,41 @@ Image Prompts::lettering(Size size, std::u32string_view text, Colour colour, int
   const Point at{(large.width - (ink.right - ink.left)) / 2 - ink.left,
                  (large.height - (ink.bottom - ink.top)) / 2 - ink.top};
   Image layer(large, 4);
-  if (stroke == 0) {
-    font.draw(layer, at, text, colour);
-  } else {
-    font.drawOutlined(layer, at, text, colour, stroke, kOutline);
-  }
+  letter(layer, font, at, text, colour, stroke);
   return resize(layer, size, Filter::Lanczos);
+}
+
+Image Prompts::row(Size size, std::u32string_view text, Colour colour, int stroke) const {
+  const Size large = larger(size);
+  stroke *= kSupersample;
+  const double step = static_cast<double>(large.width) / static_cast<double>(text.size());
+  for (int points = large.height; points > 0; --points) {
+    const Font font(kit_.path(kKeyFont), points);
+    std::vector<Edges> inks;
+    double width = 0;
+    double top = std::numeric_limits<double>::max();
+    double bottom = std::numeric_limits<double>::lowest();
+    for (const char32_t &character : text) {
+      const Edges ink = font.inkOf({&character, 1}, Anchor::AscenderLeft, stroke);
+      width = std::max(width, ink.right - ink.left);
+      top = std::min(top, ink.top);
+      bottom = std::max(bottom, ink.bottom);
+      inks.push_back(ink);
+    }
+    if (width > step || bottom - top > large.height) {
+      continue;
+    }
+    Image layer(large, 4);
+    const double y = std::floor((large.height - (bottom - top)) / 2) - top;
+    for (size_t index = 0; index < text.size(); ++index) {
+      const Edges &ink = inks[index];
+      const double left =
+          step * static_cast<double>(index) + (step - (ink.right - ink.left)) / 2 - ink.left;
+      letter(layer, font, {std::nearbyint(left), y}, text.substr(index, 1), colour, stroke);
+    }
+    return resize(layer, size, Filter::Lanczos);
+  }
+  throw std::runtime_error("a row of letters fits its cell at no size");
 }
 
 Image Prompts::glyph(Size size, std::string_view set, std::string_view name, bool dimmed) const {

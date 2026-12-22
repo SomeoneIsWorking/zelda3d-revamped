@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <map>
 #include <stdexcept>
 #include <utility>
@@ -226,13 +227,17 @@ Colour styleOf(std::string_view style) {
   if (style == "yellow") {
     return {255, 255, 0, 255};
   }
+  if (style == "green") {
+    // A full count's, as the app's HUD draws it (app/src/hud_atlas.cpp).
+    return {120, 255, 80, 255};
+  }
   throw std::runtime_error("no lettering style " + std::string(style));
 }
 
 // What an edit does, which names its value too.
 std::string_view kindOf(const json::Value &edit) {
-  for (const std::string_view kind : {"keep", "copy", "clear", "label", "relabel", "shell", "dpad",
-                                      "glyph", "chord", "art", "ui"}) {
+  for (const std::string_view kind : {"keep", "copy", "clear", "label", "row", "relabel", "shell",
+                                      "dpad", "glyph", "chord", "art", "ui"}) {
     if (edit.find(kind) != nullptr) {
       return kind;
     }
@@ -381,12 +386,26 @@ void Menus::make(Image &out, const Texture &texture, const json::Value &edit, st
     const std::vector<double> from = numbers(json::at(edit, "from"));
     const int left = whole(from.at(0) * scale);
     const int top = whole(from.at(1) * scale);
-    paste(out, crop(texture.hires, {left, top, left + size.width, top + size.height}), corner);
+    Image part = crop(texture.hires, {left, top, left + size.width, top + size.height});
+    if (json::boolean(edit, "flip", false)) {
+      part = upsideDown(part);
+    }
+    // Its first pixels are blended into what is there.
+    Image fade(size, 1, 255);
+    const int rows = whole(json::real(edit, "feather", 0) * scale);
+    for (int row = 0; row < rows; ++row) {
+      fill(fade, {0, row, size.width, row + 1},
+           {static_cast<uint8_t>(255 * (row + 1) / (rows + 1))});
+    }
+    paste(out, part, corner, fade);
   } else if (kind == "clear") {
     fill(out, place, {});
   } else if (kind == "label") {
     draw(prompts_.lettering(size, characters(json::string(json::at(edit, "label"))),
                             styleOf(json::string(json::at(edit, "style"))), scale));
+  } else if (kind == "row") {
+    draw(prompts_.row(size, characters(json::string(json::at(edit, "row"))),
+                      styleOf(json::string(json::at(edit, "style"))), scale));
   } else if (kind == "relabel") {
     const Image region = crop(texture.hires, place);
     const Image letter = letterMask(region);
@@ -448,15 +467,14 @@ Image Menus::composed(const Texture &texture, const json::Array &edits, const Ap
 
 MenuImages menuImages(const Kit &kit, std::string_view table, const ReadGame &read,
                       const std::optional<std::filesystem::path> &baseRomfs,
-                      const TexturePack *pack, const AppKeys &keys) {
+                      const TexturePack *pack, const AppKeys &keys, size_t atOnce) {
   const Menus menus(kit, table, read, baseRomfs, pack);
   struct Made {
     std::string name;
     Bytes pad;
     std::optional<Bytes> keyboard;
   };
-  const auto made = each(menus.edits(), [&](const auto &entry) {
-    const auto &[path, edits] = entry;
+  const auto make = [&](const std::string &path, const json::Array *edits) {
     try {
       const Texture texture = menus.texture(path);
       const ctxb::Contents &named = texture.modded;
@@ -471,13 +489,22 @@ MenuImages menuImages(const Kit &kit, std::string_view table, const ReadGame &re
     } catch (const std::exception &error) {
       throw std::runtime_error(path + ": " + error.what());
     }
+  };
+  std::vector<Made> made(menus.edits().size());
+  std::atomic<size_t> next = 0;
+  forEach(std::min(atOnce, made.size()), [&](size_t) {
+    for (size_t index = next++; index < made.size(); index = next++) {
+      const auto &[path, edits] =
+          *std::next(menus.edits().begin(), static_cast<std::ptrdiff_t>(index));
+      made[index] = make(path, edits);
+    }
   });
   MenuImages out;
-  for (const Made &image : made) {
-    out.images[image.name] = image.pad;
+  for (Made &image : made) {
     if (image.keyboard) {
-      out.keyboard[image.name] = *image.keyboard;
+      out.keyboard[image.name] = *std::move(image.keyboard);
     }
+    out.images[image.name] = std::move(image.pad);
   }
   return out;
 }

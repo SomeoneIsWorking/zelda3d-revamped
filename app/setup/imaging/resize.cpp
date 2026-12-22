@@ -429,4 +429,13 @@ Image turned(const Image &image, int quarters) {
   return out;
 }
 
+Image upsideDown(const Image &image) {
+  Image out(image.size, image.channels);
+  const size_t row = static_cast<size_t>(image.size.width) * static_cast<size_t>(image.channels);
+  for (int y = 0; y < image.size.height; ++y) {
+    std::copy_n(image.at(0, image.size.height - 1 - y), row, out.at(0, y));
+  }
+  return out;
+}
+
 } // namespace z3d::setup
