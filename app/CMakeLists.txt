@@ -47,6 +47,7 @@ add_executable(z3d
   src/rml_host.cpp
   ${Z3D_RMLUI_BACKENDS}/RmlUi_Renderer_SDL.cpp
   ${Z3D_RMLUI_BACKENDS}/RmlUi_Platform_SDL.cpp
+  src/title_item.cpp
   src/title_picker.cpp
   src/menu_canvas.cpp
   src/prompt_art.cpp

@@ -88,6 +88,20 @@ size_t levelSize(Size size, uint32_t format) {
 }
 
 Image decode(View data, Size size, uint32_t format) {
+  if (format == kRgb565) {
+    check(size);
+    const View texels =
+        slice(data, 0, static_cast<size_t>(size.width) * static_cast<size_t>(size.height) * 2);
+    Image image(size, 4, 255);
+    eachTexel(size, [&](int x, int y, size_t from) {
+      const uint32_t word = read<uint16_t>(texels, from * 2);
+      uint8_t *const out = image.at(x, y);
+      out[0] = static_cast<uint8_t>((word >> 11U) * 255U / 31U);
+      out[1] = static_cast<uint8_t>((word >> 5U & 63U) * 255U / 63U);
+      out[2] = static_cast<uint8_t>((word & 31U) * 255U / 31U);
+    });
+    return image;
+  }
   if (format == kEtc1 || format == kEtc1A4) {
     return etc1::decode(data, size, format == kEtc1A4);
   }

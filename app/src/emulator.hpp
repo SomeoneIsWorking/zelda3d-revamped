@@ -1,5 +1,5 @@
 // Azahar's core as the app runs it (settings: core_settings.hpp): a game loaded on the window in an
-// emulated system of its own (two are loaded on the title stage), frames run on this thread, and
+// emulated system of its own, frames run on this thread, and
 // the tools' reach into guest memory, savestates and frames.
 #pragma once
 

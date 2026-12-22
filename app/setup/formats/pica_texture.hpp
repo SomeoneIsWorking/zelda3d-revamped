@@ -24,6 +24,8 @@ inline constexpr uint32_t kEtc1A4 = 0x675B;
 inline constexpr uint32_t kA4 = 0x67616756;
 // A byte a texel: intensity in the high nibble, alpha in the low one.
 inline constexpr uint32_t kIa4 = 0x67606758;
+// Read only, as no pack names one: 5, 6 and 5 bits of red, green and blue.
+inline constexpr uint32_t kRgb565 = 0x83636754;
 
 // Whether a texture pack can name a texture of the format: the five above.
 [[nodiscard]] bool packed(uint32_t format);

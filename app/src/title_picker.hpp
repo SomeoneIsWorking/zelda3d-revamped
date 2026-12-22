@@ -1,19 +1,17 @@
-// The in-window title picker, a stage of the two games running side by side: a slanted edge
-// splits the window, the selected game's side is the wider one and only that game runs; the other
-// is held where it stopped and shown grey. Left and right (or a click on the other side) move the
-// edge across; A, Start or a click on the selected side picks it, the edge slides out of the
-// window, the picked game plays on and the other is unloaded. X opens the selected game's options,
-// whose last row asks for the games and mods folders again. A
-// game whose set is missing shows its icon and is set up from the player's dump when picked
-// (set_install.hpp). It draws on the canvas it is given (menu_canvas.hpp); the games render off
-// the window meanwhile and are shown from their frames.
+// The in-window title picker: each game's item, from the player's dump (title_item.hpp), side by
+// side. The selected game's turns, in colour and larger, over the game's title; the other's is
+// still, grey and unnamed. Left and right (or a click on the other side) select; A, Start or a
+// click on the selected side picks. No game runs until it is picked. X opens the selected game's
+// options, whose last row asks for the games and mods folders again. A game whose set is missing
+// is set up from the player's dump when picked (set_install.hpp). It draws on the canvas it is
+// given (menu_canvas.hpp).
 #pragma once
 
 #include "app_config.hpp"
-#include "emulator.hpp"
 #include "game_library.hpp"
 #include "game_options.hpp"
 #include "menu_canvas.hpp"
+#include "title_item.hpp"
 
 #include <SDL3/SDL_rect.h>
 
@@ -24,8 +22,6 @@
 #include <span>
 #include <string>
 #include <vector>
-
-struct SDL_Texture;
 
 namespace z3d::app {
 
@@ -47,49 +43,31 @@ public:
   struct Picked {
     // The game to play, or nothing when the player asks to change the folders.
     std::optional<size_t> game;
-    // The picked game as it ran on the stage; null when it was set up just now.
-    std::unique_ptr<Emulator> emulator;
   };
   // What the player picked, or nothing when the window closes.
   [[nodiscard]] std::optional<Picked> run();
 
 private:
   struct Side {
-    std::unique_ptr<Emulator> emulator;
-    SDL_Texture *icon = nullptr;
-    // Its last frame as it runs, and grey while it is held.
-    SDL_Texture *frame = nullptr;
-    SDL_Texture *grey = nullptr;
-    TTF_Text *title = nullptr;
-  };
-  // The window's size and where the edge crosses its top and bottom.
-  struct Stage {
-    float width;
-    float height;
-    float top;
-    float bottom;
+    std::unique_ptr<TitleItem> item;
+    float turn = 0.0F;
+    // How far it has come to being the selected one, 0 to 1.
+    float chosen = 0.0F;
+    // How much of it still shows once a game is picked.
+    float shown = 1.0F;
   };
 
-  [[nodiscard]] Stage stage() const;
-  // Loads a game that is set up into a system of its own, held before its first frame.
-  void load(size_t index);
-  // Runs the selected game a frame and takes the frame.
-  void step();
-  // Logs the game the picker is on, which the input tests wait on; the one left greys.
+  // Logs the game the picker is on, which the input tests wait on.
   void select(size_t index);
-  // Where the edge belongs: the selected side wide, or past the window's side once picked.
-  [[nodiscard]] float edgeTarget(const Stage &stage) const;
-  // Moves the edge toward where it belongs; true once a picked game fills the window.
-  bool slide(const Stage &stage);
-  void fitText(float height);
-  void draw(const Stage &stage);
-  // A game's side: its picture, or its title over the band.
-  void drawSide(const Stage &stage, size_t index, bool title);
-  [[nodiscard]] size_t sideAt(const Stage &stage, SDL_FPoint at) const;
+  // Moves the items on by the time since the last frame.
+  void advance();
+  void draw();
+  [[nodiscard]] SDL_FPoint middleOf(size_t index, SDL_FPoint window) const;
+  [[nodiscard]] size_t sideAt(SDL_FPoint window, SDL_FPoint at) const;
   // What the bottom line says about the game the picker is on.
   [[nodiscard]] std::vector<Hint> hints() const;
   // A line of hints at the bottom, for the device the player used last.
-  void hintLine(const Stage &stage, std::span<const Hint> line) const;
+  void hintLine(SDL_FPoint window, std::span<const Hint> line) const;
   // Sets the game up on a screen of its own; false when the set is still missing afterwards.
   [[nodiscard]] bool setUp(size_t index);
   void drawSetUp(const std::string &heading, const std::string &line, std::span<const Hint> below);
@@ -103,11 +81,10 @@ private:
   std::vector<GameOptions> &options_;
   SetInstall &install_;
   std::vector<Side> sides_;
-  float textHeight_ = 0.0F;
   size_t selected_ = 0;
-  // The edge's middle as a share of the window's width, and when it last moved.
-  float edge_ = 0.0F;
-  uint64_t edgeTicks_ = 0;
+  uint64_t ticks_ = 0;
+  // Where the selected item's light is in its swell, 0 to 1.
+  float glow_ = 0.0F;
   bool picking_ = false;
 };
 

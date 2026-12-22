@@ -1,12 +1,11 @@
-// The games the app can boot: the player's dumps that we have a set for, each with its title and
-// icon read from the dump.
+// The games the app can boot: the player's dumps that we have a set for, each with its title
+// read from the dump.
 #pragma once
 
 #include "app_config.hpp"
 
 #include "install/player_files.hpp"
 
-#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -15,10 +14,8 @@ namespace z3d::app {
 struct Game {
   // What booting it needs.
   GameSetup setup;
-  // From the dump's SMDH: the English short title, and the large icon as RGBA8888 rows.
+  // The dump's English short title.
   std::string title;
-  std::vector<uint32_t> icon;
-  int iconSize = 0;
 };
 
 class GameLibrary {

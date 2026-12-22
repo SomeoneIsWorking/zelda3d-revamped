@@ -1,13 +1,9 @@
 #include "title_picker.hpp"
 
-#include "core_settings.hpp"
-#include "frame.hpp"
 #include "game_window.hpp"
 #include "options_menu.hpp"
 #include "pad_input.hpp"
 #include "set_install.hpp"
-
-#include "common/settings.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3_ttf/SDL_ttf.h>
@@ -16,19 +12,14 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <numbers>
 #include <stdexcept>
 #include <string>
 
 namespace z3d::app {
 namespace {
 
-std::runtime_error sdlError(const char *what) {
-  return std::runtime_error(std::string(what) + ": " + SDL_GetError());
-}
-
 constexpr Rgb kBackground = kMenuBackground;
-constexpr Rgb kTile = kMenuTile;
-constexpr Rgb kEdge = kMenuSelected;
 constexpr Rgb kText = kMenuText;
 constexpr Rgb kDim = kMenuDim;
 
@@ -54,21 +45,26 @@ constexpr float kSmallestShare = 1.0F / 60.0F;
 // The share of the window's height above a line of hints.
 constexpr float kAboveHints = 0.86F;
 
-// The selected side's share of the window's width.
-constexpr float kWide = 0.64F;
-// How far the edge leans: its top is this share of the window's height right of its bottom.
-constexpr float kSlant = 0.3F;
-// The edge's line, as a share of the window's height.
-constexpr float kEdgeLine = 0.006F;
-// The edge eases with this time constant: it closes 63% of its way in that time.
-constexpr float kEaseSeconds = 0.12F;
-// The band behind the titles and hints: its top as a share of the window's height, its alpha.
-constexpr float kBandTop = 0.7F;
-constexpr uint8_t kBandAlpha = 170;
-constexpr float kTitleTop = 0.75F;
-// A game without a frame yet: its icon's size and middle as shares of the window's height.
-constexpr float kIconShare = 0.3F;
-constexpr float kIconMiddle = 0.36F;
+// The items' middles, as shares of the window: two games' from its middle, and down it.
+constexpr float kApart = 0.23F;
+constexpr float kItemMiddle = 0.40F;
+// An item's radius as a share of the window's height, still and selected; the width bounds it too.
+constexpr float kStill = 0.20F;
+constexpr float kSelected = 0.30F;
+constexpr float kWidest = 0.21F;
+constexpr float kNameTop = 0.74F;
+constexpr float kNameShare = 1.0F / 18.0F;
+// A turn takes this long.
+constexpr float kTurnSeconds = 7.0F;
+// The selected item's light swells and fades between these, once in this long.
+constexpr float kGlowLeast = 0.45F;
+constexpr float kGlowMost = 0.75F;
+constexpr float kGlowSeconds = 3.2F;
+// The items ease with this time constant: 63% of the way in that time.
+constexpr float kEaseSeconds = 0.1F;
+// The other item is gone this long after a pick, and then the game starts.
+constexpr float kPickSeconds = 0.25F;
+constexpr float kCircle = 2.0F * std::numbers::pi_v<float>;
 
 // What moves or chooses, as held now.
 struct Held {
@@ -81,37 +77,6 @@ struct Held {
     return {pad.left, pad.right, pad.a || pad.start, pad.x};
   }
 };
-
-SDL_FColor color(Rgb rgb, float alpha = 1.0F) {
-  return {static_cast<float>(rgb.r) / 255.0F, static_cast<float>(rgb.g) / 255.0F,
-          static_cast<float>(rgb.b) / 255.0F, alpha};
-}
-
-// A four-cornered shape (top left, top right, bottom right, bottom left), with `texture` drawn
-// over `box` as if it covered it, or filled with `fill`.
-void quad(SDL_Renderer *renderer, std::array<SDL_FPoint, 4> corners, SDL_Texture *texture,
-          SDL_FRect box, SDL_FColor fill) {
-  std::array<SDL_Vertex, 4> vertices{};
-  for (size_t i = 0; i < corners.size(); ++i) {
-    vertices[i].position = corners[i];
-    vertices[i].color = texture != nullptr ? SDL_FColor{1.0F, 1.0F, 1.0F, 1.0F} : fill;
-  }
-  if (texture != nullptr) {
-    const auto width = static_cast<float>(texture->w);
-    const auto height = static_cast<float>(texture->h);
-    const float scale = std::max(box.w / width, box.h / height);
-    const float drawnW = width * scale;
-    const float drawnH = height * scale;
-    const float left = box.x + (box.w - drawnW) / 2.0F;
-    const float top = box.y + (box.h - drawnH) / 2.0F;
-    for (SDL_Vertex &vertex : vertices) {
-      vertex.tex_coord = {(vertex.position.x - left) / drawnW, (vertex.position.y - top) / drawnH};
-    }
-  }
-  constexpr std::array<int, 6> kTriangles{0, 1, 2, 0, 2, 3};
-  SDL_RenderGeometry(renderer, texture, vertices.data(), static_cast<int>(vertices.size()),
-                     kTriangles.data(), static_cast<int>(kTriangles.size()));
-}
 
 } // namespace
 
@@ -127,35 +92,17 @@ TitlePicker::TitlePicker(const MenuCanvas &canvas, GameWindow &window, PadInput 
   }
   TTF_SetFontWrapAlignment(font_, TTF_HORIZONTAL_ALIGN_CENTER);
   for (size_t i = 0; i < sides_.size(); ++i) {
-    const Game &game = library_.games()[i];
-    SDL_Texture *icon = SDL_CreateTexture(renderer_, SDL_PIXELFORMAT_ABGR8888,
-                                          SDL_TEXTUREACCESS_STATIC, game.iconSize, game.iconSize);
-    if (icon == nullptr) {
-      throw sdlError("SDL_CreateTexture");
-    }
-    SDL_UpdateTexture(icon, nullptr, game.icon.data(),
-                      game.iconSize * static_cast<int>(sizeof(uint32_t)));
-    SDL_SetTextureScaleMode(icon, SDL_SCALEMODE_PIXELART);
-    sides_[i].icon = icon;
-    sides_[i].title = canvas_.text(game.title, kText);
+    const GameSetup &game = library_.games()[i].setup;
+    sides_[i].item = std::make_unique<TitleItem>(renderer_, game.name, game.rom);
   }
-  // The games render off the window and their input is the picker's.
-  Settings::values.present_to_window = false;
+  // The input is the picker's.
   window_.setMenuPumps(true);
   pad_.setMode(PadMode::None);
 }
 
 TitlePicker::~TitlePicker() {
-  // The game played next takes the window on its first frame, after the canvas is gone.
-  Settings::values.present_to_window = true;
   window_.setMenuPumps(false);
   pad_.setMode(PadMode::ByName);
-  for (Side &side : sides_) {
-    TTF_DestroyText(side.title);
-    SDL_DestroyTexture(side.icon);
-    SDL_DestroyTexture(side.frame);
-    SDL_DestroyTexture(side.grey);
-  }
   TTF_SetFontWrapAlignment(font_, TTF_HORIZONTAL_ALIGN_LEFT);
 }
 
@@ -175,76 +122,41 @@ std::vector<Hint> TitlePicker::hints() const {
   return {choose(kPlay), options, Hint{{GameWindow::menuPrompt()}, kReturn}};
 }
 
-void TitlePicker::hintLine(const Stage &stage, std::span<const Hint> line) const {
-  const float size = stage.height * kTitleShare;
+void TitlePicker::hintLine(SDL_FPoint window, std::span<const Hint> line) const {
+  const float size = window.y * kTitleShare;
   canvas_.hints(line, pad_.lastDevice(),
-                {stage.width / 2.0F, stage.height * 0.92F - size * MenuCanvas::kHintArtShare}, size,
-                stage.width * kTextWidth, true);
-}
-
-void TitlePicker::load(size_t index) {
-  const Game &game = library_.games()[index];
-  if (install_.state(game.setup) != SetInstall::State::Ready) {
-    return;
-  }
-  lucent::info("menu", "picker: loading {}", game.title);
-  applyGameSettings(options_[index].setup());
-  sides_[index].emulator = std::make_unique<Emulator>(game.setup.rom, window_);
-  options_[index].apply(*sides_[index].emulator, pad_);
-}
-
-void TitlePicker::step() {
-  Side &side = sides_[selected_];
-  if (!side.emulator) {
-    return;
-  }
-  side.emulator->runFrames(1, Emulator::Capture::Top);
-  if (!side.emulator->frame().pixels().empty()) {
-    canvas_.upload(side.frame, side.emulator->frame(), false);
-  }
+                {window.x / 2.0F, window.y * 0.92F - size * MenuCanvas::kHintArtShare}, size,
+                window.x * kTextWidth, true);
 }
 
 void TitlePicker::select(size_t index) {
-  if (index != selected_ && sides_[selected_].emulator &&
-      !sides_[selected_].emulator->frame().pixels().empty()) {
-    canvas_.upload(sides_[selected_].grey, sides_[selected_].emulator->frame(), true);
-  }
   selected_ = index;
   lucent::info("menu", "picker: on {}", library_.games()[selected_].title);
 }
 
-TitlePicker::Stage TitlePicker::stage() const {
-  int w = 0;
-  int h = 0;
-  SDL_GetCurrentRenderOutputSize(renderer_, &w, &h);
-  const auto width = static_cast<float>(std::max(w, 1));
-  const auto height = static_cast<float>(std::max(h, 1));
-  const float middle = edge_ * width;
-  const float lean = height * kSlant / 2.0F;
-  return {width, height, middle + lean, middle - lean};
-}
-
-float TitlePicker::edgeTarget(const Stage &stage) const {
-  if (picking_ || sides_.size() == 1) {
-    // Past the window's side by the lean and a little more.
-    const float past = (stage.height * kSlant / 2.0F) / stage.width + 0.02F;
-    return selected_ == 0 ? 1.0F + past : -past;
-  }
-  return selected_ == 0 ? kWide : 1.0F - kWide;
-}
-
-bool TitlePicker::slide(const Stage &stage) {
+void TitlePicker::advance() {
   const uint64_t now = SDL_GetTicks();
-  const float seconds = std::min(static_cast<float>(now - edgeTicks_) / 1000.0F, 0.1F);
-  edgeTicks_ = now;
-  const float target = edgeTarget(stage);
-  edge_ += (target - edge_) * (1.0F - std::exp(-seconds / kEaseSeconds));
-  if (!picking_) {
-    return false;
+  const float seconds = std::min(static_cast<float>(now - ticks_) / 1000.0F, 0.1F);
+  ticks_ = now;
+  glow_ = std::fmod(glow_ + seconds / kGlowSeconds, 1.0F);
+  const float ease = 1.0F - std::exp(-seconds / kEaseSeconds);
+  for (size_t i = 0; i < sides_.size(); ++i) {
+    Side &side = sides_[i];
+    const bool chosen = i == selected_;
+    side.chosen += ((chosen ? 1.0F : 0.0F) - side.chosen) * ease;
+    if (chosen) {
+      side.turn = std::fmod(side.turn + seconds * kCircle / kTurnSeconds, kCircle);
+    } else {
+      // Back to its front, the shorter way.
+      side.turn = std::remainder(side.turn, kCircle) * (1.0F - ease);
+      if (std::abs(side.turn) < 0.002F) {
+        side.turn = 0.0F;
+      }
+      if (picking_) {
+        side.shown = std::max(0.0F, side.shown - seconds / kPickSeconds);
+      }
+    }
   }
-  const Stage moved = this->stage();
-  return selected_ == 0 ? std::min(moved.top, moved.bottom) >= moved.width
-                        : std::max(moved.top, moved.bottom) <= 0.0F;
 }
 
 std::optional<TitlePicker::Picked> TitlePicker::run() {
@@ -252,31 +164,26 @@ std::optional<TitlePicker::Picked> TitlePicker::run() {
   // What is held when the picker opens (the A that chose it, say) is not a press.
   Held before = Held::from(pad_.menu());
   select(selected_);
-  edge_ = edgeTarget(stage());
-  edgeTicks_ = SDL_GetTicks();
-  draw(stage());
-  // The selected game first, so it starts while the other loads.
-  load(selected_);
-  for (size_t i = 0; i < sides_.size(); ++i) {
-    if (i != selected_) {
-      load(i);
-    }
-  }
+  sides_[selected_].chosen = 1.0F;
+  ticks_ = SDL_GetTicks();
+  std::optional<MenuMeter> meter;
+  meter.emplace(canvas_, "picker");
+  uint64_t pickedAt = 0;
   while (!window_.closeRequested()) {
-    step();
     const std::vector<SDL_FPoint> clicks = window_.pollMenu();
     (void)window_.takeMenuRequest();
-    const Stage current = stage();
     if (picking_) {
-      if (slide(current)) {
-        return Picked{selected_, std::move(sides_[selected_].emulator)};
+      if (static_cast<float>(SDL_GetTicks() - pickedAt) / 1000.0F >= kPickSeconds) {
+        return Picked{selected_};
       }
-      draw(this->stage());
+      advance();
+      draw();
+      meter->frame();
       continue;
     }
     std::optional<size_t> chosen;
     for (const SDL_FPoint &click : clicks) {
-      const size_t side = sideAt(current, click);
+      const size_t side = sideAt(canvas_.size(), click);
       if (side == selected_) {
         chosen = side;
       } else {
@@ -296,7 +203,7 @@ std::optional<TitlePicker::Picked> TitlePicker::run() {
     if (chosen) {
       if (install_.wanted(library_.games()[*chosen].setup)) {
         if (setUp(*chosen)) {
-          return Picked{chosen, nullptr};
+          return Picked{chosen};
         }
         before = Held::from(pad_.menu());
         select(*chosen);
@@ -304,121 +211,58 @@ std::optional<TitlePicker::Picked> TitlePicker::run() {
       }
       lucent::info("menu", "picker: picked {}", library_.games()[*chosen].title);
       picking_ = true;
+      pickedAt = SDL_GetTicks();
       continue;
     }
     if (now.options && !before.options) {
+      meter.reset();
       OptionsMenu menu(canvas_, window_, pad_, options_[selected_],
                        library_.games()[selected_].title,
                        library_.games()[selected_].setup.menuFont, true);
       if (menu.run() == OptionsMenu::Left::ForFolders) {
         return Picked{};
       }
-      if (sides_[selected_].emulator) {
-        options_[selected_].apply(*sides_[selected_].emulator, pad_);
-      }
-      // The menu left the font at its own size.
-      textHeight_ = 0.0F;
       before = Held::from(pad_.menu());
       select(selected_);
+      meter.emplace(canvas_, "picker");
       continue;
     }
     before = now;
-    (void)slide(current);
-    draw(this->stage());
+    advance();
+    draw();
+    meter->frame();
   }
   return std::nullopt;
 }
 
-void TitlePicker::fitText(float height) {
-  if (height == textHeight_) {
-    return;
-  }
-  textHeight_ = height;
-  TTF_SetFontSize(font_, height * kTitleShare);
+SDL_FPoint TitlePicker::middleOf(size_t index, SDL_FPoint window) const {
+  const float apart = sides_.size() == 1 ? 0.0F : (index == 0 ? -kApart : kApart);
+  return {window.x * (0.5F + apart), window.y * kItemMiddle};
+}
+
+size_t TitlePicker::sideAt(SDL_FPoint window, SDL_FPoint at) const {
+  return sides_.size() == 1 || at.x < window.x / 2.0F ? 0 : 1;
+}
+
+void TitlePicker::draw() {
+  const SDL_FPoint window = canvas_.size();
+  canvas_.clear();
   for (size_t i = 0; i < sides_.size(); ++i) {
-    TTF_DestroyText(sides_[i].title);
-    sides_[i].title = canvas_.text(library_.games()[i].title, kText);
-  }
-}
-
-size_t TitlePicker::sideAt(const Stage &stage, SDL_FPoint at) const {
-  if (sides_.size() == 1) {
-    return 0;
-  }
-  const float edge = stage.top + (stage.bottom - stage.top) * at.y / stage.height;
-  return at.x < edge ? 0 : 1;
-}
-
-void TitlePicker::drawSide(const Stage &stage, size_t index, bool title) {
-  const Side &side = sides_[index];
-  const float w = stage.width;
-  const float h = stage.height;
-  const bool left = index == 0;
-  // A lone game's side is the whole window.
-  const float top = sides_.size() == 1 ? w : stage.top;
-  const float bottom = sides_.size() == 1 ? w : stage.bottom;
-  const std::array<SDL_FPoint, 4> corners =
-      left ? std::array<SDL_FPoint, 4>{{{0.0F, 0.0F}, {top, 0.0F}, {bottom, h}, {0.0F, h}}}
-           : std::array<SDL_FPoint, 4>{{{top, 0.0F}, {w, 0.0F}, {w, h}, {bottom, h}}};
-  const float from = left ? 0.0F : std::clamp(std::min(top, bottom), 0.0F, w);
-  const float to = left ? std::clamp(std::max(top, bottom), 0.0F, w) : w;
-  if (to - from < 1.0F) {
-    return;
-  }
-  // Across the side at half height: where its icon and title go.
-  const float middle = (top + bottom) / 2.0F;
-  const float across = left ? middle : w - middle;
-  const float centre = left ? middle / 2.0F : (middle + w) / 2.0F;
-  if (title) {
-    if (across < h * kTitleShare * 2.0F) {
-      return;
-    }
-    const Rgb ink = index == selected_ ? kText : kDim;
-    TTF_SetTextColor(side.title, ink.r, ink.g, ink.b, SDL_ALPHA_OPAQUE);
-    TTF_SetTextWrapWidth(side.title, static_cast<int>(across * 0.85F));
-    const SDL_FPoint size = textSize(side.title);
-    TTF_DrawRendererText(side.title, centre - size.x / 2.0F, h * kTitleTop);
-    return;
-  }
-  SDL_Texture *shown = index == selected_ ? side.frame : side.grey;
-  if (shown != nullptr) {
-    quad(renderer_, corners, shown, {from, 0.0F, to - from, h}, {});
-  } else {
-    quad(renderer_, corners, nullptr, {}, color(kTile));
-    const float size = std::min(h * kIconShare, across * 0.55F);
-    if (size >= 4.0F) {
-      const SDL_FRect icon{centre - size / 2.0F, h * kIconMiddle - size / 2.0F, size, size};
-      SDL_RenderTexture(renderer_, side.icon, nullptr, &icon);
-    }
-  }
-}
-
-void TitlePicker::draw(const Stage &stage) {
-  fitText(stage.height);
-  SDL_SetRenderDrawColor(renderer_, kBackground.r, kBackground.g, kBackground.b, SDL_ALPHA_OPAQUE);
-  SDL_RenderClear(renderer_);
-  for (size_t i = 0; i < sides_.size(); ++i) {
-    drawSide(stage, i, false);
-  }
-  if (sides_.size() == 2) {
-    const float line = std::max(2.0F, stage.height * kEdgeLine);
-    quad(renderer_,
-         {{{stage.top - line, 0.0F},
-           {stage.top + line, 0.0F},
-           {stage.bottom + line, stage.height},
-           {stage.bottom - line, stage.height}}},
-         nullptr, {}, color(kEdge));
+    Side &side = sides_[i];
+    const float share = kStill + (kSelected - kStill) * side.chosen;
+    const float radius = std::min(window.y, window.x * kWidest / kSelected) * share;
+    const float swell = 0.5F - 0.5F * std::cos(glow_ * kCircle);
+    side.item->glow(middleOf(i, window), radius,
+                    side.chosen * (kGlowLeast + (kGlowMost - kGlowLeast) * swell));
+    side.item->draw(middleOf(i, window), radius, {side.turn, i != selected_}, side.shown);
   }
   if (!picking_) {
-    SDL_SetRenderDrawBlendMode(renderer_, SDL_BLENDMODE_BLEND);
-    SDL_SetRenderDrawColor(renderer_, 0, 0, 0, kBandAlpha);
-    const SDL_FRect band{0.0F, stage.height * kBandTop, stage.width,
-                         stage.height * (1.0F - kBandTop)};
-    SDL_RenderFillRect(renderer_, &band);
-    for (size_t i = 0; i < sides_.size(); ++i) {
-      drawSide(stage, i, true);
-    }
-    hintLine(stage, hints());
+    TTF_Text *const name = canvas_.label(canvas_.font(window.y * kNameShare),
+                                         library_.games()[selected_].title, kText);
+    TTF_SetTextWrapWidth(name, 0);
+    canvas_.draw(name, middleOf(selected_, window).x - textSize(name).x / 2.0F,
+                 window.y * kNameTop);
+    hintLine(window, hints());
   }
   canvas_.present();
 }
@@ -455,20 +299,18 @@ bool TitlePicker::setUp(size_t index) {
 
 void TitlePicker::drawSetUp(const std::string &heading, const std::string &line,
                             std::span<const Hint> below) {
-  const Stage current = stage();
-  // The titles are made again at their size on the stage's next frame.
-  textHeight_ = 0.0F;
+  const SDL_FPoint current = canvas_.size();
   SDL_SetRenderDrawColor(renderer_, kBackground.r, kBackground.g, kBackground.b, SDL_ALPHA_OPAQUE);
   SDL_RenderClear(renderer_);
-  TTF_SetFontSize(font_, current.height * kHeadingShare);
+  TTF_SetFontSize(font_, current.y * kHeadingShare);
   TTF_Text *top = canvas_.text(heading, kText);
-  TTF_SetTextWrapWidth(top, static_cast<int>(current.width * kTextWidth));
+  TTF_SetTextWrapWidth(top, static_cast<int>(current.x * kTextWidth));
   const SDL_FPoint topSize = textSize(top);
   // The two together sit in the middle; the lower one shrinks until its lines fit under the other.
-  const float gap = current.height * 0.05F;
-  const float area = current.height * (below.empty() ? 1.0F : kAboveHints);
+  const float gap = current.y * 0.05F;
+  const float area = current.y * (below.empty() ? 1.0F : kAboveHints);
   const float room = area * kTextHeight - topSize.y - gap;
-  float size = current.height * kTitleShare;
+  float size = current.y * kTitleShare;
   TTF_Text *bottom = nullptr;
   SDL_FPoint bottomSize{};
   do {
@@ -478,13 +320,13 @@ void TitlePicker::drawSetUp(const std::string &heading, const std::string &line,
     }
     TTF_SetFontSize(font_, size);
     bottom = canvas_.text(line, kDim);
-    TTF_SetTextWrapWidth(bottom, static_cast<int>(current.width * kTextWidth));
+    TTF_SetTextWrapWidth(bottom, static_cast<int>(current.x * kTextWidth));
     bottomSize = textSize(bottom);
-  } while (bottomSize.y > room && size > current.height * kSmallestShare);
+  } while (bottomSize.y > room && size > current.y * kSmallestShare);
   const float y = (area - topSize.y - gap - bottomSize.y) / 2.0F;
-  TTF_DrawRendererText(top, (current.width - topSize.x) / 2.0F, y);
+  TTF_DrawRendererText(top, (current.x - topSize.x) / 2.0F, y);
   TTF_DestroyText(top);
-  TTF_DrawRendererText(bottom, (current.width - bottomSize.x) / 2.0F, y + topSize.y + gap);
+  TTF_DrawRendererText(bottom, (current.x - bottomSize.x) / 2.0F, y + topSize.y + gap);
   TTF_DestroyText(bottom);
   if (!below.empty()) {
     hintLine(current, below);

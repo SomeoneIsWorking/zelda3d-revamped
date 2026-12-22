@@ -12,40 +12,20 @@
 namespace z3d::app {
 namespace {
 
-constexpr int kLargeIcon = 48;
 // The set's options, in the kit and in the installed set (tools/z3dmods/options.py MANIFEST).
 constexpr const char *kManifest = "z3d-options.json";
 
-uint32_t rgba(uint16_t rgb565) {
-  // A channel's top bits again below it, so its largest value becomes 255.
-  const auto fromFive = [](uint32_t value) {
-    return (value << 3U) | (value >> 2U);
-  };
-  const auto fromSix = [](uint32_t value) {
-    return (value << 2U) | (value >> 4U);
-  };
-  const uint32_t packed = rgb565;
-  const uint32_t red = fromFive((packed >> 11U) & 0x1FU);
-  const uint32_t green = fromSix((packed >> 5U) & 0x3FU);
-  const uint32_t blue = fromFive(packed & 0x1FU);
-  return 0xFF000000U | (blue << 16U) | (green << 8U) | red;
-}
-
-void readSmdh(Game &game) {
+void readTitle(Game &game) {
   const std::string rom = lucent::text::utf8(game.setup.rom);
   const auto loader = Loader::GetLoader(rom);
   std::vector<u8> smdh;
   if (!loader || loader->ReadIcon(smdh) != Loader::ResultStatus::Success ||
       !Loader::IsValidSMDH(smdh)) {
-    throw std::runtime_error("no icon in " + rom);
+    throw std::runtime_error("no title in " + rom);
   }
   Loader::SMDH data{};
   std::memcpy(&data, smdh.data(), sizeof(data));
   game.title = Common::UTF16BufferToUTF8(data.GetShortTitle(Loader::SMDH::TitleLanguage::English));
-  for (const u16 pixel : data.GetIcon(true)) {
-    game.icon.push_back(rgba(pixel));
-  }
-  game.iconSize = kLargeIcon;
 }
 
 } // namespace
@@ -69,7 +49,7 @@ GameLibrary GameLibrary::load(const setup::Kit &kit, const setup::PlayerFiles &p
         kit.table("prebuilt/" + std::string(known.name) + "/" + kManifest);
     game.setup.inputs = setup::json::string(setup::json::at(manifest, "inputs"));
     game.setup.menuFont = known.menuFont;
-    readSmdh(game);
+    readTitle(game);
     library.games_.push_back(std::move(game));
   }
   return library;

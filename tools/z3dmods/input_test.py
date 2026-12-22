@@ -1379,36 +1379,34 @@ def _picker(session: Session, pad: Gamepad) -> None:
 
 
 def _stage(session: Session, pad: Gamepad) -> None:
-    """The picker's stage (docs/plans/title-stage.md) by keys: OoT3D runs wide, Right moves the edge
-    and runs MM3D with OoT3D held grey, Left brings OoT3D back where it stopped, Right and A pick
-    MM3D, whose edge slides out while it plays on."""
+    """The picker's items (docs/plans/title-stage.md) by keys: the ocarina turns, Right greys it and
+    turns the mask, Left goes back, Right and A pick MM3D, which starts then."""
     session.expect("picker: on Ocarina")
-    session.wait(8)
-    session.shot("oot3d-running")
+    session.wait(1)
+    session.shot("ocarina")
+    session.wait(1.5)
+    session.shot("ocarina-turned")
     session.key("menu", "right")
     session.expect("picker: on Majora")
-    session.wait(0.1)
-    session.shot("edge-sliding")
-    session.wait(6)
-    session.shot("mm3d-running")
+    session.wait(1)
+    session.shot("mask")
+    session.wait(1.5)
+    session.shot("mask-turned")
     session.key("menu", "left")
     session.expect("picker: on Ocarina")
-    session.wait(2)
-    session.shot("oot3d-again")
+    session.wait(1)
+    session.shot("ocarina-again")
     session.key("menu", "right")
     session.expect("picker: on Majora")
-    session.wait(2)
     session.key("menu", "a")
     session.expect("picker: picked Majora")
-    session.wait(0.15)
-    session.shot("pick-sliding")
     session.expect("booting")
-    session.wait(3)
+    session.wait(20)
     session.shot("mm3d-playing")
 
 
-# How long the picker's stage takes to load both games before it reads keys.
-PICKER_LOADED = 8
+# How long the picker takes to read its items before it reads keys.
+PICKER_LOADED = 3
 
 
 def _options(session: Session, pad: Gamepad) -> None:

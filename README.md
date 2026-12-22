@@ -58,7 +58,7 @@ Captured from the app with each game's 4K texture pack.
 - **PC controls.** Keyboard, mouse and gamepads, with Xbox button glyphs; the mouse turns the camera
   and aims; a right-stick free camera in Ocarina of Time 3D.
 - **Quick Text and autosave** after each scene change, each optional.
-- **Title picker.** Both games running live side by side; each game's options on X.
+- **Title picker.** Both games side by side; each game's options on X.
 - **Setup from your own dumps.** The app builds each game's set from your own dumps, downloading
   the base mods it uses from their authors' releases; a texture pack is optional.
 

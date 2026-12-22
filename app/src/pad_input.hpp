@@ -58,7 +58,7 @@ inline constexpr size_t kSlotCount = 11;
 // by name outside play (the 3DS button of the same name: menus, the ocarina), the play layout,
 // the play layout with the mouse left as the stylus (a screen that assigns slots), the pause
 // menus' table (by name, with the menus' own keys), or none: the host's inputs are the app's
-// menus' alone while the games play themselves (the title stage).
+// menus' alone while the games play themselves (the title picker).
 enum class PadMode : uint8_t { ByName, Play, Assign, Menu, None };
 
 // What a host input does in play, the same in every game.

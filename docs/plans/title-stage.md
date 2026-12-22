@@ -1,65 +1,43 @@
 ---
 id: 0034
-title: The title stage
+title: The title picker
 status: in-progress
 created: 2026-11-17
-updated: 2026-12-05
+updated: 2026-12-22
 ---
 
-# The title stage
+# The title picker
 
-The format is the Slant Stage (the `slant-stage` skill holds it); this plan holds what is
-particular to this app and Azahar.
-
-The title picker becomes both games running side by side (user, 2026-11-17): both games side by
-side with a slanted separator, the selected game wider, the other grey and paused; on a pick the
-slant slides off to the side, the picked game fills the screen and the other stops. Both cores run
-at once, the loop advancing only the selected game, and the other unloads after the pick.
+Redesigned 2026-12-22, when the user found the picker slow: no game runs in it and nothing slants.
+Each game is shown by an item of its own, read from the player's dump and drawn by the app.
 
 ## Behaviour
 
-- At start both games that are set up are loaded, each its own emulated system with its own set,
-  options and saves. Only the selected one is stepped; its sound plays. The other is not stepped:
-  its last frame is shown grey.
-- The window is split by a slanted edge; the selected game's side is the wider one. Left and right
-  (pad, keys, mouse hover) move the selection; the edge slides to the other side, the newly
-  selected game starts stepping from where it stopped and the other freezes and greys.
-- A (Enter, a click on the selected side) picks: the edge slides out of the window, the picked
-  game fills it and plays on from its frame without a reload; the other system is unloaded.
-- X opens that game's options as today; a game not set up shows its icon and "Set up" on its side
-  instead of a running game, and picking it runs the setup as today.
-- The game's name and the hints are drawn on a band at the bottom, in the menus' outline font.
+- Side by side: the Ocarina of Time for OoT3D, Majora's Mask for MM3D.
+- The selected game's item turns, in colour, larger and with a light behind it that swells and fades, with the game's title under it. The other's
+  is still, facing the player, grey, and has no title.
+- Left and right (pad, keys) or a click on the other side select. A, Start, Enter or a click on the
+  selected side picks: the other item fades, then the game starts. One game: its item in the middle.
+- X opens the selected game's options. A game not set up yet shows its item too; picking it sets it up.
 
 ## Design
 
-1. **Two systems in the core** (the Azahar fork): `Core::System`'s static instance stays the
-   default behind a current-system pointer (`System::MakeCurrent`) that `GetInstance`,
-   `Core::Global<>` and the remaining singleton calls read. Each `Emulator` owns its own `System`
-   and makes it current before it loads, steps, saves or shuts it down.
-2. **The window stays the canvas's**: `Settings::values.present_to_window` off keeps the core's
-   Vulkan renderer from presenting and from making a swapchain on the window (made on the first
-   present instead); frames still render, and the stepped game's top screen is read back each
-   frame (`Emulator::Capture::Top`).
-3. **The picker** (`title_picker`) draws the stage with the menu canvas: each side a slanted
-   four-cornered shape with its game's frame covering it (the held one greyed once, when it
-   stops), the edge's line, then a band with the titles and the hints. The games' input is muted
-   (`PadMode::None`) and the picker pumps the events itself (`GameWindow::setMenuPumps`).
-4. **The pick**: the edge eases out past the window's side while the picked game keeps running;
-   the picker hands that `Emulator` to the play loop and destroys the other, and the core takes
-   the window on its next frame. A game set up just now has no system yet and is loaded by the
-   play loop as before.
+- `app/src/title_item`: the model (OoT3D `actor/zelda_gi_ocarina.zar`, MM3D's
+  `actors/zelda2_dmask.gar.lzs`) through the setup library's readers, lit by vertex with a highlight
+  and drawn by the canvas's SDL renderer, its triangles far to near, at twice its size.
+- `app/src/title_picker`: the two sides, their easing, the pick. The game is loaded after the pick.
 
-## Steps
+## Before (2026-11-17 to 2026-12-22)
 
-1. The fork: current-system pointer and `present_to_window`.
-2. The app: `Emulator` owns its system; the picker's stage, its animation and the pick into play.
-3. The input tests `picker` and `first-run` on the stage.
+Both games ran on a stage split by a slanted edge: two emulated systems loaded before the first
+input was read (about 2.3 s on the Fedora desktop), the selected one stepped inside the picker's own loop and its top
+screen read back and uploaded again each frame, so the picker moved no faster than the game ran. A pick played on
+without a load; now the game loads after it. The core still holds more than one system
+(`System::MakeCurrent`) and renders off the window (`present_to_window`), which the options over a
+game use.
 
 ## Status
 
-Built 2026-11-17. Seen (`z3dmods inputtest stage`, keys, frames in `scratch/input-test/stage/`):
-OoT3D's title runs on the wide left side; Right slides the edge and MM3D runs while OoT3D holds
-grey at its last frame; Left brings OoT3D back moving on from where it stopped; Right and A pick
-MM3D, the edge slides out and MM3D plays on at its title screen, not booted again. `inputtest
-picker` picks OoT3D into play and returns, and on 2026-11-18 the test pad's stick selects MM3D,
-its A boots it and Guide returns.
+Built 2026-12-22. Seen (`z3dmods inputtest stage`, Fedora desktop, 1280x720): both items, each selected, turned
+to its back and still; the picker drew 473 frames in 7.9 s, held by vsync, at 4.2 million instructions a frame
+(median) on its own thread, and read keys at once. Left: a look on the Ally's screen and the tablet's.

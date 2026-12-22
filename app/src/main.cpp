@@ -216,10 +216,7 @@ int picker(const AppConfig &config, PadInput &pad) {
     applyGameSettings(options[*chosen].setup());
     window.boot(game.title);
     {
-      // The picker's game plays on; one set up just now starts here.
-      const std::unique_ptr<Emulator> running =
-          picked->emulator ? std::move(picked->emulator)
-                           : std::make_unique<Emulator>(game.setup.rom, window);
+      const auto running = std::make_unique<Emulator>(game.setup.rom, window);
       options[*chosen].apply(*running, pad);
       play(config, window, pad, *running, options[*chosen], game.title, game.setup);
     }

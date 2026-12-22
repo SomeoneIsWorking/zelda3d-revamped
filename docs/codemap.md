@@ -66,7 +66,7 @@
   - `app_config`: the typed command line; a game's setup (ROM, layout, textures).
   - `core_settings`: the core's settings and user path from the config, applied first; a game's settings before it loads.
   - `core_log`: the core's log backend for the app's lifetime.
-  - `game_library`: the picker's games: the player's dumps we have a set for, titles and icons from each dump's SMDH.
+  - `game_library`: the picker's games: the player's dumps we have a set for, titles from each dump's SMDH.
   - `game_options`: a game's options and their categories: the patch's switches from its manifest (the game's own included) plus layout and textures, the player's stored choices, the write into the guest block.
   - `game_screens`: the window's one screen, the top screen: the mode each of the game's touch screens puts it in (`patch/<game>/screens.toml`: where touches land, whether the HUD is up), the core's custom layout for it and the mouse mapped to the stylus.
   - `hud`: the play HUD for every game: element kinds (hearts, meter, counter, button, prompt, panel) read from guest memory and the item slots by the game's table (`patch/<game>/hud.toml`) and drawn as quads of the atlas.
@@ -83,7 +83,8 @@
   - `options_menu`: one game's options screen, its categories down the left, on the picker and over a game.
   - `keyboard_applet`, `keyboard_screen`: the console's software keyboard held for the player, and the screen that asks for the text (a file's name), typed or picked from a grid of keys.
   - `debug_tools`: the options' Debug category over a running game: the warp's places and times from the manifest asked of the patch through the link block, and one saved emulator state a game.
-  - `title_picker`: the in-window title picker, both games running side by side on a slanted stage (menu canvas), pad and click.
+  - `title_picker`: the in-window title picker, an item for each game side by side (menu canvas), pad and click.
+  - `title_item`: the picker's turning item, its model from the player's dump, drawn with the SDL renderer.
   - `game_window`: the SDL3 window as the core's `EmuWindow`: native Vulkan surface, per-frame event pump, mouse touch, the menu request, fullscreen; the picker's pump.
   - `window_mode`: the player's fullscreen choice, saved in `<user>/window.json`.
   - `pad_input`: the core's `z3d` input engine: the pad, keyboard and mouse tables (verbs and item slots in play, 3DS buttons by name elsewhere) and tool commands; the menus' pad (`MenuPad`), read by the host's button names.
