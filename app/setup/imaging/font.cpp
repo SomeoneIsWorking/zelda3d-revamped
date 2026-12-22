@@ -13,9 +13,11 @@
 #include FT_TRUETYPE_TABLES_H
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace z3d::setup {
@@ -30,6 +32,28 @@ void check(FT_Error error, const char *what) {
 // FreeType's 64ths of a pixel to whole ones.
 int pixels(FT_Pos value) {
   return static_cast<int>((value + 32) >> 6);
+}
+
+// Whether the character only says how text breaks, joins or runs, and is not shown (Unicode's
+// Default_Ignorable_Code_Point, as text layout takes it): the soft hyphen above all.
+bool unseen(char32_t character) {
+  constexpr std::array<std::pair<char32_t, char32_t>, 12> kRanges{{
+      {0x00AD, 0x00AD},
+      {0x034F, 0x034F},
+      {0x061C, 0x061C},
+      {0x17B4, 0x17B5},
+      {0x180B, 0x180E},
+      {0x200B, 0x200F},
+      {0x202A, 0x202E},
+      {0x2060, 0x206F},
+      {0xFE00, 0xFE0F},
+      {0xFEFF, 0xFEFF},
+      {0xFFF0, 0xFFF8},
+      {0xE0000, 0xE0FFF},
+  }};
+  return std::ranges::any_of(kRanges, [character](const auto &range) {
+    return character >= range.first && character <= range.second;
+  });
 }
 
 struct GlyphFreed {
@@ -94,6 +118,9 @@ struct Font::Face {
     const int64_t size = (face->size->metrics.x_scale * em + (1 << 15)) >> 16;
     const int64_t scale = (size << 16) / em;
     for (const char32_t character : text) {
+      if (unseen(character)) {
+        continue;
+      }
       const FT_UInt index = FT_Get_Char_Index(face, character);
       FT_Fixed advance = 0;
       check(FT_Get_Advance(face, index, FT_LOAD_NO_HINTING, &advance), "a glyph without a width");
