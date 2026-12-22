@@ -86,10 +86,11 @@ switches the picker over.
 
 ### Models
 
-- 2026-12-22: `cmb`, `zsi`, `bgcheck`, `ground_uv`, `ground_blend`, `grass` and `lawn`, byte for
-  byte: every model and room of both games parsed and rebuilt (3,591 models, 703 rooms, 213 scenes),
-  each scene's collision use, every room's floors and grass, every scene's fades and lawns. The
-  stairs are next.
+- 2026-12-22: `cmb`, `zsi`, `bgcheck`, `ground_uv`, `ground_blend`, `grass`, `lawn`, `stairs` and
+  `stairs_stone`, byte for byte: every model and room of both games parsed and rebuilt (3,591
+  models, 703 rooms, 213 scenes), each scene's collision use, every room's floors and grass, every
+  scene's fades and lawns, and every room and collision with stairs in both styles at three sizes,
+  the stone's pack images by pixels.
 
 ### Vegetation
 

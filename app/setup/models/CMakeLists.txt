@@ -10,6 +10,15 @@ add_library(z3d_setup_models STATIC
   ground_texture.cpp
   ground_uv.cpp
   lawn.cpp
+  polygons.cpp
+  stair_collision.cpp
+  stair_fold.cpp
+  stair_paint.cpp
+  stair_ramps.cpp
+  stairs.cpp
+  stone_flight.cpp
+  stone_steps.cpp
+  stone_texture.cpp
   zsi.cpp
 )
 target_link_libraries(z3d_setup_models PUBLIC z3d_setup_formats z3d_setup_imaging)
