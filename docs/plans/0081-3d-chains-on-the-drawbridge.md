@@ -1,7 +1,7 @@
 ---
 id: 0081
 title: "3D chains on the drawbridge"
-status: planned
+status: in-progress
 created: 2026-12-18
 ---
 
@@ -13,4 +13,16 @@ The report asks for real 3D chains where the Market's drawbridge chains are flat
 
 ## Design
 
-Links modelled along the card's run at install, as the vines and stairs are, moving with the bridge.
+The chain is one actor model (`actor/zelda_spot00_objects.zar`, `hanebashi01_chain_model.cmb`): an
+iron eye and two flat strips, 45 degrees to either side, painted with links. At install
+(`tools/z3dmods/chains.py`, the set's `chains`) each painted link becomes an iron one in its place,
+every other one a quarter turn on, and the eye a round ring. The model keeps its shapes, materials
+and texture, so the game moves and lights it as before and a texture pack still dresses it.
+
+## Progress
+
+- Built 2026-12-22: 32 links and the ring, 8,576 triangles; the archive grows from 26 KB to 177 KB.
+  The report's state, taken at the bridge, has 4.6 MB free in one block for it.
+- Drawn offline beside the game's own model: the links hang through each other and every face looks
+  outward.
+- Left: seeing it in the game, with the bridge moving.

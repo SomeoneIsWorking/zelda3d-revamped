@@ -21,6 +21,7 @@ from z3dmods import (
     azahar_config,
     bgcheck,
     bps,
+    chains,
     cores,
     ctr,
     debug_places,
@@ -101,7 +102,8 @@ class GameSet:
     vines: dict[str, Any] | None = None
     # Grow ivy the z3d app draws over the climbable cards drawn with a texture whose name matches this.
     ivy: str | None = None
-
+    # Actor archives whose chain is two crossed cards, and the model in each: made of links (chains.py).
+    chains: dict[str, str] | None = None
 
     @classmethod
     def named(cls, repo: Path, name: str) -> GameSet:
@@ -110,7 +112,8 @@ class GameSet:
         return cls(raw["title_id"], raw["dump"], raw["code_sha256"], raw["base"], raw.get("textures"),
                    raw.get("azahar_global", {}), raw.get("patch"),
                    int(raw["payload"], 16) if "payload" in raw else None,
-                   raw.get("stairs"), raw.get("grass"), raw.get("hud"), raw.get("text"), raw.get("vines"), raw.get("ivy"))
+                   raw.get("stairs"), raw.get("grass"), raw.get("hud"), raw.get("text"), raw.get("vines"), raw.get("ivy"),
+                   raw.get("chains"))
 
 
 def _sources(cfg: Config, game: GameSet) -> tuple[Path, Path | None]:
@@ -525,8 +528,8 @@ def install(cfg: Config, game: GameSet) -> Path:
     textures = cfg.textures_dir(game.title_id) if game.textures or menus or letters or made.stone_images else None
     staged = [(folder, _staging(folder)) for folder in (mods, textures) if folder is not None]
     try:
-        _build_mods(cfg, game, rom, pack, code, root, base_romfs, staged[0][1], grounds, rooms, words,
-                    icons_made.result() if icons_made else {})
+        _build_mods(cfg, game, rom, pack, code, root, base_romfs, staged[0][1], grounds, rooms,
+                    {**words, **_chained(game, rom, base_romfs)}, icons_made.result() if icons_made else {})
         if textures is not None:
             _build_textures(game, texture_root, menus, keyboard, letters, made.stone_images, fixes, staged[1][1],
                             made.variant_images)
@@ -540,6 +543,12 @@ def install(cfg: Config, game: GameSet) -> Path:
     if game.azahar_global:
         azahar_config.set_global(cfg.azahar_config, game.azahar_global)
     return mods
+
+
+def _chained(game: GameSet, rom: ctr.Ncch, base_romfs: Path | None) -> dict[str, bytes]:
+    """The set's actor archives with their chains linked."""
+    return {path: chains.archive(_read_romfs(rom.romfs(), base_romfs, path), model)
+            for path, model in (game.chains or {}).items()}
 
 
 def _text(cfg: Config, game: GameSet, rom: ctr.Ncch, base_romfs: Path | None,
@@ -566,9 +575,10 @@ def _text(cfg: Config, game: GameSet, rom: ctr.Ncch, base_romfs: Path | None,
 
 def _build_mods(cfg: Config, game: GameSet, rom: ctr.Ncch, pack: TexturePack | None, code: bytes, root: Path,
                 base_romfs: Path | None, mods: Path, grounds: dict[str, bytes], rooms: dict[str, dict[str, bytes]],
-                words: dict[str, bytes], icons: dict[str, bytes]) -> None:
+                replaced: dict[str, bytes], icons: dict[str, bytes]) -> None:
     """The game's mods folder, whole, with its record. `grounds` are the rooms whose ground changed
-    (ground_uv, ground_blend), `rooms` the stepped files by layer folder, `icons` the HUD's (hud_icons)."""
+    (ground_uv, ground_blend), `rooms` the stepped files by layer folder, `replaced` the text's
+    and the actors', `icons` the HUD's (hud_icons)."""
     if game.patch:
         _layer(cfg, game, code, (root / game.base["exheader"]).read_bytes(), mods, set(rooms))
     else:
@@ -576,7 +586,7 @@ def _build_mods(cfg: Config, game: GameSet, rom: ctr.Ncch, pack: TexturePack | N
         shutil.copyfile(root / game.base["exheader"], mods / "exheader.bin")
     if base_romfs:
         _copy_tree(base_romfs, mods / "romfs")
-    for path, data in [*grounds.items(), *words.items()]:
+    for path, data in [*grounds.items(), *replaced.items()]:
         target = mods / "romfs" / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)

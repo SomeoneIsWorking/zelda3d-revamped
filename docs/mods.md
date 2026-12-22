@@ -175,6 +175,8 @@ Each ships as the `code.ips` that rides on the set's baked `code.bin`.
   stone (`sets/stairs/stone.svg`) with the painted curbs kept as walls where the game paints stone
   (wood, sand and earth flights fold their paint instead), or Painted small, medium or large, the
   game's painted steps folded into treads and risers: [plans/oot3d-stairs.md](plans/oot3d-stairs.md).
+- The drawbridge's chains as 3D links in place of crossed cards, OoT3D, as a replacement actor
+  archive (no code): [plans/0081](plans/0081-3d-chains-on-the-drawbridge.md).
 - MM3D single screen: [plans/mm3d-single-screen.md](plans/mm3d-single-screen.md).
 - Fallback if The One Screen cannot be used: our own OoT3D single screen in the same patch, built from
   the Randomizer's loader and the CC0 decompilation (same plan file as MM3D's, OoT3D section).
