@@ -50,6 +50,9 @@ public:
   std::array<float, 3> takeSample() override;
 
 private:
+  // The frames without a job after which the window lets the mouse go.
+  static constexpr uint32_t kHandover = 4;
+
   // Guest addresses from the decomp (tools/z3dmods/aim.py).
   struct Layout {
     uint32_t reader = 0;
@@ -98,6 +101,8 @@ private:
   std::optional<Layout> layout_;
   bool active_ = false;
   bool looking_ = false;
+  // Frames since the mouse last had a job: the game may show neither view for a frame between two.
+  uint32_t idle_ = kHandover;
   // How far the mouse went, each way counted, since it last took another job.
   std::array<double, 2> travel_{};
   // The free camera's turn rounding to whole binary angles left over: right, down.

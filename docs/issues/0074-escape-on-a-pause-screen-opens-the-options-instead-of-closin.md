@@ -1,7 +1,7 @@
 ---
 id: 0074
 title: "Escape on a pause screen opens the options instead of closing it"
-status: investigating
+status: resolved
 symptom: "Escape on the Gear screen opens the app's options"
 state_items: S012
 tags: app,mm3d,menus,keyboard
@@ -22,4 +22,5 @@ screen is up. With it set, Escape presses the pad's B for 100 ms (`PadInput::pre
 game's own way out of the screen. The field changes the link's layout, so the installed sets must
 be rebuilt with the app.
 
-Checked: both patches and the app build. Not yet seen in a running game, so not resolved.
+Seen 2026-12-22 (the Ally, `inputtest name-mm3d`): in MM3D with the Items screen up, Escape goes
+back to play and the options stay closed.

@@ -1,7 +1,7 @@
 ---
 id: 0068
 title: "A new file is named AZAHAR without asking"
-status: investigating
+status: resolved
 symptom: "MM3D never lets the player type a name for a new file"
 state_items: S012
 tags: mm3d,file-select,keyboard
@@ -21,4 +21,5 @@ the core's `DefaultKeyboard`, which draws nothing and answers at once with the c
 Fix: `KeyboardApplet` (app/src/keyboard_applet.hpp) holds the game's request and `KeyboardScreen`
 (app/src/keyboard_screen.*) asks the player: typed on the keyboard, or picked from a grid of keys
 with the pad or the mouse. The game's length and character rules are checked before it gets the text.
-The tools' hidden runs keep the stand-in. Built; the screen has not been seen running.
+The tools' hidden runs keep the stand-in. Seen 2026-12-22 (`inputtest name-mm3d`,
+run on the Ally): the screen opens on New Game, takes a typed name, and the game saves the file.

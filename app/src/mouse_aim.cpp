@@ -177,10 +177,11 @@ std::optional<uint32_t> MouseAim::exactReader() {
   }
   if (*filters != 0 || *radius != kNoDriftRadius) {
     const std::array<double, 3> scale{1.0, 1.0, 1.0};
-    const bool written = emulator_.write(*reader + layout_->filters, bytesOf(uint32_t{0})) &&
-                         emulator_.write(*reader + layout_->driftRadius, bytesOf(kNoDriftRadius)) &&
-                         emulator_.write(*reader + layout_->driftBias, bytesOf(std::array<float, 3>{})) &&
-                         emulator_.write(*reader + layout_->scale, bytesOf(scale));
+    const bool written =
+        emulator_.write(*reader + layout_->filters, bytesOf(uint32_t{0})) &&
+        emulator_.write(*reader + layout_->driftRadius, bytesOf(kNoDriftRadius)) &&
+        emulator_.write(*reader + layout_->driftBias, bytesOf(std::array<float, 3>{})) &&
+        emulator_.write(*reader + layout_->scale, bytesOf(scale));
     if (!written) {
       return std::nullopt;
     }
@@ -245,7 +246,8 @@ void MouseAim::update() {
     lucent::info("z3d", "mouse {}: {} took {} by {} counts", job(), before, travel_[0], travel_[1]);
     travel_ = {};
   }
-  window_.captureMouse(active_ || looking_);
+  idle_ = active_ || looking_ ? 0 : std::min(idle_ + 1, kHandover);
+  window_.captureMouse(idle_ < kHandover);
   const SDL_FPoint moved = window_.takeMouseMotion();
   if (!looking_) {
     lookCarry_ = {};

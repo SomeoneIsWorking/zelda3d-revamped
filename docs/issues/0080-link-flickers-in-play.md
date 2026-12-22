@@ -37,5 +37,5 @@ A directional light has a blend of its own, its direction and colour by the byte
 (`light_directional`, `light_direction` and `light_directional_color` in `patch/oot3d/interpolation.toml`).
 
 The same run with it (harness on the Ally): Link is lit alike in all 180 presents, and the frames that differ
-most from both neighbours are the trees sweeping past the picture's edge. The night field and the castle's
-moat, the other two reports, were not re-recorded.
+most from both neighbours are the trees sweeping past the picture's edge. The other two reports'
+places, the field at night and the castle's moat, are as clean.

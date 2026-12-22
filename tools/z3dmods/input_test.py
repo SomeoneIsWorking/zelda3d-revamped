@@ -1684,6 +1684,47 @@ def _files_mm3d(session: Session, pad: Gamepad) -> None:
     session.shot("returned")
 
 
+def _name_mm3d(session: Session, pad: Gamepad) -> None:
+    """A new MM3D file: the game's name request opens the app's keyboard screen, a typed name is
+    taken, and the file starts with it. In play the item screen opens and Escape closes it, without
+    the app's options."""
+    session.wait(30)
+    session.key("name", "a")
+    session.wait(6)
+    session.key("name", "start")
+    session.wait(8)
+    session.key("name", "start")
+    session.wait(6)
+    session.shot("files")
+    session.key("name", "a")
+    session.expect("keyboard: open", 15)
+    session.wait(1)
+    session.shot("keyboard")
+    session.type("Mira")
+    session.wait(0.5)
+    session.shot("typed")
+    session.press(["Return"])
+    session.expect("keyboard: closed", 5)
+    session.wait(5)
+    session.shot("named")
+    session.key("name", "a")
+    # Its opening scenes, skipped; in play the free camera takes the mouse.
+    for _ in range(2):
+        session.wait(5)
+        session.key("name", "start")
+    session.expect("mouse captured", 20)
+    session.wait(3)
+    session.key("name", "start")
+    session.wait(5)
+    session.shot("play")
+    session.key("play", "item_screen")
+    session.wait(2)
+    session.shot("items")
+    session.key("window", "settings")
+    session.quiet("options: open", 2)
+    session.shot("closed")
+
+
 _STICK_WAYS = {"up": (0, -32767), "down": (0, 32767), "right": (32767, 0)}
 
 
@@ -2019,7 +2060,7 @@ def _debug(session: Session, pad: Gamepad, game: str, file_1: Callable[[Session]
     session.shot("state-loaded")
 
 
-DIRECT = {"oot3d": _oot3d, "mm3d": _mm3d, "verbs-mm3d": _verbs_mm3d, "gaps": _gaps, "notebook-mm3d": _notebook_mm3d, "map-zoom-mm3d": _map_zoom_mm3d, "masks-mm3d": _masks_mm3d, "autosave-mm3d": _mm3d_reload, "camera": _camera, "camera-mm3d": _camera_mm3d, "hotswap": _hotswap, "slots": _slots, "slots-small": _slots,
+DIRECT = {"name-mm3d": _name_mm3d, "oot3d": _oot3d, "mm3d": _mm3d, "verbs-mm3d": _verbs_mm3d, "gaps": _gaps, "notebook-mm3d": _notebook_mm3d, "map-zoom-mm3d": _map_zoom_mm3d, "masks-mm3d": _masks_mm3d, "autosave-mm3d": _mm3d_reload, "camera": _camera, "camera-mm3d": _camera_mm3d, "hotswap": _hotswap, "slots": _slots, "slots-small": _slots,
           "slots-mm3d": _slots_mm3d, "slots-mm3d-small": _slots_mm3d, "aim": _aim, "view-hold": _view_hold, "shield-key": _shield_key, "aim-mm3d": _aim_mm3d,
           "aim-fast": _aim_fast, "camera-fast": _camera_fast, "camera-mq": _camera, "fire": _fire,
           "fire-mm3d": _fire_mm3d, "interp": lambda session, pad: _interp(session, "on", _oot3d_file_1),
@@ -2042,7 +2083,7 @@ DIRECT = {"oot3d": _oot3d, "mm3d": _mm3d, "verbs-mm3d": _verbs_mm3d, "gaps": _ga
           "interp-scenes-mm3d": lambda session, pad: _interp_scenes(session, pad, _mm3d_file_1,
                                                                     "mm3d-clock-town.json")}
 # The game a direct scenario launches, when it is not the scenario's name.
-DIRECT_GAME = {"hotswap": "mm3d", "slots": "oot3d", "slots-small": "oot3d", "slots-mm3d": "mm3d", "slots-mm3d-small": "mm3d",
+DIRECT_GAME = {"name-mm3d": "mm3d", "hotswap": "mm3d", "slots": "oot3d", "slots-small": "oot3d", "slots-mm3d": "mm3d", "slots-mm3d-small": "mm3d",
                "aim": "oot3d", "view-hold": "oot3d", "shield-key": "oot3d", "aim-mm3d": "mm3d", "verbs-mm3d": "mm3d", "gaps": "oot3d", "notebook-mm3d": "mm3d", "map-zoom-mm3d": "mm3d", "masks-mm3d": "mm3d",
                "autosave-mm3d": "mm3d", "camera": "oot3d", "camera-mm3d": "mm3d", "aim-fast": "oot3d",
                "camera-fast": "oot3d", "camera-mq": "oot3d", "fire": "oot3d", "fire-mm3d": "mm3d",
