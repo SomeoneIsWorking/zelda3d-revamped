@@ -103,5 +103,7 @@ switches the picker over.
 
 - 2026-12-22: the set's folders built aside, recorded and swapped in; the options manifest finished in the
   kit; the Debug warps checked against the player's code. The player's dumps and mods found, and the
-  code, our patch and the exheader written, on both games equal to the Python's byte for byte. The step
-  order waits for `imaging`'s and `models`' last modules.
+  code, our patch and the exheader written. Every changed room but the stairs' (117 files of OoT3D's set in
+  2.9 s, 112 of MM3D's in 1.2 s, on a busy machine): too quick to keep between setups, so the room cache
+  goes. All equal to the Python's sets byte for byte. Left: the stairs, the HUD and icons, the step
+  order, the app on it, the packages without Python.
