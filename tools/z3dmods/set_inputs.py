@@ -19,7 +19,7 @@ KEY = "inputs"
 def digest(repo: Path, game: str, keys: str) -> str:
     """`game` names the set (sets/<game>.json) and its patch; `keys` is the app's `--keys` listing."""
     parts = (repo / "sets", repo / "patch" / game, repo / "patch" / "common", repo / config.PREBUILT / game,
-             repo / config.PREBUILT / glyphs.FOLDER, Path(__file__).parent)
+             repo / config.PREBUILT / glyphs.FOLDER, Path(__file__).parent, repo / "app" / "setup")
     lines = []
     for part in parts:
         files = sorted(p for p in part.rglob("*") if p.is_file() and "__pycache__" not in p.parts)

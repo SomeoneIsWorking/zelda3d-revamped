@@ -37,6 +37,38 @@ def _leads_to(game: str, d: symbols.Decomp, code: bytes, entrance: int, scene: s
     return None if found_name == scene else found_name
 
 
+def checks(repo: Path, game: str) -> list[dict[str, object]]:
+    """What the app's setup compares with the player's code before it lists each place
+    (app/setup/install/debug_places.cpp): where the game's table keeps the entrance's scene, and the scene."""
+    d = symbols.load(repo, game)
+    out: list[dict[str, object]] = []
+    for area in tomllib.loads((repo / "patch" / game / "debug.toml").read_text())["area"]:
+        for place in area["places"]:
+            entrance = place["entrance"]
+            if game == "oot3d":
+                at = symbols.global_(d, "gEntranceTable") + entrance * symbols.size(d, "EntranceInfo")
+                out.append({"name": place["name"], "scene_at": at + symbols.offset(d, "EntranceInfo.scene"),
+                            "scene": d.define(place["scene"])})
+                continue
+            index = entrance >> d.define("ENTRANCE_SCENE_SHIFT")
+            if index >= d.define("ENTRANCE_SCENE_COUNT"):
+                raise ValueError(f"{place['name']}'s entrance 0x{entrance:04X} names no scene")
+            at = symbols.global_(d, "gSceneEntranceTable") + index * symbols.size(d, "SceneEntranceTableEntry")
+            out.append({"name": place["name"], "count_at": at,
+                        "name_at": at + symbols.offset(d, "SceneEntranceTableEntry.name"),
+                        "spawn": (entrance >> d.define("ENTRANCE_SPAWN_SHIFT")) & 0x1F, "scene": place["scene"]})
+    return out
+
+
+def listed(repo: Path, game: str) -> dict[str, object]:
+    """debug.toml as the app reads it."""
+    table = tomllib.loads((repo / "patch" / game / "debug.toml").read_text())
+    areas = [{"name": area["name"], "places": [{"name": p["name"], "entrance": p["entrance"]} for p in area["places"]]}
+             for area in table["area"]]
+    times = [{"label": t["label"], "clock": t["clock"], "day": t.get("day", 0)} for t in table.get("times", [])]
+    return {"areas": areas, "times": times}
+
+
 def manifest(repo: Path, game: str, code: bytes) -> dict[str, object] | None:
     """debug.toml as the app reads it; refuses a place whose entrance leads elsewhere in `code`."""
     path = repo / "patch" / game / "debug.toml"
@@ -44,14 +76,10 @@ def manifest(repo: Path, game: str, code: bytes) -> dict[str, object] | None:
         return None
     table = tomllib.loads(path.read_text())
     d = symbols.load(repo, game)
-    areas = []
     for area in table["area"]:
         for place in area["places"]:
             elsewhere = _leads_to(game, d, code, place["entrance"], place["scene"])
             if elsewhere is not None:
                 raise SystemExit(f"{path}: {place['name']}'s entrance 0x{place['entrance']:04X} leads to "
                                  f"{elsewhere} in the game's table, not {place['scene']}")
-        areas.append({"name": area["name"],
-                      "places": [{"name": p["name"], "entrance": p["entrance"]} for p in area["places"]]})
-    times = [{"label": t["label"], "clock": t["clock"], "day": t.get("day", 0)} for t in table.get("times", [])]
-    return {"areas": areas, "times": times}
+    return listed(repo, game)

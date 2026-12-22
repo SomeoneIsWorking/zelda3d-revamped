@@ -9,9 +9,24 @@ import shutil
 import tomllib
 from pathlib import Path
 
-from z3dmods import config, glyphs, hud, patch_build, play, stairs_stone, symbols
+from z3dmods import (
+    config,
+    debug_places,
+    glyphs,
+    hud,
+    options,
+    patch_build,
+    play,
+    set_inputs,
+    stairs_stone,
+    symbols,
+)
+from z3dmods.app_keys import AppKeys
 from z3dmods.config import Config
 from z3dmods.install import GameSet
+
+# Where each debug place's scene is in the game's code (debug_places.checks).
+DEBUG_CHECKS = "debug-checks.json"
 
 
 def _table(source: Path, target: Path) -> None:
@@ -38,6 +53,7 @@ def _values(decomp: symbols.Decomp) -> dict[str, int]:
 
 def write(cfg: Config, out: Path) -> Path:
     """Writes the kit into `out`, which it replaces."""
+    keys = AppKeys(cfg).listing
     if out.exists():
         shutil.rmtree(out)
     for source in sorted(p for p in (cfg.repo / "sets").rglob("*") if p.is_file()):
@@ -47,13 +63,22 @@ def write(cfg: Config, out: Path) -> Path:
         for source in sorted((cfg.repo / "patch" / name).glob("*.toml")):
             _table(source, out / source.relative_to(cfg.repo))
         built = out / config.PREBUILT / name
-        patch_build.save(patch_build.build(cfg.repo, name, game.payload, cfg.repo / "build" / "patch" / name), built)
+        patch = patch_build.build(cfg.repo, name, game.payload, cfg.repo / "build" / "patch" / name)
+        patch_build.save(patch, built)
         decomp = symbols.load(cfg.repo, name)
         names = {"functions": decomp.functions, "globals": decomp.globals, "offsets": decomp.offsets,
                  "sizes": decomp.sizes, "defines": _values(decomp)}
         (built / symbols.PACKAGED).write_text(json.dumps(names, indent=1) + "\n")
+        # A set always has every layer its options name (install writes each stairs layer's folder).
+        layers = {layer.folder for option in options.load(cfg.repo, name) for layer in option.layers}
+        (built / options.MANIFEST).write_text(options.manifest(
+            cfg.repo, name, patch.payload_start, layers, patch.link, set_inputs.digest(cfg.repo, name, keys),
+            debug_places.listed(cfg.repo, name)))
+        (built / DEBUG_CHECKS).write_text(json.dumps(debug_places.checks(cfg.repo, name), indent=1) + "\n")
     for svgs in (cfg.glyph_set(), cfg.glyph_set().parent / hud.KEY_SET, cfg.hud_set(), stairs_stone.STONE_SVG.parent):
         glyphs.save(svgs, out / config.PREBUILT / glyphs.FOLDER)
+    # The keys as the app binds them, which the prompts' key caps are drawn for.
+    (out / config.PREBUILT / "keys.txt").write_text(keys)
     font = cfg.key_font()
     _table(font, out / "assets" / font.relative_to(cfg.port_assets))
     return out
