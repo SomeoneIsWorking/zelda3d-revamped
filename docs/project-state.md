@@ -37,7 +37,7 @@ S018, 2026-12-22 (Fedora): the user asked for the touch UI and Android, tested o
 | S014 | 3D grass (host lawn, sway, bending) | verified | S007, docs/plans/3d-vegetation.md |
 | S015 | High-resolution HUD | partial | docs/plans/hires-hud.md (MM3D's uncovered sheets) |
 | S016 | Linux and macOS releases | partial: both on v0.9.0; the macOS zip built by the workflow's `macos` job on a hosted runner (macos-26), checked as files (bundle, libraries, checksum), not started on a Mac | docs/releases, docs/plans/packed-app.md |
-| S017 | Windows release | verified: v0.9.0's zip like v0.8.6's: cross-built here from the tag, the app and the tools run under Wine, attached by hand (2026-12-22) | docs/plans/all-platforms.md |
+| S017 | Windows release | partial: v0.9.0's zip starts and stays open under Wine from a plain folder; no game has been seen in play from it, and it exits at once for a user or folder name such as Łukasz (2026-12-22) | docs/plans/all-platforms.md |
 | S018 | Android, played by touch | missing | docs/plans/0092-android-and-touch.md |
 | S019 | Real shadows | missing | docs/plans/real-shadows.md |
 | S020 | Smooth ground where faces join | missing | docs/plans/smooth-ground.md |
