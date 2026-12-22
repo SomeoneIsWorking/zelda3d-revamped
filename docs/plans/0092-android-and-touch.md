@@ -62,7 +62,7 @@ tablet (arm64, Android 12, Maleoon 910: Vulkan 1.2, no BC textures, no logic op,
 
 ## Progress
 
-- 2026-12-22: the Azahar fork's core builds for arm64 (`7201d9332`, its branch `android-core`, not pushed yet).
+- 2026-12-22: the Azahar fork's core builds for arm64 (its branch `android-core`).
   It runs on native paths, and holds the window only while it presents, since Android lets a window have one
   producer and the picker draws on the same one.
 - 2026-12-22: written: the app as `libmain.so`, its release of the window when Android puts
