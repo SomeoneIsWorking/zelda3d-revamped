@@ -56,6 +56,11 @@ def decode(data: bytes, width: int, height: int, gl_format: int) -> Image.Image:
         nibbles = np.stack([packed & 15, packed >> 4], axis=1).reshape(-1)
         rgba[:, :, 3] = nibbles[_tiled(width, height)] * 17
         return Image.fromarray(rgba, "RGBA")
+    if gl_format == IA4:
+        texels = np.frombuffer(data, np.uint8, count=width * height)[_tiled(width, height)]
+        rgba[:, :, :3] = (texels >> 4)[:, :, None] * 17
+        rgba[:, :, 3] = (texels & 15) * 17
+        return Image.fromarray(rgba, "RGBA")
     if gl_format != RGBA4:
         raise ValueError(f"texture format 0x{gl_format:08X} is not decoded")
     words = np.frombuffer(data, "<u2", count=width * height)[_tiled(width, height)]

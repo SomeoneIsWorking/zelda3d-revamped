@@ -35,23 +35,6 @@ constexpr double kArcCentre = 36.0;
 constexpr double kArcRadius = 31.0;
 
 // The rows and columns of `surface` (RGBA32) that hold ink; empty when it has none.
-// Fills `surface` (RGBA32) with the outline's colour, its corners rounded by `radius`.
-void plate(SDL_Surface *surface, int radius) {
-  constexpr std::array<uint8_t, kBytesPerPixel> kPlate{16, 16, 20, 255};
-  const int limit = std::min({radius, surface->w / 2, surface->h / 2});
-  for (int y = 0; y < surface->h; ++y) {
-    uint8_t *row = static_cast<uint8_t *>(surface->pixels) +
-                   static_cast<size_t>(y) * static_cast<size_t>(surface->pitch);
-    const int down = std::max({limit - y, y - (surface->h - 1 - limit), 0});
-    for (int x = 0; x < surface->w; ++x) {
-      const int across = std::max({limit - x, x - (surface->w - 1 - limit), 0});
-      if (across * across + down * down <= limit * limit) {
-        std::memcpy(row + static_cast<size_t>(x) * kBytesPerPixel, kPlate.data(), kBytesPerPixel);
-      }
-    }
-  }
-}
-
 SDL_Rect inkBounds(const SDL_Surface *surface) {
   int left = surface->w;
   int top = surface->h;
@@ -227,7 +210,7 @@ SDL_Surface *HudAtlas::lettering(const std::string &text, int height, HudInk ink
   const int baseline = TTF_GetFontAscent(font_) + around;
   SDL_Surface *fill = TTF_RenderText_Blended(font_, text.c_str(), text.size(),
                                              ink == HudInk::Dark   ? kDark
-                                             : ink == HudInk::Full || ink == HudInk::FullPlate ? kFull
+                                             : ink == HudInk::Full ? kFull
                                                                    : kLight);
   SDL_Surface *drawn = fill;
   if (fill != nullptr && around > 0) {
@@ -250,11 +233,7 @@ SDL_Surface *HudAtlas::lettering(const std::string &text, int height, HudInk ink
   SDL_Surface *cut =
       bounds.w > 0 ? SDL_CreateSurface(bounds.w, bounds.h, SDL_PIXELFORMAT_RGBA32) : nullptr;
   if (cut != nullptr) {
-    if (ink == HudInk::Plate || ink == HudInk::FullPlate) {
-      plate(cut, around);
-    } else {
-      SDL_SetSurfaceBlendMode(rgba, SDL_BLENDMODE_NONE);
-    }
+    SDL_SetSurfaceBlendMode(rgba, SDL_BLENDMODE_NONE);
     SDL_BlitSurface(rgba, &bounds, cut, nullptr);
     base = static_cast<float>(baseline - bounds.y);
   }
@@ -263,7 +242,7 @@ SDL_Surface *HudAtlas::lettering(const std::string &text, int height, HudInk ink
 }
 
 HudSprite HudAtlas::text(const std::string &text, int height, HudInk ink) {
-  constexpr std::array kNames{"text/", "full/", "dark/", "plate/", "fullplate/"};
+  constexpr std::array kNames{"text/", "full/", "dark/"};
   const std::string key = kNames[static_cast<size_t>(ink)] + text + "@" + std::to_string(height);
   if (const auto found = sprites_.find(key); found != sprites_.end()) {
     return found->second;

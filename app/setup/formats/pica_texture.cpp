@@ -91,7 +91,7 @@ Image decode(View data, Size size, uint32_t format) {
   if (format == kEtc1 || format == kEtc1A4) {
     return etc1::decode(data, size, format == kEtc1A4);
   }
-  if (format != kA4 && format != kRgba4) {
+  if (format != kA4 && format != kIa4 && format != kRgba4) {
     unknown(format, "decoded");
   }
   check(size);
@@ -101,6 +101,11 @@ Image decode(View data, Size size, uint32_t format) {
     uint8_t *const out = image.at(x, y);
     if (format == kA4) {
       out[3] = static_cast<uint8_t>(((held[from / 2] >> (from % 2 * 4)) & 15U) * 17U);
+      return;
+    }
+    if (format == kIa4) {
+      std::fill_n(out, 3, static_cast<uint8_t>((held[from] >> 4U) * 17U));
+      out[3] = static_cast<uint8_t>((held[from] & 15U) * 17U);
       return;
     }
     const auto word = read<uint16_t>(held, from * 2);

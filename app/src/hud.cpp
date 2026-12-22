@@ -731,13 +731,12 @@ void Hud::content(const ViewRect &box, std::optional<uint32_t> item, std::option
     count = read({ammo_.address + counted->second * ammo_.bytes, ammo_.bytes});
   }
   if (count) {
-    // A plate hanging off the ring's bottom, centred: it starts where the icon ends and hides the
-    // rim.
-    const HudSprite plate =
+    // Hanging off the ring's bottom, centred: it starts where the icon ends.
+    const HudSprite number =
         atlas().text(std::to_string(*count), static_cast<int>(std::round(box.w * kCountShare)),
-                     lent == nullptr && full({*item, *count}) ? HudInk::FullPlate : HudInk::Plate);
-    quad(plate,
-         {box.x + std::round((box.w - plate.w) / 2.0F), box.y + inset + size, plate.w, plate.h});
+                     lent == nullptr && full({*item, *count}) ? HudInk::Full : HudInk::Light);
+    quad(number,
+         {box.x + std::round((box.w - number.w) / 2.0F), box.y + inset + size, number.w, number.h});
   }
 }
 

@@ -39,7 +39,8 @@ if TYPE_CHECKING:
 
 # A premultiplied channel difference above this is an edit, not the mod's re-encoding.
 EDIT_THRESHOLD = 24
-STYLES = {"white": (255, 255, 255), "yellow": (255, 255, 0)}
+# "green" is a full count's, as the app's HUD draws it (app/src/hud_atlas.cpp).
+STYLES = {"white": (255, 255, 255), "yellow": (255, 255, 0), "green": (120, 255, 80)}
 OUTLINE = (0, 0, 0)
 SUPERSAMPLE = 4
 # Without a texture pack the edits are drawn on the game's own texture at this many times its size.
@@ -120,6 +121,30 @@ def _lettering(size: tuple[int, int], text: str, font: Path, fill: tuple[int, in
     ImageDraw.Draw(layer).text(((width - (right - left)) / 2 - left, (height - (bottom - top)) / 2 - top),
                                text, font=face, fill=(*fill, 255), stroke_width=stroke,
                                stroke_fill=(*OUTLINE, 255))
+    return layer.resize(size, Image.LANCZOS)
+
+
+def _row(size: tuple[int, int], text: str, font: Path, fill: tuple[int, int, int], stroke: int) -> Image.Image:
+    """`text` a letter to each equal part of `size`'s width, in one size as large as fits, on one line."""
+    width, height = (v * SUPERSAMPLE for v in size)
+    stroke *= SUPERSAMPLE
+    step = width / len(text)
+    points = height
+
+    def bounds(points: int) -> tuple[ImageFont.FreeTypeFont, list[tuple[int, int, int, int]]]:
+        face = ImageFont.truetype(str(font), points)
+        return face, [face.getbbox(letter, stroke_width=stroke) for letter in text]
+
+    face, boxes = bounds(points)
+    while max(b[2] - b[0] for b in boxes) > step or max(b[3] for b in boxes) - min(b[1] for b in boxes) > height:
+        points -= 1
+        face, boxes = bounds(points)
+    top, bottom = min(b[1] for b in boxes), max(b[3] for b in boxes)
+    layer = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+    for index, (letter, box) in enumerate(zip(text, boxes, strict=True)):
+        draw.text((round(step * index + (step - (box[2] - box[0])) / 2 - box[0]), (height - (bottom - top)) // 2 - top),
+                  letter, font=face, fill=(*fill, 255), stroke_width=stroke, stroke_fill=(*OUTLINE, 255))
     return layer.resize(size, Image.LANCZOS)
 
 
@@ -313,7 +338,7 @@ def compose(texture: Texture, edits: list[dict], others: dict[str, Texture], fon
     draw = ImageDraw.Draw(covered)
     clear = (0, 0, 0, 0)
     for edit in edits:
-        kind = next(k for k in ("keep", "copy", "clear", "label", "relabel", "shell", "dpad", "glyph", "chord", "art", "ui")
+        kind = next(k for k in ("keep", "copy", "clear", "label", "row", "relabel", "shell", "dpad", "glyph", "chord", "art", "ui")
                     if k in edit)
         box = edit["box"] if "box" in edit else edit[kind]
         draw.rectangle((box[0], box[1], box[2] - 1, box[3] - 1), fill=255)
@@ -322,13 +347,22 @@ def compose(texture: Texture, edits: list[dict], others: dict[str, Texture], fon
         if kind == "keep":
             continue
         if kind == "copy":
-            sx, sy = (v * scale for v in edit["from"])
-            out.paste(texture.hires.crop((sx, sy, sx + size[0], sy + size[1])), (x0, y0))
+            sx, sy = (round(v * scale) for v in edit["from"])
+            part = texture.hires.crop((sx, sy, sx + size[0], sy + size[1]))
+            if edit.get("flip", False):
+                part = part.transpose(Image.FLIP_TOP_BOTTOM)
+            fade = Image.new("L", size, 255)
+            for row in range(rows := round(edit.get("feather", 0) * scale)):
+                fade.paste(255 * (row + 1) // (rows + 1), (0, row, size[0], row + 1))
+            out.paste(part, (x0, y0), fade)
         elif kind == "clear":
             out.paste(clear, (x0, y0, x1, y1))
         elif kind == "label":
             out.paste(clear, (x0, y0, x1, y1))
             out.alpha_composite(_lettering(size, edit["label"], font, STYLES[edit["style"]], scale), (x0, y0))
+        elif kind == "row":
+            out.paste(clear, (x0, y0, x1, y1))
+            out.alpha_composite(_row(size, edit["row"], font, STYLES[edit["style"]], scale), (x0, y0))
         elif kind == "relabel":
             region = texture.hires.crop((x0, y0, x1, y1))
             letter = _letter_mask(region)

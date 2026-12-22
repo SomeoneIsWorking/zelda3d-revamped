@@ -27,9 +27,8 @@ struct HudSprite {
 };
 
 // Lettering's colour: white or the game's green for a full count, both with a dark outline, or
-// dark for a key cap. Plate and FullPlate are Light and Full on a solid dark plate, which hides
-// what is behind it.
-enum class HudInk : uint8_t { Light, Full, Dark, Plate, FullPlate };
+// dark for a key cap.
+enum class HudInk : uint8_t { Light, Full, Dark };
 
 class HudAtlas {
 public:
@@ -50,7 +49,7 @@ public:
   [[nodiscard]] HudSprite arc(int size, int step, int steps);
   // Lettering in port-assets' key typeface with capitals `height` pixels tall, cut to its ink.
   [[nodiscard]] HudSprite text(const std::string &text, int height, HudInk ink);
-  // The outline's width around lettering of that height that has one; a plate's edge is as far out.
+  // The outline's width around lettering of that height that has one.
   [[nodiscard]] static int outline(int height);
   // A raster image (an item icon) scaled to the size; `width` 0 keeps its shape at `height`.
   [[nodiscard]] HudSprite image(const std::filesystem::path &file, int width, int height);

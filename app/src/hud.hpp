@@ -179,7 +179,7 @@ private:
   [[nodiscard]] HudSprite art(const std::string &name, float width, float height);
   // A button element with what it shows now.
   void button(const Element &element, const ViewRect &box);
-  // An item's icon in a button's box, its count on a plate below (`lent`'s own count for a lent
+  // An item's icon in a button's box, its count below (`lent`'s own count for a lent
   // item); a song's note.
   void content(const ViewRect &box, std::optional<uint32_t> item, std::optional<uint8_t> song,
                bool dimmed, const Lent *lent = nullptr);

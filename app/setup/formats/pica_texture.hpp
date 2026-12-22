@@ -32,7 +32,7 @@ inline constexpr uint32_t kIa4 = 0x67606758;
 // Throws for a format that is none of the above.
 [[nodiscard]] size_t levelSize(Size size, uint32_t format);
 
-// The first level as RGBA; an A4 texture is black under its alpha. Throws for kIa4 and unknown
+// The first level as RGBA; an A4 texture is black under its alpha. Throws for unknown
 // formats.
 [[nodiscard]] Image decode(View data, Size size, uint32_t format);
 
