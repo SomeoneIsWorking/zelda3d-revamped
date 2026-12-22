@@ -2,12 +2,14 @@
 // on them.
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <cfloat>
 #include <initializer_list>
 #include <stdexcept>
+#include <vector>
 
 namespace z3d::setup {
 
@@ -74,6 +76,13 @@ inline double hypot(std::initializer_list<double> values) {
   square(-length, length);
   length += (total - 1.0 + (products + additions)) / (2.0 * length);
   return length / scale;
+}
+
+// The middle value, or the mean of the middle two; throws for none.
+inline double median(std::vector<double> values) {
+  std::ranges::sort(values);
+  const size_t half = values.size() / 2;
+  return values.size() % 2 == 1 ? values.at(half) : (values.at(half - 1) + values.at(half)) / 2;
 }
 
 // Python's round(): a half goes to the even neighbour.

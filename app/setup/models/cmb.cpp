@@ -107,6 +107,13 @@ size_t Layout::place(Slice slice) const {
   return static_cast<size_t>(found - slices.begin());
 }
 
+std::string_view nameOf(Slice slice) {
+  constexpr std::array<std::string_view, kSlices> kNames{
+      "position", "normal", "tangent",      "color",       "tex0",
+      "tex1",     "tex2",   "bone_indices", "bone_weights"};
+  return kNames[static_cast<size_t>(slice)];
+}
+
 Columns columnsFor(const Slices &slices) {
   Columns out;
   for (const Slice slice : slices) {

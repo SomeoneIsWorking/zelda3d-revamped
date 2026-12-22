@@ -85,9 +85,10 @@ switches the picker over.
 
 ### Models
 
-- 2026-12-22: `cmb`, `zsi` and `bgcheck`: every model and room of both games parsed and rebuilt byte
-  for byte (3,591 models, 703 rooms, 213 scenes), and each scene's collision use equal. The stairs,
-  ground and lawn are next.
+- 2026-12-22: `cmb`, `zsi`, `bgcheck`, `ground_uv`, `ground_blend`, `grass` and `lawn`, byte for
+  byte: every model and room of both games parsed and rebuilt (3,591 models, 703 rooms, 213 scenes),
+  each scene's collision use, every room's floors and grass, every scene's fades and lawns. The
+  stairs are next.
 
 ### Vegetation
 

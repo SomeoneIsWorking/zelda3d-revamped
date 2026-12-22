@@ -20,6 +20,7 @@
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -63,6 +64,8 @@ inline constexpr size_t kSlices = 9;
   constexpr std::array<size_t, kSlices> kWidths{3, 3, 3, 4, 2, 2, 2, 0, 0};
   return kWidths[static_cast<size_t>(slice)];
 }
+
+[[nodiscard]] std::string_view nameOf(Slice slice);
 
 // One slice's values, vertex after vertex.
 class Column {
