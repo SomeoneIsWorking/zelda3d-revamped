@@ -2322,21 +2322,23 @@ def _touch_only(fingers: Fingers, wanted: set[str]) -> None:
         raise RuntimeError(f"no touch button {sorted(missing)}; up are {sorted(fingers.buttons())}")
 
 
-def _touch_play(session: Session, pad: Gamepad, fingers: Fingers) -> None:
+def _touch_play(session: Session, pad: Gamepad, fingers: Fingers, way: float) -> None:
     """Play's moves by finger: the stick, the camera, the sword, a target held under it, the
-    shield, a roll on the action, the first person, and the pad taking over and giving back."""
+    shield, a roll on the action, the first person, and the pad taking over and giving back. `way` is
+    where the stick leans, as a share of the window's height: -0.12 ahead, 0.12 back, to a free floor."""
     _touch_only(fingers, TOUCH_PLAY)
     session.shot("play")
     x, y = TOUCH_THUMB
     fingers.down(x, y)
-    fingers.slide((x, y), (x, y - 0.12), 0.15)
+    fingers.slide((x, y), (x, y + way), 0.15)
     session.wait(0.5)
     session.shot("walking")
     fingers.press("action", finger=2)
     session.wait(0.2)
     session.shot("roll")
-    fingers.up(x, y - 0.12)
-    session.wait(1.5)
+    fingers.up(x, y + way)
+    # The camera settles behind Link after the roll.
+    session.wait(4)
     before = session.shot("camera-before")
     session.wait(0.5)
     still = _picture_change(before, last := session.shot("camera-still"))
@@ -2432,7 +2434,7 @@ def _touch(session: Session, pad: Gamepad) -> None:
     """OoT3D by touch, from the title to play and back out of its menus."""
     fingers = Fingers(session)
     _touch_file_1(session, fingers, "oot3d")
-    _touch_play(session, pad, fingers)
+    _touch_play(session, pad, fingers, -0.12)
     _touch_menus(session, fingers, TOUCH_ITEMS_OOT3D)
 
 
@@ -2440,7 +2442,7 @@ def _touch_mm3d(session: Session, pad: Gamepad) -> None:
     """MM3D by touch, as _touch."""
     fingers = Fingers(session)
     _touch_file_1(session, fingers, "mm3d")
-    _touch_play(session, pad, fingers)
+    _touch_play(session, pad, fingers, 0.12)
     _touch_menus(session, fingers, TOUCH_ITEMS_MM3D)
 
 
