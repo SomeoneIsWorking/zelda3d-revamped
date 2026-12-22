@@ -84,7 +84,8 @@ switches the picker over.
   their packs, the text (7 game files, 6 images), the pack's moved images (5), the HUD's icons (223 a game), the
   icon sheets and the menus' images (58 with their keyboard and atlas images, the counts' digits and MM3D's tabs
   among them). The menu atlas comes drawn in the kit. The menus are made two at a time and written as they are made,
-  in under 400 MB; the whole stage takes 7 s (OoT3D) and 9 s (MM3D) on 8 cores.
+  in under 400 MB; the whole stage takes 7 s (OoT3D) and 9 s (MM3D) on 8 cores. The whole
+  setup, both games in one run, holds 800 MB at most (`HeapGivenBack`).
 
 ### Models
 

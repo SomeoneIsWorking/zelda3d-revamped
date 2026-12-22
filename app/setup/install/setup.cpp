@@ -1,6 +1,7 @@
 #include "install/setup.hpp"
 
 #include "base/file.hpp"
+#include "base/heap.hpp"
 #include "base/refused.hpp"
 #include "formats/ctr.hpp"
 #include "formats/digest.hpp"
@@ -172,6 +173,7 @@ void writeTextures(const PlacedFolder &textures, const TexturePack *pack, const 
 
 void setUp(const Kit &kit, const GameName &game, const PlayerFiles &player, const fs::path &user,
            const AppKeys &keys, const Say &say) {
+  const HeapGivenBack heap;
   say("Reading your game");
   const GameSet set = GameSet::load(kit, game);
   const Dump dump = dumpOf(set, player);
