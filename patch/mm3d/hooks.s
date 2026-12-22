@@ -30,7 +30,7 @@
     .word 0xE5940008 @ ldr r0, [r4, #8]
 @ Camera_Follow's first instruction, the camera the C-stick turns; r0 is the camera.
 .section .patch.camera_follow, "ax", %progbits
-    b camera_follow
+    b _ZN7z3dmods4mm3d12followCameraEPv
 .section .expect.camera_follow, "", %progbits
     .word 0xE92D4FF0 @ push {r4-r11, lr}
 @ Input_CStickNeutral's first instruction; r0 is the play state's input.
@@ -72,12 +72,9 @@ cstick_neutral:
     bxne lr
     add r0, r0, #0x58
     b kCStickNeutral + 4
-camera_follow:
-    push {r0-r3, r12, lr}
-    vpush {d0-d7}
-    bl _ZN7z3dmods4mm3d17turnCameraByMouseEPv
-    vpop {d0-d7}
-    pop {r0-r3, r12, lr}
+@ The game's Camera_Follow.
+.global _ZN7z3dmods4mm3d16followCameraGameEPv
+_ZN7z3dmods4mm3d16followCameraGameEPv:
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     b kCameraFollow + 4
 @ The game's Matrix_RotateY.
