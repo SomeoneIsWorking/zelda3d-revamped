@@ -2,6 +2,7 @@
 
 #include "emulator.hpp"
 #include "game_window.hpp"
+#include "stick_aim.hpp"
 
 #include <lucent/json.h>
 #include <lucent/log.h>
@@ -32,8 +33,16 @@ constexpr double kMaxStep = 6.0;
 constexpr double kBinaryAngle = 65536.0 / 360.0;
 // The view this far from where the 3DS points it is held at a limit of the look.
 constexpr double kLimitSlack = 0.1;
+// The game reads the 3DS early in a tick and moves the look later in it, so the view is behind the
+// 3DS for a part of a tick: only one that stays behind for more shown frames than this is held.
+constexpr uint64_t kLookLag = 3;
 // Samples without a turn after which the reader has taken every sample: it takes up to 32 a read.
 constexpr uint32_t kSettled = 32;
+// The 3DS's refreshes a second, which the shown frames count (Azahar's BASE_CLOCK_RATE_ARM11 over
+// its frame_ticks).
+constexpr double kFramesPerSecond = 268111856.0 / 4481136.0;
+// The most frames of a stick's turn handed over at once: a tick is two, and a load is no turn.
+constexpr uint64_t kMostFrames = 6;
 // A zero-drift radius that matches no sample: the reader's mean of like samples is the sample.
 constexpr float kNoDriftRadius = -1.0F;
 
@@ -68,14 +77,40 @@ MouseAim::MouseAim(GameWindow &window, Emulator &emulator, PadInput &pad, SlotLi
   if (aim == nullptr) {
     return;
   }
+  const auto at = [aim](std::string_view key) {
+    return address(*aim, key);
+  };
+  const auto ifNamed = [aim](std::string_view key) {
+    return aim->find(key) != nullptr ? address(*aim, key) : 0;
+  };
   layout_ = Layout{
-      address(*aim, "reader"),      address(*aim, "angles"),       address(*aim, "valid"),
-      address(*aim, "yaw_scale"),   address(*aim, "pitch_scale"),  address(*aim, "motion_off"),
-      address(*aim, "play"),        address(*aim, "player"),       address(*aim, "look_flags"),
-      address(*aim, "state_flags"), address(*aim, "item_aimed"),   address(*aim, "look_active"),
-      address(*aim, "look_base"),   address(*aim, "focus_rot"),    address(*aim, "direction"),
-      address(*aim, "filters"),     address(*aim, "drift_radius"), address(*aim, "drift_bias"),
-      address(*aim, "scale")};
+      .reader = at("reader"),
+      .angles = at("angles"),
+      .valid = at("valid"),
+      .yawScale = at("yaw_scale"),
+      .pitchScale = at("pitch_scale"),
+      .motionOff = at("motion_off"),
+      .play = at("play"),
+      .player = at("player"),
+      .lookFlags = at("look_flags"),
+      .stateFlags = at("state_flags"),
+      .itemAimed = at("item_aimed"),
+      .lookActive = at("look_active"),
+      .lookByPad = ifNamed("look_by_pad"),
+      .lookFirstPerson = at("look_first_person"),
+      .lookInvert = at("look_invert"),
+      .invertX = ifNamed("invert_x"),
+      .invertY = at("invert_y"),
+      .mirrored = ifNamed("mirrored"),
+      .lookBase = at("look_base"),
+      .focusRot = at("focus_rot"),
+      .direction = at("direction"),
+      .historyIndex = at("history_index"),
+      .filters = at("filters"),
+      .driftRadius = at("drift_radius"),
+      .driftBias = at("drift_bias"),
+      .scale = at("scale"),
+  };
   pad_.setGyroSource(this);
 }
 
@@ -84,6 +119,7 @@ MouseAim::~MouseAim() {
     pad_.setGyroSource(nullptr);
   }
   pad_.aimItem(false);
+  pad_.useCirclePad(CirclePadUse::Game);
   window_.captureMouse(false);
 }
 
@@ -122,15 +158,38 @@ void MouseAim::move(double dx, double dy) {
   if (!active_) {
     return;
   }
+  turnView({dx * degreesPerCount(), dy * degreesPerCount()});
+}
+
+void MouseAim::turnView(const std::array<double, 2> &degrees) {
   // A turn on y looks left and a turn on x looks down.
-  const double pitch = dy * degreesPerCount() / pitchScale_;
-  const double yaw = -dx * degreesPerCount() / yawScale_;
+  const double pitch = degrees[1] / pitchScale_;
+  const double yaw = -degrees[0] / yawScale_;
   // The view does not follow a turn further past a limit, so the 3DS does not make it.
   if (pitch * past_[0] <= 0.0) {
     pitch_ += pitch;
   }
   if (yaw * past_[1] <= 0.0) {
     yaw_ += yaw;
+  }
+}
+
+void MouseAim::turnBySticks(const Layout &layout, uint32_t reader) {
+  const std::optional<uint32_t> readTo = read<uint32_t>(reader + layout.historyIndex);
+  if (!readTo || readTo == readTo_) {
+    return;
+  }
+  const uint64_t frame = window_.framesShown();
+  const uint64_t frames = readTo_ ? std::min(frame - readFrame_, kMostFrames) : 0;
+  readTo_ = readTo;
+  readFrame_ = frame;
+  const double seconds = static_cast<double>(frames) / kFramesPerSecond;
+  const uint8_t invert = read<uint8_t>(layout.lookInvert).value_or(0);
+  const double across = (invert & layout.invertX) != 0 ? -seconds : seconds;
+  const double down = (invert & layout.invertY) != 0 ? seconds : -seconds;
+  for (const auto stick : {Settings::NativeAnalog::CirclePad, Settings::NativeAnalog::CStick}) {
+    const std::array<double, 2> rate = stickTurnRate(pad_.state().sticks[stick]);
+    turnView({rate[0] * across, rate[1] * down});
   }
 }
 
@@ -190,38 +249,48 @@ std::optional<uint32_t> MouseAim::exactReader(const Layout &layout) {
   return reader;
 }
 
-std::optional<uint32_t> MouseAim::lookingPlayer(const Layout &layout) const {
-  const std::optional<uint8_t> valid = read<uint8_t>(layout.valid);
-  const std::optional<uint8_t> off = read<uint8_t>(layout.motionOff);
+std::optional<uint32_t> MouseAim::playerActor(const Layout &layout) const {
   const std::optional<uint32_t> play = read<uint32_t>(layout.play);
-  if (!valid || *valid == 0 || !off || *off != 0 || !play || *play == 0) {
+  if (!play || *play == 0) {
     return std::nullopt;
   }
   const std::optional<uint32_t> player = read<uint32_t>(*play + layout.player);
-  if (!player || *player == 0) {
-    return std::nullopt;
-  }
-  const std::optional<uint32_t> flags = read<uint32_t>(*player + layout.lookFlags);
-  if (!flags || (*flags & layout.lookActive) != layout.lookActive) {
-    return std::nullopt;
-  }
-  return player;
+  return player && *player != 0 ? player : std::nullopt;
 }
 
-std::array<double, 2> MouseAim::pastLimits(const Layout &layout, uint32_t player) const {
+MouseAim::Look MouseAim::lookOf(const Layout &layout, uint32_t player) const {
+  const uint32_t flags = read<uint32_t>(player + layout.lookFlags).value_or(0);
+  const uint32_t state = read<uint32_t>(player + layout.stateFlags).value_or(0);
+  if ((flags & layout.lookFirstPerson) == 0) {
+    return Look::None;
+  }
+  if (read<uint8_t>(layout.motionOff).value_or(1) != 0 || (state & layout.lookByPad) != 0) {
+    return Look::ByPad;
+  }
+  const bool follows = (flags & layout.lookActive) == layout.lookActive;
+  return follows && read<uint8_t>(layout.valid).value_or(0) != 0 ? Look::ByMotion : Look::None;
+}
+
+std::array<double, 2> MouseAim::pastLimits(const Layout &layout, uint32_t player) {
   const auto angles = read<std::array<float, 2>>(layout.angles);
   const auto base = read<std::array<int16_t, 2>>(player + layout.lookBase);
   const auto focus = read<std::array<int16_t, 2>>(player + layout.focusRot);
   if (!angles || !base || !focus) {
     return {};
   }
-  const std::array<double, 2> scales{pitchScale_, yawScale_};
+  const bool mirrored = layout.mirrored != 0 && read<uint8_t>(layout.mirrored).value_or(0) != 0;
+  const std::array<double, 2> scales{pitchScale_, mirrored ? -yawScale_ : yawScale_};
+  const uint64_t frame = window_.framesShown();
   std::array<double, 2> past{};
   for (size_t axis = 0; axis < past.size(); ++axis) {
     // The look is the base plus the 3DS's angle times the scale, held inside its limits.
     const double asked = (*base)[axis] + (*angles)[axis] * scales[axis] * kBinaryAngle;
     const double held = std::remainder(asked - (*focus)[axis], 65536.0) / kBinaryAngle;
-    past[axis] = std::abs(held) > kLimitSlack ? held / scales[axis] : 0.0;
+    if (std::abs(held) <= kLimitSlack) {
+      followed_[axis] = frame;
+    } else if (frame - followed_[axis] > kLookLag) {
+      past[axis] = held / scales[axis];
+    }
   }
   return past;
 }
@@ -231,19 +300,31 @@ void MouseAim::update() {
   std::optional<float> yawScale;
   std::optional<float> pitchScale;
   std::optional<uint32_t> player;
+  Look look = Look::None;
   if (layout_) {
     const Layout &layout = *layout_;
     reader = exactReader(layout);
     yawScale = read<float>(layout.yawScale);
     pitchScale = read<float>(layout.pitchScale);
-    player = lookingPlayer(layout);
+    player = playerActor(layout);
+    look = player ? lookOf(layout, *player) : Look::None;
   }
   const std::string_view before = job();
-  active_ = reader && yawScale && *yawScale > 0.0F && pitchScale && *pitchScale > 0.0F && player;
-  const std::optional<uint32_t> state =
-      active_ && layout_ && player ? read<uint32_t>(*player + layout_->stateFlags) : std::nullopt;
+  active_ = reader && yawScale && *yawScale > 0.0F && pitchScale && *pitchScale > 0.0F && player &&
+            look == Look::ByMotion;
+  const std::optional<uint32_t> state = look != Look::None && layout_ && player
+                                            ? read<uint32_t>(*player + layout_->stateFlags)
+                                            : std::nullopt;
   pad_.aimItem(state && layout_ && (*state & layout_->itemAimed) != 0);
-  looking_ = !active_ && link_.looks() && link_.mode() == PadMode::Play;
+  // The sticks are the menus' while one is up over the look.
+  const bool play = link_.mode() == PadMode::Play;
+  const bool sticks = active_ && play;
+  if (sticks) {
+    pad_.useCirclePad(CirclePadUse::Aimed);
+  } else {
+    pad_.useCirclePad(play && look == Look::ByPad ? CirclePadUse::Both : CirclePadUse::Game);
+  }
+  looking_ = !active_ && link_.looks() && play;
   if (job() != before) {
     lucent::info("z3d", "mouse {}: {} took {} by {} counts", job(), before, travel_[0], travel_[1]);
     travel_ = {};
@@ -263,6 +344,8 @@ void MouseAim::update() {
     yaw_ = 0.0;
     past_ = {};
     pastFor_ = 0;
+    followed_ = {frame, frame};
+    readTo_.reset();
     move(moved.x, moved.y);
     return;
   }
@@ -287,6 +370,11 @@ void MouseAim::update() {
     }
   }
   move(moved.x, moved.y);
+  if (sticks) {
+    turnBySticks(layout, *reader);
+  } else {
+    readTo_.reset();
+  }
 }
 
 } // namespace z3d::app

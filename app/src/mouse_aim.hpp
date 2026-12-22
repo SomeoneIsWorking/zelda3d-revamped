@@ -1,10 +1,16 @@
-// The mouse in play. While the game's look follows the gyroscope (first person, an aimed item),
-// the mouse turns the 3DS for it, so a mouse count turns the view by kDegreesPerCount times the
-// game's mouse sensitivity (PadInput::mouseScale). The game
+// The mouse in play, and the pad's sticks while the game's look follows the gyroscope (first
+// person, an aimed item). There the app turns the 3DS for them, so a mouse count turns the view by
+// kDegreesPerCount times the game's mouse sensitivity (PadInput::mouseScale), and a stick at its
+// own rate (stick_aim.hpp), all at once. The game
 // adds the SDK gyroscope reader's direction to the look (decomp docs/motion.md); here the reader is
 // set to integrate our samples as they are, and each sample is one turn around the 3DS's x (pitch)
-// or around world up (yaw). Otherwise in play it turns the patch's free camera by the same angle
-// per count, through the slot link.
+// or around world up (yaw). Otherwise in play the mouse turns the patch's free camera by the same
+// angle per count, through the slot link.
+//
+// The game takes the 3DS's turn once a tick, and a tick holds three samples or four, so a stick's
+// turn is not a rate per sample: each tick gets the turn for its time whole, as the game has read
+// the one before. The game's circle pad is centred meanwhile: off centre it takes a new base for
+// the look every tick and drops what the 3DS turned.
 #pragma once
 
 #include "emulator.hpp"
@@ -70,10 +76,23 @@ private:
     uint32_t itemAimed = 0;
     // The bits of the look's flags that are all set while the gyroscope sets a first-person view.
     uint32_t lookActive = 0;
+    // Any of these in the state flags: only the circle pad turns the look; 0 where the game has
+    // none.
+    uint32_t lookByPad = 0;
+    // The one of them set in every first-person view, motion aiming on or off.
+    uint32_t lookFirstPerson = 0;
+    // The game's own option for the look's sticks, and its bits that turn each way around.
+    uint32_t lookInvert = 0;
+    uint32_t invertX = 0;
+    uint32_t invertY = 0;
+    // A byte that is set while the world is mirrored (Master Quest), which turns the 3DS's yaw
+    // around; 0 where the game has none.
+    uint32_t mirrored = 0;
     uint32_t lookBase = 0;
     uint32_t focusRot = 0;
     // Offsets in the reader.
     uint32_t direction = 0;
+    uint32_t historyIndex = 0;
     uint32_t filters = 0;
     uint32_t driftRadius = 0;
     uint32_t driftBias = 0;
@@ -86,12 +105,18 @@ private:
   [[nodiscard]] std::string_view job() const;
   // The reader's address once it integrates samples as they are.
   [[nodiscard]] std::optional<uint32_t> exactReader(const Layout &layout);
-  // The player actor while its look follows the gyroscope.
-  [[nodiscard]] std::optional<uint32_t> lookingPlayer(const Layout &layout) const;
+  // How a first-person view turns now, if there is one.
+  enum class Look : uint8_t { None, ByMotion, ByPad };
+  [[nodiscard]] Look lookOf(const Layout &layout, uint32_t player) const;
+  [[nodiscard]] std::optional<uint32_t> playerActor(const Layout &layout) const;
+  // Turns the view by degrees, right and down, for the 3DS's next samples.
+  void turnView(const std::array<double, 2> &degrees);
+  // Once the game has read the 3DS: both sticks' turn for the time since it last did.
+  void turnBySticks(const Layout &layout, uint32_t reader);
   // View degrees per mouse count now.
   [[nodiscard]] double degreesPerCount() const;
   // How far the 3DS has turned past each of the look's limits, in its own degrees: pitch, yaw.
-  [[nodiscard]] std::array<double, 2> pastLimits(const Layout &layout, uint32_t player) const;
+  [[nodiscard]] std::array<double, 2> pastLimits(const Layout &layout, uint32_t player);
   template <typename T> [[nodiscard]] std::optional<T> read(uint32_t address) const;
 
   GameWindow &window_;
@@ -118,11 +143,17 @@ private:
   // leaves the game's angles a frame behind the look's base.
   std::array<double, 2> past_{};
   uint32_t pastFor_ = 0;
+  // The shown frame the view was last where the 3DS pointed it: pitch, yaw.
+  std::array<uint64_t, 2> followed_{};
   // World up on the 3DS's axes.
   std::array<double, 3> up_{0.0, 1.0, 0.0};
   // What rounding to the gyroscope's unit left over, per axis, in that unit.
   std::array<double, 3> carry_{};
   bool yawNext_ = false;
+  // The reader's place in its samples as last seen, which moves as the game reads them, and the
+  // shown frame that was at.
+  std::optional<uint32_t> readTo_;
+  uint64_t readFrame_ = 0;
   // Samples since the last one that turned the 3DS.
   uint32_t still_ = 0;
   Emulator::Observation frameObservation_;

@@ -111,11 +111,12 @@
   - `camera_track`: the camera's motion track for an in-between: `View_LookAt`'s eye, at, up and fovy blended unshaken between two ticks (the eye turned about the at), with the newer tick's quake, the active camera's eye and at, the views two real draws made where the draw runs the camera, the view's distortion (target and current, before the draw steps it), and the cuts.
   - `replay_leak_check`: `interp leakcheck`: the rasterizer cache's state and physical memory captured before and after a replay and compared.
   - `gx_cmdlist`: the bound nn::gx command list's requests and PICA lists, the draw section's output, read and compared.
-  - `mouse_aim`: the mouse as the 3DS's gyroscope while the game's first-person look follows it (`patch/<game>/aim.toml`), and as the camera's turn through the link block in the rest of play.
+  - `mouse_aim`: the mouse as the 3DS's gyroscope while the game's first-person look follows it (`patch/<game>/aim.toml`), and as the camera's turn through the link block in the rest of play; the pad's sticks turn that look with it.
+  - `stick_aim`: how fast a stick turns the aim, the response both sticks have.
   - `emulator`: game load, frame stepping, guest memory, savestates, screenshots and write watches.
   - `player`: the windowed loop, paced by the core's frame limiter, until close or the menu request; frame interpolation on by the game's option, and the pacing logged.
   - `frame`: a captured frame and its PNG encoding.
-  - `frame_recorder`: the window's presents saved as numbered PNGs on a thread of their own (`--record`).
+  - `frame_recorder`: the window's presents saved as numbered PNGs on threads of their own (`--record`).
   - `repl`: the stdin command language.
   - `icon/z3d.svg`: the app's icon.
 - `sets/`: per-game mod set manifests.

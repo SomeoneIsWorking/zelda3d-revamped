@@ -65,6 +65,7 @@ add_executable(z3d
   src/link_fields.cpp
   src/slot_link.cpp
   src/mouse_aim.cpp
+  src/stick_aim.cpp
   src/emulator.cpp
   src/frame_recorder.cpp
   src/actor_track.cpp

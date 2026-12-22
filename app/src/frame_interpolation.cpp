@@ -164,6 +164,13 @@ FrameInterpolation::FrameInterpolation(Emulator &emulator, const std::filesystem
                                .offset = field(*table, "actor_draw_phase"),
                            })
                          : std::nullopt,
+        .limbs = has(*table, "actor_limbs_id")
+                     ? std::optional(ActorAddresses::Limbs{
+                           .id = static_cast<int16_t>(field(*table, "actor_limbs_id")),
+                           .head = field(*table, "actor_head_rotation"),
+                           .upper = field(*table, "actor_upper_rotation"),
+                       })
+                     : std::nullopt,
     });
   }
   if (has(*table, "skeleton_draw_calls")) {

@@ -38,11 +38,21 @@ public:
   virtual std::array<float, 3> takeSample() = 0;
 };
 
+// What the game's circle pad is while its look is first person (mouse_aim.hpp).
+enum class CirclePadUse : uint8_t {
+  Game,
+  // Centred: the app turns the aim by both sticks itself.
+  Aimed,
+  // The stronger of both sticks: the game turns the aim by its circle pad.
+  Both
+};
+
 struct PadState {
   // Indexed by Settings::NativeButton.
   std::array<bool, Settings::NativeButton::NumButtons> buttons{};
   // Indexed by Settings::NativeAnalog: x right, y up, each -1..1.
   std::array<std::array<float, 2>, Settings::NativeAnalog::NumAnalogs> sticks{};
+  CirclePadUse circlePad = CirclePadUse::Game;
   // The 3DS turning, in degrees a second of the game's time, on the core's axes: x points left
   // along the D-pad, y out of the touch screen, z up along the D-pad; right-handed.
   std::array<float, 3> gyro{};
@@ -151,6 +161,9 @@ public:
   // PadState::gyroSource, which outlives its stay here; null takes it out.
   void setGyroSource(GyroSource *source) {
     state_->gyroSource = source;
+  }
+  void useCirclePad(CirclePadUse use) {
+    state_->circlePad = use;
   }
   // The play layout of the game with this title ID from here on; a game without one is by name.
   void bindGame(std::string_view titleId);

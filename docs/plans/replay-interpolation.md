@@ -192,6 +192,12 @@ cuts.
   where off holds each shade for two (scratch/runs/flash-leak `flash-off-vs-on-200-207.png`, off
   above); the step map keeps 3 pixels of the arrow's edge (`step1.png`). `interp leakcheck`:
   179 replays, 0 refused, 0 leaking, 16826 actors paired, none unpaired.
+- Item in hand while aiming (both games): blended. The player's update puts `focus.rot.x` on his
+  upper body (`Player.upperLimbRot`, MM3D `PLAYER_UPPER_LIMB_ROT`) and his draw's limb callback adds
+  it to the joints, so an in-between drew the arm with the newer tick's pitch against a view half
+  way: 2.8 pixels to and fro on every present at 0.6 degrees a tick (800 wide). The actor track's
+  `limbs` blends this turn and the head's for the player's id; 0.08 pixels at twice that turn
+  (issue 0099, `inputtest aim-stick`).
 - Step 4, declared cuts. Shipwright declares two camera cuts: `Camera_Special9` when the door
   timer runs out and `animState` goes 1 to 2 (the eye jumps to the door's far side), and
   `Camera_SetCSParams`. Door cut: built. A door within a scene (the Fire Temple lobby's left door,

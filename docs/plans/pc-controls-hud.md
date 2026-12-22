@@ -393,6 +393,10 @@ The path is texture replacement, in both games, with nothing drawn by the app:
 - Built: "Mouse sensitivity" in each game's options (0.25x to 4x of 0.05 degrees a count, the
   aim and the camera), and the left mouse button and RT firing an aimed item through its own
   slot; the games' R never fired it (docs/app.md "Mouse aim").
+- Built, 2026-12-22 (`app/src/stick_aim`, docs/app.md "Stick aim"): both sticks turn the aim with
+  the mouse, through the same gyroscope samples, 120 degrees a second at a full push and slowly
+  near the centre. With OoT3D's motion aiming off the right stick turns the look through the
+  game's own circle pad (issue 0099).
 
 ## Status
 - Slots, pad, keyboard and HUD: built in both games. Seen with a real pad's and real key events
@@ -477,6 +481,8 @@ The path is texture replacement, in both games, with nothing drawn by the app:
 - Mouse aim: built and measured in both games, in first person and with the bow (MM3D) and the
   Slingshot (OoT3D): a mouse delta turns the view by 0.05 degrees a count within 0.03 degrees
   (`aim-mm5`, `aim-oot3`), and in a window the F key, real mouse motion and leaving the look
-  (`inputtest aim`, `aim-mm3d`). Not run: the hookshot, boomerang and OoT3D's bow; Master Quest.
+  (`inputtest aim`, `aim-mm3d`). Not run: the hookshot, boomerang and OoT3D's bow.
+- Stick aim: both sticks in both games, plain look and item aimed, even from present to present
+  (`inputtest aim-stick`, `aim-stick-mm3d`; numbers in issue 0099).
 - Outline fonts: the HUD's own lettering is port-assets' outline typeface at the window's size;
   the games' text is drawn from Arimo and Jost through the texture pack ("The games' text").

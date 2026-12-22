@@ -1,6 +1,8 @@
 // The actor track of frame interpolation (docs/plans/replay-interpolation.md): each live actor's
 // world position and shape rotation, which Actor_Draw builds its model matrix from, and its focus,
-// which the draw's camera update reads in first person, blended between two ticks. An actor pairs by its address and id while it is in an actor list in both.
+// which the draw's camera update reads in first person, blended between two ticks, and the player's
+// limb turns, which his draw adds to the skeleton's joints. An actor pairs by its address and id
+// while it is in an actor list in both.
 #pragma once
 
 #include "core/section_replay.h"
@@ -33,6 +35,14 @@ struct ActorAddresses {
     uint32_t offset;
   };
   std::optional<DrawPhase> drawPhase;
+  // The turns the draw of the actor with this id puts on its skeleton's head and upper body: the
+  // player's, whose upper body carries an aimed item's pitch.
+  struct Limbs {
+    int16_t id;
+    uint32_t head;
+    uint32_t upper;
+  };
+  std::optional<Limbs> limbs;
 };
 
 class ActorTrack {
@@ -59,6 +69,8 @@ private:
     Vec3 focusPosition{};
     Vec3s focusRotation{};
     uint8_t drawPhase = 0;
+    Vec3s headRotation{};
+    Vec3s upperRotation{};
   };
 
   ActorAddresses addresses_;

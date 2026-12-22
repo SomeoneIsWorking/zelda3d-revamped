@@ -43,7 +43,7 @@ with neither it is a package's app and finds those beside itself (`src/package_f
 `--dump-textures` (the core writes every texture without a replacement as PNG under
 `<user>/Azahar/dump/textures/<title id>/`; `z3dmods run ... --harness --dump-textures`),
 `--record <dir>` (the window's play: every present's top screen, in-betweens included, as
-`<dir>/<index>.png`, written on a thread of its own by `src/frame_recorder`; `z3dmods inputtest
+`<dir>/<index>.png`, written on threads of their own by `src/frame_recorder`; `z3dmods inputtest
 interp-textures` and `interp-textures-mm3d` record File 1's scene loading with the window's
 asynchronous custom textures, at render scale 1 so the writes keep up).
 `tools/z3dmods/app.py` derives a game's from its set. `play.py` passes the picker the checkout's kit
@@ -166,8 +166,12 @@ hidden, the mouse is the stylus again. How it is exact:
   18, E puts it away and the click swings the sword again.
 - At 2x sensitivity (`z3dmods inputtest aim-fast`, `camera-fast`) half of `aim`'s and
   `camera`'s travel shows their frames.
-- Not covered: Master Quest's mirrored yaw in the aim (the camera is seen right there,
-  `camera-mq`), and a look that starts without the first-person draw.
+- In Master Quest the game mirrors the 3DS's yaw as it mirrors the world, so right stays right on
+  the screen; the limits are read with the same sign (`"aim"`'s `mirrored`).
+- The game reads the 3DS early in a tick and moves the look later in it. Only a view that stays
+  behind the 3DS for more than three shown frames is held at a limit (`kLookLag`): judged at once,
+  a steady turn was taken for one and dropped every other tick.
+- Not covered: a look that starts without the first-person draw.
 
 Seen: on the harness (`mouse:<dx>,<dy>`), MM3D at South Clock Town's owl statue (`aim-mm5`) and
 OoT3D inside the Deku Tree (`aim-oot3`), first person and with the bow or Slingshot aimed: 400
@@ -179,6 +183,26 @@ at the limit, 76.9 degrees, and 100 up after a pause come back 4.999. In a windo
 mouse motion (`z3dmods inputtest aim`, `aim-mm3d`): the first-person key logs "mouse aim: camera
 took 0 by 0 counts", the same four moves show the same views as the harness frames, and leaving
 first person logs "mouse camera: aim took 1600 by 600 counts", the travel the test sent.
+
+Stick aim (`stick_aim`, `MouseAim::turnBySticks`): in the same look both of the pad's sticks turn
+the 3DS too, added to each other and to the mouse. A stick turns the view up to 120 degrees a
+second with the square of its push past a dead zone of 0.12, the same on both axes (5 degrees a
+second at 0.31 of the way, 37 at 0.61); the mouse sensitivity is not in it. How it is even:
+- The game takes the 3DS's turn once a tick and a tick holds three HID samples or four, so a rate
+  per sample would be uneven by a quarter. Each time the reader's history index moves (`"aim"`'s
+  `history_index`: the game has just read) the turn for the frames since is handed over whole.
+- The game's circle pad is centred meanwhile (`CirclePadUse::Aimed`): off centre it takes a new
+  base for the look every tick and drops what the 3DS turned, the mouse's motion with it.
+- The game's own option for the look's stick holds for both sticks and not for the mouse
+  (`look_invert`: MM3D's "First-person camera"; a byte OoT3D keeps in its save context).
+- Where the gyroscope is out of the look (OoT3D's motion aiming off, the MM3D states of
+  `look_by_pad`) the game's circle pad reads the stronger of the two sticks on each axis
+  (`CirclePadUse::Both`), so the right stick aims at the game's own rate.
+- Under a menu, and outside the look, both sticks are the game's: the right one is the camera, and
+  OoT3D's target flicks are as they were.
+`z3dmods inputtest aim-stick` and `aim-stick-mm3d` turn the look and an aimed item by each stick with
+every present recorded, and fail when the view does not turn, turns unevenly or the item in hand
+shakes against it (`steps.txt` has each present's step).
 
 Mouse camera (`mouse_aim`, plans/pc-controls-hud.md): in the rest of play (the pad table in
 `Play` mode, a patch whose link block has `look`) the mouse is held the same way and its motion,

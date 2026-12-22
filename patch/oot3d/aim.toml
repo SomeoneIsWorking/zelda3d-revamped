@@ -11,6 +11,13 @@ motion_off = ["gSaveContext", "SaveContext.motionOff"]
 look_flags = ["Player.lookFlags"]
 # Both set: the view is first person and the gyroscope sets it.
 look_active = ["PLAYER_LOOK_GYRO", "PLAYER_LOOK_FIRST_PERSON"]
+# Set in it with the Motion Controls option off too.
+look_first_person = ["PLAYER_LOOK_FIRST_PERSON"]
+# The game's byte that turns the stick's up and down around in the look.
+look_invert = ["gSaveContext", "SaveContext.lookInvertY"]
+invert_y = ["LOOK_INVERT_Y"]
+# The world is mirrored, and with it the gyroscope's yaw.
+mirrored = ["gSaveContext", "SaveContext.masterQuestFlag"]
 # Set in the player's state while an item is aimed, clear in the plain look: the mouse's left
 # button and RT fire it.
 state_flags = ["Player.stateFlags1"]
@@ -18,6 +25,7 @@ item_aimed = ["PLAYER_STATE1_ITEM_AIMED"]
 look_base = ["Player.lookBase"]
 focus_rot = ["Actor.focus", "PosRot.rot"]
 direction = ["GYRO_READER_DIRECTION"]
+history_index = ["GYRO_READER_HISTORY_INDEX"]
 filters = ["GYRO_READER_ZERO_PLAY_ON"]
 drift_radius = ["GYRO_READER_DRIFT_RADIUS"]
 drift_bias = ["GYRO_READER_DRIFT_BIAS"]

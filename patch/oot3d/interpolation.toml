@@ -57,6 +57,10 @@ actor_focus_rotation = ["Actor.focus", "PosRot.rot"]
 # Player_Draw steps the damage flash's turn itself: blended, then stepped once by the replay's draw.
 actor_draw_phase_id = ["ACTOR_PLAYER"]
 actor_draw_phase = ["Player.damageFlashTurn"]
+# The turns the player's draw puts on his head and upper body, which carry an aimed item's pitch.
+actor_limbs_id = ["ACTOR_PLAYER"]
+actor_head_rotation = ["Player.headLimbRot"]
+actor_upper_rotation = ["Player.upperLimbRot"]
 # The skeleton track: the skeletons SkelAnime_DrawOpa queues (its r1), and their joint tables.
 skeleton_draw_calls = [["SkelAnime_DrawOpa", "SKELANIME_DRAW_OPA_QUEUE_CALL"]]
 skeleton_draw_arg = [1]

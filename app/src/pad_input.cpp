@@ -268,7 +268,14 @@ public:
       : state_(std::move(state)), index_(index) {
   }
   [[nodiscard]] std::tuple<float, float> GetStatus() const override {
-    const auto &[x, y] = state_->sticks[index_];
+    auto [x, y] = state_->sticks[index_];
+    if (index_ == Stick::CirclePad && state_->circlePad == CirclePadUse::Aimed) {
+      return {0.0F, 0.0F};
+    }
+    if (index_ == Stick::CirclePad && state_->circlePad == CirclePadUse::Both) {
+      const auto &[cx, cy] = state_->sticks[Stick::CStick];
+      return {stronger(x, cx), stronger(y, cy)};
+    }
     return {x, y};
   }
 
@@ -437,6 +444,7 @@ void PadInput::readHost() {
   PadState state;
   state.gyro = state_->gyro;
   state.gyroSource = state_->gyroSource;
+  state.circlePad = state_->circlePad;
   const bool play = game_ != nullptr && (mode_ == PadMode::Play || mode_ == PadMode::Assign);
   // The pause menus read the pad by name and the keyboard through their own keys; the left mouse
   // button is the stylus, the others nothing.

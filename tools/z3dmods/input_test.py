@@ -13,6 +13,7 @@ import os
 import shlex
 import shutil
 import signal
+import statistics
 import subprocess
 import threading
 import time
@@ -33,6 +34,7 @@ from z3dmods import (
     harness,
     options,
     package,
+    picture_shift,
     play,
     shortcut,
     steps,
@@ -293,6 +295,11 @@ class Gamepad:
             self._post("axis", name="lefty", value=value[1])
             if value != (0, 0):
                 time.sleep(seconds)
+
+    def lean(self, side: str, x: int, y: int) -> None:
+        """The stick of one side, "left" or "right", -32768..32767 with y growing downward, left there."""
+        self._post("axis", name=f"{side}x", value=x)
+        self._post("axis", name=f"{side}y", value=y)
 
 
 def _oot3d(session: Session, pad: Gamepad) -> None:
@@ -1925,6 +1932,77 @@ def _smooth_turn(session: Session) -> None:
     session.wait(1)
 
 
+# A stick held this far turns the aim about 37 degrees a second (app/src/stick_aim.cpp), and for this
+# long, of which the presents after the first quarter are judged.
+STICK_AIM = 20000
+STICK_AIM_SECONDS = 1.2
+# The parts of the picture that show the turn: the plain look's background, and with an item aimed
+# the background beside it and the item in hand.
+LOOK_VIEW = (0.25, 0.05, 0.75, 0.45)
+AIMED_PARTS = {"oot3d": ((0.03, 0.24, 0.40, 0.66), (0.60, 0.52, 0.84, 0.80)),
+               "mm3d": ((0.36, 0.08, 0.72, 0.40), (0.17, 0.32, 0.40, 0.56))}
+# A turning view's step from present to present is within this share of the middle one, and the item
+# in hand moves less than this many pixels, for all but one present in ten: a busy machine drops some.
+EVEN_STEP = 0.25
+STILL_ITEM = 0.5
+STEADY_PRESENTS = 0.9
+# The newest presents, which the app's writers may still be at.
+IN_WRITING = 3
+
+
+def _presents(session: Session) -> list[Path]:
+    return sorted((session.out / "presents").glob("*.png"))
+
+
+def _stick_turn(session: Session, pad: Gamepad, side: str, x: int, y: int) -> list[Path]:
+    """The presents of a turn by one stick, which then turns the aim back."""
+    first = len(_presents(session))
+    pad.lean(side, x, y)
+    session.wait(STICK_AIM_SECONDS)
+    shown = _presents(session)[first:]
+    pad.lean(side, -x, -y)
+    session.wait(STICK_AIM_SECONDS)
+    pad.lean(side, 0, 0)
+    session.wait(1)
+    return shown[len(shown) // 4:-IN_WRITING]
+
+
+def _steady(session: Session, name: str, steps: list[float], turns: bool) -> None:
+    """The view's steps are even and go the way of the stick, or the item in hand is still."""
+    middle = statistics.median(steps)
+    with (session.out / "steps.txt").open("a") as kept:
+        kept.write(f"{name}: middle {middle:.2f}: {' '.join(f'{step:.2f}' for step in steps)}\n")
+    if turns and middle < 1:
+        raise RuntimeError(f"{name}: the view did not turn with the stick: {middle:.2f} pixels a present")
+    near = [abs(step - middle) <= EVEN_STEP * middle if turns else abs(step) <= STILL_ITEM for step in steps]
+    if sum(near) < STEADY_PRESENTS * len(near):
+        raise RuntimeError(f"{name}: {len(near) - sum(near)} of {len(near)} presents are uneven (steps.txt)")
+
+
+def _aim_stick(session: Session, pad: Gamepad, game: str, file_1: Callable[[Session], None]) -> None:
+    """Every present recorded (--record): each stick turns the first-person view right and then the
+    aimed item's up, evenly from present to present, while the item in hand stays where it is."""
+    session.expect("frame interpolation on", 60)
+    file_1(session)
+    session.key("play", "first_person")
+    session.expect("mouse aim:")
+    session.wait(1.5)
+    for side in ("left", "right"):
+        shown = _stick_turn(session, pad, side, STICK_AIM, 0)
+        _steady(session, f"look, {side} stick right", [x for x, _ in picture_shift.shifts(shown, LOOK_VIEW)], True)
+    session.key("play", "action")
+    session.expect("mouse camera:")
+    session.wait(1.5)
+    session.key("slot", "0")
+    session.expect("mouse aim:")
+    session.wait(1.5)
+    view, item = AIMED_PARTS[game]
+    for side in ("left", "right"):
+        shown = _stick_turn(session, pad, side, 0, -STICK_AIM)
+        _steady(session, f"aimed, {side} stick up", [-y for _, y in picture_shift.shifts(shown, view)], True)
+        _steady(session, f"item in hand, {side} stick up", [y for _, y in picture_shift.shifts(shown, item)], False)
+
+
 # Routes through several scenes (tools/z3dmods/routes/): the circle pad a harness walk held from the
 # scenario's File 1, [x, y, seconds] each ([0, 0, s] a wait), and ["mouse", dx, seconds] turns.
 ROUTES = Path(__file__).parent / "routes"
@@ -2124,6 +2202,8 @@ DIRECT = {"options-mm3d": _options_mm3d, "name-mm3d": _name_mm3d, "oot3d": _oot3
           "interp-textures-mm3d": lambda session, pad: _interp_textures(session, _mm3d_file_1, 6),
           "interp-turn": lambda session, pad: _interp_turn(session, _oot3d_file_1),
           "aim-smooth": lambda session, pad: _aim_smooth(session, _oot3d_file_1),
+          "aim-stick": lambda session, pad: _aim_stick(session, pad, "oot3d", _oot3d_file_1),
+          "aim-stick-mm3d": lambda session, pad: _aim_stick(session, pad, "mm3d", _mm3d_file_1),
           "report": _report,
           "settings": _settings,
           "file-fade": _file_fade,
@@ -2142,7 +2222,7 @@ DIRECT_GAME = {"options-mm3d": "mm3d", "name-mm3d": "mm3d", "hotswap": "mm3d", "
                "autosave-mm3d": "mm3d", "camera": "oot3d", "camera-mm3d": "mm3d", "aim-fast": "oot3d",
                "camera-fast": "oot3d", "camera-mq": "oot3d", "fire": "oot3d", "fire-mm3d": "mm3d",
                "interp": "oot3d", "interp-off": "oot3d", "interp-mm3d": "mm3d", "interp-textures": "oot3d",
-               "interp-textures-mm3d": "mm3d", "interp-turn": "oot3d", "interp-turn-mm3d": "mm3d", "aim-smooth": "oot3d", "report": "oot3d", "settings": "oot3d", "file-fade": "oot3d", "pause-wide": "oot3d", "files-mm3d": "mm3d",
+               "interp-textures-mm3d": "mm3d", "interp-turn": "oot3d", "interp-turn-mm3d": "mm3d", "aim-smooth": "oot3d", "aim-stick": "oot3d", "aim-stick-mm3d": "mm3d", "report": "oot3d", "settings": "oot3d", "file-fade": "oot3d", "pause-wide": "oot3d", "files-mm3d": "mm3d",
                "menus-keys": "oot3d", "interp-scenes": "oot3d", "interp-scenes-mm3d": "mm3d", "debug": "oot3d", "debug-mm3d": "mm3d"}
 # The direct scenarios that record every present into presents/ (app --record).
 # Scenarios that judge states by log lines and shots alone, not by how far the game ran in a time:
@@ -2150,7 +2230,7 @@ DIRECT_GAME = {"options-mm3d": "mm3d", "name-mm3d": "mm3d", "hotswap": "mm3d", "
 UNPACED = ("report", "settings", "options", "options-oot3d", "menu-pad", "picker", "setup", "setup-archive",
            "setup-different-mod", "setup-missing-mod", "setup-wrong-dump", "first-run", "hotswap",
            "oot3d", "mm3d", "pause-wide", "menus-keys", "masks-mm3d", "notebook-mm3d")
-RECORDED = ("interp-textures", "interp-textures-mm3d", "interp-turn", "interp-turn-mm3d", "aim-smooth", "interp-scenes",
+RECORDED = ("interp-textures", "interp-textures-mm3d", "interp-turn", "interp-turn-mm3d", "aim-smooth", "aim-stick", "aim-stick-mm3d", "interp-scenes",
             "interp-scenes-mm3d")
 # The window of a scenario that is not WIDTH by HEIGHT.
 SIZES = {"slots-small": SMALL, "slots-mm3d-small": SMALL}
@@ -2168,6 +2248,8 @@ PREPARE = {"slots": _oot3d_slots_file, "menus-keys": _menus_keys_file, "slots-sm
            "interp-off": lambda cfg, user, out: _store_options(cfg, user, "oot3d", {"frame_interpolation": 0}),
            "interp-mm3d": _mm3d_slots_file, "interp-textures-mm3d": _mm3d_slots_file, "interp-turn-mm3d": _mm3d_slots_file,
            "aim-smooth": lambda cfg, user, out: _oot3d_slots_file(cfg, user, out, aimed_on_y=True),
+           "aim-stick": lambda cfg, user, out: _oot3d_slots_file(cfg, user, out, aimed_on_y=True),
+           "aim-stick-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, aimed_on_y=True),
            "interp-scenes-mm3d": _mm3d_slots_file,
            "debug": lambda cfg, user, out: (_oot3d_slots_file(cfg, user, out),
                                             _store_options(cfg, user, "oot3d", {"autosave": 1})),

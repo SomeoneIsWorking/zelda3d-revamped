@@ -34,6 +34,10 @@ void ActorTrack::sample(Core::SectionReplay &replay) {
       if (addresses_.drawPhase && sample.id == addresses_.drawPhase->id) {
         sample.drawPhase = readStart<uint8_t>(replay, actor + addresses_.drawPhase->offset);
       }
+      if (addresses_.limbs && sample.id == addresses_.limbs->id) {
+        sample.headRotation = readStart<Vec3s>(replay, actor + addresses_.limbs->head);
+        sample.upperRotation = readStart<Vec3s>(replay, actor + addresses_.limbs->upper);
+      }
       current_[actor] = sample;
     }
   }
@@ -59,6 +63,12 @@ ActorTrack::Counts ActorTrack::inputs(float t, std::vector<Core::SectionReplay::
     if (addresses_.drawPhase && to.id == addresses_.drawPhase->id) {
       out.push_back(replayInput(actor + addresses_.drawPhase->offset,
                                 lerpTurn8(from->second.drawPhase, to.drawPhase, t)));
+    }
+    if (addresses_.limbs && to.id == addresses_.limbs->id) {
+      out.push_back(replayInput(actor + addresses_.limbs->head,
+                                lerpAngles(from->second.headRotation, to.headRotation, t)));
+      out.push_back(replayInput(actor + addresses_.limbs->upper,
+                                lerpAngles(from->second.upperRotation, to.upperRotation, t)));
     }
   }
   return counts;

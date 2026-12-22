@@ -1,9 +1,10 @@
-// The window's presents saved as numbered PNGs (--record) on a thread of their own, so that
-// encoding them does not hold up the frames being recorded.
+// The window's presents saved as numbered PNGs (--record) on threads of their own, so that
+// encoding them does not hold up the frames being recorded nor fall behind them.
 #pragma once
 
 #include "frame.hpp"
 
+#include <array>
 #include <condition_variable>
 #include <cstdint>
 #include <deque>
@@ -30,8 +31,8 @@ private:
   std::mutex mutex_;
   std::condition_variable_any queued_;
   std::deque<Frame> frames_;
-  uint64_t written_ = 0;
-  std::jthread writer_;
+  uint64_t taken_ = 0;
+  std::array<std::jthread, 3> writers_;
 };
 
 } // namespace z3d::app
