@@ -186,6 +186,9 @@ Image Prompts::glyph(Size size, std::string_view set, std::string_view name, boo
 
 Image Prompts::pad(Size size, const json::Value &cell) const {
   Image layer(size, 4);
+  if (cell.find("touch") != nullptr) {
+    return layer;
+  }
   if (const json::Value *chord = cell.find("chord")) {
     const json::Array &names = json::array(*chord);
     const int top = whole(size.height * kHeld);
@@ -259,6 +262,9 @@ Image Prompts::key(Size size, const json::Value &cell, const AppKeys &keys) cons
 
 Image Prompts::touch(Size size, const json::Value &cell) const {
   const bool dimmed = json::boolean(cell, "dimmed", false);
+  if (const json::Value *named = cell.find("touch")) {
+    return glyph(size, kTouchSet, json::string(*named));
+  }
   const json::Value *bindings = cell.find("key");
   // A cell without a key is a slot behind the pad's chord.
   if (bindings == nullptr || json::string(json::array(*bindings).at(0)).starts_with("slot")) {

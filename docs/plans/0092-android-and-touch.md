@@ -63,3 +63,6 @@ tablet (arm64, Android 12, Maleoon 910: Vulkan 1.2, no BC textures, no logic op,
 - 2026-12-22, part 3, on the Ally: both games go from the title to play by touch, and MM3D puts an item
   on a slot. Confirm, back and skip stay off file select and off a room's change; the input test's
   `touch` scenarios press everything play has (written, not yet passed).
+
+- 2026-12-22, part 3: rebased onto the setup in C++; the touch variant's images are made by
+  `app/setup/imaging` (`Prompts::touch`), and OoT3D's BACK gets an arrow over its letter there.

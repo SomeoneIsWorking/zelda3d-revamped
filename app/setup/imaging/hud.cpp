@@ -243,7 +243,7 @@ Colour styleOf(std::string_view style) {
 // What an edit does, which names its value too.
 std::string_view kindOf(const json::Value &edit) {
   for (const std::string_view kind : {"keep", "copy", "clear", "label", "row", "relabel", "shell",
-                                      "dpad", "glyph", "chord", "art", "ui"}) {
+                                      "dpad", "glyph", "chord", "art", "ui", "touch"}) {
     if (edit.find(kind) != nullptr) {
       return kind;
     }
@@ -271,6 +271,13 @@ bool keyed(const json::Array &cells) {
         "some of its prompt cells name a key and some are neither keyed nor pad_only");
   }
   return named != 0;
+}
+
+// Whether a texture shows something else on touch.
+bool touched(const json::Array &cells) {
+  return keyed(cells) || std::ranges::any_of(cells, [](const json::Value &cell) {
+           return cell.find("touch") != nullptr;
+         });
 }
 
 class Menus {
@@ -438,6 +445,8 @@ void Menus::make(Image &out, const Texture &texture, const json::Value &edit, st
       fill(out, place, {});
     }
     lay(out, prompt(prompts_, size, edit), corner);
+  } else if (kind == "touch") {
+    lay(out, prompt(prompts_, size, edit), corner);
   } else if (kind == "art") {
     draw(prompts_.glyph(size, "hud", json::string(json::at(edit, "art"))));
   } else if (kind == "ui") {
@@ -494,6 +503,8 @@ void menuImages(const Kit &kit, std::string_view table, const ReadGame &read,
       put.pad(name, writePng(menus.composed(texture, edits, pad)));
       if (keyed(edits)) {
         put.keyboard(name, writePng(menus.composed(texture, edits, keyboard)));
+      }
+      if (touched(edits)) {
         put.touch(name, writePng(menus.composed(texture, edits, touch)));
       }
     } catch (const std::exception &error) {

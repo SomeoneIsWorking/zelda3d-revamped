@@ -30,12 +30,13 @@ public:
                             bool dimmed = false) const;
   // What a prompt cell of the edit table (sets/hud/) shows on the pad: its `glyph`, four of them as
   // the face buttons sit (top, left, right, bottom), or its `chord`, the held button over the
-  // pressed one.
+  // pressed one. Nothing for a cell of touch's alone.
   [[nodiscard]] Image pad(Size size, const json::Value &cell) const;
   // The cap of the keys the cell's `key` names, or the mouse button's.
   [[nodiscard]] Image key(Size size, const json::Value &cell, const AppKeys &keys) const;
   // The silhouette of what a finger presses for it, by the first key the cell names: a slot's ring,
-  // the button of a verb, or a tap on what the prompt stands beside.
+  // the button of a verb, or a tap on what the prompt stands beside; the drawing its `touch` names
+  // where only touch covers a letter of the game's own art.
   [[nodiscard]] Image touch(Size size, const json::Value &cell) const;
 
 private:
