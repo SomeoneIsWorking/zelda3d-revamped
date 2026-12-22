@@ -248,7 +248,7 @@ void MenuCanvas::piece(const AtlasPiece &piece, float x, float y, float width, f
   at.tint(quad, kWhite.red, kWhite.green, kWhite.blue);
 }
 
-void MenuCanvas::item(uint8_t item, float x, float y, float size, bool count) {
+void MenuCanvas::item(uint8_t item, float x, float y, float size) {
   size_t layout = 0;
   uint32_t quad = 0;
   if (!take(Kind::Items, layout, quad)) {
@@ -262,7 +262,7 @@ void MenuCanvas::item(uint8_t item, float x, float y, float size, bool count) {
   const float side = size / scale_;
   at.place(quad, static_cast<int32_t>(left), static_cast<int32_t>(top), static_cast<int32_t>(side),
            static_cast<int32_t>(side));
-  at.placeCount(quad, left + side, top + side, count ? side : 0.0F);
+  at.placeCount(quad, left + side, top + side, 0.0F);
 }
 
 void MenuCanvas::cell(Kind kind, float u, float v, float cellSide, float x, float y, float size,
@@ -403,8 +403,8 @@ uint32_t MenuCanvas::wrapLines(int32_t message, float x, float y, float width, f
           cell(Kind::Icons,
                static_cast<float>(kMessageIconButtonsX) +
                    static_cast<float>(((unit & ~kIconBit) - kMessageIconA) * kMessageIconCell),
-               static_cast<float>(kMessageIconButtonsY), kGlyphCell, at, middle - size / 2.0F,
-               size, ink);
+               static_cast<float>(kMessageIconButtonsY), kGlyphCell, at, middle - size / 2.0F, size,
+               ink);
           at += size;
           continue;
         }
@@ -430,7 +430,8 @@ float MenuCanvas::wrappedText(int32_t message, float x, float y, float width, fl
   constexpr float kStep = 0.5F;
   float fitted = size;
   while (fitted - kStep >= size * kSmallest &&
-         static_cast<float>(wrapLines(message, x, y, width, fitted, ink, false)) * fitted > height) {
+         static_cast<float>(wrapLines(message, x, y, width, fitted, ink, false)) * fitted >
+             height) {
     fitted -= kStep;
   }
   if (centred) {

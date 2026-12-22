@@ -77,8 +77,8 @@ public:
   // A button's glyph, `size` square, with its top left at (x, y). Glyphs go over the rest of the
   // frame, drawn together at its end.
   void icon(const MenuIcon &icon, float x, float y, float size);
-  // The item's icon, `size` across, centred on (x, y); its count when `count` is set.
-  void item(uint8_t item, float x, float y, float size, bool count);
+  // The item's icon, `size` across, centred on (x, y), without the game's count.
+  void item(uint8_t item, float x, float y, float size);
   // Message `message` in the game's font, its cells `size` high: its first line's middle at y,
   // each line `size` below the last; its prompt icons ({24:xx}) inline. Its widest line's width.
   float text(int32_t message, float x, float y, Align align, float size, Ink ink);

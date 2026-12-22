@@ -323,6 +323,10 @@ OOT3D = (
     Piece("slot_chord", CHORD_BADGE[2] - CHORD_BADGE[0], CHORD_BADGE[3] - CHORD_BADGE[1],
           lambda d, s: _chord_badge(d, s, 0)),
     Piece("slot_ring", SLOT_WIDTH + 2 * RING, GLYPH_FOOT + 2 * RING, _slot_ring_box),
+    # The ground of a count on a cell's corner, for one digit and for two.
+    *(Piece(f"count{digits}", width, 10,
+            lambda d, s, w=width: _box(d, s, (0.5, 0.5, w - 0.5, 9.5), 2.5, PAPER, CELL_EDGE, 1))
+      for digits, width in ((1, 9), (2, 14))),
 )
 
 

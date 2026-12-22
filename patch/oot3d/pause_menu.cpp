@@ -187,7 +187,8 @@ MenuSlotPlace slotPlace(float x, float y, uint32_t slot);
 uint32_t slotsShown();
 
 float stepRLeft() {
-  return kMenuTabLeft + kMenuTabPitch * static_cast<float>(kMenuTabCount - 1) + kMenuTabWidth + kStepRGap;
+  return kMenuTabLeft + kMenuTabPitch * static_cast<float>(kMenuTabCount - 1) + kMenuTabWidth +
+         kStepRGap;
 }
 
 // A press of the mouse at (x, y), top-screen pixels: a tab, a prompt, a slot or the tab's parts.
@@ -435,7 +436,9 @@ bool saveShowing() {
 MenuPrompt savePrompt() {
   const bool saving = menuSave.writing || menuSave.savingTicks > 0;
   return {kIconStart,
-          saving ? kMenuTextSaving : menuSave.savedTicks > 0 ? kMenuTextSaved : kMenuTextSave,
+          saving                    ? kMenuTextSaving
+          : menuSave.savedTicks > 0 ? kMenuTextSaved
+                                    : kMenuTextSave,
           kButtonStart};
 }
 
@@ -588,8 +591,9 @@ void drawMenuSlots(MenuCanvas &canvas, float x, float y, uint8_t item, int32_t s
   // hangs below its cell, the device's glyph, over the rest at the frame's end.
   for (uint32_t slot = 0; slot < count; ++slot) {
     const MenuSlotPlace place = slotPlace(x, y, slot);
-    canvas.icon(slotIcon(slot), place.left + kAtlasSlotRing.width / 2.0F - kMenuSlotRing -
-                                    kMenuSlotGlyphSize / 2.0F,
+    canvas.icon(slotIcon(slot),
+                place.left + kAtlasSlotRing.width / 2.0F - kMenuSlotRing -
+                    kMenuSlotGlyphSize / 2.0F,
                 place.top + kMenuSlotGlyphY - kMenuSlotGlyphSize / 2.0F, kMenuSlotGlyphSize);
     const uint8_t heldSong = link.songs[slot];
     const bool ringed = heldSong != 0 ? static_cast<int32_t>(heldSong) - 1 == song
@@ -607,7 +611,7 @@ void drawMenuSlots(MenuCanvas &canvas, float x, float y, uint8_t item, int32_t s
       continue;
     }
     const MenuSlotPlace place = slotPlace(x, y, slot);
-    canvas.item(held, place.left + kSlotItemX, place.top + kSlotItemY, kSlotItemSize, false);
+    canvas.item(held, place.left + kSlotItemX, place.top + kSlotItemY, kSlotItemSize);
   }
   canvas.text(kMenuTextButtons, x, y + kSlotsLabelMiddle, Align::Left, kSlotsLabelSize, Ink::Faded);
 }
@@ -855,8 +859,8 @@ void drawSaveMenu() {
   const auto *size = reinterpret_cast<const float *>(kSaveMenuQuadSizes);
   constexpr uint32_t kFirst = 2 * kSaveMenuQuadBack;
   constexpr uint32_t kLast = 2 * (kSaveMenuQuadBack + 1);
-  const Box back{at[kFirst] + kCorneredBack, at[kFirst + 1],
-                 at[kLast] + size[kLast] - at[kFirst], size[kFirst + 1]};
+  const Box back{at[kFirst] + kCorneredBack, at[kFirst + 1], at[kLast] + size[kLast] - at[kFirst],
+                 size[kFirst + 1]};
   canvas.begin(screenAlpha(kSaveMenu, kSaveMenuQuads, kSaveMenuQuadBack));
   drawBackGlyph(back);
   canvas.end();
@@ -917,8 +921,8 @@ void drawScreenPrompts(PauseScreen screen) {
       break;
     }
     canvas.icon(lines[line].icon, left, middle - kWordsIcon / 2.0F, kWordsIcon);
-    canvas.text(lines[line].message, left + kWordsIcon + kWordsGap, middle, Align::Left,
-                kWordsSize, Ink::Paper);
+    canvas.text(lines[line].message, left + kWordsIcon + kWordsGap, middle, Align::Left, kWordsSize,
+                Ink::Paper);
     ++line;
   }
   canvas.end();

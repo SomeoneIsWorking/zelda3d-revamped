@@ -42,6 +42,8 @@ inline constexpr float kWordsTop = 96.0F;
 inline constexpr float kWordsSize = 12.0F;
 inline constexpr float kLabelSize = 10.0F;
 inline constexpr float kCountScale = 0.9F;
+// A count on its cell's bottom right corner.
+inline constexpr float kCellCountScale = 0.8F;
 // The words' right edge, the footer's prompts' (pause_menu.cpp kFooterRight), and their room down
 // to the slots' label, a little above it: the game's descriptions are broken for its own box, the
 // French and Spanish ones wider than the panel.
@@ -266,10 +268,10 @@ void drawPanelPieces(MenuCanvas &canvas, const Panel &panel) {
   canvas.piece(kAtlasCellBig, panel.left, kPanelTop);
 }
 
-void drawPanelItem(MenuCanvas &canvas, const Panel &panel, uint8_t item, bool count) {
+void drawPanelItem(MenuCanvas &canvas, const Panel &panel, uint8_t item) {
   if (item != kItemNone) {
     canvas.item(item, panel.left + kAtlasCellBig.width / 2.0F,
-                kPanelTop + kAtlasCellBig.height / 2.0F, kBigIcon, count);
+                kPanelTop + kAtlasCellBig.height / 2.0F, kBigIcon);
   }
 }
 
@@ -306,7 +308,7 @@ void drawCellItems(MenuCanvas &canvas, const GearCell *cells, int32_t count) {
     const uint8_t item = cellItem(cells[i].cell);
     if (item != kItemNone) {
       canvas.item(item, cells[i].x + kAtlasCell.width / 2.0F, cells[i].y + kAtlasCell.height / 2.0F,
-                  kCellIcon, false);
+                  kCellIcon);
     }
   }
 }
@@ -350,7 +352,7 @@ void drawFlight(MenuCanvas &canvas) {
   const float size = kCellIcon + (kBigIcon - kCellIcon) * t;
   const float swell = 1.0F + kFlightSwell * 4.0F * t * (1.0F - t);
   canvas.item(cellItem(flight.cell), startX + (endX - startX) * t, startY + (endY - startY) * t,
-              size * swell, false);
+              size * swell);
   ++flight.frame;
 }
 
@@ -364,7 +366,7 @@ void drawCellTab(MenuCanvas &canvas, const GearCell *cells, int32_t count, int32
           : cellItem(cell);
   drawPanelPieces(canvas, kGearPanel);
   drawCells(canvas, cells, count, cursor);
-  drawPanelItem(canvas, kGearPanel, item, false);
+  drawPanelItem(canvas, kGearPanel, item);
   drawCellItems(canvas, cells, count);
   if (!quest && flight.cell >= 0) {
     drawFlight(canvas);
@@ -479,33 +481,56 @@ uint32_t clickItems(float x, float y) {
   return 0;
 }
 
+// The entry of `item`, held in `slot`, among those with a count; null for one without.
+const Ammo *ammoOf(uint8_t item, uint8_t slot) {
+  if (slot < kAmmoSlots) {
+    for (const Ammo &ammo : kAmmo) {
+      if (ammo.item == item) {
+        return &ammo;
+      }
+    }
+  }
+  return nullptr;
+}
+
+uint32_t ammoCount(uint8_t slot) {
+  const auto count = guest::read<int8_t>(kSaveContext + kSaveInventory + kInventoryAmmo + slot);
+  return count > 0 ? static_cast<uint32_t>(count) : 0;
+}
+
+// An item's count on the bottom right corner of its cell at (x, y).
+void drawCellCount(MenuCanvas &canvas, uint32_t count, float x, float y) {
+  constexpr uint32_t kTwoDigits = 10;
+  const bool two = count >= kTwoDigits;
+  const AtlasPiece &plate = two ? kAtlasCount2 : kAtlasCount1;
+  const float left = x + kAtlasCell.width - plate.width;
+  const float top = y + kAtlasCell.height - plate.height;
+  canvas.piece(plate, left, top);
+  const float digits = kMenuClockDigit * kCellCountScale * (two ? 2.0F : 1.0F);
+  drawMenuCount(canvas, count, 0, left + (plate.width - digits) / 2.0F, top + plate.height / 2.0F,
+                kCellCountScale);
+}
+
 // "Quiver: 20 / 30" under the item's name: its ammo, and its capacity where the game has one.
 void drawAmmo(MenuCanvas &canvas, uint8_t item, uint8_t slot) {
-  if (slot >= kAmmoSlots) {
+  const Ammo *ammo = ammoOf(item, slot);
+  if (ammo == nullptr) {
     return;
   }
-  for (const Ammo &ammo : kAmmo) {
-    if (ammo.item != item) {
-      continue;
-    }
-    const float x = kItemsPanel.left + kAtlasCellBig.width + kNameGap;
-    const float width =
-        canvas.text(ammo.message, x, kNoteMiddle, Align::Left, kNoteSize, Ink::Faded);
-    uint32_t capacity = 0;
-    if (ammo.upgrade != kNoUpgrade) {
-      const auto upgrades =
-          guest::read<uint32_t>(kSaveContext + kSaveInventory + kInventoryUpgrades);
-      const uint32_t level =
-          (upgrades & guest::read<uint32_t>(kUpgradeMasks + ammo.upgrade * sizeof(uint32_t))) >>
-          guest::read<uint8_t>(kUpgradeShifts + ammo.upgrade);
-      capacity = guest::read<uint16_t>(kUpgradeCapacities +
-                                       (ammo.upgrade * kUpgradeLevels + level) * sizeof(uint16_t));
-    }
-    const auto count = guest::read<int8_t>(kSaveContext + kSaveInventory + kInventoryAmmo + slot);
-    drawMenuCount(canvas, count > 0 ? static_cast<uint32_t>(count) : 0, capacity,
-                  x + width + kNameGap / 2.0F, kNoteMiddle, kCountScale);
-    return;
+  const float x = kItemsPanel.left + kAtlasCellBig.width + kNameGap;
+  const float width =
+      canvas.text(ammo->message, x, kNoteMiddle, Align::Left, kNoteSize, Ink::Faded);
+  uint32_t capacity = 0;
+  if (ammo->upgrade != kNoUpgrade) {
+    const auto upgrades = guest::read<uint32_t>(kSaveContext + kSaveInventory + kInventoryUpgrades);
+    const uint32_t level =
+        (upgrades & guest::read<uint32_t>(kUpgradeMasks + ammo->upgrade * sizeof(uint32_t))) >>
+        guest::read<uint8_t>(kUpgradeShifts + ammo->upgrade);
+    capacity = guest::read<uint16_t>(kUpgradeCapacities +
+                                     (ammo->upgrade * kUpgradeLevels + level) * sizeof(uint16_t));
   }
+  drawMenuCount(canvas, ammoCount(slot), capacity, x + width + kNameGap / 2.0F, kNoteMiddle,
+                kCountScale);
 }
 
 } // namespace
@@ -659,10 +684,10 @@ void drawItemsTabParts() {
                               {kIconMenuA, back ? kMenuTextCancel : kMenuTextPlace, kButtonA}};
   const MenuPrompt prompts[] = {kMenuSelect, {kIconMenuA, action, kButtonA}, kMenuClose};
   const MenuPrompt idle[] = {kMenuSelect, kMenuClose};
-  MenuCanvas &menu =
-      movedFrom >= 0 ? beginMenu(alpha, MenuTab::Items, kMenuTextAssignHint, taken, 2)
-      : action != 0  ? beginMenu(alpha, MenuTab::Items, 0, prompts, 3)
-                     : beginMenu(alpha, MenuTab::Items, 0, idle, 2);
+  MenuCanvas &menu = movedFrom >= 0
+                         ? beginMenu(alpha, MenuTab::Items, kMenuTextAssignHint, taken, 2)
+                     : action != 0 ? beginMenu(alpha, MenuTab::Items, 0, prompts, 3)
+                                   : beginMenu(alpha, MenuTab::Items, 0, idle, 2);
   drawPanelPieces(menu, kItemsPanel);
   for (int32_t row = 0; row < kGridRows; ++row) {
     for (int32_t column = 0; column < kGridColumns; ++column) {
@@ -675,26 +700,35 @@ void drawItemsTabParts() {
     menu.piece(kAtlasCursor, gridLeft(cursor % kItemMenuColumns) - kMenuCursorGrow,
                gridTop(cursor / kItemMenuColumns) - kMenuCursorGrow);
   }
-  drawPanelItem(menu, kItemsPanel, shown, true);
+  drawPanelItem(menu, kItemsPanel, shown);
   for (int32_t row = 0; row < kGridRows; ++row) {
     for (int32_t column = 0; column < kGridColumns; ++column) {
       const int32_t node = row * kItemMenuColumns + column;
       const uint8_t item = nodeItem(node);
       if (item != kItemNone && node != movedFrom) {
         menu.item(item, gridLeft(column) + kAtlasCell.width / 2.0F,
-                  gridTop(row) + kAtlasCell.height / 2.0F, kCellIcon, true);
+                  gridTop(row) + kAtlasCell.height / 2.0F, kCellIcon);
       }
     }
   }
   // The item being moved, lifted over the cursor's cell.
   if (movedFrom >= 0 && onGrid) {
     menu.item(shown, gridLeft(cursor % kItemMenuColumns) + kAtlasCell.width / 2.0F - kLift,
-              gridTop(cursor / kItemMenuColumns) + kAtlasCell.height / 2.0F - kLift, kLiftedIcon,
-              false);
+              gridTop(cursor / kItemMenuColumns) + kAtlasCell.height / 2.0F - kLift, kLiftedIcon);
   }
   drawPanelText(menu, kItemsPanel, shown);
   if (shownNode >= 0) {
     drawAmmo(menu, shown, nodes[shownNode]);
+  }
+  // Each item's count, over the items; not on the cell the item being moved is held over.
+  for (int32_t row = 0; row < kGridRows; ++row) {
+    for (int32_t column = 0; column < kGridColumns; ++column) {
+      const int32_t node = row * kItemMenuColumns + column;
+      const bool covered = movedFrom >= 0 && (node == movedFrom || node == cursor);
+      if (!covered && ammoOf(nodeItem(node), nodes[node]) != nullptr) {
+        drawCellCount(menu, ammoCount(nodes[node]), gridLeft(column), gridTop(row));
+      }
+    }
   }
   drawMenuSlots(menu, kItemsPanel.left, kItemsPanel.slotsTop, shown, -1);
   endMenu();
