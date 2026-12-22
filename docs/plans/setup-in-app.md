@@ -74,7 +74,7 @@ switches the picker over.
 
 ### Formats
 
-- 2026-12-22: `formats`: the containers, patches, textures, packs, fonts and messages, equal to Python's on a sample of both dumps. Archives, source checks and downloads next.
+- 2026-12-22: `formats`, whole: containers, patches, textures, packs, fonts, messages, archives, source checks and the download. Equal to Python's on every file of OoT3D's dump and a sample of MM3D's, both packs' archives and both base mods. A `.tar.bz2` is named for the player to unpack, as a `.rar` is.
 
 ### Imaging
 
