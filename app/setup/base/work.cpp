@@ -40,10 +40,11 @@ void forEach(size_t count, const std::function<void(size_t)> &work) {
     working = false;
   };
   {
-    std::vector<std::jthread> threads;
+    // Leaving the scope waits for each.
+    std::vector<std::future<void>> threads;
     threads.reserve(std::min(cores, count));
     for (size_t thread = 0; thread < std::min(cores, count); ++thread) {
-      threads.emplace_back(run);
+      threads.push_back(std::async(std::launch::async, run));
     }
   }
   if (failure) {

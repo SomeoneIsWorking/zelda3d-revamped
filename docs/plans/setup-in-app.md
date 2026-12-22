@@ -70,7 +70,8 @@ switches the picker over.
 ### Base and kit
 
 - 2026-12-22: `base`; the random numbers match Python's for string seeds.
-- 2026-12-22: the kit and its reader (`base/kit.hpp`); names and sizes read back equal to the tools'.
+- 2026-12-22: the kit and its reader (`base/kit.hpp`); names and sizes read back equal to the tools'. It carries the
+  menus' sheet drawn, which is made of nothing of the player's; it is the installed sets' byte for byte.
 
 ### Formats
 

@@ -14,6 +14,7 @@ from z3dmods import (
     debug_places,
     glyphs,
     hud,
+    menu_atlas,
     options,
     patch_build,
     play,
@@ -25,6 +26,8 @@ from z3dmods.app_keys import AppKeys
 from z3dmods.config import Config
 from z3dmods.install import GameSet
 
+# The menus' drawn sheet at the pack's size, and the file name each kind of pack finds it by.
+MENU_ATLAS = "menu-atlas"
 # Where each debug place's scene is in the game's code (debug_places.checks).
 DEBUG_CHECKS = "debug-checks.json"
 
@@ -51,6 +54,18 @@ def _values(decomp: symbols.Decomp) -> dict[str, int]:
     return values
 
 
+def _menu_atlas(game: str, folder: Path) -> None:
+    """Nothing for a game whose menus are drawn from its own art. `decoded` is the name in a pack that
+    hashes a texture's pixels, `bytes` in one that hashes its bytes."""
+    names = {}
+    for kind, new_hash in (("decoded", False), ("bytes", True)):
+        for name, png in menu_atlas.pack_images(game, new_hash).items():
+            names[kind] = name
+            (folder / f"{MENU_ATLAS}.png").write_bytes(png)
+    if names:
+        (folder / f"{MENU_ATLAS}.json").write_text(json.dumps(names, indent=1) + "\n")
+
+
 def write(cfg: Config, out: Path) -> Path:
     """Writes the kit into `out`, which it replaces."""
     keys = AppKeys(cfg).listing
@@ -69,6 +84,7 @@ def write(cfg: Config, out: Path) -> Path:
         names = {"functions": decomp.functions, "globals": decomp.globals, "offsets": decomp.offsets,
                  "sizes": decomp.sizes, "defines": _values(decomp)}
         (built / symbols.PACKAGED).write_text(json.dumps(names, indent=1) + "\n")
+        _menu_atlas(name, built)
         # A set always has every layer its options name (install writes each stairs layer's folder).
         layers = {layer.folder for option in options.load(cfg.repo, name) for layer in option.layers}
         (built / options.MANIFEST).write_text(options.manifest(
