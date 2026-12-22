@@ -32,12 +32,12 @@
     {"glyph": "rb", "box": [192, 80, 208, 96], "key": ["slot 2"]}
   ],
   "layout/{language}/Joker.Main.gar/btn_return.ctxb": [
-    {"glyph": "face_b", "box": [28.5, 37.25, 44.25, 53], "badge": true},
-    {"glyph": "face_b", "box": [84.5, 37.25, 100.25, 53], "badge": true}
+    {"glyph": "face_b", "box": [28.5, 37.25, 44.25, 53], "badge": true, "key": ["name b"]},
+    {"glyph": "face_b", "box": [84.5, 37.25, 100.25, 53], "badge": true, "key": ["name b"]}
   ],
   "layout/{language}/Joker.Main.gar/menu_popup_parts00.ctxb": [
-    {"glyph": "face_b", "box": [44.75, 46, 59.25, 60.5], "badge": true},
-    {"glyph": "face_b", "box": [154.75, 82, 169.25, 96.5], "badge": true}
+    {"glyph": "face_b", "box": [44.75, 46, 59.25, 60.5], "badge": true, "key": ["name b"]},
+    {"glyph": "face_b", "box": [154.75, 82, 169.25, 96.5], "badge": true, "key": ["name b"]}
   ],
   "layout/{language}/Joker.Main.Play.gar/hud_patrs00_action_text.ctxb": [
     {"glyph": "face_a", "box": [22, 0, 34, 12], "inlay": true},
@@ -58,9 +58,9 @@
     {"glyph": "face_a", "box": [175, 145, 189, 159], "badge": true, "key": ["name a"]}
   ],
   "layout/{language}/Joker.Main.Play.SubMenu.gar/menu_schedule_parts00.ctxb": [
-    {"glyph": "face_a", "box": [432, 31, 446, 45], "badge": true},
-    {"glyph": "face_x", "box": [55, 103, 69, 117], "badge": true},
-    {"glyph": "face_a", "box": [399, 105, 413, 119], "badge": true}
+    {"glyph": "face_a", "box": [432, 31, 446, 45], "badge": true, "key": ["name a"]},
+    {"glyph": "face_x", "box": [55, 103, 69, 117], "badge": true, "key": ["name x"]},
+    {"glyph": "face_a", "box": [399, 105, 413, 119], "badge": true, "key": ["name a"]}
   ],
   "layout/{language}/Joker.Main.Play.SubMenu.gar/world_map_base00.ctxb": [
     {"glyph": "face_x", "box": [196, 208, 211, 223], "key": ["name x"]},
