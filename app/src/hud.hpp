@@ -58,11 +58,11 @@ private:
     std::vector<uint32_t> among;
   };
 
-  // What the game's own B button holds in a minigame while `when` holds: the item it lends and
-  // the count it shows, which reads `over` more than are left.
+  // What the game's own B button holds in a minigame while `when` holds: the item it lends (the
+  // one on B without it) and the count it shows, which reads `over` more than are left.
   struct Lent {
     std::vector<Condition> when;
-    uint32_t item = 0;
+    std::optional<uint32_t> item;
     GuestValue count;
     uint32_t over = 0;
   };
@@ -112,9 +112,10 @@ private:
     std::optional<size_t> slot;
     std::optional<size_t> chordSlot;
     std::optional<Verb> verb;
-    // Button: the game's number of the action it does now; its word is the game's art. The
-    // status of the button whose item `value` reads.
+    // Button: the game's number of the action it does now, while `labelWhen` holds; its word is the
+    // game's art. The status of the button whose item `value` reads.
     GuestValue label;
+    std::vector<Condition> labelWhen;
     GuestValue status;
     // Prompt: the chord's own glyph (a pad's button or the keyboard's wide cap), on its own; or a
     // pad glyph by name; or a verb's glyph at the corner of the game's icon for it, the first of
@@ -151,6 +152,10 @@ private:
   [[nodiscard]] bool hold(const std::vector<Condition> &conditions) const;
   // The minigame item lent now, for an element that reads the game's B item.
   [[nodiscard]] const Lent *lent(const Element &element) const;
+  // The item `element` shows from the game's memory, `lend`'s where it names one.
+  [[nodiscard]] std::optional<uint32_t> item(const Element &element, const Lent *lend) const;
+  // The number of the action word `element` shows now.
+  [[nodiscard]] std::optional<uint32_t> action(const Element &element) const;
   // Whether the game has the item button `lane` of its status array disabled.
   [[nodiscard]] bool laneDisabled(uint32_t lane) const;
   void update();

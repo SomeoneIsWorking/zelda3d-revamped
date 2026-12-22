@@ -207,11 +207,11 @@ Hud::Hud(GameWindow &window, Emulator &emulator, const PadInput &pad, const Slot
   if (const lucent::json::Value *list = hud->find("lent");
       list != nullptr && list->array() != nullptr) {
     for (const lucent::json::Value &entry : *list->array()) {
-      if (entry.find("item") == nullptr) {
-        throw std::runtime_error(manifest.string() + ": hud lent names an item");
-      }
-      lent_.push_back({conditions(entry, "when"), integer(entry, "item", 0), guest(entry, "count"),
-                       integer(entry, "over", 0)});
+      lent_.push_back({conditions(entry, "when"),
+                       entry.find("item") != nullptr
+                           ? std::optional<uint32_t>(integer(entry, "item", 0))
+                           : std::nullopt,
+                       guest(entry, "count"), integer(entry, "over", 0)});
     }
   }
   upgrades_ = guest(*hud, "upgrades");
@@ -310,6 +310,7 @@ Hud::Hud(GameWindow &window, Emulator &emulator, const PadInput &pad, const Slot
     element.when = conditions(entry, "when");
     element.index = guest(entry, "index");
     element.label = guest(entry, "label");
+    element.labelWhen = conditions(entry, "label_when");
     element.art = strings(entry, "art");
     element.tier = guest(entry, "tier");
     element.limit = guest(entry, "limit");
@@ -449,6 +450,14 @@ const Hud::Lent *Hud::lent(const Element &element) const {
   return found != lent_.end() ? &*found : nullptr;
 }
 
+std::optional<uint32_t> Hud::item(const Element &element, const Lent *lend) const {
+  return lend != nullptr && lend->item ? lend->item : read(element.value);
+}
+
+std::optional<uint32_t> Hud::action(const Element &element) const {
+  return hold(element.labelWhen) ? read(element.label) : std::nullopt;
+}
+
 // Only what is drawn counts: an item without an icon (the game's "none") is an empty ring.
 Hud::Face Hud::face(const Element &element, std::optional<size_t> slot) const {
   const auto drawn = [this](std::optional<uint32_t> value, std::string_view prefix) {
@@ -463,9 +472,8 @@ Hud::Face Hud::face(const Element &element, std::optional<size_t> slot) const {
     return {drawn(held.item ? std::optional<uint32_t>(*held.item) : std::nullopt, ""), std::nullopt,
             std::nullopt};
   }
-  const Lent *lend = lent(element);
-  return {drawn(lend != nullptr ? std::optional<uint32_t>(lend->item) : read(element.value), ""),
-          std::nullopt, drawn(read(element.label), kWordArt)};
+  return {drawn(item(element, lent(element)), ""), std::nullopt,
+          drawn(action(element), kWordArt)};
 }
 
 void Hud::turn() {
@@ -650,8 +658,8 @@ void Hud::button(const Element &element, const ViewRect &box) {
     }
   } else {
     const Lent *lend = lent(element);
-    content(box, lend != nullptr ? std::optional<uint32_t>(lend->item) : read(element.value),
-            std::nullopt, element.status.bytes != 0 && read(element.status) == disabled_, lend);
+    content(box, item(element, lend), std::nullopt,
+            element.status.bytes != 0 && read(element.status) == disabled_, lend);
   }
   const float middle = box.y + box.h / 2.0F;
   for (size_t i = card; i < quads_.size() && share < 1.0F; ++i) {
@@ -659,12 +667,12 @@ void Hud::button(const Element &element, const ViewRect &box) {
     turned.y = middle + (turned.y - middle) * share;
     turned.height *= share;
   }
-  if (const std::optional<uint32_t> action =
-          slot || words_.empty() ? std::nullopt : read(element.label);
-      action && art_.contains(words_ + std::to_string(*action))) {
+  if (const std::optional<uint32_t> number =
+          slot || words_.empty() ? std::nullopt : action(element);
+      number && art_.contains(words_ + std::to_string(*number))) {
     // The game's word for the action, centred under the button.
     const float height = std::round(box.h * kLabelShare);
-    const HudSprite word = art(words_ + std::to_string(*action), 0.0F, height);
+    const HudSprite word = art(words_ + std::to_string(*number), 0.0F, height);
     quad(word,
          squashed({std::round(box.x + (box.w - word.w) / 2.0F), box.y + box.h, word.w, word.h},
                   share));
