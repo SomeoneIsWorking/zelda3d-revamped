@@ -19,6 +19,7 @@ from z3dmods import (
     host_install,
     input_test,
     install,
+    kit,
     pack_check,
     package,
     package_mac,
@@ -116,6 +117,10 @@ def build_package(args: argparse.Namespace) -> None:
     print(package.appimage(cfg, built))
 
 
+def write_kit(args: argparse.Namespace) -> None:
+    print(kit.write(config.load(), args.out))
+
+
 def fetch_sources(_args: argparse.Namespace) -> None:
     for made in sources.fetch():
         print(made)
@@ -172,6 +177,9 @@ def main() -> None:
     packed.add_argument("--windows", action="store_true",
                         help="the Windows package instead, cross-built here: build/package/windows/z3d and its zip")
     packed.set_defaults(run=build_package)
+    kitted = commands.add_parser("kit", help="write the folder the app's own setup (app/setup/) reads: the sets, tables, built patches, names and glyphs")
+    kitted.add_argument("--out", type=Path, default=config.REPO / "build" / "kit", help="the folder to make (default: build/kit)")
+    kitted.set_defaults(run=write_kit)
     fetched = commands.add_parser("sources", help="clone the checkouts a package is built from that this machine lacks, each at its pinned revision")
     fetched.set_defaults(run=fetch_sources)
     probe = commands.add_parser("inputtest", help="the windowed app in a headless Gamescope, driven by real key and mouse events and the app's test pad")

@@ -58,13 +58,36 @@ Android's setup is this one ([0092](0092-android-and-touch.md)).
 `vegetation` (vines, ivy, chains, chests), `install` (the step order and settings). The patch build
 stays at package time: a package carries it prebuilt.
 
+What the setup takes from us comes as a *kit*, one folder in the package made by `z3dmods kit`: the
+sets and tables at their repository paths with TOML as JSON, each game's patch as built, the decomp's
+names and values, the glyphs drawn. The app needs no compiler, decomp, TOML or SVG reader.
+
 The Python modules stay the reference while the parts land, and are all deleted in the change that
 switches the picker over.
 
 ## Progress
 
+### Base and kit
+
 - 2026-12-22: `base`; the random numbers match Python's for string seeds.
-- 2026-12-22: `imaging`'s operations declared (PNG, resampling, channels, compositing, filters, drawing, text).
+- 2026-12-22: the kit and its reader (`base/kit.hpp`); names and sizes read back equal to the tools'.
+
+### Formats
+
 - 2026-12-22: `formats`: the headers of the containers, textures, fonts and messages.
+
+### Imaging
+
+- 2026-12-22: `imaging`'s operations declared (PNG, resampling, channels, compositing, filters, drawing, text).
+
+### Models
+
 - 2026-12-22: `models`: the headers of the models (`cmb`), rooms and scenes (`zsi`) and collision limits (`bgcheck`).
+
+### Vegetation
+
 - 2026-12-22: `vegetation`, in part: the ivy's growth and leaves, every card's plants equal to the last bit. The vines' "climb" and "hang" kinds stay out: no set and nothing in `games.py` names them.
+
+### Install
+
+- Not started.

@@ -13,6 +13,9 @@ endif()
 
 if(NOT TARGET lucent)
   set(LUCENT_ROOT "$ENV{HOME}/repo/lucent" CACHE PATH "Shared Lucent checkout")
+  # The players' archives are unpacked and a missing base mod is downloaded.
+  set(LUCENT_BUILD_ZIP ON)
+  set(LUCENT_BUILD_ONLINE ON)
   add_subdirectory("${LUCENT_ROOT}" "${CMAKE_BINARY_DIR}/lucent" EXCLUDE_FROM_ALL)
 endif()
 find_package(Threads REQUIRED)
