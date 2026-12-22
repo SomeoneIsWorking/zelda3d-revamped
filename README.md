@@ -1,11 +1,27 @@
 # Zelda 3D: Revamped
 
-The Legend of Zelda: Ocarina of Time 3D and Majora's Mask 3D on one desktop app, `z3d`, built on
-Azahar's core. It runs both games from your own dumps at 60 fps over their original 30 fps logic,
-on one screen, with a press-Start cutscene skip, stepped 3D stairs and PC controls. A title picker
-shows both games running side by side; pick one and it plays on without a reload.
+Play The Legend of Zelda: Ocarina of Time 3D and Majora's Mask 3D as PC games: one window, one
+screen, a gamepad or keyboard and mouse, at 60 fps. You bring your own copies of the games; the app
+sets everything else up.
 
-Linux and macOS (Apple silicon) are released; Windows is in progress; Android is not built yet.
+## Get started
+
+You need your own dump of one or both games: the USA versions, decrypted, as `.3ds` or `.cci` files.
+Your computer needs Vulkan (on a Mac, Apple silicon is enough).
+
+1. Download the app from [the latest release](https://github.com/SomeoneIsWorking/zelda3d-revamped/releases/latest).
+   - **Windows** 10 or 11, 64-bit: `zelda3d-revamped-windows-x86_64.zip`. Unzip it and start
+     `zelda3d-revamped.exe`.
+   - **Linux**, 64-bit x86: `zelda3d-revamped-x86_64.AppImage`. Allow it to run (`chmod +x`) and
+     start it.
+   - **macOS**, Apple silicon: `zelda3d-revamped-macos-arm64.zip`. Unzip it; the first time,
+     right-click `zelda3d-revamped.app` and choose Open.
+2. Choose the folder that holds your dumps.
+3. Pick a game. The first time, the app sets it up and downloads the base mods it uses from their
+   authors' releases, so be online.
+
+The download holds no game data and no one else's mods. A texture pack is optional: put your own in a
+mods folder and choose that folder in the options. There is no Android version yet.
 
 ## Showcase
 
@@ -46,13 +62,9 @@ Captured from the app with each game's 4K texture pack.
 - **Setup from your own dumps.** The app builds each game's set from your own dumps, downloading
   the base mods it uses from their authors' releases; a texture pack is optional.
 
-## Download
+## How it works
 
-[The latest release](https://github.com/SomeoneIsWorking/zelda3d-revamped/releases/latest) has
-the app for Linux as one file, `zelda3d-revamped-x86_64.AppImage`; for Windows as
-`zelda3d-revamped-windows-x86_64.zip` (start `zelda3d-revamped.exe` in it); and for macOS on Apple
-silicon as `zelda3d-revamped-macos-arm64.zip` (`zelda3d-revamped.app`): the app, the z3d patches and
-the setup that builds each game from your own dumps. No game data and no third-party mod is in it: the setup downloads the base mods
-from their authors' releases, and a texture pack you add yourself is optional.
+The app is built on the core of the Azahar emulator and adds this project's own patches to the games.
+Setting a game up builds its modded files on your computer from your own dump.
 
 Built with AI assistance (Claude and other LLMs).
