@@ -18,7 +18,8 @@ from z3dmods.config import Config
 
 # The shared checkouts app/CMakeLists.txt builds from, under the home folder.
 HOME_CHECKOUTS = {"lucent": "repo/lucent", "setup-ui": "repo/shared/setup-ui", "bug-report": "repo/shared/bug-report",
-                  "RmlUi": "repo/RmlUi", "target-platform": "repo/shared/target-platform"}
+                  "RmlUi": "repo/RmlUi", "target-platform": "repo/shared/target-platform",
+                  "android-port": "repo/shared/android-port"}
 # The AppImage runtime (github.com/AppImage/type2-runtime, MIT): the program a squashfs image of
 # the package folder is appended to.
 RUNTIME_RELEASE = "20251108"
@@ -60,19 +61,23 @@ SOURCES = (
     # The Windows toolchain and libraries (package_windows.py).
     Source("target-platform", "https://github.com/SomeoneIsWorking/target-platform",
            "e064da5aa54132f8dc30e6ea0adf31456eca3d93", _home("target-platform")),
+    # The Android activity, libraries and packaging (package_android.py).
+    Source("android-port", "https://github.com/SomeoneIsWorking/android-port",
+           "757d8bf48ef40e9523aa49d3cb4efe91793bb00e", _home("android-port")),
 )
 
 
-def package_flags(cfg: Config, run_path: str | None = None) -> list[str]:
+def package_flags(cfg: Config, run_path: str | None = None, cxx: str = "") -> list[str]:
     """CMake flags that keep this machine's folders out of what a package holds: a source file is
-    named from its checkout, and what is built has `run_path` alone, or none."""
+    named from its checkout, and what is built has `run_path` alone, or none.
+    `cxx` is added to what C++ is compiled with."""
     home = Path.home()
     named = {app.azahar_source(cfg): "azahar", cfg.repo: "z3d", cfg.dependencies / "azahar-core": "azahar-core",
              **{home / checkout: name for name, checkout in HOME_CHECKOUTS.items()}, home: "builder"}
     maps = " ".join(f"-ffile-prefix-map={folder}={name}" for folder, name in named.items())
     run = (["-DCMAKE_SKIP_RPATH=ON"] if run_path is None
            else ["-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON", f"-DCMAKE_INSTALL_RPATH={run_path}"])
-    return [f"-DCMAKE_C_FLAGS={maps}", f"-DCMAKE_CXX_FLAGS={maps}", *run]
+    return [f"-DCMAKE_C_FLAGS={maps}", f"-DCMAKE_CXX_FLAGS={maps} {cxx}".rstrip(), *run]
 
 
 def folder(cfg: Config, name: str) -> Path:

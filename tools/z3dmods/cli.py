@@ -22,6 +22,7 @@ from z3dmods import (
     kit,
     pack_check,
     package,
+    package_android,
     package_mac,
     package_windows,
     play,
@@ -108,6 +109,9 @@ def build_package(args: argparse.Namespace) -> None:
     if args.windows:
         print(package_windows.build(cfg, args.out or package_windows.folder(cfg)))
         return
+    if args.android:
+        print(package_android.build(cfg, args.out or package_android.folder(cfg)))
+        return
     built = package.build(cfg, args.out or package.folder(cfg))
     print(built)
     print(package.appimage(cfg, built))
@@ -163,11 +167,13 @@ def main() -> None:
     played = commands.add_parser("play", help="the z3d app's title picker, or one game directly, with the installed mods")
     played.add_argument("game", nargs="?", choices=["oot3d", "mm3d"])
     played.set_defaults(run=play_game)
-    packed = commands.add_parser("package", help="build the z3d package: on Linux its folder and the AppImage of it, on macOS zelda3d-revamped.app and its zip; --windows cross-builds the Windows one")
+    packed = commands.add_parser("package", help="build the z3d package: on Linux its folder and the AppImage of it, on macOS zelda3d-revamped.app and its zip; --windows cross-builds the Windows one, --android the APK")
     packed.add_argument("--out", type=Path, help="the folder to make; build/package/z3d without it")
     packed.add_argument("--jobs", type=int, default=0, help="parallel build jobs; ninja's own count without it")
     packed.add_argument("--windows", action="store_true",
                         help="the Windows package instead, cross-built here: build/package/windows/z3d and its zip")
+    packed.add_argument("--android", action="store_true",
+                        help="the Android package instead: build/package/android/zelda3d-revamped-arm64.apk")
     packed.set_defaults(run=build_package)
     kitted = commands.add_parser("kit", help="write the folder the app's own setup (app/setup/) reads: the sets, tables, built patches, names and glyphs")
     kitted.add_argument("--out", type=Path, default=config.REPO / "build" / "kit", help="the folder to make (default: build/kit)")

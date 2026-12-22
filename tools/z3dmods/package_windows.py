@@ -44,11 +44,7 @@ def _flags(cfg: Config) -> list[str]:
     return [*joined, *sources.package_flags(cfg)]
 
 
-def _run_here(_cfg: Config, command: list[str]) -> None:
-    subprocess.run(command, check=True)
-
-
-BUILDER = app.Builder("llvm-mingw", lambda cfg: cfg.repo / "build" / "windows-app", _run_here, _flags,
+BUILDER = app.Builder("llvm-mingw", lambda cfg: cfg.repo / "build" / "windows-app", app.run_here, _flags,
                       compilers=(), binary="z3d.exe")
 
 

@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "nativeDependencies": {
+    "abi": "arm64-v8a",
+    "api": 21,
+    "prefix": "../../build/android/deps",
+    "capabilities": ["sdl3", "png", "image", "image_webp", "webp", "font", "text", "lzma", "tls"]
+  },
+  "package": {
+    "nativeLibrary": "../../build/android/app/libmain.so",
+    "jniLibs": "../../build/android/jniLibs"
+  },
+  "sharedEmulator": {
+    "lock": "../../../coord/android-emulator.lock",
+    "serial": "emulator-5554"
+  }
+}

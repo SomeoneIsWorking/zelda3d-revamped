@@ -15,7 +15,7 @@ FOLDER = "glyphs"
 STONE = Path("sets") / "stairs"
 
 
-def _draw(svg: Path, png: Path) -> None:
+def draw(svg: Path, png: Path) -> None:
     """librsvg draws it: rsvg-convert itself where it is installed, else ImageMagick, whose SVG
     reader is librsvg on Fedora. Homebrew's ImageMagick has no librsvg, and its own reader paints
     a gradient fill black (the key cap)."""
@@ -43,4 +43,4 @@ def _name(svg: Path) -> Path:
 def save(glyph_set: Path, folder: Path) -> None:
     """Draws every glyph of `glyph_set` for the kit, under `folder`."""
     for svg in sorted(glyph_set.glob("*.svg")):
-        _draw(svg, folder / _name(svg))
+        draw(svg, folder / _name(svg))

@@ -1,0 +1,30 @@
+// The folders the player hands over in Android's own folder picker (platform/android
+// ChosenFolders.java). Android only: a desktop's player chooses in the app's folder browser.
+//
+// A chosen folder's path is "content://chosen/<name>", the same in every run, and its files' paths
+// lie under it. Only the setup's openPlayerFile and chosenFiles (base/player_storage.hpp) and the
+// core open them, to read, each time through a new descriptor; nothing is copied.
+#pragma once
+
+#include <cstdint>
+#include <filesystem>
+#include <optional>
+
+namespace z3d::app {
+
+class ChosenFolders {
+public:
+  enum class Which : uint8_t { Dumps, Mods };
+
+  // Lets the setup and the core open chosen folders' files; before either meets a path of one, and
+  // on the thread SDL runs the app on, whose class loader knows our Java.
+  static void open();
+  // Opens the system's picker over the app, whose event pump waits until the player is back.
+  static void ask(Which which);
+  // Once ask() is answered: whether the player chose a folder. Nothing until then.
+  [[nodiscard]] static std::optional<bool> takeAnswer();
+  // The path of the folder chosen for `which`.
+  [[nodiscard]] static std::filesystem::path folder(Which which);
+};
+
+} // namespace z3d::app

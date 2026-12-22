@@ -69,6 +69,11 @@ Setup (`app/setup/`, [plans/setup-in-app.md](plans/setup-in-app.md)):
   click opens a row, F10 or Guide gives up. A name too long for its line loses its middle. A folder
   without a dump of either game stays on the screen with the reason. `setup::PlayerFiles` keeps the
   answers in `<user>/folders.json`.
+- On Android the button opens the system's folder picker instead (`src/chosen_folders`), and the
+  folder is known by a `content://chosen/` path that only the setup's `player_storage` and the core
+  open. There a mod counts only as an archive file or one the app downloaded itself; a mod the
+  player has already unpacked into a folder need not work.
+- On Android the options' Auto resolution is 4x, the launch's `--resolution` (`AppFiles.java`).
 - The options' rows scroll to keep the selected one above the footer. Display ends with
   "Fullscreen" (`WindowMode`, `<user>/window.json`, on unless the player turned it off), the
   same switch F11 and Alt+Enter flip anywhere in the window.
@@ -515,6 +520,12 @@ games.
    and multiplies the colour output by the tuft's. Cells around the eye are drawn in runs, fewer
    of the marker's blades the farther the cell. A device without 18 vertex inputs draws no lawn.
    At its end the pass logs `[perf] lawn blades` and `[perf] lawn draws`, per lawn draw.
+
+10. `android`: the installed core on Android: it opens paths as they are, but a `content://` one through the
+   class the app gives `AndroidUtils::InitJNI`, a new descriptor each time (the player's dump). A
+   window's Vulkan surface exists only while the core presents on it. `ReleaseSwapchain` gives the
+   window back and the next present takes it again, since an Android window admits one producer and
+   the menus' SDL renderer is the other. A lost surface drops frames until `NotifySurfaceChanged`.
 
 The checkout is named in `env-assets/local.json` as `"azahar_source"`; `app.py` refuses one that is
 not at the pinned revision. `app.core` builds and installs the core once per revision and

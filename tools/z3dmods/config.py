@@ -43,6 +43,8 @@ class Config:
     azahar_source: Path | None
     # Third-party builds shared across repos, one prefix per revision and toolchain (dev/ in the home folder).
     dependencies: Path
+    # The Android SDK: its NDK, build tools and platform (package_android.py).
+    android_sdk: Path
     # The z3d app (app/) and the data it plays from (saves, system files, a link to load/).
     app_binary: Path
     app_data: Path
@@ -163,6 +165,7 @@ def load() -> Config:
         roms={tid: Path(path) for tid, path in local["roms"].items()},
         azahar_source=Path(local["azahar_source"]) if "azahar_source" in local else None,
         dependencies=home / "dev",
+        android_sdk=Path(os.environ.get("ANDROID_HOME") or data_home / "android"),
         app_binary=Path(os.environ.get(APP_BINARY_ENV) or REPO / "build" / "app" / APP_FILE),
         app_data=Path(os.environ.get(APP_DATA_ENV) or _checkout_data(data_home)),
         session_env=_session_env(),

@@ -3,6 +3,9 @@
 // Flags: app_config.hpp.
 #include "app_config.hpp"
 #include "bug_report_screen.hpp"
+#ifdef __ANDROID__
+#include "chosen_folders.hpp"
+#endif
 #include "core_log.hpp"
 #include "core_settings.hpp"
 #include "debug_tools.hpp"
@@ -244,6 +247,9 @@ int main(int argc, char **argv) {
       z3d::app::GameWindow::listKeys(std::cout);
       return 0;
     }
+#ifdef __ANDROID__
+    z3d::app::ChosenFolders::open();
+#endif
     if (!config.setUp.empty()) {
       return z3d::app::setUpAlone(config);
     }
