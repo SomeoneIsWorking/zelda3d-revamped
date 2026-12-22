@@ -26,6 +26,7 @@ SECTIONS {
   .patch.touch_in_rect kTouchInRect : { KEEP(*(.patch.touch_in_rect)) }
   .patch.skel_anime_update kSkelAnimeUpdate : { KEEP(*(.patch.skel_anime_update)) }
   .patch.block_push kObjOshihikiPush : { KEEP(*(.patch.block_push)) }
+  .patch.owl_init kEnOwlInit : { KEEP(*(.patch.owl_init)) }
   .patch.crate_push kBgSpot15RrboxPush : { KEEP(*(.patch.crate_push)) }
   .patch.top_hud_buttons kTopHudUpdateButtons : { KEEP(*(.patch.top_hud_buttons)) }
   .patch.item_buttons_draw kHudItemButtonsDraw : { KEEP(*(.patch.item_buttons_draw)) }

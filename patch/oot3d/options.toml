@@ -66,6 +66,14 @@ field = "fasterClimb"
 label = "Faster climbing"
 default = true
 
+# From the next scene on, the owl who only talks is not there; his rides are (owl_talks.cpp).
+[[option]]
+id = "skip_owl"
+category = "Gameplay"
+field = "skipOwl"
+label = "Skip Kaepora Gaebora's talks"
+default = false
+
 # The climbing vine walls (docs/plans/3d-vegetation.md): the pack's card alone with its joins
 # fixed, or leafy ivy grown over the card with its painting hidden (tools/z3dmods/ivy.py). Both are
 # installed side by side, so a change shows at once (patch/oot3d/vine_walls.cpp and

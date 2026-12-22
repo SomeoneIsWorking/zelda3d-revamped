@@ -145,6 +145,11 @@
     b _ZN7z3dmods5oot3d15pushBlockPlayerEPvS1_
 .section .expect.player_push_block, "", %progbits
     .word 0xE92D47F0 @ push {r4-r10, lr}
+@ EnOwl_Init overridden: the owl's talks left out (owl_talks.cpp).
+.section .patch.owl_init, "ax", %progbits
+    b _ZN7z3dmods5oot3d7initOwlEPvS1_
+.section .expect.owl_init, "", %progbits
+    .word 0xE92D43F0 @ push {r4-r9, lr}
 @ SkelAnime_Update overridden: the climbs' animation steps scaled (climb_speed.cpp).
 .section .patch.skel_anime_update, "ax", %progbits
     b _ZN7z3dmods5oot3d15updateSkelAnimeEPvS1_
@@ -351,6 +356,10 @@ _ZN7z3dmods5oot3d12cutsceneGameEPvS1_PKv:
 _ZN7z3dmods5oot3d8playGameEPv:
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     b kPlayUpdate + 4
+.global _ZN7z3dmods5oot3d11initOwlGameEPvS1_
+_ZN7z3dmods5oot3d11initOwlGameEPvS1_:
+    push {r4, r5, r6, r7, r8, r9, lr}
+    b kEnOwlInit + 4
 .global _ZN7z3dmods5oot3d13pushCrateGameEPvS1_
 _ZN7z3dmods5oot3d13pushCrateGameEPvS1_:
     push {r4, r5, r6, r7, r8, r9, r10, lr}
