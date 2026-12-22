@@ -21,10 +21,22 @@ tablet (arm64, Android 12, Maleoon 910: Vulkan 1.2, no BC textures, no logic op,
 - The player's data lies in the app's own external files folder, laid out like the desktop's user folder.
 
 ### The setup
-- The setup is the app's own C++ ([setup in the app](setup-in-app.md)), run in-process on a worker
-  thread. The APK carries no Python and starts no other program. The patches come prebuilt, as in
-  every package.
-- The player picks the folder that holds their dumps through Android's own folder picker.
+- The setup is the app's own C++ library (`app/setup/`, [setup in the app](setup-in-app.md)), run in the
+  app on a worker thread. There is no Python in the APK. What the setup reads from us is the kit
+  (`z3dmods kit`), an asset unpacked into the app's own folder once per package.
+- Its downloads and archives need zlib (the NDK's), OpenSSL, liblzma and FreeType, all from
+  `android-port`'s prefix.
+
+### The player's folders
+- The player picks the folder of their dumps, and that of their mod downloads, in Android's own folder picker.
+  The grant is kept across runs. The picker refuses `Download` itself and takes a folder inside it.
+- A chosen folder's path is `content://chosen/<dumps|mods>`, the same in every run, and its files lie under it.
+  Nothing is copied. Each open asks the document provider for a descriptor of its own, since Android refuses to
+  open one a second time through `/proc/self/fd` (EACCES, seen on the tablet).
+- `app/src/chosen_folders.hpp` owns the question and the paths. The setup opens and lists such files through
+  `app/setup/base/player_storage.hpp` alone, and the core through its own Android storage code, which goes by
+  the path. `ChosenFolders::open()` comes before `PlayerFiles` is made.
+- In a chosen mods folder only archives count. The app unpacks them into its own folder.
 
 ### Touch
 - `HostDevice` gains Touch: the last device used decides what is drawn, as the pad and the keyboard
@@ -42,10 +54,14 @@ tablet (arm64, Android 12, Maleoon 910: Vulkan 1.2, no BC textures, no logic op,
 
 1. The app and the APK: the core and the app for arm64, the activity, `z3dmods package --android`, a boot
    to play on the tablet with a set copied there.
-2. The setup on Android: the C++ setup, the folder picker, a set made on the tablet
-   that matches the desktop's.
+2. The setup on Android: the kit in the APK, the setup's libraries for arm64, a set made on the tablet that
+   matches the desktop's.
 3. Touch: the device, the controls, the menus.
 4. Together on the tablet: from a fresh install to play in both games, by touch and with a pad; its
    pace measured; then the APK on a release.
 
 ## Progress
+
+- 2026-12-22: the Azahar fork's core builds for arm64 (`7201d9332`, its branch `android-core`, not pushed yet).
+  It runs on native paths, and holds the window only while it presents, since Android lets a window have one
+  producer and the picker draws on the same one.

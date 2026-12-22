@@ -6,6 +6,7 @@
 #include "app_config.hpp"
 #include "game_screens.hpp"
 #include "window_mode.hpp"
+#include "window_presence.hpp"
 
 #include "core/frontend/emu_window.h"
 
@@ -83,6 +84,10 @@ public:
   // changed under a running game (core_settings.hpp).
   void relayout();
 
+  [[nodiscard]] WindowPresence &presence() {
+    return presence_;
+  }
+
   // The window's size in pixels.
   [[nodiscard]] std::pair<unsigned, unsigned> pixelSize() const;
   // What the game shows on the top screen from now on.
@@ -147,6 +152,7 @@ public:
 
 private:
   void pump(bool inGame, const std::function<void(const SDL_Event &)> &each);
+  void setAway(bool away);
   void fitToDisplay();
   void updateLayout();
   // The pointer pressed, dragged or let go: the stylus through the screen's touch rectangle.
@@ -159,6 +165,7 @@ private:
   // macOS only: the view of the window's CAMetalLayer (SDL_MetalView).
   void *metalView_ = nullptr;
   uint64_t frames_ = 0;
+  WindowPresence presence_;
   bool menuPumps_ = false;
   bool closeRequested_ = false;
   bool menuRequested_ = false;

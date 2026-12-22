@@ -60,6 +60,11 @@ Frontend::EmuWindow::WindowSystemInfo nativeSurface(SDL_Window *window, SDL_Meta
     info.type = Frontend::WindowSystemType::Windows;
     info.render_surface =
         SDL_GetPointerProperty(props, SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr);
+  } else if (driver == "android") {
+    // The activity's ANativeWindow alone, which another replaces when the app comes back.
+    info.type = Frontend::WindowSystemType::Android;
+    info.render_surface =
+        SDL_GetPointerProperty(props, SDL_PROP_WINDOW_ANDROID_WINDOW_POINTER, nullptr);
   } else {
     throw std::runtime_error("no Vulkan surface for SDL video driver " + std::string(driver));
   }
@@ -165,6 +170,14 @@ void GameWindow::listKeys(std::ostream &out) {
   }
 }
 
+void GameWindow::setAway(bool away) {
+  lucent::info("z3d", "window {}", away ? "away" : "back");
+  if (!away) {
+    window_info = nativeSurface(window_, metalView_);
+  }
+  presence_.set(away);
+}
+
 void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> &each) {
   SDL_Event event;
   while (SDL_PollEvent(&event)) {
@@ -175,6 +188,12 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
     case SDL_EVENT_QUIT:
     case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
       closeRequested_ = true;
+      break;
+    case SDL_EVENT_WILL_ENTER_BACKGROUND:
+      setAway(true);
+      break;
+    case SDL_EVENT_DID_ENTER_FOREGROUND:
+      setAway(false);
       break;
     case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
       updateLayout();
