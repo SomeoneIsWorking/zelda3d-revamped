@@ -45,6 +45,16 @@
     bl _ZN7z3dmods5oot3d10drawActorsEPvS1_
 .section .expect.draw_actors, "", %progbits
     .word 0xEB05FB00 @ bl Actor_DrawAll
+@ Main_Init's heap for models, materials and lights: 6 MB of the system arena, where the game takes
+@ 5 and Hyrule Castle's grounds left a quarter of one free (docs/issues/0089).
+.section .patch.model_heap_alloc, "ax", %progbits
+    mov r0, #0x600000
+.section .expect.model_heap_alloc, "", %progbits
+    .word 0xE3A00605 @ mov r0, #0x500000
+.section .patch.model_heap_make, "ax", %progbits
+    mov r2, #0x600000
+.section .expect.model_heap_make, "", %progbits
+    .word 0xE3A02605 @ mov r2, #0x500000
 @ The fade primitive (FUN_003339e8) overridden: two fills of the whole screen (top_touch_screen.cpp).
 .section .patch.fade_primitive, "ax", %progbits
     b _ZN7z3dmods5oot3d13fadePrimitiveEPvjPKfj
