@@ -4,28 +4,19 @@
 #pragma once
 
 #include "base/bytes.hpp"
+#include "base/kit.hpp"
 #include "models/zsi.hpp"
 
 #include <array>
 #include <cstdint>
-#include <functional>
 #include <map>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace z3d::setup::bgcheck {
-
-// What the rules read of a game's decomp, by name. A define is its value.
-struct Symbols {
-  using Table = std::map<std::string, int64_t, std::less<>>;
-  Table globals;
-  // "Struct.field" to its offset.
-  Table offsets;
-  Table sizes;
-  Table defines;
-};
 
 enum class Game : uint8_t { Ocarina, Majora };
 
@@ -71,10 +62,13 @@ public:
   [[nodiscard]] Use use(const zsi::Scene &scene, int sceneId) const;
 
 private:
-  [[nodiscard]] int64_t define(std::string_view name) const;
-  [[nodiscard]] std::array<int64_t, 3> dyna(std::string_view prefix) const;
-  // Where a table's entries lie in the code.
-  [[nodiscard]] size_t table(std::string_view name) const;
+  // Three defines that end so, after `prefix`.
+  [[nodiscard]] std::array<int64_t, 3> three(const std::string &prefix,
+                                             const std::array<const char *, 3> &ends) const;
+  // An entry of one of the game's tables; `size` bytes each.
+  template <typename Entry>
+  [[nodiscard]] std::vector<Entry> entries(std::string_view table, std::string_view count,
+                                           size_t size = sizeof(Entry)) const;
 
   Game game_;
   Symbols symbols_;

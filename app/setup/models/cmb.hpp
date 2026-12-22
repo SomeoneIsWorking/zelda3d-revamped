@@ -79,9 +79,12 @@ public:
     return values_.empty();
   }
   [[nodiscard]] std::span<const double> operator[](size_t vertex) const {
+    if (vertex >= size()) {
+      throw std::out_of_range("a vertex past its slice's end");
+    }
     return std::span(values_).subspan(vertex * width_, width_);
   }
-  // A vertex's first N values.
+  // A vertex's first N values, N no more than the width.
   template <size_t N> [[nodiscard]] std::array<double, N> at(size_t vertex) const {
     const auto from = (*this)[vertex].first(N);
     std::array<double, N> out;
@@ -258,6 +261,9 @@ private:
   };
   // Chunks replaced by their starts; those after a grown one move, each keeping its alignment.
   [[nodiscard]] Bytes withChunks(const std::map<size_t, Replaced> &replaced) const;
+  // withChunks, with just the textures `kept`, in that order.
+  [[nodiscard]] Bytes withTextures(const std::vector<size_t> &kept,
+                                   std::map<size_t, Replaced> replaced) const;
   [[nodiscard]] Bytes withPrimitiveSets(const Shape &shape, size_t sets) const;
   // The skeleton-mesh chunk with other mesh and shape chunks.
   [[nodiscard]] Bytes skeletonMeshes(const Bytes &meshes, View shapes) const;

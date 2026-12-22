@@ -84,8 +84,9 @@ switches the picker over.
 
 ### Models
 
-- 2026-12-22: `models`: the headers of the models (`cmb`), rooms and scenes (`zsi`) and collision limits (`bgcheck`); `math.hypot`
-  to Python's last bit.
+- 2026-12-22: `cmb`, `zsi` and `bgcheck`: every model and room of both games parsed and rebuilt byte
+  for byte (3,591 models, 703 rooms, 213 scenes), and each scene's collision use equal. The stairs,
+  ground and lawn are next.
 
 ### Vegetation
 
