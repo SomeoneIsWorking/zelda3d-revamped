@@ -35,7 +35,7 @@ bool GameFiles::replaced(const std::string &path) const {
 }
 
 Bytes GameFiles::stored(const std::string &path) const {
-  return replaced(path) ? readFile(*mod_ / path) : game_.read(path);
+  return mod_ && replaced(path) ? readFile(*mod_ / path) : game_.read(path);
 }
 
 Bytes GameFiles::read(const std::string &path) const {

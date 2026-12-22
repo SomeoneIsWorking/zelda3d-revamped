@@ -4,6 +4,7 @@
 #include "imaging/compose.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <numbers>
 #include <stdexcept>
@@ -70,7 +71,8 @@ struct Span {
 };
 
 // Weights in fixed point: the eight bits of a value and two for what overshoots leave the rest.
-constexpr int kWeightBits = 32 - 8 - 2;
+constexpr uint32_t kWeightBits = 32 - 8 - 2;
+constexpr auto kWeightOne = static_cast<int32_t>(1U << kWeightBits);
 
 // What each pixel of the result takes of the source: `count` weights from `first` on.
 struct Weights {
@@ -95,8 +97,11 @@ Weights weightsOf(int source, Span span, int result, Filter filter) {
   const double inverse = 1.0 / spread;
   for (int index = 0; index < result; ++index) {
     const double center = span.from + (index + 0.5) * scale;
-    const int first = std::max(static_cast<int>(center - support + 0.5), 0);
-    const int count = std::min(static_cast<int>(center + support + 0.5), source) - first;
+    // Cut to a whole number, as the reference does: not rounded where it is below 0.
+    const double from = center - support + 0.5;
+    const double to = center + support + 0.5;
+    const int first = std::max(static_cast<int>(from), 0);
+    const int count = std::min(static_cast<int>(to), source) - first;
     double sum = 0.0;
     for (int at = 0; at < count; ++at) {
       exact[static_cast<size_t>(at)] = weigh(filter, (at + first - center + 0.5) * inverse);
@@ -106,7 +111,7 @@ Weights weightsOf(int source, Span span, int result, Filter filter) {
     for (int at = 0; at < count; ++at) {
       const double weight =
           sum != 0.0 ? exact[static_cast<size_t>(at)] / sum : exact[static_cast<size_t>(at)];
-      weights[at] = static_cast<int32_t>((weight < 0 ? -0.5 : 0.5) + weight * (1 << kWeightBits));
+      weights[at] = static_cast<int32_t>((weight < 0 ? -0.5 : 0.5) + weight * kWeightOne);
     }
     out.taken[static_cast<size_t>(index)] = {first, count};
   }
@@ -114,7 +119,8 @@ Weights weightsOf(int source, Span span, int result, Filter filter) {
 }
 
 uint8_t rounded(int32_t sum) {
-  return static_cast<uint8_t>(std::clamp(sum >> kWeightBits, 0, 255));
+  const uint32_t whole = static_cast<uint32_t>(std::max(sum, 0)) >> kWeightBits;
+  return static_cast<uint8_t>(std::min(whole, 255U));
 }
 
 template <int Channels> Image acrossOf(const Image &image, const Weights &weights) {
@@ -127,7 +133,7 @@ template <int Channels> Image acrossOf(const Image &image, const Weights &weight
       const auto [first, count] = weights.taken[static_cast<size_t>(x)];
       const int32_t *weight = weights.weights.data() + static_cast<ptrdiff_t>(x) * weights.stride;
       std::array<int32_t, Channels> sums{};
-      sums.fill(1 << (kWeightBits - 1));
+      sums.fill(kWeightOne / 2);
       const uint8_t *from = row + static_cast<ptrdiff_t>(first) * Channels;
       for (int at = 0; at < count; ++at, from += Channels) {
         for (size_t index = 0; index < Channels; ++index) {
@@ -163,7 +169,7 @@ Image down(const Image &image, const Weights &weights) {
   for (int y = 0; y < height; ++y) {
     const auto [first, count] = weights.taken[static_cast<size_t>(y)];
     const int32_t *weight = weights.weights.data() + static_cast<ptrdiff_t>(y) * weights.stride;
-    std::fill(sums.begin(), sums.end(), 1 << (kWeightBits - 1));
+    std::fill(sums.begin(), sums.end(), kWeightOne / 2);
     for (int at = 0; at < count; ++at) {
       const uint8_t *row = image.at(0, first + at);
       for (size_t index = 0; index < values; ++index) {
@@ -241,8 +247,7 @@ Image reducedApart(const Image &image, int columns, int rows, Box box) {
       const int right = std::min(left + columns, box.right);
       const auto count = static_cast<uint32_t>((right - left) * (bottom - top));
       // The division as a multiplication in fixed point, through the reference's float.
-      const auto multiplier = static_cast<uint32_t>(static_cast<float>((1 << 30) * 4.0) /
-                                                    static_cast<float>(256U * count));
+      const auto multiplier = static_cast<uint32_t>(0x1p32F / static_cast<float>(256U * count));
       for (int index = 0; index < image.channels; ++index) {
         uint32_t sum = count / 2;
         for (int row = top; row < bottom; ++row) {
@@ -251,7 +256,7 @@ Image reducedApart(const Image &image, int columns, int rows, Box box) {
             sum += *value;
           }
         }
-        out.at(x, y)[index] = static_cast<uint8_t>((sum * multiplier) >> 24);
+        out.at(x, y)[index] = static_cast<uint8_t>((sum * multiplier) >> 24U);
       }
     }
   }
@@ -278,7 +283,9 @@ Image thumbnailApart(const Image &image, Size size, Filter filter) {
                    {0, static_cast<float>(static_cast<double>(image.size.height) / rows)});
 }
 
-double cubic(double v1, double v2, double v3, double v4, double d) {
+// The curve through four values a step apart, `d` of the way from the second to the third.
+double cubic(const std::array<double, 4> &values, double d) {
+  const auto [v1, v2, v3, v4] = values;
   const double p1 = v2;
   const double p2 = -v1 + v3;
   const double p3 = 2 * (v1 - v2) + v3 - v4;
@@ -314,10 +321,9 @@ bool sampled(const Image &image, double x, double y, uint8_t *to) {
         return static_cast<double>(
             *(image.at(columns[column], std::clamp(row, 0, height - 1)) + index));
       };
-      rows[static_cast<size_t>(at)] = cubic(value(0), value(1), value(2), value(3), dx);
+      rows[static_cast<size_t>(at)] = cubic({value(0), value(1), value(2), value(3)}, dx);
     }
-    to[index] =
-        static_cast<uint8_t>(std::clamp(cubic(rows[0], rows[1], rows[2], rows[3], dy), 0.0, 255.0));
+    to[index] = static_cast<uint8_t>(std::clamp(cubic(rows, dy), 0.0, 255.0));
   }
   return true;
 }

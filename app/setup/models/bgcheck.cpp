@@ -1,5 +1,7 @@
 #include "models/bgcheck.hpp"
 
+#include "base/whole.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <set>
@@ -8,10 +10,6 @@ namespace z3d::setup::bgcheck {
 namespace {
 
 using Whole = std::array<int64_t, 3>;
-
-int64_t floorDiv(int64_t a, int64_t b) {
-  return a / b - (a % b < 0 ? 1 : 0);
-}
 
 int64_t floorMod(int64_t a, int64_t b) {
   return a - floorDiv(a, b) * b;
@@ -92,11 +90,9 @@ std::array<int64_t, 3> Rules::three(const std::string &prefix,
           symbols_.define(prefix + ends[2])};
 }
 
-template <typename Entry>
-std::vector<Entry> Rules::entries(std::string_view table, std::string_view count,
-                                  size_t size) const {
-  const size_t start = symbols_.global(table) - kCodeBase;
-  std::vector<Entry> out(static_cast<size_t>(symbols_.define(count)));
+template <typename Entry> std::vector<Entry> Rules::entries(const Table &table, size_t size) const {
+  const size_t start = symbols_.global(table.name) - kCodeBase;
+  std::vector<Entry> out(static_cast<size_t>(symbols_.define(table.count)));
   for (size_t i = 0; i < out.size(); ++i) {
     out[i] = read<Entry>(code_, start + i * size);
   }
@@ -125,16 +121,17 @@ std::map<std::string, int> Rules::sceneIds() const {
   return ids;
 }
 
-Budget Rules::budget(int sceneId, int cameraType) const {
+Budget Rules::budget(const zsi::Scene &scene, int sceneId) const {
   constexpr std::array kSides{"XZ", "Y", "XZ"};
   constexpr std::array kDyna{"NODES", "POLYS", "VTX"};
-  const auto spots = entries<int16_t>("sBgCheckSpotScenes", "BGCHECK_SPOT_SCENE_COUNT");
+  const auto spots = entries<int16_t>({"sBgCheckSpotScenes", "BGCHECK_SPOT_SCENE_COUNT"});
   const bool spot = std::ranges::find(spots, sceneId) != spots.end();
   const auto fixedCamera = [&] {
     return std::ranges::any_of(
         std::array{"FIXED_SHOP_VIEWPOINT", "FIXED_TOGGLE_VIEWPOINT", "FIXED", "FIXED_MARKET"},
         [&](const char *name) {
-          return symbols_.define(std::string("SCENE_CAM_TYPE_") + name) == cameraType;
+          return symbols_.define(std::string("SCENE_CAM_TYPE_") + name) ==
+                 scene.cameraTypeAtCollision;
         });
   };
   if (game_ == Game::Ocarina && fixedCamera()) {
@@ -158,7 +155,7 @@ Budget Rules::budget(int sceneId, int cameraType) const {
     int32_t nodes;
   };
   for (const auto &[words, nodes] :
-       entries<Subdivision>("sBgCheckSceneSubdiv", "BGCHECK_SCENE_SUBDIV_COUNT",
+       entries<Subdivision>({"sBgCheckSceneSubdiv", "BGCHECK_SCENE_SUBDIV_COUNT"},
                             symbols_.size("BgCheckSceneSubdiv"))) {
     if (words[0] == sceneId) {
       out.amounts = {words[1], words[2], words[3]};
@@ -166,8 +163,9 @@ Budget Rules::budget(int sceneId, int cameraType) const {
     }
   }
   if (game_ == Game::Majora) {
-    for (const auto &words : entries<std::array<int16_t, 4>>(
-             "sBgCheckSceneDyna", "BGCHECK_SCENE_DYNA_COUNT", symbols_.size("BgCheckSceneDyna"))) {
+    for (const auto &words :
+         entries<std::array<int16_t, 4>>({"sBgCheckSceneDyna", "BGCHECK_SCENE_DYNA_COUNT"},
+                                         symbols_.size("BgCheckSceneDyna"))) {
       if (words[0] == sceneId) {
         out.dyna = {words[1], words[2], words[3]};
       }
@@ -179,7 +177,7 @@ Budget Rules::budget(int sceneId, int cameraType) const {
     std::array<uint8_t, 2> unread;
     uint32_t size;
   };
-  for (const Memory &memory : entries<Memory>("sBgCheckSceneMem", "BGCHECK_SCENE_MEM_COUNT",
+  for (const Memory &memory : entries<Memory>({"sBgCheckSceneMem", "BGCHECK_SCENE_MEM_COUNT"},
                                               symbols_.size("BgCheckSceneMem"))) {
     if (memory.scene == sceneId) {
       out.memory = memory.size;
@@ -246,7 +244,8 @@ std::pair<int64_t, int64_t> Rules::nodes(const zsi::Scene &scene,
           std::array<Whole, 3> from = corners;
           for (Whole &corner : from) {
             for (size_t axis = 0; axis < 3; ++axis) {
-              corner[axis] = 2 * corner[axis] - (2 * low[axis] + side[axis] * (2 * cell[axis] + 1));
+              corner[axis] =
+                  2 * corner[axis] - (int64_t{2} * low[axis] + side[axis] * (2 * cell[axis] + 1));
             }
           }
           ++tested;
@@ -259,7 +258,7 @@ std::pair<int64_t, int64_t> Rules::nodes(const zsi::Scene &scene,
 }
 
 Use Rules::use(const zsi::Scene &scene, int sceneId) const {
-  const Budget given = budget(sceneId, scene.cameraTypeAtCollision);
+  const Budget given = budget(scene, sceneId);
   const auto [touching, tested] = nodes(scene, given.amounts);
   const auto polygons = static_cast<int64_t>(scene.polygons.size());
   return {touching, tested, nodeLimit(given, polygons), polygons,

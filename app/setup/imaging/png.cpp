@@ -151,7 +151,7 @@ Contents contentsOf(View file) {
       auto &clear = out.clear.emplace();
       for (size_t index = 0; index < out.header.samples(); ++index) {
         const View sample = slice(data, index * 2, 2);
-        clear.at(index) = static_cast<uint16_t>(sample[0] << 8U | sample[1]);
+        clear.at(index) = static_cast<uint16_t>((uint32_t{sample[0]} << 8U) | sample[1]);
       }
     } else if (kind == "IDAT") {
       out.data.push_back(data);
@@ -211,7 +211,7 @@ void expand(const Contents &png, const uint8_t *row, uint8_t *out) {
   const auto depth = static_cast<size_t>(header.depth);
   const auto sample = [&](size_t index) -> uint32_t {
     if (depth == 16) {
-      return static_cast<uint32_t>(row[index * 2] << 8U | row[index * 2 + 1]);
+      return (uint32_t{row[index * 2]} << 8U) | row[index * 2 + 1];
     }
     const size_t bit = index * depth;
     return static_cast<uint32_t>(row[bit / 8] >> (8 - depth - bit % 8)) & ((1U << depth) - 1);
@@ -219,6 +219,7 @@ void expand(const Contents &png, const uint8_t *row, uint8_t *out) {
   const auto level = [depth](uint32_t value) {
     return static_cast<uint8_t>(depth == 16 ? value >> 8U : value * 255 / ((1U << depth) - 1));
   };
+  const auto clearSamples = png.clear.value_or(std::array<uint16_t, 3>{});
   for (size_t x = 0; x < width; ++x, out += 4) {
     if (header.colour == kColourPalette) {
       std::copy_n(png.palette[sample(x)].begin(), 4, out);
@@ -229,7 +230,7 @@ void expand(const Contents &png, const uint8_t *row, uint8_t *out) {
     for (size_t channel = 0; channel < 3; ++channel) {
       const size_t from = std::min(channel, colours - 1);
       const uint32_t value = sample(x * samples + from);
-      clear = clear && value == (*png.clear)[from];
+      clear = clear && value == clearSamples[from];
       out[channel] = level(value);
     }
     const bool alpha = samples == colours + 1;
@@ -279,10 +280,10 @@ private:
 };
 
 // `row` by `filter`, into `out`; what it costs is less the nearer to 0 its bytes are.
-uint64_t filtered(uint8_t filter, const uint8_t *row, const uint8_t *above, size_t size,
-                  size_t step, uint8_t *out) {
+uint64_t filtered(uint8_t filter, View row, const uint8_t *above, size_t step, uint8_t *out) {
+  const size_t size = row.size();
   if (filter == kLeft) {
-    std::copy_n(row, step, out);
+    std::copy_n(row.begin(), step, out);
     for (size_t at = step; at < size; ++at) {
       out[at] = static_cast<uint8_t>(row[at] - row[at - step]);
     }
@@ -339,8 +340,8 @@ Part compressed(const Image &image, int first, int end) {
     for (const uint8_t filter : kWrittenFilters) {
       tried[0] = filter;
       const uint64_t cost =
-          filtered(filter, image.at(0, y), y == 0 ? none.data() : image.at(0, y - 1), size, step,
-                   tried.data() + 1);
+          filtered(filter, View(image.at(0, y), size), y == 0 ? none.data() : image.at(0, y - 1),
+                   step, tried.data() + 1);
       if (cost < least) {
         least = cost;
         std::swap(best, tried);

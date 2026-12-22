@@ -85,8 +85,8 @@ StoneRect stoneRect(const cmb::Model &source, size_t texture, const Profile &ste
       stepped.insert(triangle);
     }
     const cmb::Shape &shape = source.shapes[index];
-    const cmb::Column uvs = source.vertices(shape, Slice::Tex0).value();
-    const cmb::Column positions = source.vertices(shape, Slice::Position).value();
+    const cmb::Column uvs = source.column(shape, Slice::Tex0);
+    const cmb::Column positions = source.column(shape, Slice::Position);
     for (const cmb::Triangle &triangle : source.triangles(shape)) {
       const auto [a, b, c] = triangle;
       const Span u = inTile({uvs[a][0], uvs[b][0], uvs[c][0]});

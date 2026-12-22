@@ -52,7 +52,7 @@ public:
 
   // Scene id by the scene file's path in the ROM.
   [[nodiscard]] std::map<std::string, int> sceneIds() const;
-  [[nodiscard]] Budget budget(int sceneId, int cameraType) const;
+  [[nodiscard]] Budget budget(const zsi::Scene &scene, int sceneId) const;
   // The list nodes a scene with `polygons` triangles can use.
   [[nodiscard]] int64_t nodeLimit(const Budget &budget, int64_t polygons) const;
   // The list nodes the scene takes, one per triangle and cell it reaches: the pairs that touch, and
@@ -65,10 +65,14 @@ private:
   // Three defines that end so, after `prefix`.
   [[nodiscard]] std::array<int64_t, 3> three(const std::string &prefix,
                                              const std::array<const char *, 3> &ends) const;
-  // An entry of one of the game's tables; `size` bytes each.
+  // One of the game's tables: its name, and the define that has its length.
+  struct Table {
+    std::string_view name;
+    std::string_view count;
+  };
+  // A table's entries, `size` bytes each.
   template <typename Entry>
-  [[nodiscard]] std::vector<Entry> entries(std::string_view table, std::string_view count,
-                                           size_t size = sizeof(Entry)) const;
+  [[nodiscard]] std::vector<Entry> entries(const Table &table, size_t size = sizeof(Entry)) const;
 
   Game game_;
   Symbols symbols_;

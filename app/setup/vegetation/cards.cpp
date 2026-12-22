@@ -343,7 +343,7 @@ std::vector<std::vector<Face>> climbableCards(const Bytes &room, const VineNames
   return out;
 }
 
-Files patchRooms(const Files &rooms, const Files &scenes, const VineNames &names) {
+Files patchRooms(const Files &rooms, const VineNames &names, const Files &scenes) {
   Files out;
   std::map<std::string, std::set<Key>> taken;
   std::map<std::string, ClimbableWalls> walls;

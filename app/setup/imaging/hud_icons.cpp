@@ -162,8 +162,8 @@ std::vector<std::vector<std::string>> itemsOf(const json::Value &table, const Ic
   return items;
 }
 
-void makeIcons(Sheet sheet, const json::Value &table, const Symbols &symbols, View code,
-               const PutImage &putIcon, const PutImage &putSheet) {
+void makeIcons(Sheet sheet, const PutImage &putSheet, const json::Value &table,
+               const Symbols &symbols, View code, const PutImage &putIcon) {
   const IconGrid grid(table);
   const auto items = itemsOf(table, grid, symbols, code);
   // The cells share no pixel, so each is cut and put back while others are.
@@ -196,7 +196,8 @@ void makeWords(const Sheet &sheet, const json::Value &table, const Symbols &symb
   const int64_t count = symbols.define(json::string(json::at(table, "count")));
   forEach(static_cast<size_t>(count), [&](size_t index) {
     const auto number = static_cast<int>(index);
-    const int left = whole(first.at(0) + number / rows * cell.at(0));
+    const int column = number / rows;
+    const int left = whole(first.at(0) + column * cell.at(0));
     const int top = whole(first.at(1) + number % rows * cell.at(1));
     const Image word = sheet.cut({left, top, left + whole(cell[0]), top + whole(cell[1])});
     const auto ink = inkBox(inked(word, kWordInk));
@@ -233,8 +234,8 @@ void hudIcons(const Kit &kit, std::string_view game, const ReadGame &read, const
     }
   }
   if (const json::Value *icons = tables.find("icons")) {
-    makeIcons(Sheet(read, pack, json::string(json::at(*icons, "sheet"))), *icons, symbols, code,
-              icon, sheet);
+    makeIcons(Sheet(read, pack, json::string(json::at(*icons, "sheet"))), sheet, *icons, symbols,
+              code, icon);
   }
   if (const json::Value *words = tables.find("words")) {
     for (const auto &[language, folder] : json::object(json::at(*words, "languages"))) {

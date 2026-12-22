@@ -1,5 +1,7 @@
 #include "vegetation/chests.hpp"
 
+#include "base/present.hpp"
+#include "base/refused.hpp"
 #include "formats/gar.hpp"
 #include "formats/lzs.hpp"
 #include "formats/pica_texture.hpp"
@@ -68,8 +70,13 @@ cmb::Columns verticesOf(const cmb::Model &model, const cmb::Shape &shape) {
 
 int levelsOf(const Texture &texture) {
   int levels = 0;
+  Size size{texture.width, texture.height};
   for (size_t held = 0; held < texture.size; ++levels) {
-    held += pica::levelSize({texture.width >> levels, texture.height >> levels}, texture.format);
+    if (size.width == 0 || size.height == 0) {
+      throw Refused("the chest's texture is longer than its levels");
+    }
+    held += pica::levelSize(size, texture.format);
+    size = {size.width / 2, size.height / 2};
   }
   return levels;
 }
@@ -99,8 +106,8 @@ Bytes withChest(const Bytes &archive, const cmb::Model &chest) {
         model.withShape(taking[part], verticesOf(chest, wanted), chest.indices(wanted)));
   }
   return zar::replaced(archive, kOcarinaModel,
-                       model.withImage(ours, image.width, image.height, levelsOf(image),
-                                       chest.textureData(image).value()));
+                       model.withImage(ours, {image.width, image.height}, levelsOf(image),
+                                       present(chest.textureData(image), "image of the chest")));
 }
 
 std::optional<std::pair<std::string, Bytes>>

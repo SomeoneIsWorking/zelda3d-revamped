@@ -1,5 +1,6 @@
 #include "formats/source_check.hpp"
 
+#include "base/present.hpp"
 #include "base/refused.hpp"
 #include "base/work.hpp"
 #include "formats/archive.hpp"
@@ -107,6 +108,7 @@ fs::path wholeOf(const std::vector<fs::path> &found, const fs::path &folder, con
     refuseMissing(folder, source);
   }
   std::vector<std::string> places;
+  places.reserve(found.size());
   for (const fs::path &place : found) {
     places.push_back(utf8(place.lexically_relative(folder)));
   }
@@ -152,7 +154,8 @@ void unpack(const fs::path &folder, const Say &say) {
   });
   for (const fs::path &archive : archives) {
     const std::string name = utf8(archive.filename());
-    const fs::path target = unpackedAt(archive, *archiveStem(name));
+    const fs::path target =
+        unpackedAt(archive, present(archiveStem(name), "archive called " + name));
     if (fs::exists(target)) {
       continue;
     }
@@ -220,8 +223,8 @@ fs::path findFolder(const fs::path &folder, const Source &source, std::string_vi
   return wholeOf(foldersCalled(folder, named), folder, source, expected);
 }
 
-std::optional<fs::path> findPack(const fs::path &folder, const Source &source,
-                                 std::string_view named, std::string_view expected) {
+std::optional<fs::path> findPack(std::string_view named, const fs::path &folder,
+                                 const Source &source, std::string_view expected) {
   std::vector<fs::path> packs = foldersCalled(folder, named);
   std::erase_if(packs, [](const fs::path &found) {
     return !isPack(found);

@@ -95,14 +95,14 @@ std::vector<Floor> floorsOf(const std::string &room, const Bytes &data) {
           model->materialEntry(mesh.material)[cmb::kMaterialBlend] != 0) {
         continue;
       }
-      cmb::Column positions = *model->vertices(shape, Slice::Position);
+      cmb::Column positions = model->column(shape, Slice::Position);
       std::vector<cmb::Triangle> triangles = model->triangles(shape);
       if (!floor(positions, triangles)) {
         continue;
       }
       const Texture &texture = model->textures.at(static_cast<size_t>(slot));
-      cmb::Column coordinates = *model->vertices(shape, Slice::Tex0);
-      const auto units = unitsPerTexel(positions, coordinates, triangles, texture);
+      cmb::Column coordinates = model->column(shape, Slice::Tex0);
+      const auto units = unitsPerTexel(positions, triangles, coordinates, texture);
       const View name(reinterpret_cast<const uint8_t *>(texture.name.data()), texture.name.size());
       const View pixels = model->textureData(texture).value_or(View());
       const View bytes = pixels.empty() ? name : pixels;

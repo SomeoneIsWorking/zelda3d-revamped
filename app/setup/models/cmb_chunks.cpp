@@ -1,11 +1,15 @@
 // A model with whole chunks changed: its textures and its list of meshes.
+#include "base/present.hpp"
 #include "models/cmb_layout.hpp"
 
 #include <set>
+#include <string_view>
 #include <algorithm>
 
 namespace z3d::setup::cmb {
 namespace {
+
+constexpr std::string_view kOwnImage = "image of a texture the model holds";
 
 // Of a texture's entry in the table: its data's size, its mip levels, its sides (u16 each) and
 // where its data starts.
@@ -82,7 +86,7 @@ Bytes Model::withoutMesh(size_t mesh) const {
                        word(sklm + kChunkSize)}}});
 }
 
-Bytes Model::withImage(size_t index, int width, int height, int levels, View pixels) const {
+Bytes Model::withImage(size_t index, Size size, int levels, View pixels) const {
   const size_t table = word(layout->textures);
   const size_t pixelChunk = word(layout->textureData);
   if (pixelChunk == 0) {
@@ -93,14 +97,14 @@ Bytes Model::withImage(size_t index, int width, int height, int levels, View pix
   Bytes images;
   for (size_t number = 0; number < textures.size(); ++number) {
     const size_t entry = kTextureEntries + number * kTextureEntry;
-    View image = *textureData(textures[number]);
+    View image = present(textureData(textures[number]), kOwnImage);
     pad(images, kTextureAlign);
     if (number == index) {
       image = pixels;
       write(entries, entry, static_cast<uint32_t>(pixels.size()));
       write(entries, entry + kLevels, static_cast<uint16_t>(levels));
-      write(entries, entry + kSides, static_cast<uint16_t>(width));
-      write(entries, entry + kSides + 2, static_cast<uint16_t>(height));
+      write(entries, entry + kSides, static_cast<uint16_t>(size.width));
+      write(entries, entry + kSides + 2, static_cast<uint16_t>(size.height));
     }
     write(entries, entry + kOffset, static_cast<uint32_t>(images.size()));
     extend(images, image);
@@ -132,7 +136,8 @@ std::pair<Bytes, size_t> Model::withTexture(const Model &source, size_t index) c
   for (size_t at = 0; at < textures.size(); ++at) {
     const Texture &held = textures[at];
     if (held.name == texture.name && held.format == texture.format && held.width == texture.width &&
-        held.height == texture.height && std::ranges::equal(*textureData(held), *pixels)) {
+        held.height == texture.height &&
+        std::ranges::equal(present(textureData(held), kOwnImage), *pixels)) {
       return {data, at};
     }
   }
@@ -176,7 +181,7 @@ Bytes Model::withTextures(const std::vector<size_t> &kept,
     if (pixelChunk != 0) {
       pad(images, kTextureAlign);
       write(entries, entry + kOffset, static_cast<uint32_t>(images.size()));
-      extend(images, *textureData(textures[index]));
+      extend(images, present(textureData(textures[index]), kOwnImage));
     }
   }
   const size_t entriesSize = kTextureEntries + textures.size() * kTextureEntry;

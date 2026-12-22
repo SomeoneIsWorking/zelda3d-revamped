@@ -259,6 +259,10 @@ public:
 
 private:
   const lzma_filter &coder(const Folder &folder) {
+    // Every option at a value it can have; the folder's own come over them.
+    if (lzma_lzma_preset(&options_, LZMA_PRESET_DEFAULT) != 0) {
+      throw Unreadable("no LZMA options");
+    }
     const View properties = folder.properties;
     if (folder.coder == Bytes{0x21} && properties.size() == 1) {
       const uint32_t size = properties[0];
@@ -278,7 +282,7 @@ private:
     return filter_;
   }
 
-  lzma_options_lzma options_{};
+  lzma_options_lzma options_;
   lzma_filter filter_{};
   XzReader reader_;
 };
@@ -391,9 +395,8 @@ Listing listingOf(std::istream &archive) {
 
 } // namespace
 
-void extract(const std::filesystem::path &archive, const std::filesystem::path &target) {
-  std::ifstream stream(archive, std::ios::binary);
-  const Listing listing = listingOf(stream);
+void extract(std::istream &archive, const std::filesystem::path &target) {
+  const Listing listing = listingOf(archive);
   std::vector<std::string> names;
   for (size_t index = 0; index < listing.names.size(); ++index) {
     if (!listing.empty[index]) {
@@ -411,7 +414,7 @@ void extract(const std::filesystem::path &archive, const std::filesystem::path &
   std::filesystem::create_directories(target);
   auto name = names.begin();
   Bytes piece(kPiece);
-  eachFolder(stream, listing.streams, [&](const Folder &folder, FolderReader &from) {
+  eachFolder(archive, listing.streams, [&](const Folder &folder, FolderReader &from) {
     for (uint64_t left : folder.files) {
       UnpackedFile file(target, *name++);
       while (left != 0) {

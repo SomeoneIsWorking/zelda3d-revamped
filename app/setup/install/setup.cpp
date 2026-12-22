@@ -86,6 +86,15 @@ const GameName &gameNamed(std::string_view name) {
   return *found;
 }
 
+// The optional find() gives, or none where it refuses what the player has.
+template <typename Find> auto unlessRefused(const Find &find) -> decltype(find()) {
+  try {
+    return find();
+  } catch (const Refused &) {
+    return std::nullopt;
+  }
+}
+
 struct Chests {
   // By romfs path.
   Files archives;
@@ -101,17 +110,10 @@ Chests chests(const Kit &kit, const GameSet &set, const PlayerFiles &player, con
     return {};
   }
   const GameSet other = GameSet::load(kit, gameNamed(*set.chests));
-  std::optional<Dump> dump;
-  std::optional<fs::path> theirs;
-  try {
-    dump = dumpOf(other, player);
-    if (pack != nullptr && other.textures) {
-      theirs = source_check::findPack(player.mods(), other.textures->source, other.textures->folder,
-                                      other.textures->digest);
-    }
-  } catch (const Refused &) {
-    // Another version of the game or of its pack, or none: the set is made without them.
-  }
+  // Without the game or its pack, or with another version of either, the set is made without them.
+  const auto dump = unlessRefused([&] {
+    return std::optional(dumpOf(other, player));
+  });
   if (!dump) {
     say("The treasure chests stay as they are: no dump of " + other.dump);
     return {};
@@ -120,6 +122,11 @@ Chests chests(const Kit &kit, const GameSet &set, const PlayerFiles &player, con
   const cmb::Model chest = vegetation::majoraChest(archive);
   Chests made;
   if (pack != nullptr) {
+    const auto theirs = unlessRefused([&] {
+      return other.textures ? source_check::findPack(other.textures->folder, player.mods(),
+                                                     other.textures->source, other.textures->digest)
+                            : std::nullopt;
+    });
     auto image = theirs ? vegetation::chestImage(chest, TexturePack(*theirs), pack->newHash())
                         : std::nullopt;
     if (!image) {
@@ -242,7 +249,7 @@ void setUp(const Kit &kit, const GameName &game, const PlayerFiles &player, cons
   const PutImage icon = [&](const std::string &name, const Bytes &png) {
     mods.write(fs::path(kHudIcons) / (name + ".png"), png);
   };
-  menuImages(kit, set.hud, read, files.mod(), pack, keys, menu, keyboard);
+  menuImages(kit, set.hud, read, files.mod(), pack, menu, keys, keyboard);
   Files drawn = menuAtlas(kit, game.name, newHash);
   if (set.ivy) {
     add(drawn, vegetation::ivyPackImages(newHash));
@@ -251,7 +258,7 @@ void setUp(const Kit &kit, const GameName &game, const PlayerFiles &player, cons
     menu(name, png);
   }
   hudIcons(kit, game.name, read, pack, code, icon, menu);
-  if (sources.textures && set.textures->fixes) {
+  if (sources.textures && set.textures && set.textures->fixes) {
     add(images.fixed, fixedImages(kit, *set.textures->fixes, *sources.textures));
   }
 
@@ -261,7 +268,7 @@ void setUp(const Kit &kit, const GameName &game, const PlayerFiles &player, cons
                {"patch", std::string(game.name)},
                {"stairs", set.stairs ? "yes" : "no"}});
   writeTextures(shown, pack, images, std::move(menus), rooms);
-  shown.record({{"textures", sources.textures ? set.textures->source.name : ""},
+  shown.record({{"textures", sources.textures && set.textures ? set.textures->source.name : ""},
                 {"hud", set.hud},
                 {"text", set.text}});
   // Every refusal comes before the first file is taken out.

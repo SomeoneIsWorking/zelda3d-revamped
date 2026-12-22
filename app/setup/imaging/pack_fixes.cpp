@@ -9,10 +9,13 @@
 
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <cmath>
-#include <cstdio>
 #include <set>
 #include <stdexcept>
+#include <string>
+#include <string_view>
+#include <system_error>
 #include <vector>
 #include <iterator>
 
@@ -202,6 +205,21 @@ Image fixed(const Image &image, const json::Value &entry, Size game) {
   return out;
 }
 
+// The game's texture's size in its pack image's name, tex1_<width>x<height>_...
+Size sizeIn(const std::string &name) {
+  constexpr std::string_view kStart = "tex1_";
+  const char *const end = name.data() + name.size();
+  Size size;
+  if (name.starts_with(kStart)) {
+    const auto width = std::from_chars(name.data() + kStart.size(), end, size.width);
+    if (width.ec == std::errc() && width.ptr != end && *width.ptr == 'x' &&
+        std::from_chars(width.ptr + 1, end, size.height).ec == std::errc()) {
+      return size;
+    }
+  }
+  throw std::runtime_error(name + ": the name has no texture size");
+}
+
 } // namespace
 
 Files fixedImages(const Kit &kit, std::string_view table, const std::filesystem::path &pack) {
@@ -212,11 +230,7 @@ Files fixedImages(const Kit &kit, std::string_view table, const std::filesystem:
   const auto made = each(images, [&](const json::Value &entry) {
     const std::filesystem::path path = pack / json::string(json::at(entry, "file"));
     const std::string name = path.filename().string();
-    Size game;
-    if (std::sscanf(name.c_str(), "tex1_%dx%d_", &game.width, &game.height) != 2) {
-      throw std::runtime_error(name + ": the name has no texture size");
-    }
-    return std::pair(name, writePng(fixed(readPng(path), entry, game)));
+    return std::pair(name, writePng(fixed(readPng(path), entry, sizeIn(name))));
   });
   return {made.begin(), made.end()};
 }

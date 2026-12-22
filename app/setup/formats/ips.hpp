@@ -15,8 +15,8 @@ struct Record {
 };
 
 [[nodiscard]] std::vector<Record> parse(View patch);
-// The code with the patch's records written, longer where they reach past its end.
-[[nodiscard]] Bytes apply(View patch, View code);
+// The code with a patch's records written, longer where they reach past its end.
+[[nodiscard]] Bytes apply(std::span<const Record> records, View code);
 [[nodiscard]] Bytes build(std::span<const Record> records);
 
 } // namespace z3d::setup::ips

@@ -103,6 +103,6 @@ void forCards(const Files &rooms, const Wanted &wanted,
 // Every room with a climbable patch's card, each such card cut down to its triangles on its scene's
 // climbable walls, or left out where it has none: what the ivy grows over, not what the game draws.
 // `scenes` are the scene files. Of rooms that draw one patch, the first keeps it.
-[[nodiscard]] Files patchRooms(const Files &rooms, const Files &scenes, const VineNames &names);
+[[nodiscard]] Files patchRooms(const Files &rooms, const VineNames &names, const Files &scenes);
 
 } // namespace z3d::setup::vegetation

@@ -24,6 +24,8 @@ inline constexpr size_t kRoomGrowth = 0x100000;
 
 // The scene file a room file belongs to; none when `path` is not a room.
 [[nodiscard]] std::optional<std::string> sceneOf(std::string_view path);
+// The same of a path that is a room's; throws when it is not.
+[[nodiscard]] std::string sceneOfRoom(std::string_view path);
 
 // A mesh entry added to a room, culled on its own: the game draws its model moved to its centre.
 struct Entry {

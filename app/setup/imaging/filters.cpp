@@ -49,8 +49,8 @@ template <typename Pick> Image picked(const Image &image, int side, const Pick &
 // share, the row's ends repeated outwards. In fixed point of 24 bits.
 Image rowsBlurred(const Image &image, float radius) {
   const int whole = static_cast<int>(radius);
-  const auto weight = static_cast<uint32_t>(static_cast<float>(1U << 24) / (radius * 2 + 1));
-  const uint32_t edge = ((1U << 24) - static_cast<uint32_t>(whole * 2 + 1) * weight) / 2;
+  const auto weight = static_cast<uint32_t>(static_cast<float>(1U << 24U) / (radius * 2 + 1));
+  const uint32_t edge = ((1U << 24U) - static_cast<uint32_t>(whole * 2 + 1) * weight) / 2;
   Image out = image;
   const int last = image.size.width - 1;
   for (int y = 0; y < image.size.height; ++y) {
@@ -65,7 +65,7 @@ Image rowsBlurred(const Image &image, float radius) {
     for (int x = 0; x <= last; ++x) {
       sum += value(x + whole) - value(x - whole - 1);
       const uint32_t mean = sum * weight + (value(x - whole - 1) + value(x + whole + 1)) * edge;
-      *out.at(x, y) = static_cast<uint8_t>((mean + (1U << 23)) >> 24);
+      *out.at(x, y) = static_cast<uint8_t>((mean + (1U << 23U)) >> 24U);
     }
   }
   return out;

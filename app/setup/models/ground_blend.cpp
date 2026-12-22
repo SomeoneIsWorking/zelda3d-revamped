@@ -1,5 +1,6 @@
 #include "models/ground_blend.hpp"
 
+#include "base/present.hpp"
 #include "models/ground_floors.hpp"
 #include "models/zsi.hpp"
 
@@ -120,7 +121,8 @@ Strip stripOver(const Floor &ground, std::span<const Run> runs, const cmb::Slice
     }
     throw Unfit("a strip's shape needs position, colour and tex0 arrays, not " + names);
   }
-  const double width = kWidthTexels * ground.unitsPerTexel.value();
+  const double width =
+      kWidthTexels * present(ground.unitsPerTexel, "scale of the ground's texture");
   const Ways ways(runs);
   Strip out{cmb::columnsFor({Slice::Position, Slice::Normal, Slice::Color, Slice::Tex0}), {}};
   cmb::Column &positions = out.vertices.at(Slice::Position);

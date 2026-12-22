@@ -4,10 +4,11 @@
 #pragma once
 
 #include <filesystem>
+#include <istream>
 
 namespace z3d::setup::sevenzip {
 
-// The archive's files written under `target`; throws Unreadable.
-void extract(const std::filesystem::path &archive, const std::filesystem::path &target);
+// The files of an archive opened as binary, written under `target`; throws Unreadable.
+void extract(std::istream &archive, const std::filesystem::path &target);
 
 } // namespace z3d::setup::sevenzip

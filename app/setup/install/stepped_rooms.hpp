@@ -31,8 +31,8 @@ struct StairsLayer {
 // For each layer the rooms it steps and their scenes, whose collision is stepped with them. `rooms`
 // and `scenes` are every one of the game's, `named` finds a stair texture's name. Throws when a
 // stepped scene is over what the game has room for.
-[[nodiscard]] std::vector<Files> steppedRooms(const Files &rooms, const Files &scenes,
-                                              const std::regex &named, stairs::Paints &paints,
+[[nodiscard]] std::vector<Files> steppedRooms(const Files &rooms, const std::regex &named,
+                                              const Files &scenes, stairs::Paints &paints,
                                               const std::vector<StairsLayer> &layers,
                                               const bgcheck::Rules &rules,
                                               const std::map<std::string, int> &sceneIds);

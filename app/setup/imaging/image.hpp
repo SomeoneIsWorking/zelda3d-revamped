@@ -15,6 +15,11 @@ struct Size {
   bool operator==(const Size &) const = default;
 };
 
+struct Place {
+  int x = 0;
+  int y = 0;
+};
+
 // Left and top inside, right and bottom outside.
 struct Box {
   int left = 0;

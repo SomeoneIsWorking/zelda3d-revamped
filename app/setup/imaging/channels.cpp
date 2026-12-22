@@ -83,7 +83,8 @@ Image toGrey(const Image &image) {
     return channel(image, 0);
   }
   return converted(image, 1, [](const uint8_t *from, uint8_t *to) {
-    *to = static_cast<uint8_t>((from[0] * 19595 + from[1] * 38470 + from[2] * 7471 + 0x8000) >> 16);
+    *to = static_cast<uint8_t>((from[0] * 19595U + from[1] * 38470U + from[2] * 7471U + 0x8000U) >>
+                               16U);
   });
 }
 
@@ -236,10 +237,11 @@ std::vector<double> means(const Image &image) {
   for (size_t at = 0; at < image.pixels.size(); ++at) {
     sums[at % channels] += image.pixels[at];
   }
-  const auto count = static_cast<double>(image.pixels.size() / channels);
+  const size_t count = image.pixels.size() / channels;
   std::vector<double> out;
+  out.reserve(channels);
   for (const uint64_t sum : sums) {
-    out.push_back(static_cast<double>(sum) / count);
+    out.push_back(static_cast<double>(sum) / static_cast<double>(count));
   }
   return out;
 }

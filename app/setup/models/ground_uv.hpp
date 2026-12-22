@@ -23,8 +23,8 @@ namespace z3d::setup::ground {
 // The mesh's median world units per texel along its triangles' edges; none when no edge spans a
 // texel.
 [[nodiscard]] std::optional<double> unitsPerTexel(const cmb::Column &positions,
-                                                  const cmb::Column &coordinates,
                                                   const std::vector<cmb::Triangle> &triangles,
+                                                  const cmb::Column &coordinates,
                                                   const Texture &texture);
 
 // Whether the game's image of the texture is ground that may be laid anywhere: opaque, alike across

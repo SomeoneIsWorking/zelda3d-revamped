@@ -265,7 +265,9 @@ void appendHung(std::vector<HangingStem> &out, const Corners &corners,
   const Vec3 level{face[0], 0.0, face[2]};
   const Vec3 outward = dot(level, level) > 1e-6 ? unit(level) : Vec3{};
 
-  for (double tile = std::floor(low / size[0]); tile <= std::floor(high / size[0]); ++tile) {
+  const double firstTile = std::floor(low / size[0]);
+  for (int step = 0; firstTile + step <= std::floor(high / size[0]); ++step) {
+    const double tile = firstTile + step;
     for (const PaintedStem &stem : painted) {
       const double column = tile * size[0] + stem[0].column;
       if (column < low || column >= high) {

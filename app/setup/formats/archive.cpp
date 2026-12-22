@@ -8,6 +8,7 @@
 #include <lucent/zip.h>
 
 #include <array>
+#include <fstream>
 #include <limits>
 #include <vector>
 
@@ -48,7 +49,8 @@ void unpackArchive(const std::filesystem::path &archive, const std::filesystem::
   if (name.ends_with(".zip")) {
     unzip(archive, target);
   } else if (name.ends_with(".7z")) {
-    sevenzip::extract(archive, target);
+    std::ifstream stream(archive, std::ios::binary);
+    sevenzip::extract(stream, target);
   } else {
     tar::extract(archive, target);
   }

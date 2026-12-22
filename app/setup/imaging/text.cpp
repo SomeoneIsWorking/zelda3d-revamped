@@ -128,6 +128,7 @@ void drawGzf(GameText &made, const std::string &path, View data, const Outline &
   const DrawnFont drawn = drawFont(outline, cells);
   const gzf::Font redrawn = font.redrawn(drawn.small);
   std::vector<Image> sheets;
+  sheets.reserve(font.sheets.size());
   for (const Image &sheet : font.sheets) {
     sheets.emplace_back(Size{sheet.size.width * outline.scale, sheet.size.height * outline.scale},
                         1);

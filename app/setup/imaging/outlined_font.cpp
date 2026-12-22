@@ -17,6 +17,7 @@ constexpr int kFill = 0xAA;
 constexpr int kEdge = 0x66;
 // The size the outline font is first drawn at, before it is fitted to a fill.
 constexpr int kTrial = 512;
+constexpr int kTrialMiddle = kTrial / 2;
 
 struct Shades {
   uint8_t edge = 0;
@@ -99,7 +100,7 @@ std::vector<Image> outlinedCells(const qbf::Font &font, const std::filesystem::p
       continue;
     }
     Image trial({kTrial * 2, kTrial * 2}, 1);
-    face.draw(trial, {kTrial / 2, kTrial / 2}, {&character->second, 1}, {255});
+    face.draw(trial, {kTrialMiddle, kTrialMiddle}, {&character->second, 1}, {255});
     const auto ink = inkBox(trial);
     if (!ink) {
       throw std::runtime_error("the outline font draws nothing for a glyph of the game's");

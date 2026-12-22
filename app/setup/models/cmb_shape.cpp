@@ -10,7 +10,7 @@ namespace {
 
 // OoT3D sign-extends a primitive's 16-bit index count into the draw's vertex count; whole
 // triangles.
-constexpr size_t kMostIndices = 0x7FFF / 3 * 3;
+constexpr size_t kMostIndices = size_t{0x7FFF} / 3 * 3;
 
 size_t above(size_t value, size_t by) {
   return (value + by - 1) / by;

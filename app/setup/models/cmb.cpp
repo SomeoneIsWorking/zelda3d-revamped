@@ -1,4 +1,5 @@
 #include "models/cmb.hpp"
+#include "base/present.hpp"
 #include "models/cmb_layout.hpp"
 
 #include <algorithm>
@@ -244,6 +245,10 @@ std::optional<Column> Model::vertices(const Shape &shape, Slice slice) const {
     }
   });
   return out;
+}
+
+Column Model::column(const Shape &shape, Slice slice) const {
+  return present(vertices(shape, slice), name + ": " + std::string(nameOf(slice)) + " by vertex");
 }
 
 Column Model::perVertex(const Shape &shape, Slice slice) const {

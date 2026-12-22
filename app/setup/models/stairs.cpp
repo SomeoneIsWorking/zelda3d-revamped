@@ -1,5 +1,7 @@
 #include "models/stairs.hpp"
 
+#include "base/present.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -70,7 +72,7 @@ Shape shapeOf(const cmb::Model &model, size_t index, const cmb::Model &source, s
     throw std::runtime_error(source.textures[texture].name + ": shape " + std::to_string(index) +
                              " has no positions or texture coordinates of its own");
   }
-  const cmb::Column positions = *model.vertices(shape, Slice::Position);
+  const cmb::Column positions = model.column(shape, Slice::Position);
   std::vector<cmb::Column> columns;
   Shape out{model, index, {}, {}, {}, model.triangles(shape), steps, source, texture};
   // Slices hold the vertices of every later shape too; the shape's own are the shortest run.
@@ -78,7 +80,7 @@ Shape shapeOf(const cmb::Model &model, size_t index, const cmb::Model &source, s
   for (const Slice slice : arrays) {
     if (slice != Slice::Position && slice != Slice::Normal) {
       out.extras.push_back(slice);
-      columns.push_back(*model.vertices(shape, slice));
+      columns.push_back(model.column(shape, slice));
       count = std::min(count, columns.back().size());
     }
   }
@@ -141,13 +143,18 @@ std::optional<size_t> Shape::slot(Slice slice) const {
   return std::nullopt;
 }
 
+size_t Shape::uvSlot() const {
+  return present(slot(Slice::Tex0), "texture coordinates in a stair shape");
+}
+
 bool Painted::clearsUnder(const Ramp & /*ramp*/) const {
   return true;
 }
 
 std::optional<std::vector<Face>> Painted::faces(const Shape &shape) const {
-  const size_t slot = shape.slot(Slice::Tex0).value();
+  const size_t slot = shape.uvSlot();
   std::vector<Vec2> uvs;
+  uvs.reserve(shape.packed.size());
   for (const Extra &extra : shape.packed) {
     uvs.push_back({extra.values[slot], extra.values[slot + 1]});
   }

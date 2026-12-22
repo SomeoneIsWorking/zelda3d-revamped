@@ -20,8 +20,9 @@ uint32_t bigEndian(View data, size_t at, size_t size) {
   return value;
 }
 
-void appendBigEndian(Bytes &out, uint32_t value, uint32_t size) {
-  for (uint32_t byte = size; byte-- != 0;) {
+// The value's lowest `Size` bytes.
+template <uint32_t Size> void appendBigEndian(Bytes &out, uint32_t value) {
+  for (uint32_t byte = Size; byte-- != 0;) {
     out.push_back(static_cast<uint8_t>(value >> (byte * 8U)));
   }
 }
@@ -50,9 +51,9 @@ std::vector<Record> parse(View patch) {
   return records;
 }
 
-Bytes apply(View patch, View code) {
+Bytes apply(std::span<const Record> records, View code) {
   Bytes out(code.begin(), code.end());
-  for (const auto &[offset, data] : parse(patch)) {
+  for (const auto &[offset, data] : records) {
     out.resize(std::max(out.size(), offset + data.size()));
     std::copy(data.begin(), data.end(), out.begin() + offset);
   }
@@ -71,8 +72,8 @@ Bytes build(std::span<const Record> records) {
       if (offset == kEndOffset) {
         throw std::runtime_error("ips: an offset reads as the end marker");
       }
-      appendBigEndian(out, static_cast<uint32_t>(offset), 3);
-      appendBigEndian(out, static_cast<uint32_t>(chunk.size()), 2);
+      appendBigEndian<3>(out, static_cast<uint32_t>(offset));
+      appendBigEndian<2>(out, static_cast<uint32_t>(chunk.size()));
       out.insert(out.end(), chunk.begin(), chunk.end());
     }
   }

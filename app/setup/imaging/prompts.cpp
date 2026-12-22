@@ -104,9 +104,8 @@ Image Prompts::lettering(Size size, std::u32string_view text, Colour colour, int
   const Size large = larger(size);
   stroke *= kSupersample;
   const auto file = kit_.path(kKeyFont);
-  const Edges trial =
-      Font(file, kTrialSize)
-          .inkOf(text, Anchor::AscenderLeft, stroke * kTrialSize / std::max(1, large.height));
+  const int trialStroke = stroke * kTrialSize / std::max(1, large.height);
+  const Edges trial = Font(file, kTrialSize).inkOf(text, Anchor::AscenderLeft, trialStroke);
   const int points =
       static_cast<int>(kTrialSize * std::min(large.width / (trial.right - trial.left),
                                              large.height / (trial.bottom - trial.top)));

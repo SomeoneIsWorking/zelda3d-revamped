@@ -52,7 +52,7 @@ std::pair<Bytes, std::vector<std::string>> clearedRoom(Bytes data, const std::re
                        {Slice::Position, Slice::Normal, Slice::Color, Slice::Tex0})) {
       continue;
     }
-    if (upright(*model.vertices(shape, Slice::Position), model.triangles(shape))) {
+    if (upright(model.column(shape, Slice::Position), model.triangles(shape))) {
       found.push_back(number);
       lines.push_back(name + " (mesh " + std::to_string(number) + "): dropped");
     }

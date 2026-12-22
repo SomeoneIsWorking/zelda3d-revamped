@@ -207,7 +207,7 @@ Worn wornIn(const cmb::Model &model, size_t texture) {
     if (!uvs) {
       continue;
     }
-    const cmb::Column positions = model.vertices(shape, Slice::Position).value();
+    const cmb::Column positions = model.column(shape, Slice::Position);
     for (const cmb::Triangle &corners : model.triangles(shape)) {
       const Vec3 at = positions.vec3(corners[0]);
       const Vec3 a = sub(positions.vec3(corners[1]), at);

@@ -253,6 +253,7 @@ std::vector<Polygon> wholeFaces(const std::vector<Corners> &triangles) {
 // The drawn ramps joined where they go on in one plane and paint.
 std::vector<Placed> joinedRamps(const std::vector<Ramp> &drawn) {
   std::vector<Polygon> outlines;
+  outlines.reserve(drawn.size());
   for (const Ramp &ramp : drawn) {
     outlines.emplace_back(ramp.positions.begin(), ramp.positions.end());
   }
@@ -287,6 +288,7 @@ std::optional<Bytes> steppedCollision(const zsi::Scene &scene, const std::vector
     }
   }
   std::vector<Polygon> sloped;
+  sloped.reserve(slopes.size());
   for (const size_t source : slopes) {
     sloped.push_back(cornersOf(scene, source));
   }
@@ -294,7 +296,7 @@ std::optional<Bytes> steppedCollision(const zsi::Scene &scene, const std::vector
     const zsi::Polygon &a = scene.polygons[slopes[i]];
     const zsi::Polygon &b = scene.polygons[slopes[j]];
     for (size_t corner = 0; corner < 3; ++corner) {
-      if (((a.corners[corner] ^ b.corners[corner]) & ~zsi::kVertexIndex) != 0) {
+      if (((uint32_t{a.corners[corner]} ^ b.corners[corner]) & ~uint32_t{zsi::kVertexIndex}) != 0) {
         return false;
       }
     }

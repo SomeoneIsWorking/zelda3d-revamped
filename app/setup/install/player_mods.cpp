@@ -8,7 +8,7 @@ namespace {
 
 namespace fs = std::filesystem;
 
-fs::path baseMod(const GameSet &set, const fs::path &mods, const fs::path &user, const Say &say) {
+fs::path baseMod(const GameSet &set, const fs::path &mods, const Say &say, const fs::path &user) {
   const BaseMod &base = set.base;
   try {
     return source_check::findFiles(mods, base.source, base.codePatch, base.digests);
@@ -28,9 +28,9 @@ PlayerMods playerMods(const GameSet &set, const fs::path &mods, const fs::path &
   if (fs::is_directory(mods)) {
     source_check::unpack(mods, say);
   }
-  PlayerMods found{.base = baseMod(set, mods, user, say), .textures = {}};
+  PlayerMods found{.base = baseMod(set, mods, say, user), .textures = {}};
   if (set.textures) {
-    found.textures = source_check::findPack(mods, set.textures->source, set.textures->folder,
+    found.textures = source_check::findPack(set.textures->folder, mods, set.textures->source,
                                             set.textures->digest);
   }
   return found;

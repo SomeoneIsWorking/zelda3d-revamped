@@ -115,7 +115,7 @@ Files Ncch::exefsFiles() const {
     refuse(image, "Its ExeFS is encrypted or has no .code first");
   }
   Files files;
-  for (size_t entry = 0; entry < 10 * 0x10; entry += 0x10) {
+  for (size_t entry = 0; entry < size_t{10} * 0x10; entry += 0x10) {
     const std::string file = trimmed(slice(header, entry, 8));
     const auto at = setup::read<uint32_t>(header, entry + 8);
     const auto size = setup::read<uint32_t>(header, entry + 12);

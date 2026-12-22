@@ -11,11 +11,6 @@ namespace z3d::setup {
 // A colour of an image's channels in order; one for a mask or grey, the rest unread.
 using Colour = std::array<uint8_t, 4>;
 
-struct Place {
-  int x = 0;
-  int y = 0;
-};
-
 [[nodiscard]] Image filled(Size size, int channels, Colour colour);
 
 // `box` of the image; 0 where it is outside.

@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <numbers>
 #include <stdexcept>
@@ -31,11 +32,12 @@ struct Pen {
   const Image *mask = nullptr;
 
   // Both ends inside.
-  void row(int left, int y, int right) const {
+  void row(Place from, int right) const {
+    const int y = from.y;
     if (y < 0 || y >= image.size.height) {
       return;
     }
-    for (int x = std::max(left, 0); x <= std::min(right, image.size.width - 1); ++x) {
+    for (int x = std::max(from.x, 0); x <= std::min(right, image.size.width - 1); ++x) {
       if (mask == nullptr || *mask->at(x, y) != 0) {
         std::copy_n(colour.begin(), image.channels, image.at(x, y));
       }
@@ -65,9 +67,9 @@ std::vector<Place> whole(std::span<const Point> points) {
 void thinLine(const Pen &pen, Place from, Place to) {
   if (from.y == to.y) {
     if (to.x > from.x) {
-      pen.row(from.x, from.y, to.x - 1);
+      pen.row(from, to.x - 1);
     } else if (from.x > to.x) {
-      pen.row(to.x + 1, from.y, from.x);
+      pen.row({to.x + 1, from.y}, from.x);
     }
     return;
   }
@@ -118,7 +120,7 @@ struct Edge {
 
 // Where `edge` crosses the row `y` that it ends in: a corner it shares with an edge before it goes
 // at most a pixel past where the two are in the next row, so a sharp corner has no long spike.
-float cornered(const std::vector<const Edge *> &edges, size_t index, int y) {
+float cornered(int y, const std::vector<const Edge *> &edges, size_t index) {
   const Edge &edge = *edges[index];
   const float x = edge.at(y);
   for (size_t before = 0; before < index; ++before) {
@@ -151,7 +153,7 @@ void fillEdges(const Pen &pen, const std::vector<Edge> &edges) {
     top = std::min(top, edge.top);
     bottom = std::max(bottom, edge.bottom);
     if (edge.top == edge.bottom) {
-      pen.row(edge.left, edge.top, edge.right);
+      pen.row({edge.left, edge.top}, edge.right);
     } else {
       sloped.push_back(&edge);
     }
@@ -169,14 +171,14 @@ void fillEdges(const Pen &pen, const std::vector<Edge> &edges) {
         // Twice where it ends above the shape's foot, so the row's pairs stay pairs.
         crossings.insert(crossings.end(), 2, edge.at(y));
       } else if (edge.endsAt(y) && edge.slope != 0) {
-        crossings.push_back(cornered(sloped, index, y));
+        crossings.push_back(cornered(y, sloped, index));
       } else {
         crossings.push_back(edge.at(y));
       }
     }
     std::sort(crossings.begin(), crossings.end());
     for (size_t index = 1; index < crossings.size(); index += 2) {
-      pen.row(roundedUp(crossings[index - 1]), y, roundedDown(crossings[index]));
+      pen.row({roundedUp(crossings[index - 1]), y}, roundedDown(crossings[index]));
     }
   }
 }
@@ -201,6 +203,7 @@ void wideLine(const Pen &pen, Place from, Place to, int width) {
                                       {to.x + rightX, to.y - rightY},
                                       {from.x + rightX, from.y - rightY}}};
   std::vector<Edge> edges;
+  edges.reserve(corners.size());
   for (size_t index = 0; index < corners.size(); ++index) {
     edges.emplace_back(corners[index], corners[(index + 1) % corners.size()]);
   }
@@ -237,7 +240,7 @@ void fillPolygon(const Pen &pen, const std::vector<Place> &points) {
 void fillBox(const Pen &pen, Place from, Place to) {
   for (int y = std::max(std::min(from.y, to.y), 0);
        y <= std::min(std::max(from.y, to.y), pen.image.size.height); ++y) {
-    pen.row(from.x, y, to.x);
+    pen.row({from.x, y}, to.x);
   }
 }
 
@@ -290,7 +293,7 @@ private:
 
 // A half-plane a x + b y + c >= 0, or what several clips leave together.
 struct Clip {
-  enum class Kind { Plane, All, Any } kind = Kind::Plane;
+  enum class Kind : uint8_t { Plane, All, Any } kind = Kind::Plane;
   double a = 0;
   double b = 0;
   double c = 0;
@@ -359,7 +362,7 @@ void fillEllipse(const Pen &pen, Place from, Place to, int width, const Clip *cl
   // From here on the box's middle is 0 and a pixel is 2.
   const auto draw = [&](int left, int y, int right) {
     const auto put = [&](int first, int last) {
-      pen.row(from.x + (first + across) / 2, from.y + (y + along) / 2,
+      pen.row({from.x + (first + across) / 2, from.y + (y + along) / 2},
               from.x + (last + across) / 2);
     };
     if (clip == nullptr) {
@@ -381,14 +384,15 @@ void fillEllipse(const Pen &pen, Place from, Place to, int width, const Clip *cl
     const int y = edge.y;
     const int right = edge.x;
     Place point;
-    while ((more = outer.next(point)) && point.y <= y) {
-    }
+    do {
+      more = outer.next(point);
+    } while (more && point.y <= y);
     if (more) {
       edge = point;
     }
     int inside = left;
     bool within = false;
-    while ((within = inner.next(point)) && point.y <= y) {
+    for (within = inner.next(point); within && point.y <= y; within = inner.next(point)) {
       inside = point.x;
     }
     left = within ? point.x : middle;
@@ -435,9 +439,9 @@ void fillSlice(const Pen &pen, Place from, Place to, Angles angles) {
 }
 
 // The clip of an arc whose ends are square to the ellipse, for one at least as wide as high.
-Clip arcClip(int across, int along, Angles angles) {
-  const double a = across;
-  const double b = along;
+Clip arcClip(Size axes, Angles angles) {
+  const double a = axes.width;
+  const double b = axes.height;
   const float first = angles.from;
   const float last = angles.to;
   const Clip begin{Clip::Kind::Plane,
@@ -496,18 +500,18 @@ void drawArc(const Pen &pen, Place from, Place to, Angles angles, int width) {
   const int across = to.x - from.x;
   const int along = to.y - from.y;
   if (across >= along) {
-    const Clip clip = arcClip(across, along, angles);
+    const Clip clip = arcClip({across, along}, angles);
     fillEllipse(pen, from, to, width, &clip);
     return;
   }
-  Clip clip = arcClip(along, across, normalized({90 - angles.to, 90 - angles.from}));
+  Clip clip = arcClip({along, across}, normalized({90 - angles.to, 90 - angles.from}));
   mirror(clip);
   fillEllipse(pen, from, to, width, &clip);
 }
 
-// An outline the inside does not already cover.
-bool outlined(const Paint &paint) {
-  return paint.outline && paint.outline != paint.fill && paint.width != 0;
+// The outline's colour; none for one the inside already covers.
+std::optional<Colour> outlined(const Paint &paint) {
+  return paint.outline != paint.fill && paint.width != 0 ? paint.outline : std::nullopt;
 }
 
 } // namespace
@@ -520,7 +524,8 @@ void drawPolygon(Image &image, std::span<const Point> points, const Paint &paint
   if (paint.fill) {
     fillPolygon({image, *paint.fill}, places);
   }
-  if (!outlined(paint)) {
+  const auto outline = outlined(paint);
+  if (!outline) {
     return;
   }
   // Inside the shape only: a line about each side, twice as wide, cut to it.
@@ -528,7 +533,7 @@ void drawPolygon(Image &image, std::span<const Point> points, const Paint &paint
   if (paint.width > 1) {
     fillPolygon({shape, {255}}, places);
   }
-  const Pen pen{image, *paint.outline, paint.width > 1 ? &shape : nullptr};
+  const Pen pen{image, *outline, paint.width > 1 ? &shape : nullptr};
   for (size_t index = 0; index < places.size(); ++index) {
     const Place next = places[(index + 1) % places.size()];
     if (paint.width == 1) {
@@ -545,15 +550,16 @@ void drawRectangle(Image &image, Edges box, const Paint &paint) {
   if (paint.fill) {
     fillBox({image, *paint.fill}, from, to);
   }
-  if (!outlined(paint)) {
+  const auto outline = outlined(paint);
+  if (!outline) {
     return;
   }
-  const Pen pen{image, *paint.outline};
+  const Pen pen{image, *outline};
   const int top = std::min(from.y, to.y);
   const int bottom = std::max(from.y, to.y);
   for (int inset = 0; inset < paint.width; ++inset) {
-    pen.row(from.x, top + inset, to.x);
-    pen.row(from.x, bottom - inset, to.x);
+    pen.row({from.x, top + inset}, to.x);
+    pen.row({from.x, bottom - inset}, to.x);
     for (const int x : {to.x - inset, from.x + inset}) {
       thinLine(pen, {x, top + paint.width}, {x, bottom - paint.width + 1});
     }
@@ -566,8 +572,8 @@ void drawEllipse(Image &image, Edges box, const Paint &paint) {
   if (paint.fill) {
     fillEllipse({image, *paint.fill}, from, to, to.x - from.x + to.y - from.y);
   }
-  if (outlined(paint)) {
-    fillEllipse({image, *paint.outline}, from, to, paint.width);
+  if (const auto outline = outlined(paint)) {
+    fillEllipse({image, *outline}, from, to, paint.width);
   }
 }
 
@@ -634,8 +640,8 @@ void drawRoundedRectangle(Image &image, Edges box, double radius, const Paint &p
       fillFrom({right - corner, top + inner}, {right, bottom - inner});
     }
   }
-  if (outlined(paint)) {
-    const Pen pen{image, *paint.outline};
+  if (const auto outline = outlined(paint)) {
+    const Pen pen{image, *outline};
     const auto fillFrom = [&](Point from, Point to) {
       fillBox(pen, whole(from), whole(to));
     };

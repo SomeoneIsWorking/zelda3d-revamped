@@ -99,7 +99,7 @@ void lay(Image &image, const Image &piece, Place at) {
 }
 
 Image composite(const Image &over, const Image &under, const Image &mask) {
-  requireSame(over.size == under.size);
+  requireSame(over.size == under.size && mask.size == under.size);
   Image out = under;
   paste(out, over, {}, mask);
   return out;

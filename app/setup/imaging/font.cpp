@@ -1,6 +1,7 @@
 #include "imaging/font.hpp"
 
 #include "base/file.hpp"
+#include "base/whole.hpp"
 #include "imaging/arithmetic.hpp"
 #include "imaging/kerning.hpp"
 
@@ -31,7 +32,7 @@ void check(FT_Error error, const char *what) {
 
 // FreeType's 64ths of a pixel to whole ones.
 int pixels(FT_Pos value) {
-  return static_cast<int>((value + 32) >> 6);
+  return static_cast<int>(floorDiv(value + 32, 64));
 }
 
 // Whether the character only says how text breaks, joins or runs, and is not shown (Unicode's
@@ -114,9 +115,11 @@ struct Font::Face {
   [[nodiscard]] std::vector<Placed> layout(std::u32string_view text) const {
     std::vector<Placed> out;
     // The kerning in 64ths as HarfBuzz scales it: by the em's own whole size, halves up.
+    constexpr int64_t kOne = 0x10000;
+    constexpr int64_t kHalf = kOne / 2;
     const int64_t em = face->units_per_EM;
-    const int64_t size = (face->size->metrics.x_scale * em + (1 << 15)) >> 16;
-    const int64_t scale = (size << 16) / em;
+    const int64_t size = floorDiv(face->size->metrics.x_scale * em + kHalf, kOne);
+    const int64_t scale = size * kOne / em;
     for (const char32_t character : text) {
       if (unseen(character)) {
         continue;
@@ -125,9 +128,10 @@ struct Font::Face {
       FT_Fixed advance = 0;
       check(FT_Get_Advance(face, index, FT_LOAD_NO_HINTING, &advance), "a glyph without a width");
       if (!out.empty()) {
-        out.back().advance += (kerning.between(out.back().index, index) * scale + (1 << 15)) >> 16;
+        out.back().advance += static_cast<FT_Pos>(
+            floorDiv(kerning.between(out.back().index, index) * scale + kHalf, kOne));
       }
-      out.push_back({index, (advance + (1 << 9)) >> 10});
+      out.push_back({index, static_cast<FT_Pos>(floorDiv(advance + 512, 1024))});
     }
     return out;
   }
@@ -181,11 +185,13 @@ void Font::Face::draw(Image &image, Point at, std::u32string_view text, Colour c
               extent.top - extent.bottom + static_cast<int>(std::ceil(room + fractionY))},
              1);
   // The ink's own corner, which hinting may leave inside the box's.
+  const auto drawing =
+      static_cast<FT_Int32>(static_cast<uint32_t>(flags) | uint32_t{FT_LOAD_RENDER});
   FT_Pos pen = 0;
   int left = 0;
   int top = 0;
   for (const auto &[index, advance] : glyphs) {
-    check(FT_Load_Glyph(face, index, flags | FT_LOAD_RENDER), "a glyph that does not draw");
+    check(FT_Load_Glyph(face, index, drawing), "a glyph that does not draw");
     left = std::min(left, face->glyph->bitmap_left + pixels(pen));
     top = std::max(top, face->glyph->bitmap_top);
     pen += advance;
@@ -198,7 +204,8 @@ void Font::Face::draw(Image &image, Point at, std::u32string_view text, Colour c
         FT_Stroker made = nullptr;
         if (stroke != 0) {
           check(FT_Stroker_New(library, &made), "no stroker");
-          FT_Stroker_Set(made, stroke * 64, FT_STROKER_LINECAP_ROUND, FT_STROKER_LINEJOIN_ROUND, 0);
+          FT_Stroker_Set(made, FT_Fixed{stroke} * 64, FT_STROKER_LINECAP_ROUND,
+                         FT_STROKER_LINEJOIN_ROUND, 0);
         }
         return made;
       }(),
@@ -248,13 +255,13 @@ std::u32string characters(std::string_view utf8) {
                      : lead < 0xF0 ? 2
                      : lead < 0xF5 ? 3
                                    : -1;
-    char32_t character = more == 0 ? lead : lead & (0x3F >> std::max(more, 0));
+    char32_t character = more <= 0 ? lead : lead & (0x3FU >> static_cast<uint32_t>(more));
     for (int left = more; left > 0; --left) {
       const auto next = at < utf8.size() ? static_cast<uint8_t>(utf8[at++]) : uint8_t{0};
-      if ((next & 0xC0) != 0x80) {
+      if ((next & 0xC0U) != 0x80U) {
         throw std::invalid_argument("text that is not UTF-8");
       }
-      character = character << 6 | (next & 0x3FU);
+      character = (character << 6U) | (next & 0x3FU);
     }
     if (more < 0) {
       throw std::invalid_argument("text that is not UTF-8");

@@ -1,9 +1,12 @@
 #include "models/stair_ramps.hpp"
 
+#include "base/present.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <limits>
 #include <map>
+#include <string_view>
 
 namespace z3d::setup::stairs {
 namespace {
@@ -172,12 +175,15 @@ std::optional<Vec3> Ramp::weights(double x, double z) const {
   return Vec3{wa, wb, 1 - wa - wb};
 }
 
+// What a ramp lacks where it stands upright.
+constexpr std::string_view kShares = "place on a ramp seen from above";
+
 double Ramp::height(double x, double z) const {
-  return dot(weights(x, z).value(), {positions[0][1], positions[1][1], positions[2][1]});
+  return dot(present(weights(x, z), kShares), {positions[0][1], positions[1][1], positions[2][1]});
 }
 
 Vec2 Ramp::uv(double x, double z) const {
-  const Vec3 w = weights(x, z).value();
+  const Vec3 w = present(weights(x, z), kShares);
   return {dot(w, {uvs[0][0], uvs[1][0], uvs[2][0]}), dot(w, {uvs[0][1], uvs[1][1], uvs[2][1]})};
 }
 
@@ -217,13 +223,15 @@ Ramp::Cut Ramp::cut(const Polygon &polygon) const {
 std::vector<std::pair<cmb::Triangle, Ramp>> shapeRamps(const cmb::Model &model, size_t shape,
                                                        const Profile &steps, double rise) {
   const cmb::Shape &drawn = model.shapes.at(shape);
-  const cmb::Column stored = model.vertices(drawn, Slice::Position).value();
-  const cmb::Column coordinates = model.vertices(drawn, Slice::Tex0).value();
+  const cmb::Column stored = model.column(drawn, Slice::Position);
+  const cmb::Column coordinates = model.column(drawn, Slice::Tex0);
   std::vector<Vec3> positions;
+  positions.reserve(stored.size());
   for (size_t i = 0; i < stored.size(); ++i) {
     positions.push_back(stored.vec3(i));
   }
   std::vector<Vec2> uvs;
+  uvs.reserve(coordinates.size());
   for (size_t i = 0; i < coordinates.size(); ++i) {
     uvs.push_back(coordinates.vec2(i));
   }

@@ -145,7 +145,7 @@ void addNotes(Markups &messages, const json::Value &entry, const Symbols &symbol
 
 } // namespace
 
-MenuText::MenuText(const Kit &kit, std::string_view game, View code, ReadGame read) {
+MenuText::MenuText(const Kit &kit, std::string_view game, View code, const ReadGame &read) {
   const std::string file = "patch/" + std::string(game) + "/menu_text.json";
   if (!kit.has(file)) {
     return;

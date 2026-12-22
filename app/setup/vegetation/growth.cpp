@@ -82,9 +82,16 @@ Cell cellOf(const Vec3 &point, double side) {
   return cell;
 }
 
-// Calls visit(value) for what the cells from `low` to `high` hold, until it returns true.
+// The cells from `low` to `high`, both inside.
+struct CellBox {
+  Cell low{};
+  Cell high{};
+};
+
+// Calls visit(value) for what the box's cells hold, until it returns true.
 template <typename Value, typename Visit>
-bool anyIn(const Cells<Value> &cells, const Cell &low, const Cell &high, const Visit &visit) {
+bool anyIn(const Cells<Value> &cells, const CellBox &box, const Visit &visit) {
+  const auto &[low, high] = box;
   for (int64_t x = low[0]; x <= high[0]; ++x) {
     for (int64_t y = low[1]; y <= high[1]; ++y) {
       for (int64_t z = low[2]; z <= high[2]; ++z) {
@@ -100,8 +107,10 @@ bool anyIn(const Cells<Value> &cells, const Cell &low, const Cell &high, const V
 
 template <typename Value, typename Visit>
 bool anyAround(const Cells<Value> &cells, const Cell &cell, const Visit &visit) {
-  return anyIn(cells, {cell[0] - 1, cell[1] - 1, cell[2] - 1},
-               {cell[0] + 1, cell[1] + 1, cell[2] + 1}, visit);
+  return anyIn(
+      cells,
+      CellBox{{cell[0] - 1, cell[1] - 1, cell[2] - 1}, {cell[0] + 1, cell[1] + 1, cell[2] + 1}},
+      visit);
 }
 
 // A place on a triangle, and its share of each corner.
@@ -250,7 +259,7 @@ public:
     return stems_;
   }
 
-  void grow(const StemPoint &start, Vec3 heading, size_t depth, int steps) {
+  void grow(const StemPoint &start, size_t depth, Vec3 heading, int steps) {
     Stem stem{start};
     StemPoint node = start;
     for (int step = 0; step < steps; ++step) {
@@ -276,7 +285,7 @@ public:
         const double way = eitherSide(pick_);
         const double side = way * pick_.uniform(45 * kDegree, 95 * kDegree);
         const Vec3 away = turned(heading, node.normal, side);
-        grow(node, away, depth + 1, drawn(pick_, kBranchSteps));
+        grow(node, depth + 1, away, drawn(pick_, kBranchSteps));
       }
     }
     if (stem.size() > 1) {
@@ -379,7 +388,7 @@ void cover(Grower &grower, const Surface &surface, PythonRandom &pick) {
     const StemPoint start = surface.at(first[index].face, first[index].place);
     const Vec3 up = tangent(kUp, start.normal).value_or(Vec3{1.0, 0.0, 0.0});
     const double turn = pick.uniform(-std::numbers::pi, std::numbers::pi);
-    grower.grow(start, turned(up, start.normal, turn), 0, drawn(pick, kBranchSteps));
+    grower.grow(start, 0, turned(up, start.normal, turn), drawn(pick, kBranchSteps));
     for (; counted < grower.stems().size(); ++counted) {
       for (const StemPoint &node : grower.stems()[counted]) {
         anyAround(waiting, cellOf(node.point, kCoverReach), [&](size_t other) {
@@ -422,7 +431,7 @@ std::vector<Instance> grownIvy(std::span<const Face> faces, std::string_view see
     const Vec3 up = tangent(kUp, start.normal).value_or(Vec3{1.0, 0.0, 0.0});
     const double lean = pick.uniform(-0.6, 0.6);
     const double turn = lean + (pick.random() < kTrailDown ? std::numbers::pi : 0.0);
-    grower.grow(start, turned(up, start.normal, turn), 0, drawn(pick, kMainSteps));
+    grower.grow(start, 0, turned(up, start.normal, turn), drawn(pick, kMainSteps));
   }
   cover(grower, surface, pick);
   return leavedIvy(grower.stems(), pick);

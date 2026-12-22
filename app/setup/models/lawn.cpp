@@ -1,5 +1,6 @@
 #include "models/lawn.hpp"
 
+#include "base/present.hpp"
 #include "base/python_random.hpp"
 #include "base/work.hpp"
 #include "formats/etc1.hpp"
@@ -71,7 +72,7 @@ std::vector<size_t> grassGround(const cmb::Model &model) {
     const auto mean = ground::meanColour(model, texture);
     if (mean && (*mean)[1] > kGreen * (*mean)[0] && (*mean)[1] > kGreen * (*mean)[2] &&
         ground::repeats(model, texture) &&
-        ground::floor(*model.vertices(shape, Slice::Position), model.triangles(shape))) {
+        ground::floor(model.column(shape, Slice::Position), model.triangles(shape))) {
       out.push_back(number);
     }
   }
@@ -106,8 +107,8 @@ void blade(cmb::Columns &out, PythonRandom &pick, const Vec3 &root, double heigh
   const Vec2 side{std::cos(facing), std::sin(facing)};
   const double lean = height * drawn(pick, kLean);
   const double toward = pick.uniform(0, 2 * pi);
-  const auto corner = [&](double x, double y, double z, double shade) {
-    out.at(Slice::Position).push({x, y, z});
+  const auto corner = [&](const Vec3 &at, double shade) {
+    out.at(Slice::Position).push(at);
     if (const auto colours = out.find(Slice::Color); colours != out.end()) {
       const double grey = std::min(1.0, kMarkerGrey * shade);
       colours->second.push({grey, grey, grey, 1.0});
@@ -117,9 +118,9 @@ void blade(cmb::Columns &out, PythonRandom &pick, const Vec3 &root, double heigh
     }
     out.at(Slice::Tex0).push({0.5, 0.5});
   };
-  corner(root[0] - side[0] * half, root[1], root[2] - side[1] * half, kRootShade);
-  corner(root[0] + side[0] * half, root[1], root[2] + side[1] * half, kRootShade);
-  corner(root[0] + std::cos(toward) * lean, root[1] + height, root[2] + std::sin(toward) * lean,
+  corner({root[0] - side[0] * half, root[1], root[2] - side[1] * half}, kRootShade);
+  corner({root[0] + side[0] * half, root[1], root[2] + side[1] * half}, kRootShade);
+  corner({root[0] + std::cos(toward) * lean, root[1] + height, root[2] + std::sin(toward) * lean},
          kRootShade + (kTipShade - kRootShade));
 }
 
@@ -143,10 +144,11 @@ std::vector<Tuft> tufts(View room, std::string_view seed) {
   for (const size_t number : grassGround(*model)) {
     const cmb::Mesh &mesh = model->meshes[number];
     const cmb::Shape &shape = model->shapes[mesh.shape];
-    const cmb::Column positions = *model->vertices(shape, Slice::Position);
+    const cmb::Column positions = model->column(shape, Slice::Position);
     const auto colours = model->vertices(shape, Slice::Color);
-    const Vec3 mean =
-        *ground::meanColour(*model, model->textures[static_cast<size_t>(model->textureOf(mesh))]);
+    const Vec3 mean = present(
+        ground::meanColour(*model, model->textures[static_cast<size_t>(model->textureOf(mesh))]),
+        "colour of a lawn's texture");
     // The faces to stand on, and their areas seen from above, added up one after the other.
     std::vector<cmb::Triangle> faces;
     std::vector<double> sums;
@@ -237,7 +239,7 @@ Bytes table(const std::vector<Tuft> &tufts, std::string_view seed) {
 }
 
 Bytes marker(View room) {
-  const cmb::Model model = firstModel(room).value();
+  const cmb::Model model = present(firstModel(room), "model in a room with a lawn");
   const size_t number = grassGround(model).at(0);
   const cmb::Mesh &mesh = model.meshes[number];
   cmb::Part part{number,
@@ -258,14 +260,14 @@ Bytes marker(View room) {
   const uint32_t format = model.textures[static_cast<size_t>(model.textureOf(mesh))].format;
   const Bytes white = etc1::encode(Image({kFlatSide, kFlatSide}, 4, 255), format == pica::kEtc1A4);
   return cmb::Model::parse(model.alone({std::move(part)}))
-      .withImage(0, kFlatSide, kFlatSide, 1, white);
+      .withImage(0, {kFlatSide, kFlatSide}, 1, white);
 }
 
 Lawns lawns(const Files &rooms, const std::map<std::string, int> &ids) {
   using Room = Files::value_type;
   std::map<std::string, std::vector<const Room *>> scenes;
   for (const Room &room : rooms) {
-    scenes[zsi::sceneOf(room.first).value()].push_back(&room);
+    scenes[zsi::sceneOfRoom(room.first)].push_back(&room);
   }
   const std::vector<Laid> laid = each(scenes, [](const auto &scene) {
     Laid made;

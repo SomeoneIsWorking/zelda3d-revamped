@@ -60,9 +60,12 @@ std::optional<VineNames> vineNames(const GameSet &set) {
                    .moss = pattern(set.stems)};
 }
 
+struct Changed {
+  const Files &files;
+};
 // `changed`'s files in place of `files`' own.
-Files with(Files files, const Files &changed) {
-  for (const auto &[path, data] : changed) {
+Files with(Files files, Changed changed) {
+  for (const auto &[path, data] : changed.files) {
     files.insert_or_assign(path, data);
   }
   return files;
@@ -86,7 +89,7 @@ template <typename Change> Files changedRooms(const Files &rooms, const Change &
 Files faded(const Files &rooms) {
   std::map<std::string, Files> scenes;
   for (const auto &[path, data] : rooms) {
-    scenes[*zsi::sceneOf(path)].emplace(path, data);
+    scenes[zsi::sceneOfRoom(path)].emplace(path, data);
   }
   Files changed;
   for (ground::Faded &scene : each(scenes, [](const auto &named) {
@@ -119,16 +122,17 @@ Files cleared(const Cards &cards, const Files &rooms) {
     });
   }
   if (cards.moss) {
-    changed = with(changed, changedRooms(with(rooms, changed), [&](const Bytes &room) {
-                     return vegetation::cutMoss(room, *cards.moss);
-                   }));
+    const Files cut = changedRooms(with(rooms, {changed}), [&](const Bytes &room) {
+      return vegetation::cutMoss(room, *cards.moss);
+    });
+    changed = with(std::move(changed), {cut});
   }
   return changed;
 }
 
 // A layer's stepped rooms with the rest of what a set does to a room: the ground fades after the
 // stairs, in what room they leave.
-Files finished(const Cards &cards, const Files &floors, Files stepped) {
+Files finished(Files stepped, const Cards &cards, const Files &floors) {
   std::set<std::string> scenes;
   Files rooms;
   for (const auto &[path, data] : stepped) {
@@ -140,7 +144,7 @@ Files finished(const Cards &cards, const Files &floors, Files stepped) {
   // A scene's rooms fade against each other, the unstepped ones too.
   Files whole;
   for (const auto &[path, data] : floors) {
-    if (scenes.contains(*zsi::sceneOf(path))) {
+    if (scenes.contains(zsi::sceneOfRoom(path))) {
       const auto changed = rooms.find(path);
       whole.emplace(path, changed != rooms.end() ? changed->second : data);
     }
@@ -150,8 +154,8 @@ Files finished(const Cards &cards, const Files &floors, Files stepped) {
       room->second = data;
     }
   }
-  rooms = with(rooms, cleared(cards, rooms));
-  return with(std::move(stepped), rooms);
+  rooms = with(rooms, {cleared(cards, rooms)});
+  return with(std::move(stepped), {rooms});
 }
 
 } // namespace
@@ -169,9 +173,9 @@ SetRooms setRooms(const Kit &kit, const GameSet &set, const GameFiles &files,
   }
   SetRooms made;
   made.files = mapped(rooms);
-  const Files floors = with(rooms, made.files);
-  made.files = with(made.files, faded(floors));
-  made.files = with(made.files, cleared(cards, with(rooms, made.files)));
+  const Files floors = with(rooms, {made.files});
+  made.files = with(made.files, {faded(floors)});
+  made.files = with(made.files, {cleared(cards, with(rooms, {made.files}))});
   if (!set.grass && !vines && !set.stairs) {
     return made;
   }
@@ -182,9 +186,9 @@ SetRooms setRooms(const Kit &kit, const GameSet &set, const GameFiles &files,
     stairs::StoneTextures stone(pack, readPng(kit.glyph("stairs", "stone")));
     const std::vector<StairsLayer> layers = stairsLayers(kit, set.game->name, stone);
     const std::regex named(*set.stairs, std::regex::ECMAScript | std::regex::icase);
-    std::vector<Files> stepped = steppedRooms(floors, scenes, named, paints, layers, rules, ids);
+    std::vector<Files> stepped = steppedRooms(floors, named, scenes, paints, layers, rules, ids);
     for (size_t layer = 0; layer < layers.size(); ++layer) {
-      made.stairs.emplace(layers[layer].folder, finished(cards, floors, std::move(stepped[layer])));
+      made.stairs.emplace(layers[layer].folder, finished(std::move(stepped[layer]), cards, floors));
     }
     made.stone = stone.packImages();
   }
@@ -196,7 +200,7 @@ SetRooms setRooms(const Kit &kit, const GameSet &set, const GameFiles &files,
   vegetation::IvyFiles ivy;
   if (vines) {
     // The vines grow over the climbable patches' triangles alone; the game draws its cards whole.
-    const Files climbing = with(rooms, vegetation::patchRooms(rooms, scenes, *vines));
+    const Files climbing = with(rooms, {vegetation::patchRooms(rooms, *vines, scenes)});
     ivy = vegetation::ivyFiles(climbing, *vines, ids);
     made.files.merge(ivy.files);
     if (pack != nullptr && !ivy.ivy.empty()) {

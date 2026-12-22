@@ -3,6 +3,7 @@
 #include "base/file.hpp"
 
 #include <stdexcept>
+#include <utility>
 
 namespace z3d::setup::json {
 namespace {
@@ -17,7 +18,7 @@ template <typename T> const T &wanted(const T *found, std::string_view kind) {
 template <typename T, typename Read>
 T memberOr(const Value &object, std::string_view key, T otherwise, const Read &read) {
   const Value *found = object.find(key);
-  return found == nullptr ? otherwise : T(read(*found));
+  return found == nullptr ? std::move(otherwise) : T(read(*found));
 }
 
 } // namespace

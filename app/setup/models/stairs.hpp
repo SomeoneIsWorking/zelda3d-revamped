@@ -37,6 +37,8 @@ struct Shape {
 
   // Where an attribute starts in a packed extra; none when the shape has none.
   [[nodiscard]] std::optional<size_t> slot(cmb::Slice slice) const;
+  // The texture coordinates' start, which every stair shape has.
+  [[nodiscard]] size_t uvSlot() const;
 };
 
 // A collision triangle's part over a ramp.

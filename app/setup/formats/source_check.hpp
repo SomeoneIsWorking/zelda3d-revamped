@@ -50,9 +50,9 @@ void unpack(const std::filesystem::path &folder, const Say &say);
 // The texture pack called `named` under `folder`, as findFolder finds it, or none when the folder
 // holds no texture pack of that name: a pack is the player's choice, and a set is made without one.
 // Another folder of the name (a base mod's own) is no pack.
-[[nodiscard]] std::optional<std::filesystem::path> findPack(const std::filesystem::path &folder,
+[[nodiscard]] std::optional<std::filesystem::path> findPack(std::string_view named,
+                                                            const std::filesystem::path &folder,
                                                             const Source &source,
-                                                            std::string_view named,
                                                             std::string_view expected);
 
 } // namespace source_check

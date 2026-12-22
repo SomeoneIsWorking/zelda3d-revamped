@@ -9,11 +9,12 @@ namespace {
 
 // The table's numbers have their high byte first.
 uint16_t word(View table, size_t at) {
-  return static_cast<uint16_t>(read<uint8_t>(table, at) << 8 | read<uint8_t>(table, at + 1));
+  return static_cast<uint16_t>((uint32_t{read<uint8_t>(table, at)} << 8U) |
+                               read<uint8_t>(table, at + 1));
 }
 
 uint32_t tag(View table, size_t at) {
-  return uint32_t{word(table, at)} << 16 | word(table, at + 2);
+  return (uint32_t{word(table, at)} << 16U) | word(table, at + 2);
 }
 
 constexpr uint32_t kKern = 0x6B65726E; // "kern"
@@ -21,6 +22,7 @@ constexpr uint16_t kPairs = 2;
 constexpr uint16_t kExtension = 9;
 // Value records: which of eight numbers they hold, the pen's move across being the third.
 constexpr uint16_t kAdvance = 0x0004;
+constexpr uint16_t kBeforeAdvance = kAdvance - 1;
 
 size_t valueSize(uint16_t format) {
   return static_cast<size_t>(std::popcount(format)) * 2;
@@ -30,11 +32,11 @@ int advanceOf(View table, size_t at, uint16_t format) {
   if ((format & kAdvance) == 0) {
     return 0;
   }
-  return static_cast<int16_t>(word(table, at + valueSize(format & (kAdvance - 1))));
+  return static_cast<int16_t>(word(table, at + valueSize(format & kBeforeAdvance)));
 }
 
 // The ranges of three words, start and end and a value, that classes and coverages share.
-std::optional<std::pair<uint16_t, uint16_t>> inRanges(View table, size_t at, uint32_t glyph) {
+std::optional<std::pair<uint16_t, uint16_t>> inRanges(uint32_t glyph, View table, size_t at) {
   const uint16_t count = word(table, at);
   for (uint16_t index = 0; index < count; ++index) {
     const size_t range = at + 2 + size_t{index} * 6;
@@ -55,7 +57,7 @@ std::optional<uint32_t> covered(View table, size_t at, uint32_t glyph) {
     }
     return std::nullopt;
   }
-  const auto range = inRanges(table, at + 2, glyph);
+  const auto range = inRanges(glyph, table, at + 2);
   return range ? std::optional(range->second + glyph - range->first) : std::nullopt;
 }
 
@@ -66,7 +68,7 @@ uint16_t classOf(View table, size_t at, uint32_t glyph) {
                ? word(table, at + 6 + size_t{glyph - first} * 2)
                : uint16_t{0};
   }
-  const auto range = inRanges(table, at + 2, glyph);
+  const auto range = inRanges(glyph, table, at + 2);
   return range ? range->second : uint16_t{0};
 }
 

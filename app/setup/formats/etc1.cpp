@@ -36,17 +36,23 @@ void check(Size size) {
   }
 }
 
-// Calls work(x, y, block) with each block's left top texel, in the order the blocks are held.
+// Calls work(corner, block) with each block's left top texel, in the order the blocks are held.
 template <typename Work> void eachBlock(Size size, const Work &work) {
   const int across = size.width / 8;
   forEach(static_cast<size_t>(size.height / 8), [&](size_t row) {
     size_t block = row * static_cast<size_t>(across) * 4;
     for (int tile = 0; tile < across; ++tile) {
       for (int quarter = 0; quarter < 4; ++quarter) {
-        work(tile * 8 + quarter % 2 * 4, static_cast<int>(row) * 8 + quarter / 2 * 4, block++);
+        work(Place{tile * 8 + quarter % 2 * 4, static_cast<int>(row) * 8 + quarter / 2 * 4},
+             block++);
       }
     }
   });
+}
+
+// A channel of 5 bits as one of 8, its high bits repeated below it.
+int widened(uint32_t five) {
+  return static_cast<int>((five << 3U) | (five >> 2U));
 }
 
 std::array<Colour, 2> colours(uint64_t word) {
@@ -59,9 +65,9 @@ std::array<Colour, 2> colours(uint64_t word) {
     }
     const int first = bits(word, kColours[0][c] - 1, 0x1F);
     const int delta = bits(word, kColours[1][c], 7);
-    const int second = (first + (delta >= 4 ? delta - 8 : delta)) & 0x1F;
-    out[0][c] = (first << 3) | (first >> 2);
-    out[1][c] = (second << 3) | (second >> 2);
+    const int second = first + (delta >= 4 ? delta - 8 : delta);
+    out[0][c] = widened(static_cast<uint32_t>(first));
+    out[1][c] = widened(static_cast<uint32_t>(second) & 0x1FU);
   }
   return out;
 }
@@ -121,7 +127,8 @@ Half encodedHalf(const std::array<Colour, 16> &texels, size_t which, bool flip) 
         }
       }
       total += least;
-      chosen |= ((option & 1U) << member) | ((option >> 1U) << (member + 16));
+      const auto place = static_cast<uint32_t>(member);
+      chosen |= ((option & 1U) << place) | ((option >> 1U) << (place + 16U));
     }
     if (total < out.error) {
       out.error = total;
@@ -154,7 +161,7 @@ Image decode(View data, Size size, bool alpha) {
   const auto blocks = static_cast<size_t>(size.width) * static_cast<size_t>(size.height) / 16;
   const View held = slice(data, 0, blocks * stride);
   Image image(size, 4);
-  eachBlock(size, [&](int left, int top, size_t block) {
+  eachBlock(size, [&](Place corner, size_t block) {
     const size_t at = block * stride;
     const uint64_t alphas = alpha ? read<uint64_t>(held, at) : ~uint64_t{0};
     const auto word = read<uint64_t>(held, at + stride - 8);
@@ -166,7 +173,7 @@ Image decode(View data, Size size, bool alpha) {
       const auto table = static_cast<size_t>(bits(word, kTables[which], 7));
       const int size1 = kModifiers[table][static_cast<size_t>(bits(word, index, 1))];
       const int modifier = bits(word, index + 16, 1) != 0 ? -size1 : size1;
-      uint8_t *out = image.at(left + texel / 4, top + texel % 4);
+      uint8_t *out = image.at(corner.x + texel / 4, corner.y + texel % 4);
       for (size_t c = 0; c < 3; ++c) {
         out[c] = static_cast<uint8_t>(std::clamp(base[which][c] + modifier, 0, 255));
       }
@@ -183,13 +190,13 @@ Bytes encode(const Image &image, bool alpha) {
   }
   const size_t stride = alpha ? 16 : 8;
   Bytes out(image.pixels.size() / 4 / 16 * stride);
-  eachBlock(image.size, [&](int left, int top, size_t block) {
+  eachBlock(image.size, [&](Place corner, size_t block) {
     std::array<Colour, 16> texels{};
     uint64_t alphas = 0;
     for (int texel = 0; texel < 16; ++texel) {
-      const uint8_t *from = image.at(left + texel / 4, top + texel % 4);
+      const uint8_t *from = image.at(corner.x + texel / 4, corner.y + texel % 4);
       texels[static_cast<size_t>(texel)] = {from[0], from[1], from[2]};
-      alphas |= static_cast<uint64_t>((from[3] + 8) / 17) << (texel * 4);
+      alphas |= static_cast<uint64_t>((from[3] + 8) / 17) << (static_cast<uint32_t>(texel) * 4U);
     }
     const size_t at = block * stride;
     if (alpha) {

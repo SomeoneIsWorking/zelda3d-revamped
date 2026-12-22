@@ -29,8 +29,8 @@ constexpr double kSameRun = 1.5;
 constexpr std::array<std::pair<size_t, size_t>, 3> kSides{{{0, 1}, {1, 2}, {2, 0}}};
 
 // The share of shared edges whose two sides run the texture differently.
-double patchwork(const cmb::Column &positions, const cmb::Column &coordinates,
-                 const std::vector<cmb::Triangle> &triangles, const Texture &texture) {
+double patchwork(const cmb::Column &positions, const std::vector<cmb::Triangle> &triangles,
+                 const cmb::Column &coordinates, const Texture &texture) {
   using Ends = std::pair<uint32_t, uint32_t>;
   std::map<std::pair<Vec3, Vec3>, std::vector<Ends>> sides;
   for (const cmb::Triangle &corners : triangles) {
@@ -110,7 +110,7 @@ void lay(Bytes &room, size_t base, const cmb::Model &model, const cmb::Shape &sh
     for (const auto &[index, point] : placed) {
       for (size_t axis = 0; axis < 2; ++axis) {
         const double raw = point[axis] / scale;
-        write(room, start + (index * 2 + axis) * sizeof(T),
+        write(room, start + (size_t{index} * 2 + axis) * sizeof(T),
               static_cast<T>(std::is_floating_point_v<T> ? raw : roundEven(raw)));
       }
     }
@@ -139,14 +139,14 @@ void remap(Bytes &room, size_t base, std::vector<std::string> &mapped) {
     if (!repeats(model, texture)) {
       continue;
     }
-    const cmb::Column positions = *model.vertices(shape, Slice::Position);
-    const cmb::Column coordinates = *model.vertices(shape, Slice::Tex0);
+    const cmb::Column positions = model.column(shape, Slice::Position);
+    const cmb::Column coordinates = model.column(shape, Slice::Tex0);
     const std::vector<cmb::Triangle> faces = model.triangles(shape);
     if (!floor(positions, faces) ||
-        patchwork(positions, coordinates, faces, texture) < kPatchwork) {
+        patchwork(positions, faces, coordinates, texture) < kPatchwork) {
       continue;
     }
-    const auto units = unitsPerTexel(positions, coordinates, faces, texture);
+    const auto units = unitsPerTexel(positions, faces, coordinates, texture);
     if (!units) {
       continue;
     }
@@ -177,9 +177,9 @@ bool floor(const cmb::Column &positions, const std::vector<cmb::Triangle> &trian
   return total > 0 && up / total >= kFloorArea;
 }
 
-std::optional<double> unitsPerTexel(const cmb::Column &positions, const cmb::Column &coordinates,
+std::optional<double> unitsPerTexel(const cmb::Column &positions,
                                     const std::vector<cmb::Triangle> &triangles,
-                                    const Texture &texture) {
+                                    const cmb::Column &coordinates, const Texture &texture) {
   std::vector<double> found;
   for (const cmb::Triangle &corners : triangles) {
     for (const auto &[a, b] : kSides) {

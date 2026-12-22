@@ -87,6 +87,7 @@ Bytes Model::withMesh(size_t shape, const Bytes &material, const Columns &vertic
   Bytes body;
   extend(body, slice(data, shp + oldFirst, word(shp + kChunkSize) - oldFirst));
   std::vector<size_t> offsets;
+  offsets.reserve(shapes.size() + 1);
   for (const Shape &each : shapes) {
     offsets.push_back(each.offset - shp - oldFirst + first);
   }

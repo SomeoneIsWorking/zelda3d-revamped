@@ -9,6 +9,7 @@
 #include "base/bytes.hpp"
 #include "base/vectors.hpp"
 #include "formats/texture_table.hpp"
+#include "imaging/image.hpp"
 
 #include <array>
 #include <cstddef>
@@ -233,6 +234,8 @@ struct Model {
   // Every vertex from the shape's start to the slice's end, scaled; none unless an array. Other
   // shapes' vertices may follow the shape's own.
   [[nodiscard]] std::optional<Column> vertices(const Shape &shape, Slice slice) const;
+  // vertices() of a slice that is an array of the shape's; throws for another.
+  [[nodiscard]] Column column(const Shape &shape, Slice slice) const;
   // vertices(), or the attribute's constant at every vertex.
   [[nodiscard]] Column perVertex(const Shape &shape, Slice slice) const;
 
@@ -247,7 +250,7 @@ struct Model {
   // A mesh no longer drawn; its shape and material stay.
   [[nodiscard]] Bytes withoutMesh(size_t mesh) const;
   // Texture `index` drawn from `pixels`, `levels` mip levels in the texture's own format.
-  [[nodiscard]] Bytes withImage(size_t index, int width, int height, int levels, View pixels) const;
+  [[nodiscard]] Bytes withImage(size_t index, Size size, int levels, View pixels) const;
   // Texture `index`'s bytes replaced by as many others.
   [[nodiscard]] Bytes withPixels(size_t index, View pixels) const;
   // Texture `index` of `source` held too, byte for byte (so a texture pack replaces it alike), and

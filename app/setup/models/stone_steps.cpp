@@ -52,17 +52,20 @@ std::pair<StonePiece, StonePiece> cutAt(const StonePiece &corners, double at) {
   return {std::move(low), std::move(high)};
 }
 
-// A stone face cut at every whole tile across, each piece's s within its tile.
-std::vector<StonePiece> tiles(const StoneFace &face) {
+// A face cut at every whole tile across, each piece's s within its tile. `stone` are the corners'
+// places in the stone.
+std::vector<StonePiece> tiles(const Polygon &corners, const std::vector<Vec2> &stone) {
   StonePiece rest;
-  for (size_t i = 0; i < face.corners.size(); ++i) {
-    rest.push_back({face.corners[i], (*face.stone)[i][0], (*face.stone)[i][1]});
+  rest.reserve(corners.size());
+  for (size_t i = 0; i < corners.size(); ++i) {
+    rest.push_back({corners[i], stone[i][0], stone[i][1]});
   }
   const auto [least, most] = std::ranges::minmax_element(rest, {}, &StoneCorner::s);
   const double last = std::ceil(most->s - kStoneEpsilon);
   std::vector<StonePiece> out;
-  for (double tile = std::floor(least->s + kStoneEpsilon) + 1; tile < last; ++tile) {
-    auto [below, above] = cutAt(rest, tile);
+  const double first = std::floor(least->s + kStoneEpsilon) + 1;
+  for (int step = 0; first + step < last; ++step) {
+    auto [below, above] = cutAt(rest, first + step);
     if (below.size() >= 3) {
       out.push_back(std::move(below));
     }
@@ -97,8 +100,9 @@ Vec2 curbUv(const Ramp &ramp, const Vec3 &point) {
   return out;
 }
 
-// A flat polygon cut to a convex outline seen from above.
-Polygon clipped(const Polygon &polygon, const Polygon &outline) {
+// A flat polygon cut to what the footing covers, a convex outline seen from above.
+Polygon clipped(const Polygon &polygon, const Footing &footing) {
+  const Polygon &outline = footing.over;
   const double sign = turn(outline) > 0 ? 1 : -1;
   Polygon out = polygon;
   for (size_t i = 0; i < outline.size() && !out.empty(); ++i) {
@@ -130,8 +134,8 @@ class Wear {
 public:
   Wear(const Shape &shape, const std::vector<std::pair<cmb::Triangle, Ramp>> &ramps,
        const Flight &flight)
-      : template_(shape.packed.at(ramps[flight.members()[0]].first[0])),
-        uv_(shape.slot(Slice::Tex0).value()), colour_(shape.slot(Slice::Color)) {
+      : template_(shape.packed.at(ramps[flight.members()[0]].first[0])), uv_(shape.uvSlot()),
+        colour_(shape.slot(Slice::Color)) {
     if (!colour_) {
       return;
     }
@@ -173,7 +177,7 @@ void addFace(std::vector<Face> &out, const StoneFace &face, const Flight &flight
   };
   std::vector<Corner> polygon;
   if (face.stone) {
-    for (const StonePiece &piece : tiles(face)) {
+    for (const StonePiece &piece : tiles(face.corners, *face.stone)) {
       polygon.clear();
       for (const StoneCorner &corner : piece) {
         polygon.push_back({corner.position, wear.at(rect.at(corner.s, corner.v), face.shade)});
@@ -216,7 +220,7 @@ std::optional<std::vector<Face>> Stone::faces(const Shape &shape) const {
   if (found.empty()) {
     return std::nullopt;
   }
-  const size_t uv = shape.slot(Slice::Tex0).value();
+  const size_t uv = shape.uvSlot();
   const StoneRect rect = stoneRect(shape.source, shape.texture, shape.steps, rise());
   std::set<cmb::Triangle> stepped;
   // The curbs wear the game's paint at the ramp's own coordinates, not the resized ones.
@@ -290,7 +294,7 @@ std::vector<Tread> Stone::floor(const std::vector<Footing> &footings,
       continue;
     }
     for (const Polygon &face : solid[flight->second]) {
-      for (const Corners &triangle : fan(clipped(face, footing.over))) {
+      for (const Corners &triangle : fan(clipped(face, footing))) {
         std::set<zsi::Corner> whole;
         for (const Vec3 &corner : triangle) {
           whole.insert({static_cast<int>(roundEven(corner[0])),

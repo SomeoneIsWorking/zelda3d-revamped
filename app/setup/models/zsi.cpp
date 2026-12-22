@@ -1,5 +1,7 @@
 #include "models/zsi.hpp"
 
+#include "base/present.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <set>
@@ -97,6 +99,10 @@ std::optional<std::string> sceneOf(std::string_view path) {
     return std::nullopt;
   }
   return std::string(stem.substr(0, last)) + std::string(kSuffix);
+}
+
+std::string sceneOfRoom(std::string_view path) {
+  return present(sceneOf(path), "scene of " + std::string(path));
 }
 
 Room Room::parse(Bytes data) {
@@ -269,8 +275,7 @@ Polygon Polygon::over(const std::array<uint16_t, 3> &named,
   Sum along;
   for (size_t i = 0; i < 3; ++i) {
     const double unit = static_cast<double>(n[i]) / length;
-    out.corners[i] =
-        static_cast<uint16_t>(named[i] | (corners[i] & static_cast<uint16_t>(~kVertexIndex)));
+    out.corners[i] = static_cast<uint16_t>(named[i] | (corners[i] & ~uint32_t{kVertexIndex}));
     out.normal[i] = static_cast<int16_t>(roundEven(unit * kNormalOne));
     along.add(unit * a[i]);
   }

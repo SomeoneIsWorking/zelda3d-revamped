@@ -139,15 +139,15 @@ Colour dominant(const Image &image) {
   return *middle;
 }
 
-// The letter's ink: its darkest opaque pixel.
-Colour darkest(const Image &image, const Image &mask) {
+// The letter's ink: its darkest opaque pixel. `mask` has a byte a pixel, 0 beside the letter.
+Colour darkest(const Image &image, View mask) {
   const auto light = [](const Colour &colour) {
     return colour[0] + colour[1] + colour[2];
   };
   std::optional<Colour> ink;
-  for (size_t at = 0; at < mask.pixels.size(); ++at) {
+  for (size_t at = 0; at < mask.size(); ++at) {
     const Colour colour = pixelOf(image, at);
-    if (mask.pixels[at] != 0 && colour[3] > kOpaque && (!ink || light(colour) < light(*ink))) {
+    if (mask[at] != 0 && colour[3] > kOpaque && (!ink || light(colour) < light(*ink))) {
       ink = colour;
     }
   }
@@ -161,11 +161,14 @@ Image cross(Size size, Colour colour, int scale) {
   const Size large{size.width * kSupersample, size.height * kSupersample};
   const int stroke = scale * kSupersample;
   const int arm = large.width * 2 / 7;
+  const auto half = [](int length) {
+    return length / 2;
+  };
   const double inset = stroke;
-  const double left = (large.width - arm) / 2;
-  const double right = (large.width + arm) / 2;
-  const double top = (large.height - arm) / 2;
-  const double bottom = (large.height + arm) / 2;
+  const double left = half(large.width - arm);
+  const double right = half(large.width + arm);
+  const double top = half(large.height - arm);
+  const double bottom = half(large.height + arm);
   const double farX = large.width - stroke;
   const double farY = large.height - stroke;
   Image layer(large, 4);
@@ -417,7 +420,7 @@ void Menus::make(Image &out, const Texture &texture, const json::Value &edit, st
     lay(blank,
         prompts_.lettering({size.width - scale, old.size().height},
                            characters(json::string(json::at(edit, "relabel"))),
-                           darkest(region, letter), 0),
+                           darkest(region, letter.pixels), 0),
         {scale / 2, old.top});
     paste(out, blank, corner);
   } else if (kind == "shell") {
@@ -469,7 +472,7 @@ Image Menus::composed(const Texture &texture, const json::Array &edits, const Ap
 
 void menuImages(const Kit &kit, std::string_view table, const ReadGame &read,
                 const std::optional<std::filesystem::path> &baseRomfs, const TexturePack *pack,
-                const AppKeys &keys, const PutImage &image, const PutImage &keyboard,
+                const PutImage &image, const AppKeys &keys, const PutImage &keyboard,
                 size_t atOnce) {
   const Menus menus(kit, table, read, baseRomfs, pack);
   const auto make = [&](const std::string &path, const json::Array &edits) {

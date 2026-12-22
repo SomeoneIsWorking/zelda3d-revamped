@@ -60,10 +60,16 @@ Texels extent(const Card &card, std::span<const size_t> numbers) {
   return out;
 }
 
-void addWorn(std::set<int> &out, double low, double high, int size) {
+struct Reach {
+  double low = 0;
+  double high = 0;
+};
+
+// The whole texels `reach` touches, each in the first repeat of `size`.
+void addWorn(std::set<int> &out, Reach reach, int size) {
   constexpr double kEdge = 1e-6;
-  const int first = static_cast<int>(std::floor(low + kEdge));
-  const int end = std::min(static_cast<int>(std::ceil(high - kEdge)), first + size);
+  const int first = static_cast<int>(std::floor(reach.low + kEdge));
+  const int end = std::min(static_cast<int>(std::ceil(reach.high - kEdge)), first + size);
   for (int at = first; at < end; ++at) {
     out.insert(wrapped(at, size));
   }
@@ -84,8 +90,8 @@ Worn wornBy(const Card &card, Size size) {
     }
     for (const size_t number : group) {
       const auto [left, top, right, bottom] = extent(card, std::span(&number, 1));
-      addWorn(out.columns, left, right, size.width);
-      addWorn(out.rows, top, bottom, size.height);
+      addWorn(out.columns, {left, right}, size.width);
+      addWorn(out.rows, {top, bottom}, size.height);
     }
   }
   return out;

@@ -57,7 +57,7 @@ std::vector<StairsLayer> stairsLayers(const Kit &kit, std::string_view game,
   return layers;
 }
 
-std::vector<Files> steppedRooms(const Files &rooms, const Files &scenes, const std::regex &named,
+std::vector<Files> steppedRooms(const Files &rooms, const std::regex &named, const Files &scenes,
                                 stairs::Paints &paints, const std::vector<StairsLayer> &layers,
                                 const bgcheck::Rules &rules,
                                 const std::map<std::string, int> &sceneIds) {
@@ -82,7 +82,7 @@ std::vector<Files> steppedRooms(const Files &rooms, const Files &scenes, const s
     if (SteppedOne &made = stepped[number]; made.room) {
       const RoomJob &job = jobs[number];
       out[job.layer].emplace(*job.path, *std::move(made.room));
-      std::vector<stairs::Ramp> &ramps = drawn[job.layer][*zsi::sceneOf(*job.path)];
+      std::vector<stairs::Ramp> &ramps = drawn[job.layer][zsi::sceneOfRoom(*job.path)];
       ramps.insert(ramps.end(), made.ramps.begin(), made.ramps.end());
     }
   }
@@ -108,8 +108,8 @@ std::vector<Files> steppedRooms(const Files &rooms, const Files &scenes, const s
     return scene;
   });
   for (size_t number = 0; number < collisions.size(); ++number) {
-    if (cut[number]) {
-      out[collisions[number].layer].emplace(collisions[number].path, *std::move(cut[number]));
+    if (std::optional<Bytes> &scene = cut[number]) {
+      out[collisions[number].layer].emplace(collisions[number].path, *std::move(scene));
     }
   }
   return out;

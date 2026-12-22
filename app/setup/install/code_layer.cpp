@@ -35,7 +35,8 @@ Bytes fromHex(std::string_view text) {
 } // namespace
 
 Bytes baseCode(const std::string &file, View patch, View vanilla) {
-  return file.ends_with(".bps") ? bps::apply(patch, vanilla) : ips::apply(patch, vanilla);
+  return file.ends_with(".bps") ? bps::apply(patch, vanilla)
+                                : ips::apply(ips::parse(patch), vanilla);
 }
 
 CodeLayer codeLayer(const Kit &kit, const GameSet &set, Bytes code, Bytes exheader) {

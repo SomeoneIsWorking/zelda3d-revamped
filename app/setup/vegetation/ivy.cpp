@@ -119,7 +119,7 @@ IvyFiles ivyFiles(const Files &rooms, const VineNames &names,
     if (room.cards.empty() && room.hangingIvy.empty()) {
       continue;
     }
-    const std::string scene = zsi::sceneOf(room.path).value();
+    const std::string scene = zsi::sceneOfRoom(room.path);
     for (size_t card = 0; card < room.cards.size(); ++card) {
       extend(ivy[scene], grown[next++]);
     }

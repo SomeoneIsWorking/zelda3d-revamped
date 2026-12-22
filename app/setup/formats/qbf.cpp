@@ -55,7 +55,7 @@ Font Font::parse(View data) {
     // Either way a value is a nibble, the high one first.
     for (size_t value = 0; value < cell.pixels.size(); ++value) {
       const uint32_t shift = value % 2 == 0 ? 4 : 0;
-      cell.pixels[value] = static_cast<uint8_t>(((raw[value / 2] >> shift) & 15U) * 17U);
+      cell.pixels[value] = static_cast<uint8_t>(((uint32_t{raw[value / 2]} >> shift) & 15U) * 17U);
     }
     font.cells.push_back(std::move(cell));
   }
@@ -80,8 +80,8 @@ Bytes Font::build() const {
       throw std::runtime_error("QBF1 font: a cell of another size");
     }
     for (size_t texel = 0; texel < drawn.pixels.size(); texel += 2) {
-      out.push_back(
-          static_cast<uint8_t>((level(drawn.pixels[texel]) << 4) | level(drawn.pixels[texel + 1])));
+      out.push_back(static_cast<uint8_t>((uint32_t{level(drawn.pixels[texel])} << 4U) |
+                                         level(drawn.pixels[texel + 1])));
     }
   }
   return out;

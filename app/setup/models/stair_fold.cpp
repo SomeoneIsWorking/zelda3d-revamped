@@ -21,7 +21,9 @@ constexpr double kLine = 1e-2;
 // Every whole number and phase strictly between `low` and `high`, ascending.
 std::vector<double> levels(double low, double high, const std::vector<double> &phases) {
   std::vector<double> out;
-  for (double k = std::floor(low) - 1; k - 1 <= high; ++k) {
+  const double first = std::floor(low) - 1;
+  for (int step = 0; first + step - 1 <= high; ++step) {
+    const double k = first + step;
     for (const double phase : phases) {
       if (low + kEpsilon < k + phase && k + phase < high - kEpsilon) {
         out.push_back(k + phase);

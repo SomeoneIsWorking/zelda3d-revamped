@@ -44,9 +44,11 @@ const Format &known(uint32_t gl) {
 // A texel's place in a texture held in 8x8 tiles, each in Morton order.
 size_t place(int x, int y, int width) {
   const auto spread = [](int side) {
-    return (side & 1) | ((side & 2) << 1) | ((side & 4) << 2);
+    const auto bits = static_cast<uint32_t>(side);
+    return (bits & 1U) | ((bits & 2U) << 1U) | ((bits & 4U) << 2U);
   };
-  return static_cast<size_t>((y / 8 * (width / 8) + x / 8) * 64 + (spread(x) | (spread(y) << 1)));
+  const int tile = y / 8 * (width / 8) + x / 8;
+  return static_cast<size_t>(tile) * 64 + (spread(x) | (spread(y) << 1U));
 }
 
 void check(Size size) {
@@ -56,11 +58,12 @@ void check(Size size) {
   }
 }
 
+// Calls work(texel, place) with each texel and its place in the tiles.
 template <typename Work> void eachTexel(Size size, const Work &work) {
   check(size);
   for (int y = 0; y < size.height; ++y) {
     for (int x = 0; x < size.width; ++x) {
-      work(x, y, place(x, y, size.width));
+      work(Place{x, y}, place(x, y, size.width));
     }
   }
 }
@@ -93,9 +96,9 @@ Image decode(View data, Size size, uint32_t format) {
     const View texels =
         slice(data, 0, static_cast<size_t>(size.width) * static_cast<size_t>(size.height) * 2);
     Image image(size, 4, 255);
-    eachTexel(size, [&](int x, int y, size_t from) {
+    eachTexel(size, [&](Place texel, size_t from) {
       const uint32_t word = read<uint16_t>(texels, from * 2);
-      uint8_t *const out = image.at(x, y);
+      uint8_t *const out = image.at(texel.x, texel.y);
       out[0] = static_cast<uint8_t>((word >> 11U) * 255U / 31U);
       out[1] = static_cast<uint8_t>((word >> 5U & 63U) * 255U / 63U);
       out[2] = static_cast<uint8_t>((word & 31U) * 255U / 31U);
@@ -111,10 +114,10 @@ Image decode(View data, Size size, uint32_t format) {
   check(size);
   const View held = slice(data, 0, levelSize(size, format));
   Image image(size, 4);
-  eachTexel(size, [&](int x, int y, size_t from) {
-    uint8_t *const out = image.at(x, y);
+  eachTexel(size, [&](Place texel, size_t from) {
+    uint8_t *const out = image.at(texel.x, texel.y);
     if (format == kA4) {
-      out[3] = static_cast<uint8_t>(((held[from / 2] >> (from % 2 * 4)) & 15U) * 17U);
+      out[3] = static_cast<uint8_t>(((uint32_t{held[from / 2]} >> (from % 2 * 4)) & 15U) * 17U);
       return;
     }
     if (format == kIa4) {
@@ -122,7 +125,7 @@ Image decode(View data, Size size, uint32_t format) {
       out[3] = static_cast<uint8_t>((held[from] & 15U) * 17U);
       return;
     }
-    const auto word = read<uint16_t>(held, from * 2);
+    const uint32_t word = read<uint16_t>(held, from * 2);
     for (uint32_t channel = 0; channel < 4; ++channel) {
       out[channel] = static_cast<uint8_t>(((word >> (12U - channel * 4U)) & 15U) * 17U);
     }
@@ -133,8 +136,9 @@ Image decode(View data, Size size, uint32_t format) {
 Bytes encodeA4(const Image &alpha) {
   want(alpha, 1);
   Bytes out(levelSize(alpha.size, kA4));
-  eachTexel(alpha.size, [&](int x, int y, size_t to) {
-    out[to / 2] = static_cast<uint8_t>(out[to / 2] | (level(*alpha.at(x, y)) << (to % 2 * 4)));
+  eachTexel(alpha.size, [&](Place texel, size_t to) {
+    out[to / 2] =
+        static_cast<uint8_t>(out[to / 2] | (level(*alpha.at(texel.x, texel.y)) << (to % 2 * 4)));
   });
   return out;
 }
@@ -142,8 +146,8 @@ Bytes encodeA4(const Image &alpha) {
 Bytes encodeIa4(const Image &image) {
   want(image, 2);
   Bytes out(levelSize(image.size, kIa4));
-  eachTexel(image.size, [&](int x, int y, size_t to) {
-    const uint8_t *const from = image.at(x, y);
+  eachTexel(image.size, [&](Place texel, size_t to) {
+    const uint8_t *const from = image.at(texel.x, texel.y);
     out[to] = static_cast<uint8_t>((level(from[0]) << 4U) | level(from[1]));
   });
   return out;
@@ -152,8 +156,8 @@ Bytes encodeIa4(const Image &image) {
 Bytes encodeRgba4(const Image &image) {
   want(image, 4);
   Bytes out(levelSize(image.size, kRgba4));
-  eachTexel(image.size, [&](int x, int y, size_t to) {
-    const uint8_t *const from = image.at(x, y);
+  eachTexel(image.size, [&](Place texel, size_t to) {
+    const uint8_t *const from = image.at(texel.x, texel.y);
     write(out, to * 2,
           static_cast<uint16_t>((level(from[0]) << 12U) | (level(from[1]) << 8U) |
                                 (level(from[2]) << 4U) | level(from[3])));

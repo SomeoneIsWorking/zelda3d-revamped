@@ -136,7 +136,7 @@ Bytes Messages::build() const {
     Entry entry{message.number};
     std::copy(message.words.begin(), message.words.end(), entry.begin() + 1);
     for (const auto &[language, text] : message.texts) {
-      const auto place = static_cast<size_t>(6 + language * 2);
+      const size_t place = 6 + static_cast<size_t>(language) * 2;
       if (!text.empty()) {
         entry.at(place) = static_cast<uint32_t>(base + texts.size());
         entry.at(place + 1) = static_cast<uint32_t>(text.size());

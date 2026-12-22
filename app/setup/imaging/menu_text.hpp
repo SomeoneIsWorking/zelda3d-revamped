@@ -21,7 +21,7 @@ using Markups = std::map<uint32_t, std::string>;
 class MenuText {
 public:
   // `code` is the game's.
-  MenuText(const Kit &kit, std::string_view game, View code, ReadGame read);
+  MenuText(const Kit &kit, std::string_view game, View code, const ReadGame &read);
 
   // Whether the game's menus want none.
   [[nodiscard]] bool empty() const;

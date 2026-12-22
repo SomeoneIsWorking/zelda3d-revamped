@@ -196,7 +196,7 @@ public:
 
 private:
   static std::string nameOf(View header) {
-    const std::string name = text(header.first(100));
+    std::string name = text(header.first(100));
     // POSIX's magic; GNU's ("ustar  ") keeps other things where the prefix is.
     if (text(header.subspan(257, 6)) != "ustar") {
       return name;

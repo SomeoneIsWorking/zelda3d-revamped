@@ -136,7 +136,13 @@ Image mottling(int side) {
   }));
 }
 
-Image veins(int side, int width) {
+// The width of a leaf's lines, in an image of `side`.
+int lineOf(int side) {
+  return std::max(2, side / 90);
+}
+
+Image veins(int side) {
+  const int width = lineOf(side);
   const double middle = side * kLeafShare / 2;
   Image out({side, side}, 1);
   const Points midrib{{middle, side * 0.07}, {middle, side * 0.96}};
@@ -178,8 +184,8 @@ Image ivyTexture(int size) {
 
   Image color = tinted(filled(shape.size, 3, kLeafDark), kLeafLight, leafShade(outline, side));
   color = blend(color, multiply(color, mottling(side)), 0.6);
-  const int line = std::max(2, side / 90);
-  color = tinted(color, kVein, veins(side, line));
+  const int line = lineOf(side);
+  color = tinted(color, kVein, veins(side));
   const Image rim = subtract(shape, minFilter(shape, line * 2 + 1));
   color = tinted(color, kRim, gaussianBlur(rim, static_cast<float>(line)));
 
@@ -194,8 +200,14 @@ Bytes guestTexture() {
   return etc1::encode(ivyTexture(kGuestSize.width), true);
 }
 
-// Vertices laid in rows of `columns` columns, as two triangles between each four.
-void appendGrid(cmb::Indices &out, uint32_t first, uint32_t rows, uint32_t columns) {
+struct Grid {
+  uint32_t rows = 0;
+  uint32_t columns = 0;
+};
+
+// Vertices laid in rows from `first` on, as two triangles between each four.
+void appendGrid(cmb::Indices &out, uint32_t first, Grid grid) {
+  const auto [rows, columns] = grid;
   for (uint32_t row = 0; row + 1 < rows; ++row) {
     for (uint32_t column = 0; column + 1 < columns; ++column) {
       const uint32_t a = first + row * columns + column;
@@ -219,13 +231,13 @@ Bytes ivyMarker(const cmb::Model &model, size_t mesh) {
   part.material[cmb::kMaterialCull] = cmb::kCullNone;
   part.vertices = cmb::columnsFor(cardSlices(model, model.shapes.at(card.shape)));
 
-  // `piece` tells the renderer what the vertex is of: 0 the leaf, 1 a strip of stem across the
-  // wall, 2 one out of it.
-  const auto vertex = [&](double x, double y, double piece, double u) {
+  // `at` is across, up and the piece, which tells the renderer what the vertex is of: 0 the leaf, 1
+  // a strip of stem across the wall, 2 one out of it.
+  const auto vertex = [&](const Vec3 &at, double u) {
     for (auto &[slice, column] : part.vertices) {
       switch (slice) {
       case cmb::Slice::Position:
-        column.push({x, y, piece});
+        column.push(at);
         break;
       case cmb::Slice::Normal:
         column.push({0.0, 0.0, 1.0});
@@ -234,28 +246,27 @@ Bytes ivyMarker(const cmb::Model &model, size_t mesh) {
         column.push({1.0, 1.0, 1.0, 1.0});
         break;
       default:
-        column.push({u, 1.0 - y});
+        column.push({u, 1.0 - at[1]});
       }
     }
   };
   for (const double y : kLeafRows) {
     for (const double x : kLeafColumns) {
-      vertex(x, y, 0.0, (x + 0.5) * kLeafShare);
+      vertex({x, y, 0.0}, (x + 0.5) * kLeafShare);
     }
   }
-  appendGrid(part.indices, 0, kLeafRows.size(), kLeafColumns.size());
+  appendGrid(part.indices, 0, {kLeafRows.size(), kLeafColumns.size()});
   uint32_t first = kLeafRows.size() * kLeafColumns.size();
   for (const double piece : {1.0, 2.0}) {
     for (const double y : kStemRows) {
       for (const double x : kStemColumns) {
-        vertex(x, y, piece, kStemLeft + (x + 0.5) * (kStemRight - kStemLeft));
+        vertex({x, y, piece}, kStemLeft + (x + 0.5) * (kStemRight - kStemLeft));
       }
     }
-    appendGrid(part.indices, first, kStemRows.size(), kStemColumns.size());
+    appendGrid(part.indices, first, {kStemRows.size(), kStemColumns.size()});
     first += kStemRows.size() * kStemColumns.size();
   }
-  return cmb::Model::parse(model.alone({part}))
-      .withImage(0, kGuestSize.width, kGuestSize.height, 1, guestTexture());
+  return cmb::Model::parse(model.alone({part})).withImage(0, kGuestSize, 1, guestTexture());
 }
 
 Files ivyPackImages(bool newHash) {

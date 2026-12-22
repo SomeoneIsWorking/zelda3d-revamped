@@ -79,16 +79,8 @@ struct Bend {
 };
 using Loop = std::vector<Bend>;
 
-cmb::Column needed(const cmb::Model &model, const cmb::Shape &shape, cmb::Slice slice) {
-  auto found = model.vertices(shape, slice);
-  if (!found) {
-    throw std::runtime_error(model.name + ": a chain's shape lacks what its links take");
-  }
-  return std::move(*found);
-}
-
 // The middle of the vertices whose texture row is `v`.
-Vec3 middleAt(const std::set<uint32_t> &corners, const cmb::Column &positions,
+Vec3 middleAt(const cmb::Column &positions, const std::set<uint32_t> &corners,
               const cmb::Column &uvs, double v) {
   constexpr double kSameRow = 0.01;
   Vec3 total{};
@@ -102,8 +94,8 @@ Vec3 middleAt(const std::set<uint32_t> &corners, const cmb::Column &positions,
   return {total[0] / count, total[1] / count, total[2] / count};
 }
 
-Strip stripOf(size_t shape, const std::set<uint32_t> &corners, const cmb::Column &positions,
-              const cmb::Column &uvs, const cmb::Column &colors) {
+Strip stripOf(size_t shape, const cmb::Column &positions, const cmb::Column &uvs,
+              const std::set<uint32_t> &corners, const cmb::Column &colors) {
   Strip out;
   out.shape = shape;
   out.low = std::numeric_limits<double>::infinity();
@@ -114,8 +106,8 @@ Strip stripOf(size_t shape, const std::set<uint32_t> &corners, const cmb::Column
     out.high = std::max(out.high, uvs[corner][1]);
     light += colors[corner][0] + colors[corner][1] + colors[corner][2];
   }
-  out.start = middleAt(corners, positions, uvs, out.low);
-  out.end = middleAt(corners, positions, uvs, out.high);
+  out.start = middleAt(positions, corners, uvs, out.low);
+  out.end = middleAt(positions, corners, uvs, out.high);
   out.color = light / static_cast<double>(corners.size() * 3);
   return out;
 }
@@ -127,8 +119,8 @@ Chain chainOf(const cmb::Model &model) {
   Chain out;
   for (const cmb::Mesh &mesh : model.meshes) {
     const cmb::Shape &shape = model.shapes.at(mesh.shape);
-    const cmb::Column uvs = needed(model, shape, cmb::Slice::Tex0);
-    const cmb::Column normals = needed(model, shape, cmb::Slice::Normal);
+    const cmb::Column uvs = model.column(shape, cmb::Slice::Tex0);
+    const cmb::Column normals = model.column(shape, cmb::Slice::Normal);
     std::map<Facing, std::set<uint32_t>> faces;
     bool &eye = out.eyes[mesh.shape];
     for (const cmb::Triangle &triangle : model.triangles(shape)) {
@@ -145,10 +137,10 @@ Chain chainOf(const cmb::Model &model) {
       faces[{quarters(normal[0]), quarters(normal[1]), quarters(normal[2])}].insert(
           triangle.begin(), triangle.end());
     }
-    const cmb::Column positions = needed(model, shape, cmb::Slice::Position);
-    const cmb::Column colors = needed(model, shape, cmb::Slice::Color);
+    const cmb::Column positions = model.column(shape, cmb::Slice::Position);
+    const cmb::Column colors = model.column(shape, cmb::Slice::Color);
     for (const auto &[facing, corners] : faces) {
-      cards[facing].push_back(stripOf(mesh.shape, corners, positions, uvs, colors));
+      cards[facing].push_back(stripOf(mesh.shape, positions, uvs, corners, colors));
     }
   }
   if (cards.size() != out.cards.size()) {
@@ -301,9 +293,10 @@ std::map<size_t, Drawn> drawnLinks(const cmb::Model &model) {
   for (size_t card = 0; card < sides.size(); ++card) {
     const Vec3 normal = cross(ahead, sides[card]);
     for (const Strip &strip : chain.cards[card]) {
-      for (double v = std::ceil(strip.low - 0.5) + 0.5; v < strip.high; v += 1.0) {
-        appendIron(out.at(strip.shape), linkAt(strip.at(v), ahead, sides[card], pitch), normal,
-                   kThick * pitch / 2.0, light);
+      const double first = std::ceil(strip.low - 0.5) + 0.5;
+      for (int link = 0; first + link < strip.high; ++link) {
+        appendIron(out.at(strip.shape), linkAt(strip.at(first + link), ahead, sides[card], pitch),
+                   normal, kThick * pitch / 2.0, light);
       }
     }
   }
