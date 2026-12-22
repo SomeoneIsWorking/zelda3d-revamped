@@ -225,7 +225,7 @@ class Session:
         """The mouse moved by (dx, dy) counts, x right and y down."""
         subprocess.run(["xdotool", "mousemove_relative", "--", str(dx), str(dy)], env=self._env, check=True)
 
-    def _window(self) -> tuple[str, int, int]:
+    def window(self) -> tuple[str, int, int]:
         window = subprocess.run(["xdotool", "getactivewindow"], env=self._env, check=True,
                                 capture_output=True, text=True).stdout.strip()
         shell = subprocess.run(["xdotool", "getwindowgeometry", "--shell", window], env=self._env,
@@ -240,14 +240,14 @@ class Session:
 
     def top_share(self, x: float, y: float) -> tuple[float, float]:
         """The window's shares at a point of the top screen's 400x240."""
-        _, width, height = self._window()
+        _, width, height = self.window()
         scale = min(width / TOP_SCREEN[0], height / TOP_SCREEN[1])
         return (((width - TOP_SCREEN[0] * scale) / 2 + x * scale) / width,
                 ((height - TOP_SCREEN[1] * scale) / 2 + y * scale) / height)
 
     def click(self, fx: float, fy: float) -> None:
         """A left click at fraction (fx, fy) of the app window."""
-        window, width, height = self._window()
+        window, width, height = self.window()
         x = round(width * fx)
         y = round(height * fy)
         # SDL reads root coordinates under Gamescope's X server, so the window sits at the origin.
@@ -2287,9 +2287,8 @@ TOUCH_ITEMS_MM3D = ((127, 52), (271, 52))
 TOUCH_ITEMS_OOT3D = ((127, 60),)
 
 
-def _touch_file_1(session: Session, fingers: Fingers, game: str) -> None:
-    """From the boot to File 1 in play by touch: the title's own Start button, then File 1 and its
-    Start where the game draws them."""
+def _touch_files(session: Session, fingers: Fingers) -> None:
+    """From the boot to file select by touch: the title's Start button."""
     deadline = time.monotonic() + FILE_1_WITHIN
     started = False
     while not (started and "start" not in fingers.buttons()):
@@ -2303,6 +2302,11 @@ def _touch_file_1(session: Session, fingers: Fingers, game: str) -> None:
         session.wait(2)
     session.wait(2)
     session.shot("files")
+
+
+def _touch_file_1(session: Session, fingers: Fingers, game: str) -> None:
+    """From the boot to File 1 in play by touch: File 1 and its Start where the game draws them."""
+    _touch_files(session, fingers)
     fingers.tap_top(*TOUCH_FILE_1)
     session.wait(3)
     session.shot("file-1")
@@ -2440,7 +2444,137 @@ def _touch_mm3d(session: Session, pad: Gamepad) -> None:
     _touch_menus(session, fingers, TOUCH_ITEMS_MM3D)
 
 
-DIRECT = {"touch": _touch, "touch-mm3d": _touch_mm3d, "touch-phone": _touch, "touch-phone-mm3d": _touch_mm3d, "options-mm3d": _options_mm3d, "name-mm3d": _name_mm3d, "oot3d": _oot3d, "mm3d": _mm3d, "verbs-mm3d": _verbs_mm3d, "gaps": _gaps, "notebook-mm3d": _notebook_mm3d, "map-zoom-mm3d": _map_zoom_mm3d, "masks-mm3d": _masks_mm3d, "autosave-mm3d": _mm3d_reload, "camera": _camera, "camera-mm3d": _camera_mm3d, "hotswap": _hotswap, "slots": _slots, "slots-small": _slots,
+def _touch_statue_mm3d(session: Session, fingers: Fingers) -> None:
+    """The owl statue File 1 stands before: the action reads it, and taps anywhere go on until its
+    text is over."""
+    fingers.press("action")
+    session.expect("the screen is for text", 5)
+    session.wait(1.5)
+    session.shot("text")
+    for _ in range(12):
+        fingers.tap(0.7, 0.5)
+        try:
+            session.expect("the screen is for play", 1.5)
+        except RuntimeError:
+            continue
+        session.wait(1)
+        session.shot("text-over")
+        return
+    raise RuntimeError("taps did not end the statue's text")
+
+
+# The ocarina's slot in both games' slots files.
+TOUCH_OCARINA = "slot5"
+
+
+def _touch_ocarina(session: Session, pad: Gamepad, game: str) -> None:
+    """The ocarina taken out by its slot and played by taps on its touch screen, which its Back
+    puts away."""
+    fingers = Fingers(session)
+    _touch_file_1(session, fingers, game)
+    if game == "mm3d":
+        _touch_statue_mm3d(session, fingers)
+        # Away from the statue, which the ocarina would wake.
+        fingers.drag(TOUCH_THUMB, (TOUCH_THUMB[0], TOUCH_THUMB[1] + 0.14), 0.8)
+        session.wait(1)
+    fingers.press(TOUCH_OCARINA)
+    session.wait(3)
+    session.shot("ocarina")
+    for shot, place in enumerate(((60, 60), (110, 60), (160, 60))):
+        fingers.tap_top(*place)
+        session.wait(0.3)
+        session.shot(f"note-{shot}")
+    fingers.tap_top(*TOUCH_BACK)
+    session.wait(3)
+    session.shot("put-away")
+
+
+def _touch_name_key(fingers: Fingers, session: Session, row: int, column: float) -> None:
+    """A key of the app's keyboard screen (app/src/keyboard_screen.cpp): its rows are a tenth of the
+    window's height apart, and so are its ten columns."""
+    _, width, height = session.window()
+    fingers.tap(0.5 + (column - 4.5) * 0.1 * height / width, 0.38 + (row + 0.5) * 0.1)
+    session.wait(0.2)
+
+
+def _touch_name_mm3d(session: Session, pad: Gamepad) -> None:
+    """A new MM3D file by touch: its name on the app's keyboard screen, then its opening, skipped
+    and tapped through to play."""
+    fingers = Fingers(session)
+    _touch_files(session, fingers)
+    fingers.tap_top(*TOUCH_FILE_1)
+    session.expect("keyboard: open", 15)
+    session.wait(1)
+    session.shot("keyboard")
+    for row, column in ((3, 6), (1, 7), (1, 3), (2, 0)):
+        _touch_name_key(fingers, session, row, column)
+    session.shot("typed")
+    _touch_name_key(fingers, session, 4, 8.5)
+    session.expect("keyboard: closed", 5)
+    session.wait(5)
+    session.shot("named")
+    fingers.tap_top(*TOUCH_FILE_1)
+    session.wait(3)
+    session.shot("file-1")
+    fingers.tap_top(*TOUCH_START["mm3d"])
+    for step in range(20):
+        session.wait(3)
+        up = fingers.buttons()
+        if "sword" in up:
+            session.shot("play")
+            return
+        if step in (1, 3, 6, 10):
+            session.shot(f"opening-{step}")
+        if "start" in up:
+            fingers.tap(*up["start"])
+        else:
+            fingers.tap(0.7, 0.5)
+    raise RuntimeError("the new file did not reach play")
+
+
+def _touch_picker(session: Session, pad: Gamepad) -> None:
+    """The title picker by touch: a tap on the other game moves to it, a tap on the game that is
+    selected plays it, and its options open from its own hint."""
+    fingers = Fingers(session)
+    session.expect("picker: on Ocarina")
+    session.wait(PICKER_LOADED)
+    fingers.tap(0.3, 0.5)
+    session.wait(0.4)
+    session.shot("first-touch")
+    if "picked" in (session.out / "gamescope.log").read_text(errors="replace"):
+        raise RuntimeError("the tap that brings the touch controls up also picked a game")
+    fingers.tap(0.8, 0.5)
+    session.expect("picker: on Majora", 5)
+    session.wait(1.5)
+    session.shot("mm3d-selected")
+    fingers.tap(0.7, 0.5)
+    session.expect("picker: picked Majora", 5)
+    session.expect("booting", 20)
+    session.wait(5)
+    session.shot("mm3d")
+
+
+def _touch_tabs(session: Session, pad: Gamepad, game: str) -> None:
+    """The single-screen menus by touch: opened, and each tab along the header tapped."""
+    fingers = Fingers(session)
+    _touch_file_1(session, fingers, game)
+    fingers.press("item_screen")
+    session.wait(2)
+    session.shot("items")
+    fingers.tap_top(120, 70)
+    session.wait(0.6)
+    session.shot("item-tapped")
+    if "slot0" in fingers.buttons():
+        fingers.press("slot0")
+        session.wait(0.6)
+        session.shot("slot-tapped")
+
+
+DIRECT = {"touch-ocarina": lambda session, pad: _touch_ocarina(session, pad, "oot3d"),
+          "touch-ocarina-mm3d": lambda session, pad: _touch_ocarina(session, pad, "mm3d"),
+          "touch-tabs": lambda session, pad: _touch_tabs(session, pad, "oot3d"),
+          "touch-tabs-mm3d": lambda session, pad: _touch_tabs(session, pad, "mm3d"),
+          "touch-name-mm3d": _touch_name_mm3d, "touch": _touch, "touch-mm3d": _touch_mm3d, "touch-phone": _touch, "touch-phone-mm3d": _touch_mm3d, "options-mm3d": _options_mm3d, "name-mm3d": _name_mm3d, "oot3d": _oot3d, "mm3d": _mm3d, "verbs-mm3d": _verbs_mm3d, "gaps": _gaps, "notebook-mm3d": _notebook_mm3d, "map-zoom-mm3d": _map_zoom_mm3d, "masks-mm3d": _masks_mm3d, "autosave-mm3d": _mm3d_reload, "camera": _camera, "camera-mm3d": _camera_mm3d, "hotswap": _hotswap, "slots": _slots, "slots-small": _slots,
           "slots-mm3d": _slots_mm3d, "slots-mm3d-small": _slots_mm3d, "aim": _aim, "view-hold": _view_hold, "shield-key": _shield_key, "aim-mm3d": _aim_mm3d,
           "aim-fast": _aim_fast, "camera-fast": _camera_fast, "camera-mq": _camera, "fire": _fire,
           "fire-mm3d": _fire_mm3d, "interp": lambda session, pad: _interp(session, "on", _oot3d_file_1),
@@ -2465,7 +2599,7 @@ DIRECT = {"touch": _touch, "touch-mm3d": _touch_mm3d, "touch-phone": _touch, "to
           "interp-scenes-mm3d": lambda session, pad: _interp_scenes(session, pad, _mm3d_file_1,
                                                                     "mm3d-clock-town.json")}
 # The game a direct scenario launches, when it is not the scenario's name.
-DIRECT_GAME = {"touch": "oot3d", "touch-mm3d": "mm3d", "touch-phone": "oot3d", "touch-phone-mm3d": "mm3d", "options-mm3d": "mm3d", "name-mm3d": "mm3d", "hotswap": "mm3d", "slots": "oot3d", "slots-small": "oot3d", "slots-mm3d": "mm3d", "slots-mm3d-small": "mm3d",
+DIRECT_GAME = {"touch-ocarina": "oot3d", "touch-ocarina-mm3d": "mm3d", "touch-tabs": "oot3d", "touch-tabs-mm3d": "mm3d", "touch-name-mm3d": "mm3d", "touch": "oot3d", "touch-mm3d": "mm3d", "touch-phone": "oot3d", "touch-phone-mm3d": "mm3d", "options-mm3d": "mm3d", "name-mm3d": "mm3d", "hotswap": "mm3d", "slots": "oot3d", "slots-small": "oot3d", "slots-mm3d": "mm3d", "slots-mm3d-small": "mm3d",
                "aim": "oot3d", "view-hold": "oot3d", "shield-key": "oot3d", "aim-mm3d": "mm3d", "verbs-mm3d": "mm3d", "gaps": "oot3d", "notebook-mm3d": "mm3d", "map-zoom-mm3d": "mm3d", "masks-mm3d": "mm3d",
                "autosave-mm3d": "mm3d", "camera": "oot3d", "camera-mm3d": "mm3d", "aim-fast": "oot3d",
                "camera-fast": "oot3d", "camera-mq": "oot3d", "fire": "oot3d", "fire-mm3d": "mm3d",
@@ -2483,7 +2617,10 @@ RECORDED = ("interp-textures", "interp-textures-mm3d", "interp-turn", "interp-tu
 # The window of a scenario that is not WIDTH by HEIGHT.
 SIZES = {"touch-phone": PHONE, "touch-phone-mm3d": PHONE, "slots-small": SMALL, "slots-mm3d-small": SMALL}
 # What a scenario puts in its user folder before the app starts.
-PREPARE = {"touch": _oot3d_slots_file, "touch-mm3d": _mm3d_slots_file, "touch-phone": _oot3d_slots_file, "touch-phone-mm3d": _mm3d_slots_file, "slots": _oot3d_slots_file, "menus-keys": _menus_keys_file, "slots-small": _oot3d_slots_file, "slots-mm3d": _mm3d_slots_file,
+PREPARE = {"touch-ocarina": _oot3d_slots_file, "touch-ocarina-mm3d": _mm3d_slots_file, "touch-tabs": _menus_keys_file,
+           "touch-tabs-mm3d": lambda cfg, user, out: (_mm3d_slots_file(cfg, user, out),
+                                                      _store_options(cfg, user, "mm3d", {"menu_layout": 1})),
+           "touch": _oot3d_slots_file, "touch-mm3d": _mm3d_slots_file, "touch-phone": _oot3d_slots_file, "touch-phone-mm3d": _mm3d_slots_file, "slots": _oot3d_slots_file, "menus-keys": _menus_keys_file, "slots-small": _oot3d_slots_file, "slots-mm3d": _mm3d_slots_file,
            "slots-mm3d-small": _mm3d_slots_file, "aim": _oot3d_slots_file, "view-hold": _oot3d_slots_file, "shield-key": lambda cfg, user, out: _oot3d_slots_file(cfg, user, out, aimed_on_y=True), "aim-mm3d": _mm3d_slots_file, "verbs-mm3d": _mm3d_slots_file, "masks-mm3d": _mm3d_slots_file, "gaps": _oot3d_slots_file,
            "notebook-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, notebook=True),
            "map-zoom-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, maps=True),
@@ -2507,7 +2644,7 @@ PREPARE = {"touch": _oot3d_slots_file, "touch-mm3d": _mm3d_slots_file, "touch-ph
            "setup-wrong-dump": _without_set, "setup-missing-mod": _without_set, "setup-different-mod": _without_set,
            "setup-archive": _without_archive_set}
 # Scenarios on the picker as `z3dmods play` starts it, on the test's own user folder.
-PICKER = {"menu-pad": _menu_pad, "setup": _setup, "setup-wrong-dump": _setup_refused, "setup-missing-mod": _setup_download,
+PICKER = {"touch-picker": _touch_picker, "menu-pad": _menu_pad, "setup": _setup, "setup-wrong-dump": _setup_refused, "setup-missing-mod": _setup_download,
           "setup-different-mod": _setup_download, "setup-archive": _setup_archive}
 # The player's files a picker scenario runs on, when they are not the config's.
 FILES = {"setup-wrong-dump": _wrong_dump, "setup-missing-mod": _missing_mod, "setup-different-mod": _different_mod,

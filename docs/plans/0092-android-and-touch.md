@@ -54,11 +54,6 @@ tablet (arm64, Android 12, Maleoon 910: Vulkan 1.2, no BC textures, no logic op,
   contacts owned by Lucent's `touch::Router` (what `shared/touch-ui` itself composes; its own fixed
   controls do not fit a HUD that is the buttons), a `touch` place for each button in both games'
   `hud.toml`, taps in the menus, a `variants/touch` texture set, and fingers in the input test.
-- 2026-12-22, part 3: port-assets is pinned at c477e3e, which holds the touch glyphs; docs/app.md
-  describes touch.
-
-- 2026-12-22: a set install in a fresh checkout no longer reads a glyph another worker is still
-  writing (`glyphs.py`); it stopped the touch sets' first install.
 
 - 2026-12-22, part 3, on the Ally: both games go from the title to play by touch, and MM3D puts an item
   on a slot. Confirm, back and skip stay off file select and off a room's change; the input test's
@@ -66,3 +61,6 @@ tablet (arm64, Android 12, Maleoon 910: Vulkan 1.2, no BC textures, no logic op,
 
 - 2026-12-22, part 3: rebased onto the setup in C++; the touch variant's images are made by
   `app/setup/imaging` (`Prompts::touch`), and OoT3D's BACK gets an arrow over its letter there.
+
+- 2026-12-22, part 3: input-test scenarios for a phone-sized window, naming, the ocarina, a dialog, the
+  picker and the single-screen menus by touch are written; none has run yet.
