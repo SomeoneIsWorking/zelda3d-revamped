@@ -38,6 +38,7 @@
 - `tools/z3dmods/vine_walls.py`: the climbing vine cards under the ivy (the climbing_vines option's "Ivy"): the pack images that clear the cards' painted vines, an opaque card's climbable patch painted over with the plain wall beside it (`region_wall`), and the scenes table the patch reads (`vines/scenes.bin`), at install.
 - `tools/z3dmods/ivy.py`: ivy the z3d app's renderer draws over the climbable vine cards: stems grown over each card's faces, a leaf a stem step, each scene's table of them, the marker (a leaf and a stem step) and its texture, at install; the moss cards' hanging stems as swinging stem steps and leaves, a table of their own for every style but Ivy; the pack's variant that hides the cards' painting under the ivy (`card_images`).
 - `tools/z3dmods/chains.py`: an actor's chain drawn as two crossed cards made of iron links and a ring, in the model's own shapes and texture, at install (the set's `chains`).
+- `tools/z3dmods/chests.py`: OoT3D's treasure chests given MM3D's chest, model and art, from the player's own dump and pack, at install (the set's `chests`).
 - `tools/z3dmods/zar.py`: OoT3D's ZAR actor archives: a file read by name, and one replaced.
 - `tools/z3dmods/model_render.py`: a room mesh drawn textured from above, from the model and an image alone, to check texture coordinates without the emulator.
 - `tools/z3dmods/install.py`: installs a `sets/<game>.json` set into Azahar's `load/`, with an install record.

@@ -1,7 +1,7 @@
 ---
 id: chest-textures
 title: chest textures a bit messed up
-status: investigating
+status: resolved
 created: 2026-11-27
 state_items: S005
 ---

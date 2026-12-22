@@ -14,7 +14,6 @@ from z3dmods import ctr, install, play, source_check
 from z3dmods.config import Config
 from z3dmods.install import GameSet
 
-
 # What a line of a refusal starts with (app/src/tool_process.cpp kRefusal).
 REFUSAL = "! "
 
@@ -32,6 +31,19 @@ def game_of(cfg: Config, rom: Path) -> GameSet:
     raise source_check.Refused(f"{rom.name} is title {title_id}, which this setup has no mods for")
 
 
+def _beside(rom: Path) -> dict[str, Path]:
+    """The other 3DS dumps in `rom`'s folder, by title: a set may take art from the player's other game."""
+    found = {}
+    for path in sorted(rom.parent.iterdir()):
+        if path.suffix.lower() in (".3ds", ".cci") and path != rom:
+            try:
+                found[f"{ctr.open_cci(path).program_id:016X}"] = path
+            except (ValueError, OSError):
+                # Not a dump this setup can read: the set is made without it.
+                continue
+    return found
+
+
 def setup(cfg: Config, rom: Path, user: Path) -> None:
     """Installs the set of `rom`'s game into the app's user folder `user`, reading that dump and
     the player's mod downloads. A refusal is printed
@@ -43,7 +55,7 @@ def setup(cfg: Config, rom: Path, user: Path) -> None:
         game = game_of(cfg, rom)
         data = user / "Azahar"
         # The set's Azahar settings are standalone Azahar's; the app applies its own.
-        target = replace(cfg, roms={game.title_id: rom}, azahar_data=data, azahar_config=data / "config")
+        target = replace(cfg, roms={**_beside(rom), game.title_id: rom}, azahar_data=data, azahar_config=data / "config")
         print("Building the mods from your game: this takes about half a minute")
         install.install(target, replace(game, azahar_global={}))
     except source_check.Refused as refusal:

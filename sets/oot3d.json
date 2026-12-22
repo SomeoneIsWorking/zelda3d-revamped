@@ -45,6 +45,7 @@
   "chains": {
     "actor/zelda_spot00_objects.zar": "Model/hanebashi01_chain_model.cmb"
   },
+  "chests": "mm3d",
   "hud": "hud/the-one-screen-891b60e.json",
   "text": "text/oot3d-usa.json",
   "textures": {

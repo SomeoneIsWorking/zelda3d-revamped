@@ -22,6 +22,7 @@ from z3dmods import (
     bgcheck,
     bps,
     chains,
+    chests,
     cores,
     ctr,
     debug_places,
@@ -104,6 +105,8 @@ class GameSet:
     ivy: str | None = None
     # Actor archives whose chain is two crossed cards, and the model in each: made of links (chains.py).
     chains: dict[str, str] | None = None
+    # The game whose brown chest the treasure chests take, where the player has it (chests.py).
+    chests: str | None = None
 
     @classmethod
     def named(cls, repo: Path, name: str) -> GameSet:
@@ -113,7 +116,7 @@ class GameSet:
                    raw.get("azahar_global", {}), raw.get("patch"),
                    int(raw["payload"], 16) if "payload" in raw else None,
                    raw.get("stairs"), raw.get("grass"), raw.get("hud"), raw.get("text"), raw.get("vines"), raw.get("ivy"),
-                   raw.get("chains"))
+                   raw.get("chains"), raw.get("chests"))
 
 
 def _sources(cfg: Config, game: GameSet) -> tuple[Path, Path | None]:
@@ -524,12 +527,14 @@ def install(cfg: Config, game: GameSet) -> Path:
     fixes = (pack_fixes.build(texture_root, cfg.repo / "sets" / game.textures["fixes"])
              if texture_root and game.textures and "fixes" in game.textures else {})
 
+    boxes, box_images = _chests(cfg, game, rom, base_romfs, pack)
+    fixes = {**fixes, **box_images}
     mods = cfg.mods_dir(game.title_id)
     textures = cfg.textures_dir(game.title_id) if game.textures or menus or letters or made.stone_images else None
     staged = [(folder, _staging(folder)) for folder in (mods, textures) if folder is not None]
     try:
         _build_mods(cfg, game, rom, pack, code, root, base_romfs, staged[0][1], grounds, rooms,
-                    {**words, **_chained(game, rom, base_romfs)}, icons_made.result() if icons_made else {})
+                    {**words, **boxes, **_chained(game, rom, base_romfs)}, icons_made.result() if icons_made else {})
         if textures is not None:
             _build_textures(game, texture_root, menus, keyboard, letters, made.stone_images, fixes, staged[1][1],
                             made.variant_images)
@@ -549,6 +554,57 @@ def _chained(game: GameSet, rom: ctr.Ncch, base_romfs: Path | None) -> dict[str,
     """The set's actor archives with their chains linked."""
     return {path: chains.archive(_read_romfs(rom.romfs(), base_romfs, path), model)
             for path, model in (game.chains or {}).items()}
+
+
+def _dump(cfg: Config, game: GameSet) -> ctr.Ncch | None:
+    """The player's dump of a game this set only borrows from, None unless it is the one that game's set is
+    made for."""
+    path = cfg.roms.get(game.title_id)
+    if path is None or not path.is_file():
+        return None
+    try:
+        rom = ctr.open_cci(path)
+        return rom if ctr.sha256(rom.code()) == game.code_sha256 else None
+    except ValueError:
+        # Not decrypted.
+        return None
+
+
+def _pack(cfg: Config, game: GameSet) -> TexturePack | None:
+    """The player's texture pack for a game this set only borrows from, None unless it is that set's."""
+    wanted = game.textures
+    if not wanted:
+        return None
+    try:
+        root = source_check.find_pack(cfg.mod_sources, wanted["name"], wanted["from"], wanted["folder"], wanted["sha256"])
+    except source_check.Refused:
+        # Another version of the pack.
+        return None
+    return TexturePack(root) if root else None
+
+
+def _chests(cfg: Config, game: GameSet, rom: ctr.Ncch, base_romfs: Path | None,
+            pack: TexturePack | None) -> tuple[dict[str, bytes], dict[str, bytes]]:
+    """The chest archive with the other game's treasure chest and the pack's image of it. Nothing without
+    that game's dump, or where our pack has its own chest in high resolution and that game's has not."""
+    if not game.chests:
+        return {}, {}
+    other = GameSet.named(cfg.repo, game.chests)
+    theirs = _dump(cfg, other)
+    if theirs is None:
+        print(f"The treasure chests stay as they are: no dump of {other.dump}")
+        return {}, {}
+    chest = chests.source(theirs)
+    images = {}
+    if pack is not None:
+        their_pack = _pack(cfg, other)
+        image = chests.pack_image(chest, their_pack, pack.new_hash) if their_pack else None
+        if image is None:
+            print(f"The treasure chests stay as they are: no texture pack for {other.dump}")
+            return {}, {}
+        images = dict([image])
+    path = chests.OOT3D.archive
+    return {path: chests.archive(_read_romfs(rom.romfs(), base_romfs, path), chest)}, images
 
 
 def _text(cfg: Config, game: GameSet, rom: ctr.Ncch, base_romfs: Path | None,
