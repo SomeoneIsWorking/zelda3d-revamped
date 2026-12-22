@@ -1,0 +1,7 @@
+if(NOT TARGET SDL3_image::SDL3_image)
+  find_package(SDL3 REQUIRED CONFIG)
+  find_package(SDL3_image REQUIRED CONFIG)
+endif()
+
+add_library(z3d_setup_imaging STATIC channels.cpp compose.cpp draw.cpp filters.cpp png.cpp resize.cpp)
+target_link_libraries(z3d_setup_imaging PUBLIC z3d_setup_base PRIVATE SDL3_image::SDL3_image SDL3::SDL3)

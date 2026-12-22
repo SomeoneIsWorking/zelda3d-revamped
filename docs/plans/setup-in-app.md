@@ -78,7 +78,8 @@ switches the picker over.
 
 ### Imaging
 
-- 2026-12-22: `imaging`'s operations declared (PNG, resampling, channels, compositing, filters, drawing, text).
+- 2026-12-22: `imaging`: PNG, resampling, channels, compositing, filters and drawing, pixels equal to Pillow's over
+  34,000 random cases. Text and the HUD, font and menu modules are to come.
 
 ### Models
 

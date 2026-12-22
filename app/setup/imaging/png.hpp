@@ -11,7 +11,7 @@ namespace z3d::setup {
 [[nodiscard]] Image readPng(View file);
 [[nodiscard]] Image readPng(const std::filesystem::path &file);
 
-// `image` as a PNG of its own channels.
+// `image`, RGB or RGBA, as a PNG.
 [[nodiscard]] Bytes writePng(const Image &image);
 
 } // namespace z3d::setup
