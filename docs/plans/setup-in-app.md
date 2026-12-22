@@ -1,19 +1,20 @@
 ---
 id: 0030
 title: Setup in the app
-status: planned
+status: in-progress
 created: 2026-11-25
-updated: 2026-12-05
+updated: 2026-12-22
 ---
 
 # Setup in the app
 
 The player's set (the mods built from their own dump and downloads) is made by the app itself, in
-C++, on every platform. Packages carry no Python: the app is the whole product.
+C++, on every platform. Packages carry no Python: the app is the whole product. Active since
+2026-12-22, when the user ruled out a Python setup on Android and in every package.
 
 ## What moves
 
-What `z3dmods.packed` runs today (`folders`, `setup`), about 6,600 lines of Python:
+What `z3dmods.packed` runs today (`folders`, `setup`), about 8,000 lines of Python:
 
 - Containers and formats: CCI/NCCH/RomFS and `.code` LZ (`ctr`), LzS (`lzs`), GAR, CTXB, ZSI rooms
   and scene collision (`zsi`), CMB models (`cmb`), BPS and IPS patches, QBF and GZFX fonts, QM and
@@ -46,4 +47,20 @@ What stays Python: the maintainer tools (builds, packages, the harness, the inpu
 5. The install step order and settings; the picker calls it in-process; `packed`, the bundled
    CPython and its licences leave every package.
 
-Android no longer waits for this: it carries the Python setup ([0092](0092-android-and-touch.md)).
+Android's setup is this one ([0092](0092-android-and-touch.md)).
+
+## Where it goes
+
+`app/setup/`, a library that needs neither the core nor a window and builds on its own
+(`cmake -S app/setup -B build/setup -G Ninja`). One folder a part, each standing on those before it:
+`base` (bytes, work spread over the cores, Python's `random.Random` value for value), `formats`,
+`imaging` (images, the HUD, icons and text), `models` (CMB, ZSI, stairs, ground, lawns),
+`vegetation` (vines, ivy, chains, chests), `install` (the step order and settings). The patch build
+stays at package time: a package carries it prebuilt.
+
+The Python modules stay the reference while the parts land, and are all deleted in the change that
+switches the picker over.
+
+## Progress
+
+- 2026-12-22: `base`; the random numbers match Python's for string seeds.

@@ -28,7 +28,7 @@ S018, 2026-12-22 (Fedora): the user asked for the touch UI and Android, tested o
 | S005 | More misaligned chest textures to fix | verified: OoT3D's treasure chest, small and big, on the game's layout, and open, the rims round the lid and body drawn as pale wood where the pack drew stone (Deku Tree big chest at scale 9, 2026-12-08); the boss key chest and MM3D's gold and boss chests are not in the packs, MM3D's brown chest already fits; left: the pack's own art (the latch's lower plate, the end caps' arch) | docs/issues/chest-textures.md |
 | S006 | Faster climbing, pushing and crawling mods | verified: block push, ladder climb (2026-12-08) and crawl (0091, 2026-12-22) twice as fast, each an option; the castle crates too (0087); vine wall and ledge pull-up not shown | docs/plans/oot3d-faster-push-climb.md |
 | S007 | Lawn bending underfoot too strong (it read as a tank rolling over the grass); the first fix overshot to no visible bend | verified: separate footprints, run lb-final against lb-base2 | docs/issues/0001-lawn-bend-too-strong.md |
-| S008 | Both games in one app, title picker, setup from the player's files | verified | README, docs/plans/title-stage.md, docs/plans/setup-in-app.md (in-app setup planned) |
+| S008 | Both games in one app, title picker, setup from the player's files | verified | README, docs/plans/title-stage.md, docs/plans/setup-in-app.md (C++ setup without Python in progress) |
 | S009 | 60 fps replay interpolation (G002) | partial | S002, docs/plans/replay-interpolation.md |
 | S010 | Press-Start cutscene skip, both games | partial: skips work, the fixes for scenes ending without Start (0082), actors left behind (0071), a softlock (0072) and joined scenes (0088) seen 2026-12-22; what is left is in the plan | docs/plans/cutscene-skip.md |
 | S011 | Stepped stairs | partial: verified but for seven OoT3D flights added 2026-12-22, not yet seen in the game (0078) | docs/plans/oot3d-stairs.md |
@@ -36,8 +36,8 @@ S018, 2026-12-22 (Fedora): the user asked for the touch UI and Android, tested o
 | S013 | Quick Text and autosave | verified | docs/plans/oot3d-qol.md, docs/plans/mm3d-qol.md |
 | S014 | 3D grass (host lawn, sway, bending) | verified | S007, docs/plans/3d-vegetation.md |
 | S015 | High-resolution HUD | partial | docs/plans/hires-hud.md (MM3D's uncovered sheets) |
-| S016 | Linux and macOS releases | partial: both on v0.8.6; the macOS zip built by the workflow's `macos` job on a hosted runner (macos-26), checked as files (bundle, libraries, checksum), not started on a Mac | docs/releases, docs/plans/packed-app.md |
-| S017 | Windows release | verified: v0.8.5's and v0.8.6's zips, cross-built here from the tag, the app and the tools run under Wine, attached by hand (2026-12-18) | docs/plans/all-platforms.md |
+| S016 | Linux and macOS releases | partial: both on v0.9.0; the macOS zip built by the workflow's `macos` job on a hosted runner (macos-26), checked as files (bundle, libraries, checksum), not started on a Mac | docs/releases, docs/plans/packed-app.md |
+| S017 | Windows release | verified: v0.9.0's zip like v0.8.6's: cross-built here from the tag, the app and the tools run under Wine, attached by hand (2026-12-22) | docs/plans/all-platforms.md |
 | S018 | Android, played by touch | missing | docs/plans/0092-android-and-touch.md |
 | S019 | Real shadows | missing | docs/plans/real-shadows.md |
 | S020 | Smooth ground where faces join | missing | docs/plans/smooth-ground.md |

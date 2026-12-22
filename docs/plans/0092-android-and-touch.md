@@ -21,12 +21,9 @@ tablet (arm64, Android 12, Maleoon 910: Vulkan 1.2, no BC textures, no logic op,
 - The player's data lies in the app's own external files folder, laid out like the desktop's user folder.
 
 ### The setup
-- The Python setup is carried, not rewritten: CPython has supported Android since 3.13. The
-  interpreter ships as an executable in the APK's native library folder, the one place Android lets
-  an app run a program from, so `ToolProcess` starts it as on a desktop. The standard library, our
-  tools, numpy and Pillow (both cross-built with only what we use) are unpacked from the APK's assets once
-  per version. The patches come prebuilt, as in every package.
-- This replaces the condition in [setup in the app](setup-in-app.md) that Android waits for the C++ rewrite.
+- The setup is the app's own C++ ([setup in the app](setup-in-app.md)), run in-process on a worker
+  thread. The APK carries no Python and starts no other program. The patches come prebuilt, as in
+  every package.
 - The player picks the folder that holds their dumps through Android's own folder picker.
 
 ### Touch
@@ -45,7 +42,7 @@ tablet (arm64, Android 12, Maleoon 910: Vulkan 1.2, no BC textures, no logic op,
 
 1. The app and the APK: the core and the app for arm64, the activity, `z3dmods package --android`, a boot
    to play on the tablet with a set copied there.
-2. The setup on Android: the interpreter, its wheels, the folder picker, a set made on the tablet
+2. The setup on Android: the C++ setup, the folder picker, a set made on the tablet
    that matches the desktop's.
 3. Touch: the device, the controls, the menus.
 4. Together on the tablet: from a fresh install to play in both games, by touch and with a pad; its

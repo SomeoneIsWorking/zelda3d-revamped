@@ -260,6 +260,14 @@ maintainer's:
 - Not run on a runner: anything that needs a dump (the setup, the input tests, the harness).
   Those stay on the maintainer's machines.
 
+### Seen (2026-12-22)
+- `v0.9.0` (commit 4b08b59): the AppImage and the macOS zip from the tag's run (51086477142), all
+  jobs green, their checksums right and their `SOURCE.txt` naming the commit and the pins; the Windows
+  zip built here from a clean worktree of the tag, its app and tools started under Wine, attached by
+  hand. No package holds a home path (the macOS one has the build path Pillow's own wheels carry).
+  The first Windows build failed: target-platform printed a library's build log among the
+  definitions it answers with (fixed there, 0fc1323).
+
 ### Seen (2026-12-18)
 - `v0.8.6` (commit 8e52b34): the AppImage from the tag's run (50247213304), its checksum and its
   first run (`inputtest first-run-appimage` on the downloaded file) shown; the Windows zip built
