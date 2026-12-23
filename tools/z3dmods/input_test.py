@@ -48,8 +48,9 @@ from z3dmods.game_set import GameSet
 WIDTH, HEIGHT = 1280, 720
 # The scenarios run in a smaller window than WIDTH by HEIGHT.
 SMALL = (854, 480)
-# A phone held across, in density-independent points, which are the pixels of a window this small.
-PHONE = (890, 412)
+# A phone held across: 890x412 density-independent points of two pixels each, which SDL takes the display for.
+PHONE = (1780, 824)
+PHONE_ENV = {"SDL_VIDEO_X11_SCALING_FACTOR": "2"}
 # The key the shared setup screen (setup-ui) takes a folder question's answer on: its own, not
 # one of the app's tables.
 SETUP_UI_CONFIRM = "Return"
@@ -2520,10 +2521,28 @@ def _touch_ocarina(session: Session, pad: Gamepad, game: str) -> None:
     fingers.tap_top(*TOUCH_BACK)
     session.wait(2)
     session.shot("song-list-left")
+    if game == "mm3d":
+        fingers.tap_top(*TOUCH_OCARINA_AWAY[game])
+        session.expect("the screen is for play", 10)
+        session.wait(1)
+        session.shot("put-away")
+        return
+    # OoT3D's list left puts the ocarina away: out again, Quit, and out once more for a whole song.
+    fingers.press(TOUCH_OCARINA)
+    session.wait(3)
     fingers.tap_top(*TOUCH_OCARINA_AWAY[game])
-    session.expect("the screen is for play", 10)
+    fingers.place("sword", 10)
     session.wait(1)
-    session.shot("put-away")
+    session.shot("quit")
+    fingers.press(TOUCH_OCARINA)
+    session.wait(3)
+    left, _, right = TOUCH_NOTES[game]
+    for note in (left, right, TOUCH_NOTES[game][1]) * 2:
+        fingers.tap_top(*note)
+        session.wait(0.35)
+    session.shot("lullaby-notes")
+    session.wait(2.5)
+    session.shot("lullaby-played")
 
 
 def _touch_name_key(fingers: Fingers, session: Session, row: int, column: float) -> None:
@@ -2738,7 +2757,7 @@ def _session(cfg: Config, scenario: str, out: Path) -> Session:
             (out / "presents").mkdir(parents=True)
             args = app.launch_args(cfg, GameSet.named(cfg.repo, name), user, 1) + [
                 "--title", games.TITLES[name], "--app-id", play.DESKTOP_ID, "--record", str(out / "presents")]
-        return Session(out, args, keys,
+        return Session(out, args, keys, PHONE_ENV if SIZES.get(scenario) == PHONE else None,
                        size=SIZES.get(scenario, (WIDTH, HEIGHT)), unpaced=scenario in UNPACED)
     if scenario in PICKER:
         files = FILES[scenario](cfg, out) if scenario in FILES else cfg
