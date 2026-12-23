@@ -220,7 +220,12 @@ maintainer's:
 - `v0.10.0` (commit 97e786b): the AppImage and the macOS zip from the tag's run (51333858157), the
   Windows zip built here from the same commit; all three match their `.sha256`, and none names a home
   folder. The Windows zip under Wine, the AppImage's `first-run-appimage` on the Ally. The macOS
-  zip was not started on a Mac.
+  zip, started on an M2 with macOS 26.7.3 (pictures and logs in `~/Documents/mac-play-2026-12-23/`):
+  the folder question, both games set up from the picker, OoT3D to Link's house, its menus and a
+  save, back to the picker, MM3D to its name entry; MM3D in play from a warp, hidden. 97 to 99.5% of
+  full speed in a window, 59.8 vblanks a second hidden. `Info.plist` lacks
+  `CFBundleShortVersionString`, so Finder shows no version. Not tried: sound, a real gamepad, the
+  approval macOS asks for on the first open.
 - The player's copy on the Ally installed from the same code, its saves and settings the same
   before and after.
 

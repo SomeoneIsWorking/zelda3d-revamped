@@ -36,7 +36,7 @@ S018, 2026-12-22 (Fedora): the user asked for the touch UI and Android, tested o
 | S013 | Quick Text and autosave | verified | docs/plans/oot3d-qol.md, docs/plans/mm3d-qol.md |
 | S014 | 3D grass (host lawn, sway, bending) | verified | S007, docs/plans/3d-vegetation.md |
 | S015 | High-resolution HUD | partial | docs/plans/hires-hud.md (MM3D's uncovered sheets) |
-| S016 | Linux and macOS releases | partial: both on v0.10.0, the published AppImage passing `first-run-appimage` on the Ally; the macOS zip built by the workflow's `macos` job on a hosted runner (macos-26), checked as files (bundle, libraries, checksum), not started on a Mac | docs/releases, docs/plans/packed-app.md |
+| S016 | Linux and macOS releases | partial: both on v0.10.0, the published AppImage passing `first-run-appimage` on the Ally; the macOS zip built by the workflow's `macos` job on a hosted runner (macos-26), sets up and starts both games on an M2 with macOS 26.7, OoT3D in play from its window, MM3D in play hidden; not tried there: sound, a real gamepad, the first-open approval (2026-12-23) | docs/releases, docs/plans/packed-app.md |
 | S017 | Windows release | partial: v0.10.0's own zip sets up and starts both games in one run under Wine as a user named Łukasz, back to the picker between them; both seen in play (2026-12-23). Not run on a real Windows PC | docs/plans/all-platforms.md |
 | S018 | Android, played by touch | missing | docs/plans/0092-android-and-touch.md |
 | S019 | Real shadows | missing | docs/plans/real-shadows.md |
