@@ -47,8 +47,8 @@ def used(cfg: Config) -> set[str]:
 
 def drop_superseded(cfg: Config) -> None:
     """Removes the builds of revisions nothing uses. A mirror without the repo's history cannot tell
-    which those are, and keeps all."""
-    if not (cfg.repo / ".git").exists():
+    which those are, nor a runner's shallow checkout, which has no release tag; both keep all."""
+    if not (cfg.repo / ".git").exists() or _git(cfg, "rev-parse", "--is-shallow-repository").strip() == "true":
         return
     keep = used(cfg)
     for build in sorted((cfg.dependencies / STORE).iterdir()):
