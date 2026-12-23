@@ -2290,6 +2290,9 @@ TOUCH_ITEMS_OOT3D = ((127, 60),)
 # A menu's opening, whose images load the first time, and an item's flight to its slot.
 TOUCH_MENU_OPENS = 4
 TOUCH_ITEM_LANDS = 1.5
+# How little two pictures half a second apart differ once the camera has settled, and how often to look.
+TOUCH_SETTLED = 5
+TOUCH_SETTLE_LOOKS = 10
 
 
 def _touch_files(session: Session, fingers: Fingers) -> None:
@@ -2344,9 +2347,13 @@ def _touch_play(session: Session, pad: Gamepad, fingers: Fingers, way: float) ->
     fingers.up(x, y + way)
     # The camera settles behind Link after the roll.
     session.wait(4)
-    before = session.shot("camera-before")
-    session.wait(0.5)
-    still = _picture_change(before, last := session.shot("camera-still"))
+    last = session.shot("camera-before")
+    for _ in range(TOUCH_SETTLE_LOOKS):
+        before = last
+        session.wait(0.5)
+        still = _picture_change(before, last := session.shot("camera-still"))
+        if still <= TOUCH_SETTLED:
+            break
     fingers.drag(TOUCH_FREE, (TOUCH_FREE[0] + 0.15, TOUCH_FREE[1]))
     session.wait(0.5)
     turned = _picture_change(last, session.shot("camera-turned"))
