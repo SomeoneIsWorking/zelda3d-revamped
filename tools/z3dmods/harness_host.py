@@ -166,7 +166,10 @@ class RemoteHost:
     def install(self, cfg: Config, names: list[str]) -> None:
         """Makes the sets there with this checkout's app and the kit written here."""
         self._lock(MIRROR_LOCK, fcntl.LOCK_EX)
-        self._send(cfg.mod_sources, self._downloads, "--delete")
+        # An archive with its files unpacked beside it stays here: they are gigabytes.
+        unpacked = [f"--exclude=/{file.relative_to(cfg.mod_sources)}" for file in cfg.mod_sources.glob("*/*.zip")
+                    if file.with_suffix("").is_dir()]
+        self._send(cfg.mod_sources, self._downloads, "--delete", "--delete-excluded", *unpacked)
         made = kit.folder(cfg)
         self._send(made, self.place(made), "--delete")
         binary = app.binary(cfg)
