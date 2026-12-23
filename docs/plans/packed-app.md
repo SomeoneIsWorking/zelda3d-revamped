@@ -216,6 +216,14 @@ maintainer's:
 - Not run on a runner: anything that needs a dump (the setup, the input tests, the harness).
   Those stay on the maintainer's machines.
 
+### Seen (2026-12-23)
+- `v0.10.0` (commit 97e786b): the AppImage and the macOS zip from the tag's run (51333858157), the
+  Windows zip built here from the same commit; all three match their `.sha256`, and none names a home
+  folder. The Windows zip under Wine, the AppImage's `first-run-appimage` on the Ally. The macOS
+  zip was not started on a Mac.
+- The player's copy on the Ally installed from the same code, its saves and settings the same
+  before and after.
+
 ### Seen (2026-12-22)
 - `v0.9.0` (commit 4b08b59): the AppImage and the macOS zip from the tag's run (51086477142), all
   jobs green, their checksums right and their `SOURCE.txt` naming the commit and the pins; the Windows

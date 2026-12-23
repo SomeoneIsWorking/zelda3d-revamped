@@ -26,4 +26,6 @@ The line: the box is quads 12 to 14 of `gMapMenuQuadPositions`, two 8 wide ends 
 
 The sides: the map is quad 0, a 320x240 cell of `menu_map_parts01.ctxb` whose lowest 40 rows are blank paper. Tried on the picture itself, the game's and the texture pack's: its outermost columns stretched or mirrored over the sides repeat mountains and the compass. What looks right is the map at about the touch screen's own size, its blank foot cut off, its left and right edges fading over about 12 pixels into plain parchment from the sheet's lower right. The clouds, the marks, the box and the stylus's hit tests have to follow the new size and place.
 
+2026-12-23, on the Ally: with the ends' cells half a texel narrower the line is gone (picture run oo-map; not landed yet). The sides of plain parchment were built and shown to the user, who did not like them and asked for a local image model to continue the picture past its edges. Moving quad 0 off the screen does not hide the game's own picture.
+
 Since: v0.8.3.
