@@ -29,6 +29,7 @@ from z3dmods import (
     sources,
     steps,
     system_config,
+    trial,
 )
 from z3dmods.game_set import GameSet
 
@@ -87,6 +88,10 @@ def play_game(args: argparse.Namespace) -> None:
 
 def input_check(args: argparse.Namespace) -> None:
     print(input_test.run(config.load(), args.scenario))
+
+
+def try_app(args: argparse.Namespace) -> None:
+    print(trial.run(config.load(), args.program, args.words, args.data, args.seconds, args.out))
 
 
 def check_pack(args: argparse.Namespace) -> None:
@@ -177,6 +182,13 @@ def main() -> None:
     probe = commands.add_parser("inputtest", help="the windowed app in a headless Gamescope, driven by real key and mouse events and the app's test pad")
     probe.add_argument("scenario", choices=sorted(input_test.SCENARIOS))
     probe.set_defaults(run=input_check)
+    tried = commands.add_parser("trial", help="a packaged or installed app for a while in a headless Gamescope, silent, on a copy of its data")
+    tried.add_argument("program", type=Path, help="the app's own program, such as <package>/zelda3d-revamped")
+    tried.add_argument("words", nargs="*", help="its arguments, after --: -- --play oot3d")
+    tried.add_argument("--data", type=Path, help="the user folder to copy for the run; an empty one without it")
+    tried.add_argument("--seconds", type=float, default=60.0, help="how long it runs (default: 60)")
+    tried.add_argument("--out", type=Path, default=config.REPO / "scratch" / "trial", help="the run's folder (default: scratch/trial)")
+    tried.set_defaults(run=try_app)
     checks = commands.add_parser("packcheck", help="list the installed texture pack's images that sit off the game's layout of a run's dumped textures, worst first, with edge overlays")
     checks.add_argument("game", choices=["oot3d", "mm3d"])
     checks.add_argument("dump", type=Path, help="a texture dump: scratch/harness/<game>/Azahar/dump/textures after a run with --dump-textures --no-textures")

@@ -29,6 +29,8 @@
 - `tools/z3dmods/set_inputs.py`: the digest of what of ours a set is made from (the kit and `app/setup/`), which the kit's options manifest carries into the set.
 - `tools/z3dmods/glyphs.py`: port-assets' pad glyphs, key caps and HUD frames and our stone, drawn large by ImageMagick into the kit.
 - `tools/z3dmods/build_container.py`: the podman image the package's app and core are built in (`packaging/Containerfile`), which sets the oldest glibc and libstdc++ a desktop needs.
+- `tools/z3dmods/silent_run.py`: the environment and Azahar settings of every run a tool makes: no sound, microphone or real gamepad.
+- `tools/z3dmods/trial.py`: `z3dmods trial`: a packaged or installed app for a while on a copy of its data, in an input test's session.
 - `tools/z3dmods/desktop_container.py`: a container of the oldest distribution the package runs on (`packaging/Containerfile.desktop`), where the input test starts the AppImage.
 - `tools/z3dmods/host_install.py`: `z3dmods shortcut --host`: the package in another machine's `~/Games/z3d`, the player's data there kept and copied aside, with its shortcuts.
 - `tools/z3dmods/package.py`: `z3dmods package`: the Linux package folder (an AppDir): app, every library it links but the C and C++ runtimes, the kit, assets, the source's commits (`SOURCE.txt`) and the licences of what is not ours (`licenses/`); and the AppImage of that folder. Refuses a package that needs a newer glibc than the container's or names this machine's folders.

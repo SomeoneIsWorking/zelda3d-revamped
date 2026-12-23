@@ -9,6 +9,7 @@ import hashlib
 import subprocess
 from pathlib import Path
 
+from z3dmods import silent_run
 from z3dmods.config import Config
 
 IMAGE = "localhost/z3d-older-desktop"
@@ -34,6 +35,6 @@ def command(cfg: Config, writable: Path, readable: list[Path], env: dict[str, st
              "-e", "APPIMAGE_EXTRACT_AND_RUN=1", "-e", f"HOME={writable}", "-v", f"{writable}:{writable}"]
     for path in readable:
         words += ["-v", f"{path}:{path}:ro"]
-    for name, value in env.items():
+    for name, value in {**env, **silent_run.SILENT}.items():
         words += ["-e", f"{name}={value}"]
     return [*words, image(cfg), *program]

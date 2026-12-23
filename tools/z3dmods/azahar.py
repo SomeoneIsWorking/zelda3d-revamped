@@ -10,7 +10,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from z3dmods import azahar_config
+from z3dmods import azahar_config, silent_run
 from z3dmods.config import Config
 
 RPC_PORT = 45987
@@ -82,7 +82,7 @@ class Session:
                  run_settings: dict[str, dict[str, object]] | None = None) -> None:
         """run_settings: global Azahar settings for this run only, restored afterwards."""
         self._cfg = cfg
-        self._run_settings = run_settings or {}
+        self._run_settings = silent_run.azahar_settings(run_settings)
         self._rom = rom
         self._log_path = log
         self._gamescope: subprocess.Popen | None = None
@@ -95,10 +95,8 @@ class Session:
         if self._cfg.azahar_appimage is None:
             raise RuntimeError("openSU has no standalone Azahar on this machine: run on the harness (--harness)")
         self._config_snapshot = {p: p.read_bytes() for p in self._cfg.azahar_config.rglob("*.ini")}
-        if self._run_settings:
-            azahar_config.set_global(self._cfg.azahar_config, self._run_settings)
-        env = {k: v for k, v in os.environ.items() if k not in ("WAYLAND_DISPLAY", "DISPLAY")}
-        env["QT_QPA_PLATFORM"] = "xcb"
+        azahar_config.set_global(self._cfg.azahar_config, self._run_settings)
+        env = silent_run.environment({"QT_QPA_PLATFORM": "xcb"})
         self._log_path.parent.mkdir(parents=True, exist_ok=True)
         log = self._log_path.open("wb")
         self._gamescope = subprocess.Popen(

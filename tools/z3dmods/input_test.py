@@ -37,6 +37,7 @@ from z3dmods import (
     picture_shift,
     play,
     shortcut,
+    silent_run,
     steps,
     symbols,
 )
@@ -74,18 +75,14 @@ class Session:
         self._unpaced = unpaced
         self._extra_env = env or {}
         self._gamescope: subprocess.Popen | None = None
+        self._app: int | None = None
         self._env: dict[str, str] = {}
         self._shots = 0
         self._log_read = 0
 
     def __enter__(self) -> Session:
         args = self._args
-        env = {k: v for k, v in os.environ.items() if k not in ("WAYLAND_DISPLAY", "DISPLAY")}
-        env[config.TEST_PAD_ENV] = "1"
-        env[config.SILENT_ENV] = "1"
-        if self._unpaced:
-            env[config.UNPACED_ENV] = "1"
-        env.update(self._extra_env)
+        env = silent_run.environment({**({config.UNPACED_ENV: "1"} if self._unpaced else {}), **self._extra_env})
         self.out.mkdir(parents=True, exist_ok=True)
         log = (self.out / "gamescope.log").open("wb")
         self._gamescope = subprocess.Popen(
@@ -96,7 +93,17 @@ class Session:
 
     def __exit__(self, *exc: object) -> None:
         if self._gamescope and self._gamescope.poll() is None:
-            os.killpg(self._gamescope.pid, signal.SIGTERM)
+            # The app goes first, while it still has a display to close its window on.
+            if self._app is not None:
+                try:
+                    os.kill(self._app, signal.SIGTERM)
+                    self._gamescope.wait(timeout=20)
+                except (ProcessLookupError, subprocess.TimeoutExpired):
+                    pass
+            try:
+                os.killpg(self._gamescope.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
             try:
                 self._gamescope.wait(timeout=20)
             except subprocess.TimeoutExpired:
@@ -119,6 +126,7 @@ class Session:
                 except (ProcessLookupError, FileNotFoundError, PermissionError):
                     continue
                 found = dict(item.decode().split("=", 1) for item in items if b"=" in item)
+                self._app = int(entry.name)
                 return {**os.environ, "DISPLAY": found["DISPLAY"],
                         "GAMESCOPE_WAYLAND_DISPLAY": found["GAMESCOPE_WAYLAND_DISPLAY"]}
             time.sleep(0.5)

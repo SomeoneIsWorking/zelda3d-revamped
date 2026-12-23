@@ -3,6 +3,7 @@
 #include "pad_input.hpp"
 #include "game_screens.hpp"
 
+#include "audio_core/input_details.h"
 #include "audio_core/sink_details.h"
 #include "common/file_util.h"
 #include "common/settings.h"
@@ -52,6 +53,7 @@ void applyCoreSettings(const AppConfig &config) {
   // A tool run outpaces asynchronous texture loading; each frame waits for its textures instead.
   values.async_custom_loading = !config.unpaced;
   values.output_type = config.silent ? AudioCore::SinkType::Null : AudioCore::SinkType::Auto;
+  values.input_type = config.silent ? AudioCore::InputType::Null : AudioCore::InputType::Auto;
   values.enable_audio_stretching = false;
   values.current_input_profile = PadInput::profile();
   // Every system module is HLE; the core looks each one up by name.

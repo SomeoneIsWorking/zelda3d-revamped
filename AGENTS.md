@@ -66,6 +66,13 @@ Ocarina of Time 3D (USA, 0004000000033500) and Majora's Mask 3D (USA, 0004000000
 - `uv run --frozen z3dmods inputtest <oot3d|mm3d|picker|options|options-oot3d|slots|slots-small|slots-mm3d|slots-mm3d-small|verbs-mm3d|masks-mm3d|autosave-mm3d|aim|aim-mm3d|aim-fast|aim-smooth|aim-stick|aim-stick-mm3d|fire|fire-mm3d|camera|camera-mm3d|camera-fast|camera-mq|setup|setup-wrong-dump|setup-missing-mod|setup-different-mod|setup-archive|menu-pad|first-run|first-run-appimage|interp|interp-off|interp-mm3d|interp-textures|interp-textures-mm3d|interp-turn|interp-turn-mm3d|interp-scenes|interp-scenes-mm3d>`: the
   windowed app's input path with real key, mouse and pad events, off the player's desktop; `picker`
   runs the installed shortcut's Exec line, `first-run` the package `z3dmods package` built. Shots in `scratch/input-test/<scenario>/`.
+- `uv run --frozen z3dmods trial <program> --data <user folder> --seconds N -- <arguments>`: a packaged
+  or installed app for a while, off the desktop, on a copy of its data. Output: `scratch/trial/`.
+
+Every run a tool, script or agent makes of the app or of Azahar goes through `run`, `inputtest` or
+`trial` (their owner is `tools/z3dmods/silent_run.py`): no sound, no microphone, no real gamepad opened,
+so none can vibrate. Never write a launch line by hand, for a packaged or copied app either, on any
+machine: it plays through the speakers of whoever is in the room.
 
 The OoT3D save in slot 1 is the player's: load it, never save over it. Check
 `sdmc/.../title/00040000/00033500/data/00000001/` against the backup after a run.
