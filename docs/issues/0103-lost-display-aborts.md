@@ -1,7 +1,7 @@
 ---
 id: 0103
 title: The app aborts when its display goes away
-status: resolved
+status: investigating
 symptom: "vk::OutOfHostMemoryError getSurfacePresentModesKHR, terminate called, SIGABRT"
 state_items: []
 tags: [core, vulkan, shutdown]
@@ -36,3 +36,5 @@ Two things ended the app, whichever came first:
 `inputtest display-gone` and `display-gone-mm3d` kill Gamescope under the running game, and first its reaper, which
 would kill the app itself. `display-gone-wayland` does the same with the window on Wayland,
 where SDL sees the loss and asks the app to quit.
+
+Left: on Wayland one run of two (Ally) went on for 15 s with nothing logged, until the test killed it.
