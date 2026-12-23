@@ -21,9 +21,9 @@ Done: packaging (`tools/z3dmods/package_mac.py`, `_state_system`) refuses a file
 app, writes the system the files need in Info.plist, and refuses a README that names another. The README says
 macOS 26.
 
-Left:
-- A run of the workflow's `macos` job with the check.
-- An older macOS, soon after the next release: the libraries from target-platform, static and built for macOS 13.3, in
-  place of Homebrew's. It has SDL3, SDL3_image and FreeType for macOS; SDL3_ttf and OpenSSL only for Windows
-  (asked of build-tooling 2026-12-23). The Vulkan loader is Homebrew's too; MoltenVK is built for 12.0. The app then
-  needs a deployment target, and `std::jthread` tried with it.
+The workflow's `macos` job passed with the check (run 51197188874): the zip names macOS 26.0. It was not started on a Mac.
+
+Left, soon after the next release: an older macOS, with target-platform's libraries, built for macOS 13.3, in place
+of Homebrew's. Its pin `376b622` has all of ours, built when named: SDL3, SDL3_image, freetype, SDL3_ttf, openssl, xz,
+vulkan-headers and vulkan-loader (a dylib; the rest are static), and `provision.moltenvk`. The app then needs a
+deployment target, `std::jthread` tried with it, and the bundle its loader and MoltenVK as now.
