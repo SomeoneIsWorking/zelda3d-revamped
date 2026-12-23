@@ -7,15 +7,16 @@ sets everything else up.
 ## Get started
 
 You need your own dump of one or both games: the USA versions, decrypted, as `.3ds` or `.cci` files.
-Your computer needs Vulkan (on a Mac, Apple silicon is enough).
+Your computer needs a graphics card with Vulkan (on a Mac, Apple silicon is enough).
 
 1. Download the app from [the latest release](https://github.com/SomeoneIsWorking/zelda3d-revamped/releases/latest).
    - **Windows** 10 or 11, 64-bit: `zelda3d-revamped-windows-x86_64.zip`. Unzip it and start
      `zelda3d-revamped.exe`.
    - **Linux**, 64-bit x86: `zelda3d-revamped-x86_64.AppImage`. Allow it to run (`chmod +x`) and
-     start it.
-   - **macOS 26 or later**, Apple silicon: `zelda3d-revamped-macos-arm64.zip`. Unzip it; the first time,
-     right-click `zelda3d-revamped.app` and choose Open.
+     start it. It needs FUSE, which most desktops have.
+   - **macOS 26 or later**, Apple silicon: `zelda3d-revamped-macos-arm64.zip`. Unzip it and open
+     `zelda3d-revamped.app`. Apple has not checked the app (it is not notarized), so macOS refuses it the first
+     time: then open System Settings, Privacy & Security, scroll down to Security and choose Open Anyway.
 2. Choose the folder that holds your dumps. To check a dump first, compare its CRC32, taken of the whole
    decrypted `.3ds` or `.cci` file:
    - Ocarina of Time 3D (USA): `2AC8AA30`
@@ -29,11 +30,23 @@ Your computer needs Vulkan (on a Mac, Apple silicon is enough).
    authors' releases, so be online.
 
 The download holds no game data and no one else's mods. A texture pack is optional: put your own in a
-mods folder and choose that folder in the options. There is no Android version yet.
+mods folder and choose that folder in the options. There is no Android version yet, and no touch controls.
 
 ## Showcase
 
 Captured from the app with each game's 4K texture pack.
+
+| Ocarina of Time 3D | Majora's Mask 3D |
+|---|---|
+| ![Link in Kokiri Forest, the items on the screen's buttons](docs/screenshots/oot3d-kokiri-forest.webp) | ![Link in South Clock Town, the items on the screen's buttons](docs/screenshots/mm3d-clock-town.webp) |
+| ![The Items page: the inventory, the chosen item and the buttons it can go on](docs/screenshots/oot3d-items.webp) | ![The Masks page: the masks, the chosen one and the buttons it can go on](docs/screenshots/mm3d-masks.webp) |
+| ![The Songs page: each song's notes, and the chosen one on a staff](docs/screenshots/oot3d-songs.webp) | ![The Map page: Termina with the town's own map in its corner](docs/screenshots/mm3d-map.webp) |
+
+*In play, and the pause menus: one set of tabs in both games. The files shown have everything unlocked.*
+
+![The title picker: a glowing, turning ocarina for the chosen game, Majora's mask in grey beside it](docs/screenshots/title-picker.webp)
+
+*The title picker shows each game's own item.*
 
 ![Ocarina of Time 3D: Link running in Kokiri Forest, original 30 fps beside 60 fps interpolation, half speed](docs/screenshots/oot3d-interpolation.webp)
 
@@ -62,11 +75,15 @@ Captured from the app with each game's 4K texture pack.
   or Link through the door, free.
 - **Stepped stairs.** Painted ramps become stone steps with curb walls, or painted 3D steps where
   the texture is themed, in three sizes; the collision follows the steps.
-- **One screen.** The game on a single screen with its touch-screen items and map in the HUD.
-- **PC controls.** Keyboard, mouse and gamepads, with Xbox button glyphs; the mouse turns the camera
-  and aims; a right-stick free camera in Ocarina of Time 3D.
+- **One screen.** The game on a single screen, with the touch screen's map in the HUD.
+- **One set of pause menus** in both games: items, gear, songs and map as tabs on one screen, for a pad, the
+  keyboard or the mouse; quest items in Ocarina of Time 3D, masks and the notebook in Majora's Mask 3D.
+- **More item buttons.** Eleven slots on a pad, eight on the keyboard, the D-pad with an item on each arm among them; a song can have
+  a button too, and Link plays it for you.
+- **PC controls.** Keyboard, mouse and gamepads, with the buttons of the one in use shown; the mouse turns the
+  camera and aims, both sticks aim, and the right stick turns the camera.
 - **Quick Text and autosave** after each scene change, each optional.
-- **Title picker.** Both games side by side; each game's options on X.
+- **Title picker.** Both games side by side; each game's options on X. Go back to it from a game at any time.
 - **Setup from your own dumps.** The app builds each game's set from your own dumps, downloading
   the base mods it uses from their authors' releases; a texture pack is optional.
 
