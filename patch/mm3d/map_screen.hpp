@@ -10,4 +10,9 @@ bool soaring();
 // main part (minimap.cpp).
 bool mapHasFloors();
 
+// What the single-screen Map tab shows, as X switches it: in a dungeon its floors alone, on paper,
+// or Termina alone; elsewhere both maps, the game's way.
+enum class MapView : unsigned char { Both, Floors, Termina };
+MapView mapView();
+
 } // namespace z3dmods::mm3d

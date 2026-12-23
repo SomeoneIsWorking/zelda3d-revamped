@@ -481,8 +481,15 @@ void drawFooter(const MenuPrompt *prompts, size_t count) {
 } // namespace
 
 void drawMapFrame(void *manager, void *page, uint32_t after, int32_t title,
-                  const MenuPrompt *prompts, size_t count) {
+                  const MenuPrompt *prompts, size_t count, bool paper) {
   canvas.begin(manager, after);
+  if (paper) {
+    // Last in the queue before the floors' (minimap.cpp), so over Termina and under them.
+    canvas.into(kDrawQueueTop1, kLayoutDrawOrders - 2);
+    canvas.piece(*kFrameArt.slices[1][1], kMenuPanelInset, kMenuHeaderRule,
+                 kTopWidth - 2.0F * kMenuPanelInset, kMenuFooterRule - kMenuHeaderRule);
+    canvas.into(kDrawQueueTop3, after);
+  }
   if (count > 0) {
     drawPictureSurround();
   }

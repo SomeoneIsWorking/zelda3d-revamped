@@ -51,7 +51,9 @@ struct Scope {
 constinit Scope scope = {};
 
 constexpr Site kMessageSites[] = {{kMessageMgrWindow, 1, drawMessageWindow}};
-constexpr Site kMapSites[] = {{kMapScreenPage, 1, drawMapPage}, {kMapScreenInfo, 1, drawMapInfo}};
+constexpr Site kMapSites[] = {{kMapScreenPage, 1, drawMapPage},
+                              {kMapScreenInfo, 1, drawMapInfo},
+                              {kMapScreenTitleBar, 1, drawTitleBar}};
 constexpr Site kItemSites[] = {{kItemScreenPage, 1, drawItemsPage},
                                {kItemScreenCells, kItemScreenItemCells, drawItemCell}};
 constexpr Site kMaskSites[] = {{kItemScreenPage, 1, drawMasksPage},
@@ -61,7 +63,7 @@ constexpr Site kBaseSites[] = {{kItemScreenUnk68, 1, drawItemBase},
                                {kItemScreenUnk70, 1, drawItemBase},
                                {kItemScreenButtonIcons, 4, skipItemButtonIcon},
                                {kItemScreenHeld, 2, drawItemBase}};
-constexpr Site kGearSites[] = {{kGearScreenTitleBar, 1, drawGearTitleBar},
+constexpr Site kGearSites[] = {{kGearScreenTitleBar, 1, drawTitleBar},
                                {kGearScreenPage, 1, drawGearPage},
                                {kGearScreenCursor, 1, drawGearCursor}};
 constexpr Site kPresentItemSites[] = {{kPresentPage, 1, drawPresentItem},

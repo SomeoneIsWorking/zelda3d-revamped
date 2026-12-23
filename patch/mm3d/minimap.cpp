@@ -25,10 +25,12 @@ struct Box {
 };
 constexpr Box kInPlay{396.0F, 236.0F, 76.0F, 64.0F, 0.6F};
 // On the Map screen (map_screen.cpp): over the game's button in its corner, over our footer, and
-// for a dungeon large, left of the floors' slider.
+// for a dungeon's floors, which have the page to themselves, between its items and the slider; none
+// while the page shows Termina.
 constexpr Box kOnGameMap{396.0F, 198.0F, 76.0F, 64.0F, 0.6F};
 constexpr Box kOnMap{396.0F, 216.0F, 76.0F, 64.0F, 0.6F};
-constexpr Box kOnDungeonMap{332.0F, 214.0F, 130.0F, 140.0F, 1.0F};
+constexpr Box kOnDungeonMap{322.0F, 210.0F, 250.0F, 164.0F, 1.4F};
+constexpr Box kOffMap{-400.0F, 0.0F, 76.0F, 64.0F, 0.1F};
 // A quad's turn: three rows of four floats.
 constexpr uint32_t kRotationRow = 4;
 constexpr uint32_t kRotationFloats = 12;
@@ -103,7 +105,15 @@ const Box &boxNow() {
   if (!singleScreenMenus()) {
     return kOnGameMap;
   }
-  return mapHasFloors() ? kOnDungeonMap : kOnMap;
+  switch (mapView()) {
+  case MapView::Floors:
+    return kOnDungeonMap;
+  case MapView::Termina:
+    return kOffMap;
+  case MapView::Both:
+    break;
+  }
+  return kOnMap;
 }
 
 // The batch's quads scaled by `share` about the extent's middle, which lands on the box's.

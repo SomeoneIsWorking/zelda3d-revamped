@@ -112,7 +112,7 @@ void writeRect(uint8_t *at, uint32_t offset, float a, float b, float c, float d)
 // The default is over the item screens' title bar, which queue 3 holds at orders 0 and 1.
 void MenuCanvas::begin(void *manager, uint32_t after) {
   manager_ = manager;
-  order_ = after + 1;
+  into(kDrawQueueTop3, after);
   usedPictures_ = 0;
   usedIcons_ = 0;
   usedFaces_ = 0;
@@ -120,6 +120,11 @@ void MenuCanvas::begin(void *manager, uint32_t after) {
     tried_ = true;
     made_ = make();
   }
+}
+
+void MenuCanvas::into(uint32_t drawQueue, uint32_t after) {
+  queue_ = drawQueue;
+  order_ = after + 1;
 }
 
 bool MenuCanvas::make() {
@@ -139,7 +144,7 @@ bool MenuCanvas::make() {
 // Each in the first order from the last one with room, so later parts draw over earlier ones.
 void MenuCanvas::queue(void *layout) {
   const uint8_t *list =
-      guest::read<uint8_t *>(manager_, kLayoutDrawManagerLists + kDrawQueueTop3 * sizeof(uint32_t));
+      guest::read<uint8_t *>(manager_, kLayoutDrawManagerLists + queue_ * sizeof(uint32_t));
   while (order_ < kLayoutDrawOrders &&
          guest::read<uint32_t>(list, kLayoutDrawListCounts + order_ * sizeof(uint32_t)) >=
              kLayoutDrawOrderCapacity) {
@@ -148,8 +153,8 @@ void MenuCanvas::queue(void *layout) {
   if (order_ == kLayoutDrawOrders) {
     return;
   }
-  guest::function<LayoutDrawFn>(kLayoutDrawManagerDraw)(manager_, layout, kDrawQueueTop3,
-                                                        static_cast<int32_t>(order_));
+  guest::function<LayoutDrawFn>(kLayoutDrawManagerDraw)(
+      manager_, layout, static_cast<int32_t>(queue_), static_cast<int32_t>(order_));
 }
 
 void MenuCanvas::layout(void *layout) {

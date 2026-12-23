@@ -55,6 +55,17 @@ inline constexpr float kSliderShift = 74.0F;
 // The Song of Soaring's row in the Songs tab's list.
 inline constexpr int32_t kSoaringRow = 3;
 
+// Whether X switches the map between Termina's whole and the region's.
+bool zooms() {
+  const auto *shown = guest::read<uint8_t *>(kMapUiScreen + kMapScreenInfo);
+  return shown != nullptr && guest::read<uint8_t>(shown, kMapInfoZoomShown) != 0;
+}
+
+bool regionShown() {
+  const auto *shown = guest::read<uint8_t *>(kMapUiScreen + kMapScreenInfo);
+  return shown != nullptr && guest::read<uint8_t>(shown, kMapInfoRegion) != 0;
+}
+
 void hideChildren(const uint8_t *group) {
   for (uint32_t i = 0; uint8_t *part = ui::child(group, i); ++i) {
     ui::setVisible(part, false);
@@ -152,8 +163,9 @@ private:
     ui::scale(placeName_, kPlateScale, kPlateScale);
     placeNameParts_.down(kPlateShift);
     ui::place(dungeonItems_, 0.0F, kItemsY, kItemsScale);
-    dungeonItemsParts_.across(kItemsShift);
-    slider_.across(kSliderShift);
+    const bool termina = mapView() == MapView::Termina;
+    dungeonItemsParts_.across(termina ? kAway / kItemsScale : kItemsShift);
+    slider_.across(termina ? kAway : kSliderShift);
   }
 
   void *layout_ = nullptr;
@@ -206,10 +218,9 @@ size_t footerPrompts(MenuPrompt *prompts) {
     }
     prompts[count++] = {kMenuTextButtonA, kMenuTextChoose, kButtonA};
   } else {
-    const auto *shown = guest::read<uint8_t *>(kMapUiScreen + kMapScreenInfo);
-    if (shown != nullptr && guest::read<uint8_t>(shown, kMapInfoZoomShown) != 0) {
-      const bool region = guest::read<uint8_t>(shown, kMapInfoRegion) != 0;
-      prompts[count++] = {kMenuTextButtonX, region ? kMenuTextZoomOut : kMenuTextZoomIn, kButtonX};
+    if (zooms()) {
+      prompts[count++] = {kMenuTextButtonX, regionShown() ? kMenuTextZoomOut : kMenuTextZoomIn,
+                          kButtonX};
     }
   }
   prompts[count++] = kMenuClose;
@@ -227,6 +238,14 @@ bool mapHasFloors() {
   return layout != nullptr && guest::read<int32_t>(layout, kMapPageFloorCount) > 1;
 }
 
+MapView mapView() {
+  if (!singleScreenMenus() || soaring() || !mapHasFloors()) {
+    return MapView::Both;
+  }
+  // Without the region's map X does nothing, and the floors are all there is to see.
+  return zooms() && !regionShown() ? MapView::Termina : MapView::Floors;
+}
+
 // MapScreen_Draw's queueing of its touch page (layout_draws.cpp).
 void drawMapPage(void *manager, void *layout, int32_t /*queue*/, int32_t order) {
   page.place(layout);
@@ -237,11 +256,16 @@ void drawMapPage(void *manager, void *layout, int32_t /*queue*/, int32_t order) 
   MenuPrompt prompts[kMenuPromptsMost];
   const size_t count = footerPrompts(prompts);
   drawMapFrame(manager, layout, static_cast<uint32_t>(order),
-               soaring() ? kMenuTextSongName + kSoaringRow : 0, prompts, count);
+               soaring() ? kMenuTextSongName + kSoaringRow : 0, prompts, count,
+               mapView() == MapView::Floors);
 }
 
-// MapScreen_Draw's queueing of the top screen's place name and X's prompt.
+// MapScreen_Draw's queueing of the top screen's place name and X's prompt: not over the floors,
+// which have the page to themselves.
 void drawMapInfo(void *manager, void *layout, int32_t drawQueue, int32_t order) {
+  if (mapView() == MapView::Floors) {
+    return;
+  }
   info.place(layout);
   queue(manager, layout, drawQueue, order);
 }

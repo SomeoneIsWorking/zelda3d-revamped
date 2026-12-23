@@ -46,6 +46,8 @@ public:
   // Starts a frame: the parts drawn from here are queued on `manager`.
   // `after` is the last order the screen's own layouts take; the canvas draws over them.
   void begin(void *manager, uint32_t after = 1);
+  // The parts drawn from here go to the layout queue `drawQueue`, after its order `after`.
+  void into(uint32_t drawQueue, uint32_t after);
   // A piece with its top left at (x, y), at its own size or stretched to width x height.
   void piece(const AtlasPiece &piece, float x, float y);
   void piece(const AtlasPiece &piece, float x, float y, float width, float height);
@@ -80,6 +82,7 @@ private:
   void queue(void *layout);
 
   void *manager_ = nullptr;
+  uint32_t queue_ = 0;
   uint32_t order_ = 0;
   void *pictures_[kPictures] = {};
   void *icons_[kIcons] = {};

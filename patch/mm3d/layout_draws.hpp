@@ -23,8 +23,8 @@ void drawItemCell(void *manager, void *layout, int32_t queue, int32_t order);
 void drawItemsPage(void *manager, void *layout, int32_t queue, int32_t order);
 void drawMasksPage(void *manager, void *layout, int32_t queue, int32_t order);
 
-// The Gear screen's title bar, page and cursor (gear_screen.cpp).
-void drawGearTitleBar(void *manager, void *layout, int32_t queue, int32_t order);
+// The Gear and Map screens' title bar, the Gear screen's page and cursor (gear_screen.cpp).
+void drawTitleBar(void *manager, void *layout, int32_t queue, int32_t order);
 void drawGearPage(void *manager, void *layout, int32_t queue, int32_t order);
 void drawGearCursor(void *manager, void *layout, int32_t queue, int32_t order);
 

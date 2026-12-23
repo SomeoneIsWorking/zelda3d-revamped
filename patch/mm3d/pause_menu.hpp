@@ -41,9 +41,9 @@ inline constexpr MenuPrompt kMenuClose{kMenuTextButtonB, kMenuTextClose, kButton
 
 // The game's Map screen: its touch page `page` over the footer's band, which holds the page's place
 // name, and under the header: the tabs, or `title` in their place where it is set. Without prompts
-// there is no footer.
+// there is no footer. With `paper` the panel's paper covers Termina's map under the page.
 void drawMapFrame(void *manager, void *page, uint32_t after, int32_t title,
-                  const MenuPrompt *prompts, size_t count);
+                  const MenuPrompt *prompts, size_t count, bool paper);
 
 // Starts the frame's menu on the top screen: the panel, the tabs with `selected` lit, the day and
 // the clock, and the footer: the message `hint` at its left (0: none) and `count` prompts from the
