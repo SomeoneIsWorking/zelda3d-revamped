@@ -12,11 +12,15 @@ namespace z3dmods::oot3d {
 
 class MenuLayout {
 public:
-  // `count` quads, with counts: a layout without draws its quads blended as the icons' plain white.
-  void create(uint32_t count) {
+  // Whether each quad has a count of its own, digits the game draws beside an item (HudCount).
+  enum class Counts : uint8_t { Without, With };
+
+  // `count` quads. A count takes about 2 KB of the game's heap for models, so only a layout that
+  // shows them has them.
+  void create(uint32_t count, Counts counts = Counts::Without) {
     void *memory = guest::function<NewFn>(kHeapNew)(kHudItemButtonsSize);
     layout_ = reinterpret_cast<uintptr_t>(guest::function<InitFn>(kHudItemButtonsInit)(
-        memory, static_cast<int32_t>(count), kItemsKind, 0));
+        memory, static_cast<int32_t>(count), kItemsKind, counts == Counts::With ? 0 : kNoCounts));
     count_ = count;
   }
 
@@ -129,6 +133,9 @@ private:
   static constexpr uint32_t kQuadFloats = kCorners * 4;
   // HudItemButtons_Init's kind for a layout of items.
   static constexpr int32_t kItemsKind = 0;
+  // Its noCounts for quads without counts that draw their sheet: it makes counts for 0 alone, and
+  // for 1 alone it draws the quads as the icons' plain white.
+  static constexpr int32_t kNoCounts = 2;
   // GL_LINEAR and GL_CLAMP_TO_EDGE, as ItemMenu_Init binds the screen's sheet.
   static constexpr uint16_t kLinear = 0x2601;
   static constexpr uint16_t kClampToEdge = 0x812F;

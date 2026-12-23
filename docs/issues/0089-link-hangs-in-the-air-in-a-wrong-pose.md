@@ -1,11 +1,11 @@
 ---
 id: 0089
 title: "Link hangs in the air in a wrong pose"
-status: investigating
+status: resolved
 symptom: "Link sits in mid air with two sticks in his hands"
 tags: oot3d,crash
 created: 2026-12-18
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Link hangs in the air in a wrong pose
@@ -31,5 +31,16 @@ Checked 2026-12-22 (harness on the Ally, the 6 MB heap): 3.5 to 4.1 MB is free i
 castle's grounds, Kakariko, Kokiri Forest and the Deku Tree, the same after 15 scene changes. In the
 castle's grounds, opening the pause screens a few times took the free space from 3837 to 1682 KB,
 and it stayed there through 11 more openings and after they closed; one visit through every tab
-in another run took nothing. That is about what the report's session was short of. Left: which screen
-or press takes it, whether a scene change gives it back, and whether it is ours or the game's.
+in another run took nothing. That is about what the report's session was short of.
+
+Cause of that, found 2026-12-23: the single-screen menus' own layouts, made the first time a pause screen opens and
+kept until the next play. Each of their 976 quads was made with a counter of digits it never shows, about 2 KB
+apiece (`HudItemButtons_Init`, decomp/oot3d docs/pause.md). A visit "through every tab" that took nothing came
+after they were made.
+
+Fix: a layout has counters only where they show, the slots' column (`MenuLayout::Counts`,
+`patch/oot3d/menu_layout.hpp`). Measured on the Ally in the castle's grounds: 3933 KB free before the first pause,
+3941 with it open, 3936 after a visit through the tabs and 3963 after the next scene change. The tabs, the counts
+in the grid and on the slots look as before (`inputtest menus-keys`, `slots`).
+
+The report's own place was not played again.

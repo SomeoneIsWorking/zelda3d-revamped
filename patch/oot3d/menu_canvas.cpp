@@ -19,7 +19,8 @@ using SetIconFn = void (*)(void *layout, int32_t node, int32_t item);
 using QmFindFn = const uint8_t *(*)(const void *file, uint32_t number);
 using QmAtFn = const uint8_t *(*)(const void *file, uint32_t offset);
 
-// The white copy of the static glyph texture (app/setup/imaging/text.hpp's menu_sheet): sixteen cells a row.
+// The white copy of the static glyph texture (app/setup/imaging/text.hpp's menu_sheet): sixteen
+// cells a row.
 inline constexpr char kFontSheet[] = "rom:/menu/z3d_font.ctxb";
 inline constexpr float kFontSheetSide = 256.0F;
 inline constexpr float kGlyphCell = 16.0F;
@@ -27,8 +28,8 @@ inline constexpr uint32_t kGlyphColumns = 16;
 // The message text's prompt icons' sheet (decomp z3Dmessage.hpp MESSAGE_ICON_*).
 inline constexpr char kIconSheet[] = "rom:/message/parts.ctxb";
 inline constexpr float kIconSheetSize[2] = {256.0F, 128.0F};
-// A message's codes: a prefix, the code, its argument bytes (app/setup/formats/qm.hpp, from the game's
-// table at 0x4D6708); a line break, the end and a prompt icon.
+// A message's codes: a prefix, the code, its argument bytes (app/setup/formats/qm.hpp, from the
+// game's table at 0x4D6708); a line break, the end and a prompt icon.
 inline constexpr uint8_t kPrefix = 0x7F;
 inline constexpr uint8_t kCodeEnd = 0x00;
 inline constexpr uint8_t kCodeNewLine = 0x1C;
@@ -244,8 +245,7 @@ void MenuCanvas::piece(const AtlasPiece &piece, float x, float y, float width, f
   }
   const MenuLayout &at = layouts_[layout];
   at.cell(quad, {piece.u, piece.v}, {piece.uWidth, piece.vHeight});
-  at.place(quad, atX(x - kWideMargin), atY(y), width / placing_.across,
-           height / placing_.down);
+  at.place(quad, atX(x - kWideMargin), atY(y), width / placing_.across, height / placing_.down);
   at.tint(quad, kWhite.red, kWhite.green, kWhite.blue);
 }
 
@@ -264,7 +264,6 @@ void MenuCanvas::item(uint8_t item, float x, float y, float size) {
   const float side = size / placing_.across;
   at.place(quad, static_cast<int32_t>(left), static_cast<int32_t>(top), static_cast<int32_t>(side),
            static_cast<int32_t>(side));
-  at.placeCount(quad, left + side, top + side, 0.0F);
 }
 
 void MenuCanvas::cell(Kind kind, float u, float v, float cellSide, float x, float y, float size,
@@ -276,8 +275,7 @@ void MenuCanvas::cell(Kind kind, float u, float v, float cellSide, float x, floa
   }
   const MenuLayout &at = layouts_[layout];
   at.cell(quad, {u, v}, {cellSide, cellSide});
-  at.place(quad, atX(x - kWideMargin), atY(y), size / placing_.across,
-           size / placing_.down);
+  at.place(quad, atX(x - kWideMargin), atY(y), size / placing_.across, size / placing_.down);
   const Rgb &rgb = kind == Kind::Glyphs ? kInks[static_cast<size_t>(ink)] : kWhite;
   at.tint(quad, rgb.red, rgb.green, rgb.blue);
 }
@@ -459,7 +457,6 @@ void MenuCanvas::end() {
       if (kinds_[i] == Kind::Items) {
         guest::function<SetIconFn>(kHudItemButtonsSetIcon)(
             reinterpret_cast<void *>(layout.address()), static_cast<int32_t>(quad), kItemNone);
-        layout.placeCount(quad, kOffScreen, 0.0F, 0.0F);
       }
       layout.place(quad, kOffScreen, 0.0F, 0.0F, 0.0F);
     }

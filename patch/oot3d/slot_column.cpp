@@ -78,7 +78,7 @@ public:
   void build() {
     column_.create(1);
     rings_.create(kPlates + kSlotCount);
-    items_.create(kSlotCount);
+    items_.create(kSlotCount, MenuLayout::Counts::With);
     labels_.create(kLabelQuads);
     // The column is the item screen's cell of it, drawn at the cell's size.
     const auto screen = guest::read<uintptr_t>(kItemMenu + kItemMenuQuads);
