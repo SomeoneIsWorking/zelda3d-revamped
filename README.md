@@ -68,6 +68,8 @@ Captured from the app with each game's 4K texture pack.
   characters, limbs, fades and animated textures blended halfway, inside a sandbox that undoes its
   writes; the logic keeps its original rate. Scene changes, doors and cutscene shots are never
   blended across. "Frame interpolation" in each game's options, on by default.
+- **Ocarina by voice.** With the ocarina out, hum or whistle a song Link has learned and it plays, in any
+  key. "Ocarina: hum or whistle songs" under Controls, off by default; the sound is never kept or sent.
 - **Cutscene skip.** Start ends a skippable cutscene in the frame it is pressed, landing where
   watching it to the end would: the same flags, items, time and music.
 - **Scene skip.** Start in a scene the game holds Link in (a chest's opening, a door, a switch's

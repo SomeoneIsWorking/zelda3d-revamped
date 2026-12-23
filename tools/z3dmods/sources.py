@@ -56,7 +56,7 @@ SOURCES = (
            _home("bug-report")),
     Source("RmlUi", "https://github.com/mikke89/RmlUi", "ba95ffe8bfb6370efb2cdcca927eaad4710c5413", _home("RmlUi")),
     Source("port-assets", "https://github.com/SomeoneIsWorking/port-assets",
-           "674117941446e0f3a9029ebdadeda9ac9d9a2202", lambda cfg: cfg.port_assets),
+           "72c5f509da2776c02f7c3c5eb7006035ab4a1062", lambda cfg: cfg.port_assets),
     # The Windows toolchain and libraries (package_windows.py).
     Source("target-platform", "https://github.com/SomeoneIsWorking/target-platform",
            "376b622b9a82f947916574c89e64234bf38ec6bf", _home("target-platform")),
