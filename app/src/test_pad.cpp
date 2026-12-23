@@ -56,6 +56,14 @@ std::optional<int> integer(const std::optional<std::string> &text) {
   return value;
 }
 
+// SDL's call at each read of the pad, before it takes the state set so far. SDL_SetJoystickVirtual*
+// wait for a read under way, so the first call after one of them reads what it set.
+void SDLCALL countRead(void *reads) {
+  auto &count = *static_cast<std::atomic<uint32_t> *>(reads);
+  ++count;
+  count.notify_all();
+}
+
 } // namespace
 
 TestPad::TestPad()
@@ -69,6 +77,8 @@ TestPad::TestPad()
 }
 
 TestPad::~TestPad() {
+  closing_ = true;
+  countRead(&reads_);
   server_.stop();
   if (joystick_ != nullptr) {
     const SDL_JoystickID id = SDL_GetJoystickID(joystick_);
@@ -89,6 +99,8 @@ Response TestPad::attach() {
   desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
   desc.nbuttons = kButtons;
   desc.name = "z3d input test pad";
+  desc.userdata = &reads_;
+  desc.Update = countRead;
   const SDL_JoystickID id = SDL_AttachVirtualJoystick(&desc);
   if (id == 0) {
     return Response::text(500, "Internal Server Error", std::string(SDL_GetError()) + "\n");
@@ -101,6 +113,14 @@ Response TestPad::attach() {
   }
   lucent::info("pad", "test pad: attached as joystick {}", id);
   return Response::text(200, "OK", "ok\n");
+}
+
+void TestPad::awaitRead() {
+  // Taken before closing_ is looked at: closing changes both, in the other order.
+  const uint32_t before = reads_.load();
+  if (!closing_) {
+    reads_.wait(before);
+  }
 }
 
 Response TestPad::serve(const lucent::http::Request &request) {
@@ -129,6 +149,7 @@ Response TestPad::serve(const lucent::http::Request &request) {
       return refused("button wants name=<SDL button> and down=0|1");
     }
     SDL_SetJoystickVirtualButton(joystick_, button, *down == 1);
+    awaitRead();
     return Response::text(200, "OK", "ok\n");
   }
   if (path == "/axis") {
@@ -140,6 +161,7 @@ Response TestPad::serve(const lucent::http::Request &request) {
       return refused("axis wants name=<SDL axis> and value=-32768..32767");
     }
     SDL_SetJoystickVirtualAxis(joystick_, axis, static_cast<int16_t>(*value));
+    awaitRead();
     return Response::text(200, "OK", "ok\n");
   }
   return Response::text(404, "Not Found", "no such command\n");

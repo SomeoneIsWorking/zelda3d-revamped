@@ -274,8 +274,9 @@ class Gamepad:
         self._send(command, **query)
 
     def _send(self, command: str, **query: str | int) -> None:
+        # The answer comes once the app has read the change; on a loaded machine its loop can stall for long.
         url = self._url + command + ("?" + urllib.parse.urlencode(query) if query else "")
-        with urllib.request.urlopen(urllib.request.Request(url, method="POST"), timeout=10) as reply:
+        with urllib.request.urlopen(urllib.request.Request(url, method="POST"), timeout=120) as reply:
             reply.read()
 
     def hold(self, name: str, down: bool) -> None:

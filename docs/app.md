@@ -665,7 +665,8 @@ program sees the test's presses.
   opens it like any pad (`[pad] test pad: attached`, then `[pad] opened`).
 - `POST /button?name=<SDL button name>&down=0|1` and `POST /axis?name=<SDL axis name>&value=<-32768..32767>`
   hold its controls (SDL's names: `a`, `leftshoulder`, `dpup`, `leftx`, ...; y grows downward).
-  The values reach the app at its next event pump, as a real pad's would.
+  The values reach the app at its next event pump, as a real pad's would, and the answer comes after it:
+  a press shorter than a stall of the loop is still seen.
 - `Gamepad` in the test attaches on first use and keeps `hold`, `button`, `dpad` and `stick`.
 - Seen 2026-11-18: every scenario that uses the pad (oot3d, slots, slots-small, slots-mm3d,
   slots-mm3d-small, masks-mm3d, verbs-mm3d, gaps, notebook-mm3d, map-zoom-mm3d, menu-pad, picker,
