@@ -1,7 +1,7 @@
 ---
 id: 0100
 title: "MM3D in French: the world map's words are drawn over the English ones"
-status: investigating
+status: resolved
 symptom: "in French the map's area names and the sign Termina have the English words showing behind them"
 state_items: S015
 tags: mm3d,map,french,textures
@@ -26,4 +26,6 @@ table names that word's boxes (`words`).
 
 It was not only the map: the words under the HUD's buttons, "En tout temps" and the days, and file select's lines had
 the same English edges. Seen clean 2026-12-23 in the eight French menu pictures as the setup makes them from the 4K
-pack. Left: seen in the game.
+pack.
+
+Seen in the game the same day (Ally, French, 3x): the map's area names and the sign Termina have nothing behind them.
