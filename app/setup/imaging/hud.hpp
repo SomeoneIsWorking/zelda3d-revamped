@@ -12,8 +12,8 @@
 // With no base mod behind a texture (MM3D) only the prompts change, and the replacement carries the
 // name of the pack's own copy, which the set then leaves out. A texture inside a GAR archive is
 // named `<archive>.gar/<file>.ctxb`. A language the pack has no copies of ("stand_in": language to
-// another) is drawn at the pack's scale from the other language's copy where the two textures'
-// pixels agree, and from its own pixels enlarged where they differ (its words).
+// another) is drawn at the pack's scale from the other language's copy, and from its own pixels
+// enlarged in and around what differs (its words); "words" adds boxes of a texture to that.
 //
 // A texture whose prompt cells each name the app's key binding for that prompt ("key":
 // "<table> <name>" lines of `z3d --keys`, several for one cell) also gets a keyboard image: each

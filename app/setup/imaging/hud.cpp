@@ -203,17 +203,33 @@ Image inlayGround(const Image &image, Box box, int scale) {
   return unmultiplied(resizeApart(edges, box.size(), Filter::Bilinear));
 }
 
-// A texture at the scale of another language's pack copy: that copy where the two textures' pixels
-// are the same, the texture's own pixels enlarged where they differ (its words).
-Image stoodIn(const Image &vanilla, const Image &other, const Image &otherHires) {
+// How far around the pixels that differ the words reach: a letter's outline and its soft edge, and
+// what two words' letters share where they cross.
+constexpr int kWordReach = 3;
+
+// A texture at the scale of another language's pack copy: that copy where the two textures are the
+// same, the texture's own pixels enlarged in its words: around the pixels that differ and in
+// `words`, for one that starts with the other language's letters.
+Image stoodIn(const Image &vanilla, const Image &other, const Image &otherHires,
+              const std::vector<Box> &words) {
   if (other.size != vanilla.size) {
     throw std::runtime_error("its stand-in is another size");
   }
   Image out = resize(vanilla, otherHires.size, Filter::Lanczos);
-  const Image same = mapped(toGrey(difference(vanilla, other)), [](int value) {
-    return value == 0 ? 255 : 0;
-  });
-  paste(out, otherHires, {}, resize(same, otherHires.size, Filter::Nearest));
+  const Image apart = difference(vanilla, other);
+  Image own = channel(apart, 0);
+  for (int at = 1; at < apart.channels; ++at) {
+    own = lighter(own, channel(apart, at));
+  }
+  own = grown(mapped(own,
+                     [](int value) {
+                       return value == 0 ? 0 : 255;
+                     }),
+              kWordReach);
+  for (const Box &word : words) {
+    fill(own, word, {255});
+  }
+  paste(out, otherHires, {}, resize(inverted(own), otherHires.size, Filter::Nearest));
   return out;
 }
 
@@ -276,7 +292,7 @@ public:
       : prompts_(kit), document_(kit.table("sets/" + std::string(table))), read_(read),
         baseRomfs_(baseRomfs), pack_(pack) {
     for (const auto &[path, cells] : json::object(document_)) {
-      if (path == "about" || path == "languages" || path == "stand_in") {
+      if (path == "about" || path == "languages" || path == "stand_in" || path == "words") {
         continue;
       }
       const bool each = path.find(kLanguage) != std::string::npos;
@@ -291,7 +307,8 @@ public:
       const json::Value *others = document_.find("stand_in");
       if (each && others != nullptr) {
         for (const auto &[language, other] : json::object(*others)) {
-          standIns_[replaced(path, language)] = replaced(path, json::string(other));
+          standIns_[replaced(path, language)] = {replaced(path, json::string(other)),
+                                                 wordsOf(path)};
         }
       }
     }
@@ -322,9 +339,28 @@ private:
   const std::optional<std::filesystem::path> &baseRomfs_;
   const TexturePack *pack_;
   std::map<std::string, const json::Array *> edits_;
-  // A texture of a language the pack has no copies of, to the same one of the language that stands
-  // in for it.
-  std::map<std::string, std::string> standIns_;
+  // The texture of the language that stands in, and the boxes its words take there (stoodIn).
+  struct StandIn {
+    std::string path;
+    std::vector<Box> words;
+  };
+  // The table's boxes under "words" for a texture, in its own pixels; most have none.
+  [[nodiscard]] std::vector<Box> wordsOf(const std::string &path) const {
+    std::vector<Box> boxes;
+    const json::Value *words = document_.find("words");
+    const json::Value *listed = words == nullptr ? nullptr : words->find(path);
+    if (listed != nullptr) {
+      for (const json::Value &box : json::array(*listed)) {
+        const std::vector<double> edges = numbers(box);
+        boxes.push_back(
+            {whole(edges.at(0)), whole(edges.at(1)), whole(edges.at(2)), whole(edges.at(3))});
+      }
+    }
+    return boxes;
+  }
+
+  // By a texture of a language the pack has no copies of.
+  std::map<std::string, StandIn> standIns_;
 };
 
 Texture Menus::texture(const std::string &path) const {
@@ -350,9 +386,9 @@ Texture Menus::texture(const std::string &path) const {
   }
   std::optional<Image> hires = packCopy(texture.vanilla);
   if (const auto standIn = standIns_.find(path); !hires && standIn != standIns_.end()) {
-    const ctxb::Contents other = ctxb::image(textureFile(read_, standIn->second));
+    const ctxb::Contents other = ctxb::image(textureFile(read_, standIn->second.path));
     if (const auto otherHires = packCopy(other)) {
-      hires = stoodIn(vanilla, other.image, *otherHires);
+      hires = stoodIn(vanilla, other.image, *otherHires, standIn->second.words);
     }
   }
   if (!hires) {
