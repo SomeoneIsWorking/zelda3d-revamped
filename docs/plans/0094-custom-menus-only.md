@@ -55,6 +55,13 @@ test a game still runs the old ones.
   `slots` and `slots-mm3d`; every tab of both games at 6x with a pad and with keys.
   The Map page's change came after `menus-keys`, `gaps`, `pause-wide`, `options`, `options-oot3d`, `slots` and
   OoT3D's pictures, which were not run again; the MM3D ones were.
+- A second look at both games side by side, 2026-12-23, put right: OoT3D's notes all stood on one line of the staff
+  (now by pitch, as MM3D's); its song list has each song's notes; its pages began well in from the left, because the
+  app's stylus stops at the touch screen's middle 320 columns: a click left of them now reads as the first cells, and
+  the pages use the whole panel with MM3D's rule; MM3D's Map page and pictograph covered the frame at the sides and
+  foot. Each game keeps its own font (docs/plans/single-screen-menu-mockups.md) and prompt pictures. Seen on the Ally
+  at 6x: OoT3D's tabs with everything owned and all twelve songs, in English and French, and MM3D's world and
+  Woodfall Temple maps; `menus-keys` (now every OoT3D tab by pad and clicks at the left edge), `menus-mm3d`, `map-zoom-mm3d`.
 - Not seen: a filled Notebook in these runs, a real photo in the pictograph's view (the test's save has none), the
   Song of Soaring's map with a real keyboard (its prompts were seen as keys), the menus by touch (plan 0092).
 - Left: the French map's words (0100), the thin lines in the area names' box (0060), and the tiny words on the

@@ -4,12 +4,14 @@
 // reads them, with our cursor and GearMenu_Equip on A; Songs from the quest items' learned songs.
 // Each tab shows the cursor's item large, its name and its description from the game's own
 // message (menu_text.toml splits it), and the tabs that assign show the slots.
+#include "../common/song_sequence.hpp"
 #include "../common/guest.hpp"
 #include "item_grid.hpp"
 #include "item_menu_nodes.hpp"
 #include "menu_layout.hpp"
 #include "pause_menu.hpp"
 #include "slot_link.hpp"
+#include "song_player.hpp"
 #include "symbols.hpp"
 
 namespace z3dmods::oot3d {
@@ -49,9 +51,13 @@ inline constexpr float kCellCountScale = 0.8F;
 // French and Spanish ones wider than the panel.
 inline constexpr float kWordsRight = 386.0F;
 inline constexpr float kWordsAboveSlots = 2.0F;
-inline constexpr Panel kItemsPanel = {200.0F, 150.0F};
-inline constexpr Panel kGearPanel = {200.0F, 150.0F};
-inline constexpr Panel kSongsPanel = {210.0F, 150.0F};
+inline constexpr Panel kItemsPanel = {184.0F, 150.0F};
+inline constexpr Panel kGearPanel = {184.0F, 150.0F};
+inline constexpr Panel kSongsPanel = {232.0F, 150.0F};
+// The rule between a tab's cells and its panel, this far left of the panel.
+inline constexpr float kRuleGap = 9.0F;
+inline constexpr float kRuleTop = 34.0F;
+inline constexpr float kRuleHeight = 180.0F;
 // A dot at an equipped cell's top right.
 inline constexpr float kEquippedInset = 2.0F;
 
@@ -62,9 +68,13 @@ struct GearCell {
   float y;
 };
 // Gear: the swords, shields and tunics a row each, the upgrades below.
-// Whatever a click reaches stays between x 40 and 360: the app's stylus spans the top screen's
-// middle 320 columns (app/src/game_screens.cpp screenTouch) and stops at their edges.
-inline constexpr float kGearLeft = 44.0F;
+inline constexpr float kGearLeft = 12.0F;
+// The app's stylus spans the top screen's middle 320 columns (app/src/game_screens.cpp
+// screenTouch) and stops at their edges: a click left of them reads as this column, which is
+// between a tab's first cells and its second.
+inline constexpr float kStylusLeft = (kTopWidth - kTouchWidth) / 2.0F;
+static_assert(kStylusLeft >= kGearLeft + kAtlasCell.width &&
+              kStylusLeft < kGearLeft + kMenuCellPitch);
 inline constexpr float kEquipTop = 44.0F;
 inline constexpr float kUpgradesLabel = 146.0F;
 inline constexpr float kUpgradesTop = 156.0F;
@@ -113,20 +123,24 @@ inline constexpr uint32_t kPiecesPerHeart = 4;
 // The equip cells' count: a kind's three in a row.
 inline constexpr int32_t kEquipCells = kGearMenuEquipKinds * 3;
 
-// The Songs tab: the list's rows, the cursor's lit, and the song's staff on the right with its
-// notes.
+// The Songs tab: the list's rows, each a song's name and its notes, the cursor's lit, and the
+// cursor's song on the right, its notes on the staff by pitch.
 inline constexpr int32_t kSongRows = 12;
-inline constexpr float kListLeft = kGearLeft;
+inline constexpr float kListLeft = 10.0F;
 inline constexpr float kListTop = 38.0F;
-inline constexpr float kListWidth = 156.0F;
+inline constexpr float kListWidth = 206.0F;
 inline constexpr float kRowPitch = 14.5F;
 inline constexpr float kRowHeight = 14.0F;
 inline constexpr float kRowTextSize = 12.0F;
 inline constexpr float kDotInset = 6.0F;
 inline constexpr float kRowTextInset = 16.0F;
 inline constexpr float kStaffTop = 62.0F;
-inline constexpr float kStaffInset = 5.0F;
-inline constexpr float kNotesSize = 14.0F;
+inline constexpr float kStaffNotesLeft = 14.0F;
+inline constexpr float kStaffNotePitch = 17.0F;
+inline constexpr float kNotesSize = 10.0F;
+inline constexpr float kListNotesLeft = 132.0F;
+inline constexpr float kListNotesGap = 4.0F;
+inline constexpr float kListNotesSize = 9.5F;
 inline constexpr float kSongWordsTop = 108.0F;
 
 // The cursors of the gear screen's tabs, kept while the pause menus are.
@@ -263,8 +277,14 @@ float wordsHeight(const Panel &panel, float firstMiddle) {
   return panel.slotsTop - kWordsAboveSlots - (firstMiddle - kWordsSize / 2.0F);
 }
 
+void drawPanelRule(MenuCanvas &canvas, const Panel &panel) {
+  constexpr float kRule = 1.0F;
+  canvas.piece(kAtlasRule, panel.left - kRuleGap, kRuleTop, kRule, kRuleHeight);
+}
+
 // The cursor's item large in the big cell at the panel's top left, its name beside it.
 void drawPanelPieces(MenuCanvas &canvas, const Panel &panel) {
+  drawPanelRule(canvas, panel);
   canvas.piece(kAtlasCellBig, panel.left, kPanelTop);
 }
 
@@ -383,10 +403,25 @@ void drawCellTab(MenuCanvas &canvas, const GearCell *cells, int32_t count, int32
   drawCellNote(canvas, cell);
 }
 
+// The song's notes on the staff, a line a pitch from the lowest at its foot.
+void drawStaffNotes(MenuCanvas &canvas, int32_t song) {
+  const uint8_t *notes = songNotes(static_cast<uint8_t>(song));
+  constexpr float kBottom =
+      kStaffTop + kMenuStaffTop + kMenuStaffGap * static_cast<float>(kSongNotes - 1);
+  for (uint32_t i = 0; i < notes[0]; ++i) {
+    const uint8_t note = notes[1 + i];
+    canvas.text(kMenuTextSongNotesPitch + note,
+                kSongsPanel.left + kStaffNotesLeft + kStaffNotePitch * static_cast<float>(i),
+                kBottom - kMenuStaffGap * static_cast<float>(note), Align::Centre, kNotesSize,
+                Ink::Dark);
+  }
+}
+
 void drawSongsTab(MenuCanvas &canvas) {
   const int32_t row = cursors.song;
   const int32_t song = rowSong(row);
   const bool learned = songLearned(song);
+  drawPanelRule(canvas, kSongsPanel);
   canvas.piece(kAtlasRowOn, kListLeft, kListTop + kRowPitch * static_cast<float>(row), kListWidth,
                kRowHeight);
   for (int32_t i = 0; i < kSongRows; ++i) {
@@ -394,22 +429,34 @@ void drawSongsTab(MenuCanvas &canvas) {
     canvas.piece(songLearned(rowSong(i)) ? kAtlasDotOn : kAtlasDotOff, kListLeft + kDotInset,
                  top + (kRowHeight - kAtlasDotOn.height) / 2.0F);
   }
-  canvas.piece(kAtlasStaff, kSongsPanel.left + kStaffInset, kStaffTop);
+  canvas.piece(kAtlasStaff, kSongsPanel.left, kStaffTop);
   for (int32_t i = 0; i < kSongRows; ++i) {
     const float middle = kListTop + kRowPitch * static_cast<float>(i) + kRowHeight / 2.0F;
     const bool known = songLearned(rowSong(i));
-    canvas.text(known ? kMenuTextSongName + i : kMenuTextUnknown, kListLeft + kRowTextInset, middle,
-                Align::Left, kRowTextSize, known ? Ink::Dark : Ink::Faded);
+    // Smaller where a language's name would reach the notes.
+    constexpr float kNameLeft = kListLeft + kRowTextInset;
+    canvas.wrappedText(known ? kMenuTextSongName + i : kMenuTextUnknown, kNameLeft, middle,
+                       kListNotesLeft - kListNotesGap - kNameLeft, kRowHeight, kRowTextSize,
+                       known ? Ink::Dark : Ink::Faded, true);
   }
-  // The words, then the notes' icons: a layout a kind.
+  // The words, then all the notes' icons: a layout a kind, and twelve songs' notes take two of the
+  // icons' three.
   if (learned) {
     canvas.text(kMenuTextSongName + row, kSongsPanel.left, kNameMiddle - 4.0F, Align::Left,
                 kNameSize, Ink::Dark);
     canvas.wrappedText(kMenuTextSongDoes + row, kSongsPanel.left, kSongWordsTop,
                        kWordsRight - kSongsPanel.left, wordsHeight(kSongsPanel, kSongWordsTop),
                        kWordsSize, Ink::Dark);
-    canvas.text(kMenuTextSongNotes + row, kSongsPanel.left + kStaffInset + kAtlasStaff.width / 2.0F,
-                kStaffTop + kAtlasStaff.height / 2.0F, Align::Centre, kNotesSize, Ink::Dark);
+  }
+  for (int32_t i = 0; i < kSongRows; ++i) {
+    if (songLearned(rowSong(i))) {
+      canvas.text(kMenuTextSongNotes + i, kListNotesLeft,
+                  kListTop + kRowPitch * static_cast<float>(i) + kRowHeight / 2.0F, Align::Left,
+                  kListNotesSize, Ink::Dark);
+    }
+  }
+  if (learned) {
+    drawStaffNotes(canvas, song);
   }
   drawMenuSlots(canvas, kSongsPanel.left, kSongsPanel.slotsTop, kItemNone, learned ? song : -1);
 }
@@ -593,7 +640,9 @@ void dropMenuSong(bool sound) {
   cursors.songTaken = false;
 }
 
-uint32_t clickTab(MenuTab tab, float x, float y) {
+uint32_t clickTab(MenuTab tab, float clickedX, float y) {
+  // The stylus's first column is the tab's first cells'.
+  const float x = clickedX <= kStylusLeft ? kGearLeft : clickedX;
   if (tab == MenuTab::Items) {
     return clickItems(x, y);
   }

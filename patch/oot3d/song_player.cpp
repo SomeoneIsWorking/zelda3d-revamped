@@ -15,9 +15,14 @@ constinit SongSequence sequence;
 
 } // namespace
 
+const uint8_t *songNotes(uint8_t song) {
+  return reinterpret_cast<const uint8_t *>(kOcarinaSongButtons +
+                                           kSongRows[song] * kOcarinaSongButtonsSize);
+}
+
 void playSong(uint8_t song) {
   if (song < kSongCount) {
-    sequence.play(reinterpret_cast<const uint8_t *>(kOcarinaSongButtons + kSongRows[song] * kOcarinaSongButtonsSize));
+    sequence.play(songNotes(song));
   }
 }
 

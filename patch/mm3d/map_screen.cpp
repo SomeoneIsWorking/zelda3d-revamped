@@ -37,17 +37,20 @@ void queue(void *manager, void *layout, int32_t queue, int32_t order) {
 // Off the screen to the right, for a part the single-screen menus say in their footer: the page's
 // animations may show a hidden widget again and move these up and down, but not across.
 inline constexpr float kAway = 500.0F;
-// The place name's plate, 64 to 260 by 203 to 235 on the page, inside the footer's left end. An
+// The place name's plate, 64 to 260 by 203 to 235 on the page, inside the footer's left end and
+// over its rule, clear of the panel's edge. An
 // animation writes its group's y, so its parts are moved down, in the group's scale.
 inline constexpr float kPlateScale = 0.58F;
-inline constexpr float kPlateX = -32.0F;
-inline constexpr float kPlateShift = 178.0F;
-// The dungeon items' box between the title scroll and the footer.
+inline constexpr float kPlateX = -28.0F;
+inline constexpr float kPlateShift = 165.0F;
+// The dungeon items' box between the title scroll and the footer, inside the panel's edge. An
+// animation slides its group in from the side, so its parts are moved, in the group's scale.
+inline constexpr float kItemsShift = 9.0F;
 inline constexpr float kItemsScale = 0.75F;
 inline constexpr float kItemsY = 59.0F;
 // The floors' slider, 262 to 318 on the page, at the right edge. An animation slides its group
 // across, so its parts are moved.
-inline constexpr float kSliderShift = 78.0F;
+inline constexpr float kSliderShift = 74.0F;
 
 // The Song of Soaring's row in the Songs tab's list.
 inline constexpr int32_t kSoaringRow = 3;
@@ -106,6 +109,7 @@ public:
       placeName_ = ui::find(layout, "btn_place_name_g");
       dungeonItems_ = ui::find(layout, "item_set_base_g");
       placeNameParts_.find(placeName_);
+      dungeonItemsParts_.find(dungeonItems_);
       slider_.find(ui::find(layout, "slide_gauge_g"));
       soarText_ = ui::find(layout, "e_wing_message_g");
       soarBox_ = ui::find(layout, "message_window00");
@@ -148,6 +152,7 @@ private:
     ui::scale(placeName_, kPlateScale, kPlateScale);
     placeNameParts_.down(kPlateShift);
     ui::place(dungeonItems_, 0.0F, kItemsY, kItemsScale);
+    dungeonItemsParts_.across(kItemsShift);
     slider_.across(kSliderShift);
   }
 
@@ -161,6 +166,7 @@ private:
   uint8_t *placeName_ = nullptr;
   uint8_t *dungeonItems_ = nullptr;
   Parts placeNameParts_;
+  Parts dungeonItemsParts_;
   Parts slider_;
   uint8_t *soarText_ = nullptr;
   uint8_t *soarBox_ = nullptr;

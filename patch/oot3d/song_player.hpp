@@ -9,6 +9,10 @@ namespace z3dmods::oot3d {
 // A song is its place among the quest items' songs, from QUEST_SONG_MINUET.
 inline constexpr uint8_t kSongCount = 12;
 
+// The song's notes as the game's song table holds them: a count, then that many note numbers, low
+// to high.
+const uint8_t *songNotes(uint8_t song);
+
 // Plays `song` when the ocarina next comes out; forgotten if it does not come soon.
 void playSong(uint8_t song);
 

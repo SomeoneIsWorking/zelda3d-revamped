@@ -1726,7 +1726,7 @@ def _menus_keys(session: Session, pad: Gamepad) -> None:
     """OoT3D's single-screen menus from the keyboard and the pad (issues 0055, 0058, 0059, 0061,
     0062): Tab opens the Items tab, its slots the keyboard's eight; E and Q step to Gear and
     back; Space takes the cursor's item and 8 assigns it to its slot; Backspace closes. On the pad X leaves the menus
-    open and B closes them."""
+    open, B closes them and RT shows every tab; a click reaches the cells at the panel's left edge."""
     _oot3d_file_1(session)
     session.key("play", "item_screen")
     session.wait(2)
@@ -1761,6 +1761,25 @@ def _menus_keys(session: Session, pad: Gamepad) -> None:
     pad.button("b")
     session.wait(1.5)
     session.shot("pad-b")
+    # Every tab with the pad, then a click on the left half of a tab's first cells, left of where
+    # the stylus reaches: Gear's first shield and the list's fourth song.
+    pad.button("start")
+    session.wait(2)
+    for tab in ("gear", "quest", "songs", "map"):
+        pad.trigger("righttrigger")
+        session.wait(1.5)
+        session.shot(f"pad-{tab}")
+    pad.trigger("lefttrigger")
+    session.wait(1.5)
+    session.click_top(24, 38 + 3 * 14.5 + 7)
+    session.wait(1)
+    session.shot("click-song")
+    for _ in range(2):
+        pad.trigger("lefttrigger")
+        session.wait(1.5)
+    session.click_top(20, 44 + 30 + 13)
+    session.wait(1)
+    session.shot("click-gear")
 
 
 def _files_mm3d(session: Session, pad: Gamepad) -> None:

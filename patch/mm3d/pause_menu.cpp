@@ -433,10 +433,31 @@ void drawTitle(int32_t title) {
 
 namespace {
 
-// The footer's paper over a picture the game draws.
-void drawFooterBand() {
-  canvas.piece(kAtlasPanelC, 0.0F, kMenuFooterRule, kTopWidth, kTopHeight - kMenuFooterRule);
-  canvas.piece(kAtlasRule, 0.0F, kMenuFooterRule - 0.5F, kTopWidth, 1.0F);
+// The frame below its header, over a picture the game draws as wide as the screen: the backdrop
+// and the panel's gold line down both sides, and the footer's paper inside the panel's foot.
+void drawPictureSurround() {
+  // The panel's own line (tools/z3dmods/menu_atlas.py PANEL_BORDER).
+  constexpr float kBorder = 2.0F;
+  constexpr float kRight = kTopWidth - kMenuPanelInset;
+  constexpr float kFoot = kTopHeight - kMenuPanelInset;
+  constexpr float kCornerTop = kFoot - kMenuPanelCorner;
+  canvas.piece(kAtlasDark, 0.0F, kMenuHeaderRule, kMenuPanelInset, kTopHeight - kMenuHeaderRule);
+  canvas.piece(kAtlasDark, kRight, kMenuHeaderRule, kMenuPanelInset, kTopHeight - kMenuHeaderRule);
+  canvas.piece(kAtlasDark, 0.0F, kMenuFooterRule, kTopWidth, kTopHeight - kMenuFooterRule);
+  canvas.piece(kAtlasRule, kMenuPanelInset, kMenuHeaderRule, kBorder,
+               kMenuFooterRule - kMenuHeaderRule);
+  canvas.piece(kAtlasRule, kRight - kBorder, kMenuHeaderRule, kBorder,
+               kMenuFooterRule - kMenuHeaderRule);
+  const float xs[] = {kMenuPanelInset, kMenuPanelInset + kMenuPanelCorner,
+                      kRight - kMenuPanelCorner, kRight};
+  const float ys[] = {kMenuFooterRule, kCornerTop, kFoot};
+  for (size_t row = 0; row < 2; ++row) {
+    for (size_t column = 0; column < 3; ++column) {
+      canvas.piece(*kFrameArt.slices[row + 1][column], xs[column], ys[row],
+                   xs[column + 1] - xs[column], ys[row + 1] - ys[row]);
+    }
+  }
+  canvas.piece(kAtlasRule, kMenuPanelInset, kMenuFooterRule - 0.5F, kRight - kMenuPanelInset, 1.0F);
 }
 
 // The prompts, the last one's words ending at the clock's right edge.
@@ -463,7 +484,7 @@ void drawMapFrame(void *manager, void *page, uint32_t after, int32_t title,
                   const MenuPrompt *prompts, size_t count) {
   canvas.begin(manager, after);
   if (count > 0) {
-    drawFooterBand();
+    drawPictureSurround();
   }
   drawFooter(prompts, count);
   canvas.layout(page);
@@ -522,7 +543,7 @@ void drawPictureFrame(void *manager, const MenuPrompt *prompts, size_t count) {
   canvas.begin(manager);
   drawMenuFrame(canvas, kFrameArt, kMenuHeaderRule + 0.5F, false, false);
   drawHeader(MenuTab::Gear);
-  drawFooterBand();
+  drawPictureSurround();
   drawFooter(prompts, count);
 }
 

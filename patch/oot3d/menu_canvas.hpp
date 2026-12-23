@@ -34,7 +34,8 @@ inline constexpr MenuIcon kIconL{kMessageIconButtonsX + 4 * kMessageIconCell, kM
 inline constexpr MenuIcon kIconR{kMessageIconButtonsX + 5 * kMessageIconCell, kMessageIconButtonsY};
 // START, in a cell the game leaves empty (sets/hud's "name start"): the game's own START glyph
 // (224, 32) is keyed to play's item screen.
-inline constexpr MenuIcon kIconStart{kMessageIconButtonsX + 5 * kMessageIconCell, 5 * kMessageIconCell};
+inline constexpr MenuIcon kIconStart{kMessageIconButtonsX + 5 * kMessageIconCell,
+                                     5 * kMessageIconCell};
 // The circle pad's cell, the left stick on the pad and the movement keys on the keyboard.
 inline constexpr MenuIcon kIconStick{kMessageIconButtonsX, 0};
 // The single-screen menus' A, X, L and R, after the slots' labels (sets/hud's "pause" keys): the
@@ -106,7 +107,7 @@ private:
     size_t layouts;
   };
   static constexpr Pool kPools[kKinds] = {
-      {Kind::Atlas, 48, 5}, {Kind::Items, 40, 2}, {Kind::Glyphs, 64, 8}, {Kind::Icons, 24, 3}};
+      {Kind::Atlas, 48, 5}, {Kind::Items, 40, 2}, {Kind::Glyphs, 64, 8}, {Kind::Icons, 48, 3}};
   // The glyphs icon asked for this frame, drawn at its end.
   struct PendingIcon {
     MenuIcon icon;
