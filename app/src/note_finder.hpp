@@ -19,11 +19,17 @@ class NoteFinder {
 public:
   void add(const PitchFrame &frame);
   // The notes that have ended.
-  [[nodiscard]] const std::vector<HeardNote> &notes() const { return notes_; }
+  [[nodiscard]] const std::vector<HeardNote> &notes() const {
+    return notes_;
+  }
   // The note sounding now, its end the last frame it was heard in; null in silence.
-  [[nodiscard]] const HeardNote *sounding() const { return sounding_ ? &note_ : nullptr; }
+  [[nodiscard]] const HeardNote *sounding() const {
+    return sounding_ ? &note_ : nullptr;
+  }
   // Frames added so far.
-  [[nodiscard]] int now() const { return now_; }
+  [[nodiscard]] int now() const {
+    return now_;
+  }
   // Forgets the notes; the one sounding stays out too.
   void clear();
 

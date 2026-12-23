@@ -23,6 +23,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
+import numpy as np
 from PIL import Image, ImageChops, ImageStat
 
 from z3dmods import (
@@ -596,6 +597,43 @@ def _slots(session: Session, pad: Gamepad) -> None:
     pad.dpad("up")
     for shot in range(4):
         session.wait(2.5)
+        session.shot(f"song-{shot}")
+
+
+# Epona's Song as both games' tables number its notes, and the ocarina's notes in semitones from the lowest.
+HUMMED_SONG = (4, 3, 2, 4, 3, 2)
+OCARINA_STEPS = (0, 3, 7, 9, 12)
+MICROPHONE = "microphone.f32"
+
+
+def _hummed(prepare: Callable[[Config, Path, Path], None]) -> Callable[[Config, Path, Path], None]:
+    """`prepare`, and the test's microphone: the song hummed at a man's pitch after half a second."""
+    def prepared(cfg: Config, user: Path, out: Path) -> None:
+        prepare(cfg, user, out)
+        rate, sound = 48000, [np.zeros(24000)]
+        for note in HUMMED_SONG:
+            at = np.arange(int(rate * 0.32)) / rate
+            hertz = 130.0 * 2 ** (OCARINA_STEPS[note] / 12)
+            tone = sum(np.sin(2 * np.pi * hertz * partial * at) / partial ** 1.5 for partial in range(1, 6))
+            sound += [tone * np.clip(np.minimum(at, at[::-1]) * 40, 0, 1) * 0.1, np.zeros(2400)]
+        (out / MICROPHONE).write_bytes(np.concatenate(sound).astype("<f4").tobytes())
+    return prepared
+
+
+def _hum(session: Session, pad: Gamepad, first: Callable[[Session], None]) -> None:
+    """The ocarina by voice (docs/plans/0105) on a slots file: nothing listens until the D-pad's Down
+    brings the ocarina out; then Epona's Song hummed into the test's microphone is heard, the patch
+    plays it, and nothing listens while it does."""
+    first(session)
+    if b"listening for" in (session.out / "gamescope.log").read_bytes():
+        raise RuntimeError("the app listened with the ocarina put away")
+    pad.dpad("down")
+    _, at = session.logged("listening for", 10)
+    session.shot("ocarina")
+    _, at = session.logged("heard song", 10, at)
+    _, at = session.logged("not listening", 3, at)
+    for shot in range(4):
+        session.wait(1.5)
         session.shot(f"song-{shot}")
 
 
@@ -2315,7 +2353,8 @@ def _debug(session: Session, pad: Gamepad, game: str, file_1: Callable[[Session]
     session.shot("state-loaded")
 
 
-DIRECT = {"options-mm3d": _options_mm3d, "name-mm3d": _name_mm3d, "oot3d": _oot3d, "mm3d": _mm3d, "verbs-mm3d": _verbs_mm3d, "map-first-mm3d": _map_first_mm3d, "gaps": _gaps, "notebook-mm3d": _notebook_mm3d, "map-zoom-mm3d": _map_zoom_mm3d, "masks-mm3d": _masks_mm3d, "autosave-mm3d": _mm3d_reload, "camera": _camera, "camera-mm3d": _camera_mm3d, "hotswap": _hotswap, "slots": _slots, "slots-small": _slots,
+DIRECT = {"hum": lambda session, pad: _hum(session, pad, _oot3d_file_1),
+          "hum-mm3d": lambda session, pad: _hum(session, pad, _mm3d_file_1), "options-mm3d": _options_mm3d, "name-mm3d": _name_mm3d, "oot3d": _oot3d, "mm3d": _mm3d, "verbs-mm3d": _verbs_mm3d, "map-first-mm3d": _map_first_mm3d, "gaps": _gaps, "notebook-mm3d": _notebook_mm3d, "map-zoom-mm3d": _map_zoom_mm3d, "masks-mm3d": _masks_mm3d, "autosave-mm3d": _mm3d_reload, "camera": _camera, "camera-mm3d": _camera_mm3d, "hotswap": _hotswap, "slots": _slots, "slots-small": _slots,
           "slots-mm3d": _slots_mm3d, "slots-mm3d-small": _slots_mm3d, "aim": _aim, "view-hold": _view_hold, "shield-key": _shield_key, "aim-mm3d": _aim_mm3d,
           "aim-fast": _aim_fast, "camera-fast": _camera_fast, "camera-mq": _camera, "fire": _fire,
           "fire-mm3d": _fire_mm3d, "interp": lambda session, pad: _interp(session, "on", _oot3d_file_1),
@@ -2342,7 +2381,7 @@ DIRECT = {"options-mm3d": _options_mm3d, "name-mm3d": _name_mm3d, "oot3d": _oot3
           "interp-scenes-mm3d": lambda session, pad: _interp_scenes(session, pad, _mm3d_file_1,
                                                                     "mm3d-clock-town.json")}
 # The game a direct scenario launches, when it is not the scenario's name.
-DIRECT_GAME = {"options-mm3d": "mm3d", "name-mm3d": "mm3d", "hotswap": "mm3d", "slots": "oot3d", "slots-small": "oot3d", "slots-mm3d": "mm3d", "slots-mm3d-small": "mm3d",
+DIRECT_GAME = {"hum": "oot3d", "hum-mm3d": "mm3d", "options-mm3d": "mm3d", "name-mm3d": "mm3d", "hotswap": "mm3d", "slots": "oot3d", "slots-small": "oot3d", "slots-mm3d": "mm3d", "slots-mm3d-small": "mm3d",
                "aim": "oot3d", "view-hold": "oot3d", "shield-key": "oot3d", "aim-mm3d": "mm3d", "verbs-mm3d": "mm3d", "map-first-mm3d": "mm3d", "gaps": "oot3d", "notebook-mm3d": "mm3d", "map-zoom-mm3d": "mm3d", "masks-mm3d": "mm3d",
                "autosave-mm3d": "mm3d", "camera": "oot3d", "camera-mm3d": "mm3d", "aim-fast": "oot3d",
                "camera-fast": "oot3d", "camera-mq": "oot3d", "fire": "oot3d", "fire-mm3d": "mm3d",
@@ -2361,9 +2400,10 @@ RECORDED = ("interp-textures", "interp-textures-mm3d", "interp-turn", "interp-tu
 # The window of a scenario that is not WIDTH by HEIGHT.
 SIZES = {"slots-small": SMALL, "slots-mm3d-small": SMALL}
 # The options a direct scenario runs with, over the player's (`--option`): the games' own pause screens.
-OPTIONS = {"pause-wide": ("menu_layout=0",), "menus-old-mm3d": ("menu_layout=0",)}
+OPTIONS = {"pause-wide": ("menu_layout=0",), "menus-old-mm3d": ("menu_layout=0",),
+           "hum": ("ocarina_microphone=1",), "hum-mm3d": ("ocarina_microphone=1",)}
 # What a scenario puts in its user folder before the app starts.
-PREPARE = {"slots": _oot3d_slots_file, "menus-keys": _oot3d_slots_file,
+PREPARE = {"hum": _hummed(_oot3d_slots_file), "hum-mm3d": _hummed(_mm3d_slots_file), "slots": _oot3d_slots_file, "menus-keys": _oot3d_slots_file,
            "menus-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, notebook=True,
                                                                  maps=True),
            "menus-old-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, maps=True),
@@ -2437,6 +2477,8 @@ def _session(cfg: Config, scenario: str, out: Path) -> Session:
             args = app.launch_args(cfg, GameSet.named(cfg.repo, name), user, 1) + [
                 "--title", games.TITLES[name], "--app-id", play.DESKTOP_ID, "--record", str(out / "presents")]
         args = args + [part for option in OPTIONS.get(scenario, ()) for part in ("--option", option)]
+        if (out / MICROPHONE).exists():
+            args = args + ["--microphone", str(out / MICROPHONE)]
         return Session(out, args, keys,
                        size=SIZES.get(scenario, (WIDTH, HEIGHT)), unpaced=scenario in UNPACED)
     if scenario in PICKER:

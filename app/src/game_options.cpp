@@ -32,6 +32,7 @@ constexpr std::array kHudOpacities{0.25, 0.5, 0.75, 1.0};
 constexpr double kPercent = 100.0;
 constexpr std::string_view kMouseScale = "mouse_scale";
 constexpr std::string_view kFrameInterpolation = "frame_interpolation";
+constexpr std::string_view kOcarinaMicrophone = "ocarina_microphone";
 // The group of the app's own options.
 constexpr const char *kDisplay = "Display";
 // Its submenus, which the patches' options (patch/<game>/options.toml) join by name.
@@ -263,10 +264,18 @@ std::string_view GameOptions::choice(std::string_view id) const {
                                : std::string_view();
 }
 
-bool GameOptions::frameInterpolation() const {
-  return std::ranges::any_of(items_, [](const Option &item) {
-    return item.app == kFrameInterpolation && item.value != 0;
+bool GameOptions::appSwitch(std::string_view owner) const {
+  return std::ranges::any_of(items_, [owner](const Option &item) {
+    return item.app == owner && item.value != 0;
   });
+}
+
+bool GameOptions::frameInterpolation() const {
+  return appSwitch(kFrameInterpolation);
+}
+
+bool GameOptions::ocarinaMicrophone() const {
+  return appSwitch(kOcarinaMicrophone);
 }
 
 void GameOptions::apply(Emulator &emulator, PadInput &pad) const {

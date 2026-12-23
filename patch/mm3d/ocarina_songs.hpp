@@ -37,6 +37,17 @@ inline uint32_t learnedRow(const uint8_t *save, uint32_t entry) {
   return (learned >> bit) & 1U ? row : kNoRow;
 }
 
+// The song table's rows the player has learned, bit n for row n.
+inline uint32_t learnedRows(const uint8_t *save) {
+  uint32_t rows = 0;
+  for (uint32_t entry = 0; entry < kOcarinaListSongCount; ++entry) {
+    if (const uint32_t row = learnedRow(save, entry); row != kNoRow) {
+      rows |= 1U << row;
+    }
+  }
+  return rows;
+}
+
 // The row's notes: a count, then each note from 0 (L) to 4 (A).
 inline const uint8_t *buttons(uint32_t row) {
   return reinterpret_cast<const uint8_t *>(kOcarinaSongButtons + row * kOcarinaSongButtonsSize);

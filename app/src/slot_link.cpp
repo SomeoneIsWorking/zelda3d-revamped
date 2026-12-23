@@ -85,7 +85,8 @@ void SlotLink::update(const Layout &layout) {
     alive_ = beat[0] != beat_ ? std::optional(emulator_.framesRun()) : alive_;
     beat_ = beat[0];
   }
-  if (!alive_ || emulator_.framesRun() - *alive_ >= kDeadFrames) {
+  living_ = alive_ && emulator_.framesRun() - *alive_ < kDeadFrames;
+  if (!living_) {
     mode_ = PadMode::ByName;
     slots_ = {};
     slotsDrawn_ = false;

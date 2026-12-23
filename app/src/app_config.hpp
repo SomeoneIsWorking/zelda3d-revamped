@@ -74,6 +74,9 @@ struct AppConfig {
   bool dumpTextures = false;
   // The window's play: each present's top screen as <record>/<index>.png, in-betweens included.
   std::filesystem::path record;
+  // The tests' microphone: raw mono 32-bit float sound at 48000 Hz, heard from its start each time
+  // the app begins to listen (ocarina_listener.hpp).
+  std::filesystem::path microphone;
   // --help: the usage to print before leaving.
   std::string help;
   // --keys alone: print every key binding (PadInput::listKeys) and leave.

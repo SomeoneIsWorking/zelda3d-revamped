@@ -46,6 +46,12 @@ guide only.
   off, 87 to 100% are, half a semitone off, 77 to 89%. One wrong song in 1056. In an hour of speech, noise and other
   tunes, two songs. MM3D is the harder game: Soaring and the Goron Lullaby's intro have nearly the same steps. No
   recording of a person was tried yet.
+- 2026-12-23, step 2: the option "Ocarina: hum or whistle songs" (Controls, off at first), `OcarinaListener` with
+  the system's default microphone, and the link block's `learned_songs` and `heard_song`. The input tests hum and
+  hum-mm3d on the Ally: Epona's Song hummed from a file is heard, the staff fills and the song plays, in both games;
+  nothing listens before the ocarina is out or while the song plays. SDL's recording was tried with its file driver,
+  never with a real microphone. MM3D's Song of Time has to fit more closely, as it starts the three days over.
+- Left: step 3, the user's try with a real microphone; a choice of microphone in the options.
 
 ## Open
 

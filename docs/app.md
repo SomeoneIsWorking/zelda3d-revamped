@@ -45,7 +45,8 @@ with neither it is a package's app and finds those beside itself (`src/package_f
 `--record <dir>` (the window's play: every present's top screen, in-betweens included, as
 `<dir>/<index>.png`, written on threads of their own by `src/frame_recorder`; `z3dmods inputtest
 interp-textures` and `interp-textures-mm3d` record File 1's scene loading with the window's
-asynchronous custom textures, at render scale 1 so the writes keep up).
+asynchronous custom textures, at render scale 1 so the writes keep up),
+`--microphone <file>` (the tests' microphone: raw mono 32-bit float sound at 48000 Hz).
 `tools/z3dmods/app.py` derives a game's from its set. `play.py` passes the picker the checkout's kit
 (`build/kit`), dumps and downloads, and the font `app/fonts/OpenSans-Bold.ttf` (Open Sans Bold under the
 SIL Open Font License 1.1).
@@ -185,6 +186,16 @@ mouse motion (`z3dmods inputtest aim`, `aim-mm3d`): the first-person key logs "m
 took 0 by 0 counts", the same four moves show the same views as the harness frames, and leaving
 first person logs "mouse camera: aim took 1600 by 600 counts", the travel the test sent.
 
+The ocarina by voice (`ocarina_listener`, docs/plans/0105-ocarina-by-voice.md): with "Ocarina: hum or
+whistle songs" on (`ocarina_microphone`, both games, off by default) the app opens the system's
+default microphone while the patch says the ocarina takes notes (the link block's
+`learned_songs`), and closes it when it no longer does. The sound is dropped once heard and is
+kept nowhere. A learned song that is hummed, whistled or played on an instrument, in any key, goes
+to the patch as `heard_song`, which plays it note by note, so the game recognises it itself.
+MM3D's Song of Time has to be hit more closely, as it ends the three days without a question. A
+silent run opens no microphone. `z3dmods inputtest hum` and `hum-mm3d` hum Epona's Song from a
+file; `app/tests/hear_song_check.py` tries the recogniser alone.
+
 Stick aim (`stick_aim`, `MouseAim::turnBySticks`): in the same look both of the pad's sticks turn
 the 3DS too, added to each other and to the mouse. A stick turns the view up to 120 degrees a
 second with the square of its push past a dead zone of 0.12, the same on both axes (5 degrees a
@@ -261,7 +272,8 @@ changes the row the cursor is on.
   `frame_interpolation` ("Frame interpolation", OoT3D, on by default) has `Player` turn the
   game's in-betweens on (`FrameInterpolation::Mode::On`, docs/plans/replay-interpolation.md) for
   as long as it plays, and off when it returns to the picker. The tools are not affected: a
-  `--hidden` run turns interpolation on only with `interp on`.
+  `--hidden` run turns interpolation on only with `interp on`. `ocarina_microphone` is
+  `OcarinaListener`'s (above).
 - An `[[option]]` with `layers` picks Off or one of its folders of replacement game files beside
   the set's `romfs/` (`load/mods/<title id>/<folder>/`, each written by the install), by label;
   `default` names the label it starts on. The picked folder goes in the core's

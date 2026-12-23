@@ -5,6 +5,7 @@
 // (song_sequence.hpp); the song list's slot opens the Songs tab (song_menu.hpp). The buttons get
 // the game's own items back while the Items or Masks screen is up and before a save.
 #include "../common/guest.hpp"
+#include "../common/heard_songs.hpp"
 #include "../common/slots.hpp"
 #include "../common/song_sequence.hpp"
 #include "choice_menu.hpp"
@@ -108,6 +109,7 @@ public:
       link.slots_drawn = 0;
       link.screen_up = 0;
       link.text_up = 0;
+      link.learned_songs = 0;
       link.mode = static_cast<uint8_t>(mode);
       return;
     }
@@ -166,7 +168,7 @@ public:
         playRequested(save);
       }
     }
-    playNotes(screen);
+    playNotes(screen, save);
     keep(save, store);
     publish(save, table);
     link.slots_drawn = drawn ? 1 : 0;
@@ -431,12 +433,18 @@ private:
   }
 
   // A song under way: its notes go into the next pad update while the ocarina takes them.
-  void playNotes(const uint8_t *screen) {
+  void playNotes(const uint8_t *screen, const uint8_t *save) {
     const auto *message = guest::read<const uint8_t *>(kMessageObject);
     const bool ready =
         screen == screens::at(kUiScreenOcarina) &&
         guest::read<int32_t>(screen, kOcarinaScreenPlayPage) != 0 && message != nullptr &&
         guest::read<uint32_t>(message, kMessageOcarinaMode) == kMessageOcarinaModeFreePlay;
+    // The Song of Time ends the three days without a question.
+    playHeardSong(song_, ready,
+                  {.table = kOcarinaSongButtons,
+                   .rowSize = kOcarinaSongButtonsSize,
+                   .learned = ready ? songs::learnedRows(save) : 0,
+                   .grave = 1U << songs::kSongOfTime});
     if (const uint32_t notes = song_.next(ready, kNoteButtons); notes != 0) {
       auto *injected = reinterpret_cast<volatile uint32_t *>(kPadInjected);
       *injected = *injected | notes;

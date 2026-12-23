@@ -53,6 +53,7 @@
 - `patch/common/`: guest memory and call helpers for the patches, the Start cutscene skip and the Start scene skip (`scene_skip.hpp`) shared by both games, the mouse's camera turn taken from the link block (`mouse_look.hpp`), and what both games' single-screen menus draw alike from the shared menu atlas: the slot bar's slot places and a number's digits (`menu_frame.hpp`).
   - `slots.hpp`: the item slots both games' patches share: slot values packed for a save's spare bytes, and which of the game's item buttons carry the slots in use.
   - `song_sequence.hpp`: a song's notes held one after another in the pad for the game to recognise.
+  - `heard_songs.hpp`: the learned songs told to the app while the ocarina is out, and the song it heard played.
   - `ctr.hpp`: 3DS kernel calls and service IPC from inside a title.
   - `cstick.hpp`: the New 3DS C-stick, read from `ir:rst`'s shared memory by the patch's one client of it (the service takes two, The One Screen is the other).
   - `target_arrow.hpp`: the Z-target arrow's turn at an in-between's place, from the link block's draw fraction.
@@ -115,6 +116,7 @@
   - `gx_cmdlist`: the bound nn::gx command list's requests and PICA lists, the draw section's output, read and compared.
   - `mouse_aim`: the mouse as the 3DS's gyroscope while the game's first-person look follows it (`patch/<game>/aim.toml`), and as the camera's turn through the link block in the rest of play; the pad's sticks turn that look with it.
   - `stick_aim`: how fast a stick turns the aim, the response both sticks have.
+  - `ocarina_listener`: the microphone, open while the ocarina is out and the option on, and the song heard in it handed to the patch; `song_ear`: which song a run of notes is, in any key; `note_finder`: the notes in a run of pitches; `pitch_tracker`: the pitch of a sound every 10 ms (YIN).
   - `emulator`: game load, frame stepping, guest memory, savestates, screenshots and write watches.
   - `player`: the windowed loop, paced by the core's frame limiter, until close or the menu request; frame interpolation on by the game's option, and the pacing logged.
   - `frame`: a captured frame and its PNG encoding.

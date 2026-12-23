@@ -20,6 +20,11 @@ public:
     played_ = 0;
   }
 
+  // Whether a song is asked for or under way.
+  [[nodiscard]] bool playing() const {
+    return row_ != nullptr;
+  }
+
   // Once a pad update: the pad buttons to hold in it, from `buttons` by note number. `ready` is
   // whether the ocarina is out and takes notes.
   uint32_t next(bool ready, const uint32_t (&buttons)[kSongNotes]) {

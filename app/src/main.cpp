@@ -20,6 +20,7 @@
 #include "menu_canvas.hpp"
 #include "mod_swap.hpp"
 #include "mouse_aim.hpp"
+#include "ocarina_listener.hpp"
 #include "options_menu.hpp"
 #include "package_files.hpp"
 #include "pad_input.hpp"
@@ -111,6 +112,7 @@ void play(const AppConfig &config, GameWindow &window, PadInput &pad, Emulator &
     SlotLink link(emulator, pad, manifest);
     const Hud hud(window, emulator, pad, link, screens, options, {config.assets, manifest});
     const MouseAim aim(window, emulator, pad, link, manifest);
+    const OcarinaListener listener(emulator, link, options, config, manifest);
     FrameInterpolation interpolation(emulator, manifest);
     Player player(emulator, window, mods, options, pad, link, interpolation, *keyboard,
                   config.record);

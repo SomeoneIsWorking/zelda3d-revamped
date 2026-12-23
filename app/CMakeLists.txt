@@ -66,6 +66,10 @@ add_executable(z3d
   src/slot_link.cpp
   src/mouse_aim.cpp
   src/stick_aim.cpp
+  src/pitch_tracker.cpp
+  src/note_finder.cpp
+  src/song_ear.cpp
+  src/ocarina_listener.cpp
   src/emulator.cpp
   src/frame_recorder.cpp
   src/actor_track.cpp

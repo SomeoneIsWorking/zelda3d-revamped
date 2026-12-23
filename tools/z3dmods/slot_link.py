@@ -49,7 +49,13 @@ FIELDS = (
     Field("debug_state", "uint8_t", 1, 1, "patch: the DebugState of the last play update: whether the Debug menu's requests can be carried out now, or why not"),
     Field("debug_ask", "uint8_t", 1, 1, "app: the DebugAsk the Debug menu wants carried out; the patch does it in its next update if it can and writes 0"),
     Field("debug_value", "uint16_t", 2, 2, "app: the ask's values: a warp's entrance; a time's clock, then its day (0 keeps the day)"),
+    Field("song_table", "uint32_t", 4, 1, "patch: the game's song table, SONG_ROW bytes a row: a count, then the notes, 0 to 4 low to high"),
+    Field("learned_songs", "uint32_t", 4, 1, "patch: while the ocarina takes the player's notes, the table's rows that are learned songs, bit n for row n; 0 otherwise"),
+    Field("grave_songs", "uint32_t", 4, 1, "patch: the rows whose song does what cannot be undone, so the app has to be surer of them"),
+    Field("heard_song", "uint8_t", 1, 1, "app: the row, plus one, of the song it heard the player sing; the patch plays it and writes 0"),
 )
+# A row of either game's song table (OCARINA_SONG_BUTTONS_SIZE).
+SONG_ROW = 9
 
 # PadMode, in the app's order (app/src/pad_input.hpp).
 MODES = ("ByName", "Play", "Assign", "Menu")
@@ -97,4 +103,4 @@ def generate(out: Path) -> Path:
 
 def manifest(address: int) -> dict[str, int]:
     """Each field's guest address, and how many slots there are."""
-    return {name: address + offset for name, offset in _offsets().items()} | {"slots": SLOTS, "trail": TRAIL}
+    return {name: address + offset for name, offset in _offsets().items()} | {"slots": SLOTS, "trail": TRAIL, "song_row": SONG_ROW}

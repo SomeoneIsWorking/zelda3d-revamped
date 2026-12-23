@@ -33,7 +33,7 @@ struct Option {
   // Folders of replacement game files: choice n + 1 layers in the nth, choice 0 none; empty for
   // the others.
   std::vector<std::string> layers;
-  // An app switch's owner (frame_interpolation); empty for the others.
+  // An app switch's owner (frame_interpolation, ocarina_microphone); empty for the others.
   std::string app;
   // Kept at the set's default: not listed, and no choice of it is kept or read (options.py).
   bool hidden = false;
@@ -77,11 +77,15 @@ public:
   // Whether the player wants the game's in-betweens (frame_interpolation.hpp); false for a game
   // without the switch.
   [[nodiscard]] bool frameInterpolation() const;
+  // Whether the app listens for the ocarina's songs in the microphone (ocarina_listener.hpp).
+  [[nodiscard]] bool ocarinaMicrophone() const;
   // Writes the patch's switches into the running game's options block and sets the pad's.
   void apply(Emulator &emulator, PadInput &pad) const;
 
 private:
   void save() const;
+  // Whether the app switch of that owner is on.
+  [[nodiscard]] bool appSwitch(std::string_view owner) const;
 
   GameSetup setup_;
   std::filesystem::path stored_;

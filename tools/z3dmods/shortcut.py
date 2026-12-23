@@ -90,6 +90,8 @@ def mac_bundle(bundle: Path, svg: Path) -> Path:
         f"<key>CFBundleVersion</key><string>{version}</string>\n"
         "<key>LSApplicationCategoryType</key><string>public.app-category.games</string>\n"
         "<key>NSHighResolutionCapable</key><true/>\n"
+        "<key>NSMicrophoneUsageDescription</key><string>To hear the ocarina's songs when you hum or whistle them, "
+        "if you turn that on.</string>\n"
         "</dict></plist>\n")
     return contents / "Resources"
 

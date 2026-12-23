@@ -12,11 +12,15 @@
 
 namespace z3d::app {
 
+inline constexpr uint8_t kOcarinaNotes = 5;
+
 struct OcarinaSong {
   // Whatever the caller knows the song by.
   int id = 0;
   // By the ocarina's five notes, low to high, 0 to 4.
   std::vector<uint8_t> notes;
+  // Playing it by mistake would cost the player something: it has to fit better than others.
+  bool grave = false;
 };
 
 class SongEar {
@@ -27,7 +31,9 @@ public:
   std::optional<int> hear(std::span<const float> samples);
   // Forgets what was heard so far.
   void forget();
-  [[nodiscard]] const std::vector<HeardNote> &notes() const { return finder_.notes(); }
+  [[nodiscard]] const std::vector<HeardNote> &notes() const {
+    return finder_.notes();
+  }
 
 private:
   // Notes at one pitch, one after another.
@@ -43,6 +49,7 @@ private:
     std::vector<Run> runs;
     // Another song goes on from this one's end.
     bool continued = false;
+    bool grave = false;
   };
 
   static void join(std::vector<Run> &runs, const Run &next);

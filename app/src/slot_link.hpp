@@ -54,6 +54,10 @@ public:
   [[nodiscard]] bool textUp() const {
     return textUp_;
   }
+  // Whether the patch runs, so that what its block holds is so now.
+  [[nodiscard]] bool alive() const {
+    return living_;
+  }
   // Whether the running patch takes the free camera's turn (look()).
   [[nodiscard]] bool looks() const {
     return mode_ != PadMode::ByName;
@@ -98,6 +102,7 @@ private:
   bool slotsDrawn_ = false;
   bool screenUp_ = false;
   bool textUp_ = false;
+  bool living_ = false;
   // The block's beat as last read, and the frame it last moved in; none before it ever has.
   uint8_t beat_ = 0;
   std::optional<uint64_t> alive_;

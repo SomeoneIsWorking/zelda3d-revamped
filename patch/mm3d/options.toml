@@ -94,6 +94,15 @@ app = "frame_interpolation"
 label = "Frame interpolation"
 default = true
 
+# The app hears a learned song in the microphone while the ocarina is out, and the patch plays it
+# (docs/plans/0105-ocarina-by-voice.md).
+[[option]]
+id = "ocarina_microphone"
+category = "Controls"
+app = "ocarina_microphone"
+label = "Ocarina: hum or whistle songs"
+default = false
+
 # Times the mouse's 0.05 degrees a count, for the camera and the aim.
 [[option]]
 id = "mouse_sensitivity"

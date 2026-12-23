@@ -4,7 +4,7 @@ the start of the patch's payload; one with `choices` holds the index of one of t
 one of their labels, and is otherwise on or off. Those with a `pad` are the
 app's, applied to the pad it feeds the game (app/src/pad_input.hpp); one with `scales` is a
 choice of those instead of on or off, its `default` one of them. One with `app` is an app switch
-read by the owner it names (`frame_interpolation`: app/src/frame_interpolation.hpp). Those with `layers` are a
+read by the owner it names (`frame_interpolation`: app/src/frame_interpolation.hpp; `ocarina_microphone`: app/src/ocarina_listener.hpp). Those with `layers` are a
 choice of Off or one of their folders of replacement game files beside the installed `romfs/`,
 which the app layers in; `default` names the one it starts on. One with `hidden` keeps its default for
 every player: the app does not list it and neither keeps nor reads a choice of it, and only a run's own

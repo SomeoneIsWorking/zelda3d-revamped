@@ -22,7 +22,8 @@ constexpr std::string_view kUsage =
     "[--mods <dir>] | z3d --user <dir> (--rom <3ds> [--textures] [--options "
     "<json>] [--option <id>=<value>]... [--menu-font <file beside --font>] | "
     "--kit <dir> --font <ttf> --assets <dir>) [--assets <dir>] [--title <text>] "
-    "[--app-id <id>] [--resolution <1..10>] [--hidden] [--dump-textures] [--record <dir>]";
+    "[--app-id <id>] [--resolution <1..10>] [--hidden] [--dump-textures] [--record <dir>] "
+    "[--microphone <file>]";
 
 constexpr uint32_t kMaxResolution = 10;
 
@@ -140,6 +141,8 @@ AppConfig AppConfig::parse(int argc, char **argv) {
       config.resolution = parseResolution(value);
     } else if (flag == "--record") {
       config.record = path;
+    } else if (flag == "--microphone") {
+      config.microphone = path;
     } else {
       throw std::invalid_argument("unknown flag " + std::string(flag));
     }

@@ -1,6 +1,7 @@
 #include "song_player.hpp"
 
 #include "../common/guest.hpp"
+#include "../common/heard_songs.hpp"
 #include "../common/song_sequence.hpp"
 #include "symbols.hpp"
 
@@ -12,6 +13,19 @@ constexpr uint8_t kSongRows[kSongCount] = {0, 1, 2, 3, 4, 5, 8, 7, 6, 9, 10, 11}
 constexpr uint32_t kNoteButtons[kSongNotes] = {kButtonL, kButtonR, kButtonY, kButtonX, kButtonA};
 
 constinit SongSequence sequence;
+
+// The song table's rows the player has learned.
+uint32_t learnedRows() {
+  const uint32_t items =
+      guest::read<uint32_t>(kSaveContext + kSaveInventory + kInventoryQuestItems);
+  uint32_t rows = 0;
+  for (uint32_t song = 0; song < kSongCount; ++song) {
+    if (((items >> (kQuestSongMinuet + song)) & 1U) != 0) {
+      rows |= 1U << kSongRows[song];
+    }
+  }
+  return rows;
+}
 
 } // namespace
 
@@ -30,6 +44,11 @@ void playSong(uint8_t song) {
 uint32_t nextSongNotes() {
   const bool ready = guest::read<int32_t>(kOcarinaScreenState) == kOcarinaScreenPlay &&
                      guest::read<uint8_t>(kAudioOcarinaInputEnabled) == 1;
+  playHeardSong(sequence, ready,
+                {.table = kOcarinaSongButtons,
+                 .rowSize = kOcarinaSongButtonsSize,
+                 .learned = ready ? learnedRows() : 0,
+                 .grave = 0});
   return sequence.next(ready, kNoteButtons);
 }
 
