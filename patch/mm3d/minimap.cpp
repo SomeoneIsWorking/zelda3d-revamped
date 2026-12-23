@@ -2,7 +2,10 @@
 // marker quads MainScreen_DrawMinimap queues for the touch screen move to the top screen's queue,
 // the map's drawn extent fitted to one box whatever the scene (decomp docs/hud.md "Minimap").
 #include "../common/guest.hpp"
+#include "map_screen.hpp"
+#include "pause_menu.hpp"
 #include "symbols.hpp"
+#include "ui_screens.hpp"
 
 #include <stdint.h>
 
@@ -13,11 +16,19 @@ void minimapGame(void *play);
 namespace {
 
 // The box in the top screen's 400x240 pixels, and the most a touch screen pixel grows to in it.
-constexpr float kBoxRight = 396.0F;
-constexpr float kBoxBottom = 236.0F;
-constexpr float kBoxWidth = 76.0F;
-constexpr float kBoxHeight = 64.0F;
-constexpr float kMostShare = 0.6F;
+struct Box {
+  float right;
+  float bottom;
+  float width;
+  float height;
+  float most;
+};
+constexpr Box kInPlay{396.0F, 236.0F, 76.0F, 64.0F, 0.6F};
+// On the Map screen (map_screen.cpp): over the game's button in its corner, over our footer, and
+// for a dungeon large, left of the floors' slider.
+constexpr Box kOnGameMap{396.0F, 198.0F, 76.0F, 64.0F, 0.6F};
+constexpr Box kOnMap{396.0F, 216.0F, 76.0F, 64.0F, 0.6F};
+constexpr Box kOnDungeonMap{332.0F, 214.0F, 130.0F, 140.0F, 1.0F};
 // A quad's turn: three rows of four floats.
 constexpr uint32_t kRotationRow = 4;
 constexpr uint32_t kRotationFloats = 12;
@@ -48,7 +59,8 @@ Queue queue(uint32_t index) {
   auto *manager = reinterpret_cast<uint8_t *>(kLayoutDrawManager);
   return {reinterpret_cast<uint32_t *>(manager + kDrawQueueCounts) + index,
           reinterpret_cast<uintptr_t *>(manager + kDrawQueues) + index * kDrawQueueCapacity,
-          reinterpret_cast<uint32_t *>(manager + kDrawQueuePriorities) + index * kDrawQueueCapacity};
+          reinterpret_cast<uint32_t *>(manager + kDrawQueuePriorities) +
+              index * kDrawQueueCapacity};
 }
 
 uintptr_t mapLayer(uint32_t layer) {
@@ -71,10 +83,11 @@ void extend(uintptr_t batch, Extent &extent) {
   for (uint32_t i = 0; i < count; ++i) {
     const float *turn = rotations + i * kRotationFloats;
     for (uint32_t c = 0; c < kCorners; ++c) {
-      const Vec3 point{corners[c].x * sizes[i].x, corners[c].y * sizes[i].y, corners[c].z * sizes[i].z};
+      const Vec3 point{corners[c].x * sizes[i].x, corners[c].y * sizes[i].y,
+                       corners[c].z * sizes[i].z};
       const float x = positions[i].x + turn[0] * point.x + turn[1] * point.y + turn[2] * point.z;
-      const float y = positions[i].y + turn[kRotationRow] * point.x + turn[kRotationRow + 1] * point.y +
-                      turn[kRotationRow + 2] * point.z;
+      const float y = positions[i].y + turn[kRotationRow] * point.x +
+                      turn[kRotationRow + 1] * point.y + turn[kRotationRow + 2] * point.z;
       extent.left = x < extent.left ? x : extent.left;
       extent.right = x > extent.right ? x : extent.right;
       extent.top = y < extent.top ? y : extent.top;
@@ -83,12 +96,22 @@ void extend(uintptr_t batch, Extent &extent) {
   }
 }
 
+const Box &boxNow() {
+  if (screens::active() != screens::at(kUiScreenMap)) {
+    return kInPlay;
+  }
+  if (!singleScreenMenus()) {
+    return kOnGameMap;
+  }
+  return mapHasFloors() ? kOnDungeonMap : kOnMap;
+}
+
 // The batch's quads scaled by `share` about the extent's middle, which lands on the box's.
-void place(uintptr_t batch, const Extent &extent, float share) {
+void place(uintptr_t batch, const Extent &extent, const Box &box, float share) {
   const float fromX = (extent.left + extent.right) / 2.0F;
   const float fromY = (extent.top + extent.bottom) / 2.0F;
-  const float toX = kBoxRight - kBoxWidth / 2.0F;
-  const float toY = kBoxBottom - kBoxHeight / 2.0F;
+  const float toX = box.right - box.width / 2.0F;
+  const float toY = box.bottom - box.height / 2.0F;
   auto *base = reinterpret_cast<uint8_t *>(batch);
   auto *positions = guest::read<Vec3 *>(base, kQuadPositions);
   auto *sizes = guest::read<Vec3 *>(base, kQuadSizes);
@@ -151,12 +174,13 @@ void drawMinimap(void *play) {
     }
     return;
   }
-  const float wide = kBoxWidth / (extent.right - extent.left);
-  const float tall = kBoxHeight / (extent.bottom - extent.top);
+  const Box &box = boxNow();
+  const float wide = box.width / (extent.right - extent.left);
+  const float tall = box.height / (extent.bottom - extent.top);
   float share = wide < tall ? wide : tall;
-  share = share < kMostShare ? share : kMostShare;
+  share = share < box.most ? share : box.most;
   for (uint32_t i = 0; i < movedCount && *top.count < kDrawQueueCapacity; ++i) {
-    place(moved[i], extent, share);
+    place(moved[i], extent, box, share);
     insert(top, moved[i], priorities[i]);
   }
 }

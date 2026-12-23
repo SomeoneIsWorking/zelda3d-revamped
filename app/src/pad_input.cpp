@@ -117,13 +117,14 @@ constexpr std::array kNameKeys{
 };
 
 // The pause menus' keys (PadMode::Menu), a 3DS button each: the tabs step on Q and E as a PC
-// game's do, Space confirms, Backspace and Tab (the key that opened the menus) go back, Enter
+// game's do, Space confirms, Backspace, Tab and M (which open the menus and the map) go back, Enter
 // saves, X is the menus' second action, the arrows are the D-pad. A button's first key is the one
 // its prompt shows (listKeys' "pause" table).
 constexpr std::array kPauseKeys{
     KeyBinding{SDL_SCANCODE_SPACE, Settings::NativeButton::A},
     KeyBinding{SDL_SCANCODE_BACKSPACE, Settings::NativeButton::B},
     KeyBinding{SDL_SCANCODE_TAB, Settings::NativeButton::B},
+    KeyBinding{SDL_SCANCODE_M, Settings::NativeButton::B},
     KeyBinding{SDL_SCANCODE_X, Settings::NativeButton::X},
     KeyBinding{SDL_SCANCODE_Q, Settings::NativeButton::L},
     KeyBinding{SDL_SCANCODE_E, Settings::NativeButton::R},
@@ -459,24 +460,31 @@ void PadInput::readHost() {
     held |= leaves ? game_->leave : game_->buttons[static_cast<size_t>(verb)];
   };
   const bool *keys = SDL_GetKeyboardState(nullptr);
+  if (mode_ != readMode_ && (mode_ == PadMode::Menu || readMode_ == PadMode::Menu)) {
+    staleKeys_.set();
+    for (HostPad &host : pads_) {
+      host.heldSince.set();
+    }
+  }
+  readMode_ = mode_;
+  for (size_t key = 0; key < staleKeys_.size(); ++key) {
+    staleKeys_[key] = staleKeys_[key] && keys[key];
+  }
+  const auto keyDown = [&](SDL_Scancode key) {
+    return keys[key] && !staleKeys_[key];
+  };
   // Alt with a key is the window's (Alt+Enter), never the game's.
   const bool windowChord = (SDL_GetModState() & SDL_KMOD_ALT) != 0;
   bool keyHeld = false;
   if (play) {
     for (const PlayKey &binding : kPlayKeys) {
-      if (keys[binding.key] && !windowChord) {
+      if (keyDown(binding.key) && !windowChord) {
         keyHeld = true;
         press(binding.verb);
       }
     }
-    for (size_t i = 0; i < kSlotKeys.size(); ++i) {
-      if (keys[kSlotKeys[i]]) {
-        keyHeld = true;
-        slots |= static_cast<uint16_t>(1U << i);
-      }
-    }
     // A screen that assigns slots goes back on Backspace, as the menus do.
-    if (mode_ == PadMode::Assign && keys[SDL_SCANCODE_BACKSPACE] && !windowChord) {
+    if (mode_ == PadMode::Assign && keyDown(SDL_SCANCODE_BACKSPACE) && !windowChord) {
       keyHeld = true;
       held |= bit(Settings::NativeButton::B);
     }
@@ -496,7 +504,7 @@ void PadInput::readHost() {
   } else {
     for (const KeyBinding &binding :
          pause ? std::span<const KeyBinding>(kPauseKeys) : std::span<const KeyBinding>(kNameKeys)) {
-      if (keys[binding.key] && !windowChord) {
+      if (keyDown(binding.key) && !windowChord) {
         keyHeld = true;
         held |= bit(binding.button);
       }
@@ -506,6 +514,15 @@ void PadInput::readHost() {
       if ((mouse & SDL_BUTTON_MASK(binding.mouse)) != 0) {
         keyHeld = true;
         held |= bit(binding.button);
+      }
+    }
+  }
+  // The slots' keys assign on the pause menus' tabs too, which give 1 to 8 no other meaning.
+  if (play || pause) {
+    for (size_t i = 0; i < kSlotKeys.size(); ++i) {
+      if (keyDown(kSlotKeys[i])) {
+        keyHeld = true;
+        slots |= static_cast<uint16_t>(1U << i);
       }
     }
   }

@@ -7,7 +7,9 @@
 #include "../common/guest.hpp"
 #include "../common/slots.hpp"
 #include "../common/song_sequence.hpp"
+#include "choice_menu.hpp"
 #include "game.hpp"
+#include "item_menu.hpp"
 #include "ocarina_songs.hpp"
 #include "pause_menu.hpp"
 #include "song_menu.hpp"
@@ -119,31 +121,40 @@ public:
     bool editing = false;
     // The single-screen tabs and the song list draw the slots (pause_menu.cpp drawMenuSlots).
     bool drawn = false;
-    if (screen == screens::at(kUiScreenItems)) {
+    const bool items = screen == screens::at(kUiScreenItems);
+    if (items || screen == screens::at(kUiScreenMasks)) {
       editing = true;
-      mode = PadMode::Assign;
-      table.assign(0, kSlotCount, pressed,
-                   cellUnderCursor(screen, save, kSaveItemGrid, kItemGridColumns, 0));
-    } else if (screen == screens::at(kUiScreenMasks)) {
-      editing = true;
-      mode = PadMode::Assign;
-      table.assign(0, kSlotCount, pressed,
-                   cellUnderCursor(screen, save, kSaveMaskGrid, kMaskGridColumns, kMaskSlotsFirst));
+      drawn = singleScreenMenus();
+      mode = drawn ? tabMode(itemTaken(), held) : PadMode::Assign;
+      const uint8_t value =
+          items ? cellUnderCursor(screen, save, kSaveItemGrid, kItemGridColumns, 0)
+                : cellUnderCursor(screen, save, kSaveMaskGrid, kMaskGridColumns, kMaskSlotsFirst);
+      if (pressed != 0) {
+        table.assign(0, kSlotCount, pressed, value);
+        assigned_ = true;
+        dropItem();
+      }
     } else if (screen == screens::at(kUiScreenOcarina)) {
       if (guest::read<int32_t>(screen, kOcarinaScreenPlayPage) == 0) {
         mode = PadMode::Assign;
         table.assign(0, kSlotCount, pressed, songUnderCursor(screen, save));
       }
     } else if (songMenuUp()) {
-      mode = PadMode::Assign;
       drawn = true;
-      const int32_t entry = songMenuEntry();
-      table.assign(0, kSlotCount, pressed,
-                   entry >= 0 ? static_cast<uint8_t>(kFirstSong + entry) : kNoValue);
+      mode = tabMode(songTaken(), held);
+      if (pressed != 0) {
+        const int32_t entry = songMenuEntry();
+        table.assign(0, kSlotCount, pressed,
+                     entry >= 0 ? static_cast<uint8_t>(kFirstSong + entry) : kNoValue);
+        assigned_ = true;
+        dropSong();
+      }
+    } else if (choiceUp() || screen == screens::at(kUiScreenGear) ||
+               screen == screens::at(kUiScreenMap) || screen == screens::at(kUiScreenSchedule)) {
+      mode = PadMode::Menu;
     } else if (screen == screens::at(kUiScreenMain)) {
       mode = PadMode::Play;
     }
-    drawn = drawn || (editing && singleScreenMenus());
     drop(save, table);
     if (editing) {
       // The screens that assign the game's own buttons show and change the game's own items.
@@ -162,6 +173,13 @@ public:
     link.screen_up = pauseScreenUp(screen) ? 1 : 0;
     link.text_up = textUp(play) ? 1 : 0;
     link.mode = static_cast<uint8_t>(mode);
+  }
+
+  // A tab reads the pad by name but for the slot's button that assigns what is taken, until that
+  // button is let go: B would close the tab.
+  PadMode tabMode(bool taken, uint16_t held) {
+    assigned_ = assigned_ && held != 0;
+    return taken || assigned_ ? PadMode::Assign : PadMode::Menu;
   }
 
   // Plays a learned song list entry once play is back (the Songs tab's Play).
@@ -455,6 +473,8 @@ private:
   SongSequence song_;
   // A song list entry to play, or songs::kNoRow.
   uint32_t requested_ = songs::kNoRow;
+  // A tab's entry was just assigned, its button still held.
+  bool assigned_ = false;
 };
 
 constinit SlotItems slotItems;

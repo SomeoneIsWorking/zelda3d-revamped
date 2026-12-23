@@ -1,14 +1,14 @@
 """The single-screen pause menus' own art (docs/plans/single-screen-menu-mockups.md), drawn as the
 mockups draw it: one atlas of pieces in the top screen's points, the chrome every tab shares and
-the parts placed over it (tab, cells, cursor, slot bar, button pills, clock digits).
+the parts placed over it (tab, cells, cursor, slot bar, clock digits).
 
 The game draws it through its own pictures pointed at a texture the patch makes from the atlas's
 small copy (`menu_atlas.hpp`, RGBA4); the texture pack replaces that copy with the atlas drawn at
 the game's pack scale, pixels a point, so the menus are as sharp as the game's text. Each piece is
 drawn SUPERSAMPLE times larger and reduced, so its curves and edges are smooth rather than stepped.
-OoT3D's pack scale is the app's highest render scale (10x, a 4K screen's 9x and more), so the atlas is
+The pack scale is the app's highest render scale (10x, a 4K screen's 9x and more), so the atlas is
 never enlarged on screen; to keep it small its frame is nine slices and a backdrop the patch
-stretches, not one screen-sized piece, and its button glyphs are the message text's prompt sheet's
+stretches, not one screen-sized piece. OoT3D's button glyphs are the message text's prompt sheet's
 (device-aware: the pack's keyboard image while the keyboard is in use), not drawn here.
 The header also carries the menus' geometry, so the patch places each part where the art
 expects it.
@@ -47,13 +47,10 @@ FACE = {"A": (90, 160, 90, 255), "B": (190, 70, 60, 255), "X": (70, 110, 190, 25
 
 FONT = Path(__file__).resolve().parents[2] / "sets" / "fonts" / "Jost[wght].ttf"
 
-# The header's tabs: their left edges, width and row; the L and R hints either side.
+# The header's tabs: the first one's left edge and their row; the L and R hints either side.
 TAB_LEFT = 22
-TAB_WIDTH = 52
-TAB_GAP = 4
 TAB_TOP = 8
 TAB_HEIGHT = 16
-TABS = 5
 HEADER_RULE = 29
 FOOTER_RULE = 220
 # The grid's cells: first cell's corner, pitch and size.
@@ -118,23 +115,7 @@ def _box(d: ImageDraw.ImageDraw, s: float, box: tuple[float, float, float, float
                         width=max(1, round(width * s)) if outline else 0)
 
 
-def tab_left(index: int) -> int:
-    return TAB_LEFT + index * (TAB_WIDTH + TAB_GAP)
-
-
-def _chrome(d: ImageDraw.ImageDraw, s: float) -> None:
-    d.rectangle((0, 0, 400 * s, 240 * s), fill=DARK)
-    _box(d, s, (4, 4, 396, 236), 8, PAPER, GOLD, 2)
-    hint = _font(9, 700, s)
-    d.text((14 * s, 16 * s), "L", font=hint, fill=DIM, anchor="mm")
-    d.text(((tab_left(TABS) + 4) * s, 16 * s), "R", font=hint, fill=DIM, anchor="mm")
-    for i in range(TABS):
-        _box(d, s, (tab_left(i), TAB_TOP, tab_left(i) + TAB_WIDTH, TAB_TOP + TAB_HEIGHT), 4, PAPER, INK, 1)
-    d.line((10 * s, HEADER_RULE * s, 390 * s, HEADER_RULE * s), fill=GOLD, width=max(1, round(s)))
-    d.line((10 * s, FOOTER_RULE * s, 390 * s, FOOTER_RULE * s), fill=GOLD, width=max(1, round(s)))
-
-
-# OoT3D's frame: the backdrop, the paper panel inset PANEL_INSET from the screen's edges, its
+# The frame: the backdrop, the paper panel inset PANEL_INSET from the screen's edges, its
 # corners' and edges' slices PANEL_CORNER wide around a stretched middle, and the gold rules.
 PANEL_INSET = 4
 PANEL_RADIUS = 8
@@ -223,6 +204,20 @@ def _slot_bar(d: ImageDraw.ImageDraw, s: float) -> None:
             _glyph(d, s, x + SLOT_WIDTH / 2, y + GLYPH_Y, button)
 
 
+# The keyboard's slots, on its keys 1 to 8.
+KEYBOARD_SLOTS = 8
+
+
+def _slot_key(number: int) -> Piece:
+    """A slot's cell with its key's cap at its foot (MM3D's keyboard)."""
+    def draw(d: ImageDraw.ImageDraw, s: float) -> None:
+        _slot_cell(d, s)
+        _glyph_shape(d, s, SLOT_WIDTH / 2, GLYPH_Y, "square", INK)
+        d.text((SLOT_WIDTH / 2 * s, GLYPH_Y * s), str(number), font=_font(9, 700, s), fill=PAPER, anchor="mm")
+
+    return Piece(f"slot_key{number}", SLOT_WIDTH, GLYPH_FOOT, draw)
+
+
 def _slot_ring_box(d: ImageDraw.ImageDraw, s: float) -> None:
     """The ring around a slot's cell and the glyph hanging below it, RING outside both, as one
     rounded box: the glyph is a prompt sheet's cell of any shape (a key cap, a face button)."""
@@ -251,16 +246,6 @@ def _staff(d: ImageDraw.ImageDraw, s: float) -> None:
         d.line((0, y, STAFF_WIDTH * s, y), fill=DIM, width=max(1, round(0.75 * s)))
 
 
-def _pill(label: str) -> Piece:
-    width = 12 if len(label) == 1 else 26
-
-    def draw(d: ImageDraw.ImageDraw, s: float) -> None:
-        _box(d, s, (0, 0, width, 12), 6, INK)
-        d.text((width / 2 * s, 6 * s), label, font=_font(8, 700, s), fill=PAPER, anchor="mm")
-
-    return Piece(f"pill_{label.lower()}", width, 12, draw)
-
-
 def _digit(character: str, name: str) -> Piece:
     def draw(d: ImageDraw.ImageDraw, s: float) -> None:
         d.text((CLOCK_DIGIT / 2 * s, CLOCK_HEIGHT / 2 * s), character, font=_font(10, 600, s), fill=INK, anchor="mm")
@@ -268,9 +253,32 @@ def _digit(character: str, name: str) -> Piece:
     return Piece(name, CLOCK_DIGIT, CLOCK_HEIGHT, draw)
 
 
+def _tabs(width: int) -> tuple[Piece, Piece]:
+    """A game's tab, lit and not."""
+    return (Piece("tab_on", width, TAB_HEIGHT, lambda d, s: _box(d, s, (0, 0, width, TAB_HEIGHT), 4, INK)),
+            Piece("tab_off", width, TAB_HEIGHT, lambda d, s: _box(d, s, (0, 0, width, TAB_HEIGHT), 4, PAPER, INK, 1)))
+
+
+HEART = 18
+
+
+def _heart(d: ImageDraw.ImageDraw, s: float, edge, fill) -> None:
+    """Two discs over a wedge, in `edge` and again a point smaller in `fill`."""
+    for inset, colour in ((0.0, edge), (1.2, fill)):
+        r = 4.7 - inset
+        for cx in (5.0, HEART - 5.0):
+            d.ellipse(((cx - r) * s, (6 - r) * s, (cx + r) * s, (6 + r) * s), fill=colour)
+        # From the discs' sides to the foot, along their tangents.
+        side, foot = 5.0 - r * 0.78, HEART - 1.0 - inset * 1.3
+        shoulder = 6 + r * 0.62
+        d.polygon([(x * s, y * s) for x, y in
+                   ((side, shoulder), (HEART / 2, foot), (HEART - side, shoulder), (HEART / 2, 4 + inset))], fill=colour)
+
+
 # Both games' pieces.
 COMMON = (
-    Piece("tab_on", TAB_WIDTH, TAB_HEIGHT, lambda d, s: _box(d, s, (0, 0, TAB_WIDTH, TAB_HEIGHT), 4, INK)),
+    Piece("dark", 4, 4, lambda d, s: d.rectangle((0, 0, 4 * s, 4 * s), fill=DARK)),
+    *(_panel_slice(column, row) for row in range(3) for column in range(3)),
     Piece("cell", CELL, CELL, lambda d, s: _box(d, s, (0.5, 0.5, CELL - 0.5, CELL - 0.5), 4, CELL_FILL, CELL_EDGE, 1)),
     Piece("cell_empty", CELL, CELL, lambda d, s: _box(d, s, (0.5, 0.5, CELL - 0.5, CELL - 0.5), 4, None, EMPTY_EDGE, 1)),
     Piece("cell_big", BIG_CELL, BIG_CELL,
@@ -293,10 +301,12 @@ COMMON = (
 )
 
 MM3D = (
-    Piece("chrome", 400, 240, _chrome),
-    # The chrome's top down to its header rule, for a tab over a screen the game draws (the Map).
-    Piece("header", 400, HEADER_RULE + 2, _chrome),
+    *_tabs(45),
+    # The pieces of heart: the heart empty, and full to be cut in quarters.
+    Piece("heart_empty", HEART, HEART, lambda d, s: _heart(d, s, EMPTY_EDGE, CELL_FILL)),
+    Piece("heart_full", HEART, HEART, lambda d, s: _heart(d, s, INK, STAMP)),
     Piece("slot_bar", 6 * SLOT_PITCH + SLOT_WIDTH, SLOT_ROW_PITCH + GLYPH_FOOT, _slot_bar),
+    *(_slot_key(number) for number in range(1, KEYBOARD_SLOTS + 1)),
     *(_slot_ring(kind) for kind in ("round", "pill", "square")),
     Piece("dot_stamp", DOT, DOT, lambda d, s: d.ellipse((0, 0, DOT * s, DOT * s), fill=STAMP)),
     Piece("dot_failed", DOT, DOT,
@@ -312,13 +322,10 @@ MM3D = (
     Piece("bar_cursor", 12, BAR_HEIGHT + 4,
           lambda d, s: _box(d, s, (0.75, 0.75, 11.25, BAR_HEIGHT + 3.25), 2, None, STAMP, 1.5)),
     Piece("now", 4, 4, lambda d, s: d.rectangle((0, 0, 4 * s, 4 * s), fill=STAMP)),
-    _pill("Slot"), _pill("A"), _pill("B"), _pill("Y"),
 )
 
 OOT3D = (
-    Piece("dark", 4, 4, lambda d, s: d.rectangle((0, 0, 4 * s, 4 * s), fill=DARK)),
-    *(_panel_slice(column, row) for row in range(3) for column in range(3)),
-    Piece("tab_off", TAB_WIDTH, TAB_HEIGHT, lambda d, s: _box(d, s, (0, 0, TAB_WIDTH, TAB_HEIGHT), 4, PAPER, INK, 1)),
+    *_tabs(52),
     Piece("slot_cell", SLOT_WIDTH, SLOT_HEIGHT, _slot_cell),
     Piece("slot_chord", CHORD_BADGE[2] - CHORD_BADGE[0], CHORD_BADGE[3] - CHORD_BADGE[1],
           lambda d, s: _chord_badge(d, s, 0)),
@@ -332,16 +339,22 @@ OOT3D = (
 
 @dataclass(frozen=True)
 class Atlas:
-    """A game's atlas: its side in points, the pack's pixels a point, its pieces and how many times
-    larger each is drawn before it is reduced (its anti-aliasing; 1 draws it at its size)."""
+    """A game's atlas: its pieces, the points between its header's tabs, its side in points, the
+    pack's pixels a point and how many times larger each piece is drawn before it is reduced (its
+    anti-aliasing)."""
 
-    side: int
-    pack_scale: int
     pieces: tuple[Piece, ...]
-    supersample: int
+    tab_gap: int
+    side: int = 256
+    pack_scale: int = 10
+    supersample: int = 4
+
+    @property
+    def tab_width(self) -> int:
+        return next(piece.width for piece in self.pieces if piece.name == "tab_on")
 
 
-ATLASES = {"mm3d": Atlas(512, 4, COMMON + MM3D, 1), "oot3d": Atlas(256, 10, COMMON + OOT3D, 4)}
+ATLASES = {"mm3d": Atlas(COMMON + MM3D, 3), "oot3d": Atlas(COMMON + OOT3D, 4)}
 
 
 @dataclass(frozen=True)
@@ -452,19 +465,22 @@ def generate(game: str, out: Path) -> Path | None:
     if "slot_ring_round" in names:
         rings = [f"kAtlasSlotRing{_glyph_kind(button).capitalize()}" for row in SLOT_ROWS for button in row]
         lines += [f"// Each slot's ring, by slot.\ninline constexpr AtlasPiece kAtlasSlotRings[{len(rings)}] = {{"
-                  + ", ".join(rings) + "};"]
-    if "panel_tl" in names:
-        lines += ["// The frame's panel, its slices' corner side and the rules' ends; a slot's glyph's middle",
-                  "// down its cell and its side.",
-                  f"inline constexpr float kMenuPanelInset = {PANEL_INSET}.0F;",
-                  f"inline constexpr float kMenuPanelCorner = {PANEL_CORNER}.0F;",
-                  f"inline constexpr float kMenuRuleLeft = {RULE_LEFT}.0F;",
-                  f"inline constexpr float kMenuRuleRight = {RULE_RIGHT}.0F;",
-                  f"inline constexpr float kMenuSlotGlyphY = {GLYPH_Y}.0F;",
-                  f"inline constexpr float kMenuSlotGlyphSize = {2 * GLYPH_HALF + 2}.0F;",
-                  f"inline constexpr float kMenuTabWidth = {TAB_WIDTH}.0F;"]
+                  + ", ".join(rings) + "};",
+                  "// The keyboard's slots.",
+                  f"inline constexpr uint32_t kMenuKeyboardSlots = {KEYBOARD_SLOTS};",
+                  "inline constexpr AtlasPiece kAtlasSlotKeys[kMenuKeyboardSlots] = {"
+                  + ", ".join(f"kAtlasSlotKey{n}" for n in range(1, KEYBOARD_SLOTS + 1)) + "};"]
+    lines += ["// The frame's panel, its slices' corner side and the rules' ends; a slot's glyph's middle",
+              "// down its cell and its side.",
+              f"inline constexpr float kMenuPanelInset = {PANEL_INSET}.0F;",
+              f"inline constexpr float kMenuPanelCorner = {PANEL_CORNER}.0F;",
+              f"inline constexpr float kMenuRuleLeft = {RULE_LEFT}.0F;",
+              f"inline constexpr float kMenuRuleRight = {RULE_RIGHT}.0F;",
+              f"inline constexpr float kMenuSlotGlyphY = {GLYPH_Y}.0F;",
+              f"inline constexpr float kMenuSlotGlyphSize = {2 * GLYPH_HALF + 2}.0F;",
+              f"inline constexpr float kMenuTabWidth = {atlas.tab_width}.0F;"]
     lines += ["", f"inline constexpr float kMenuTabLeft = {TAB_LEFT}.0F;",
-              f"inline constexpr float kMenuTabPitch = {TAB_WIDTH + TAB_GAP}.0F;",
+              f"inline constexpr float kMenuTabPitch = {atlas.tab_width + atlas.tab_gap}.0F;",
               f"inline constexpr float kMenuTabTop = {TAB_TOP}.0F;",
               f"inline constexpr float kMenuHeaderRule = {HEADER_RULE}.0F;",
               f"inline constexpr float kMenuFooterRule = {FOOTER_RULE}.0F;",

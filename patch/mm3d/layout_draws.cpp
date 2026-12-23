@@ -5,6 +5,7 @@
 #include "layout_draws.hpp"
 
 #include "../common/guest.hpp"
+#include "choice_menu.hpp"
 #include "symbols.hpp"
 
 #include <stddef.h>
@@ -23,6 +24,10 @@ void drawMaskScreenGame(void *, void *, void *, void *);
 void drawItemCursorsGame(void *, void *, void *, void *);
 void drawItemScreenBaseGame(void *, void *, void *, void *);
 void drawGearScreenGame(void *, void *, void *, void *);
+void drawPresentItemGame(void *, void *, void *, void *);
+void drawPresentMaskGame(void *, void *, void *, void *);
+void drawPresentPhotoGame(void *, void *, void *, void *);
+void drawLapTimeGame(void *, void *, void *, void *);
 void drawOcarinaScreenGame(void *, void *, void *, void *);
 void drawTitleScreenGame(void *, void *, void *, void *);
 void drawFileSelectScreenGame(void *, void *, void *, void *);
@@ -45,10 +50,6 @@ struct Scope {
 
 constinit Scope scope = {};
 
-// File select's title bar, which the list replaces.
-void skipLayout(void * /*manager*/, void * /*layout*/, int32_t /*queue*/, int32_t /*order*/) {
-}
-
 constexpr Site kMessageSites[] = {{kMessageMgrWindow, 1, drawMessageWindow}};
 constexpr Site kMapSites[] = {{kMapScreenPage, 1, drawMapPage}, {kMapScreenInfo, 1, drawMapInfo}};
 constexpr Site kItemSites[] = {{kItemScreenPage, 1, drawItemsPage},
@@ -60,8 +61,23 @@ constexpr Site kBaseSites[] = {{kItemScreenUnk68, 1, drawItemBase},
                                {kItemScreenUnk70, 1, drawItemBase},
                                {kItemScreenButtonIcons, 4, skipItemButtonIcon},
                                {kItemScreenHeld, 2, drawItemBase}};
-constexpr Site kGearSites[] = {{kGearScreenPage, 1, drawGearPage},
+constexpr Site kGearSites[] = {{kGearScreenTitleBar, 1, drawGearTitleBar},
+                               {kGearScreenPage, 1, drawGearPage},
                                {kGearScreenCursor, 1, drawGearCursor}};
+constexpr Site kPresentItemSites[] = {{kPresentPage, 1, drawPresentItem},
+                                      {kPresentBackground, 1, skipLayout},
+                                      {kPresentCursors, 2, skipLayout},
+                                      {kPresentItemCells, kPresentItemCellCount, skipLayout}};
+constexpr Site kPresentMaskSites[] = {{kPresentPage, 1, drawPresentMask},
+                                      {kPresentBackground, 1, skipLayout},
+                                      {kPresentCursors, 2, skipLayout},
+                                      {kPresentMaskCells, kPresentMaskCellCount, skipLayout}};
+constexpr Site kPresentPhotoSites[] = {{kPresentPage, 1, drawPresentPhoto},
+                                       {kPresentBackground, 1, skipLayout},
+                                       {kPresentCursors, 2, skipLayout},
+                                       {kPresentPhotoBackdrop, 1, drawPresentPhoto}};
+constexpr Site kLapTimeSites[] = {{kLapTimePage, 1, drawLapTime},
+                                  {kLapTimeBackground, 1, skipLayout}};
 constexpr Site kOcarinaSites[] = {{kOcarinaScreenPlayLayout, 1, drawOcarinaPlay},
                                   {kOcarinaScreenListLayout, 1, drawOcarinaList},
                                   {kOcarinaScreenCursor, 1, drawOcarinaCursor}};
@@ -86,6 +102,10 @@ uintptr_t holder(void *screen) {
 }
 
 } // namespace
+
+// File select's title bar too, which the list replaces.
+void skipLayout(void * /*manager*/, void * /*layout*/, int32_t /*queue*/, int32_t /*order*/) {
+}
 
 // LayoutDrawManager_Draw overridden: a layout of the running draw's sites goes to its drawer.
 void drawLayout(void *manager, void *layout, int32_t queue, int32_t order) {
@@ -133,6 +153,22 @@ void drawItemScreenBase(void *a, void *b, void *c, void *d) {
 
 void drawGearScreen(void *a, void *b, void *c, void *d) {
   within(holder(a), kGearSites, drawGearScreenGame, a, b, c, d);
+}
+
+void drawPresentItemScreen(void *a, void *b, void *c, void *d) {
+  within(holder(a), kPresentItemSites, drawPresentItemGame, a, b, c, d);
+}
+
+void drawPresentMaskScreen(void *a, void *b, void *c, void *d) {
+  within(holder(a), kPresentMaskSites, drawPresentMaskGame, a, b, c, d);
+}
+
+void drawPresentPhotoScreen(void *a, void *b, void *c, void *d) {
+  within(holder(a), kPresentPhotoSites, drawPresentPhotoGame, a, b, c, d);
+}
+
+void drawLapTimeScreen(void *a, void *b, void *c, void *d) {
+  within(holder(a), kLapTimeSites, drawLapTimeGame, a, b, c, d);
 }
 
 void drawOcarinaScreen(void *a, void *b, void *c, void *d) {

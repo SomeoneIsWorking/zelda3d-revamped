@@ -1,6 +1,6 @@
-// The Items and Masks tabs as the mockups draw them: a grid of six by four at the left, the
-// game's cells from SaveData.itemGrid (five a row, the sixth column empty) or maskGrid; right of
-// the rule the cursor's item large with its name and description, and the slots under it.
+// The Items and Masks tabs as the mockups draw them: a grid at the left, the game's cells from
+// SaveData.itemGrid (five by four) or maskGrid (six by four); right of the rule the cursor's item
+// large with its name and description, and the slots under it.
 #include "item_menu.hpp"
 
 #include "../common/guest.hpp"
@@ -11,17 +11,11 @@
 namespace z3dmods::mm3d {
 namespace {
 
-inline constexpr uint32_t kGridColumns = 6;
-inline constexpr uint32_t kGridRows = 4;
 inline constexpr uint32_t kItemColumns = 5;
-inline constexpr float kCellIcon = 20.0F;
-// The rule between the grid and the detail.
-inline constexpr float kRuleX = 196.0F;
-inline constexpr float kRuleTop = 34.0F;
-inline constexpr float kRuleHeight = 180.0F;
+inline constexpr uint32_t kMaskColumns = 6;
+// Five columns take the room of six.
+inline constexpr float kItemPitch = kMenuCellPitch * 6.0F / 5.0F;
 // The detail: the large cell, the name and the description, and the slots.
-inline constexpr float kDetailLeft = 206.0F;
-inline constexpr float kDetailTop = 36.0F;
 inline constexpr float kBigIcon = 30.0F;
 inline constexpr float kNameLeft = 254.0F;
 inline constexpr float kNameMiddle = 50.0F;
@@ -37,8 +31,10 @@ inline constexpr float kGridNoteSize = 8.0F;
 inline constexpr float kDescriptionTop = 86.0F;
 inline constexpr float kDescriptionSize = 10.0F;
 inline constexpr float kSlotsTop = 140.0F;
-inline constexpr MenuPrompt kPrompts[] = {{&kAtlasPillSlot, 262.0F, kMenuTextAssign, 0},
-                                          kMenuClose};
+// A taken item's icon, times its size in the cell.
+inline constexpr float kTakenGrow = 1.25F;
+
+constinit bool taken = false;
 
 // The detail's texts.
 constinit MenuText name;
@@ -101,34 +97,89 @@ uint32_t ammo(uint8_t item) {
   return guest::function<uint8_t (*)(uint32_t)>(kInventoryGetAmmo)(item);
 }
 
-uint8_t slotItem(uint8_t slot) {
-  return guest::function<uint8_t (*)(uint32_t)>(kInventoryGetSlotItem)(slot);
-}
-
 bool hasCount(uint8_t slot) {
   return guest::function<uint8_t (*)(uint32_t)>(kInventorySlotAmmoIndex)(slot) != kItemIconNone;
 }
 
+// The item in an inventory slot, none in no slot.
+GridCell slotCell(uint8_t slot) {
+  return slot == kItemIconNone ? GridCell{} : GridCell{inventoryItem(slot), hasCount(slot)};
+}
+
+const uint8_t *save() {
+  return reinterpret_cast<const uint8_t *>(kCommonData) + kCommonSave;
+}
+
+GridCell itemsCell(uint32_t column, uint32_t row) {
+  return slotCell(guest::read<uint8_t>(save(), kSaveItemGrid + row * kItemColumns + column));
+}
+
+// A mask cell holds its place among the masks, which follow the items' slots.
+GridCell masksCell(uint32_t column, uint32_t row) {
+  const uint8_t place = guest::read<uint8_t>(save(), kSaveMaskGrid + row * kMaskColumns + column);
+  return place == kItemIconNone ? GridCell{}
+                                : slotCell(static_cast<uint8_t>(kMaskSlotsFirst + place));
+}
+
+constexpr MenuGrid kItems{kItemColumns, kItemPitch, itemsCell};
+constexpr MenuGrid kMasks{kMaskColumns, kMenuCellPitch, masksCell};
+
 } // namespace
 
-void clickItemMenu(MenuTab tab, uintptr_t screen) {
+uint8_t inventoryItem(uint8_t slot) {
+  return guest::function<uint8_t (*)(uint32_t)>(kInventoryGetSlotItem)(slot);
+}
+
+GridCell inventoryCell(uint32_t column, uint32_t row) {
+  return column < kItemColumns ? itemsCell(column, row) : GridCell{};
+}
+
+bool clickGrid(const MenuGrid &grid, uint32_t &column, uint32_t &row) {
   MenuPoint at{};
   if (!menuPress(at) || at.x < kMenuGridLeft || at.y < kMenuGridTop) {
-    return;
+    return false;
   }
-  const auto column = static_cast<uint32_t>((at.x - kMenuGridLeft) / kMenuCellPitch);
-  const auto row = static_cast<uint32_t>((at.y - kMenuGridTop) / kMenuCellPitch);
-  const float left = kMenuGridLeft + kMenuCellPitch * static_cast<float>(column);
-  const float top = kMenuGridTop + kMenuCellPitch * static_cast<float>(row);
-  const bool inCell = at.x < left + kAtlasCell.width && at.y < top + kAtlasCell.height;
-  const uint32_t columns = tab == MenuTab::Masks ? kGridColumns : kItemColumns;
-  if (!inCell || column >= columns || row >= kGridRows) {
-    return;
+  column = static_cast<uint32_t>((at.x - kMenuGridLeft) / grid.pitch);
+  row = static_cast<uint32_t>((at.y - kMenuGridTop) / grid.pitch);
+  if (column >= grid.columns || row >= kMenuGridRows) {
+    return false;
   }
   takeMenuPress();
+  return true;
+}
+
+bool itemTaken() {
+  return taken;
+}
+
+void dropItem() {
+  taken = false;
+}
+
+void updateItemMenu(uint8_t *play, MenuTab tab, uintptr_t screen) {
+  const MenuGrid &grid = tab == MenuTab::Masks ? kMasks : kItems;
   auto *itemScreen = reinterpret_cast<uint8_t *>(screen);
-  guest::write(itemScreen, kItemScreenCursorColumn, static_cast<int8_t>(column));
-  guest::write(itemScreen, kItemScreenCursorRow, static_cast<int8_t>(row));
+  if (uint32_t column = 0, row = 0; clickGrid(grid, column, row)) {
+    taken = false;
+    guest::write(itemScreen, kItemScreenCursorColumn, static_cast<int8_t>(column));
+    guest::write(itemScreen, kItemScreenCursorRow, static_cast<int8_t>(row));
+  }
+  const uint32_t pressed = guest::read<uint32_t>(play, kPlayInputPressed);
+  uint32_t kept = kButtonL | kButtonR;
+  if (taken) {
+    taken = (pressed & (kButtonA | kButtonB)) == 0;
+  } else {
+    kept |= kButtonB | kPadMenuUp | kPadMenuDown | kPadMenuLeft | kPadMenuRight;
+    const auto column =
+        static_cast<uint32_t>(guest::read<int8_t>(itemScreen, kItemScreenCursorColumn));
+    const auto row = static_cast<uint32_t>(guest::read<int8_t>(itemScreen, kItemScreenCursorRow));
+    taken = (pressed & kButtonA) != 0 && column < grid.columns &&
+            grid.cell(column, row).item != kItemIconNone;
+  }
+  constexpr uint32_t kFields[] = {kPlayInputPressed, kPlayInputPressed2};
+  for (const uint32_t field : kFields) {
+    guest::write(play, field, guest::read<uint32_t>(play, field) & kept);
+  }
 }
 
 // The game's ItemScreen_Update and ItemScreen_StepColumn, from hooks.s.
@@ -155,65 +206,73 @@ void stepItemColumn(void *screen, void *input, int32_t step, int32_t first, int3
                      inItemUpdate && singleScreenMenus() ? last - 1 : last);
 }
 
-void drawItemMenu(void *manager, MenuTab tab, uintptr_t screen) {
-  MenuCanvas &canvas =
-      beginMenu(manager, tab, true, kPrompts, sizeof(kPrompts) / sizeof(kPrompts[0]));
-  const bool masks = tab == MenuTab::Masks;
-  const uint8_t *save = reinterpret_cast<uint8_t *>(kCommonData) + kCommonSave;
-  const uint32_t columns = masks ? kGridColumns : kItemColumns;
-  const auto cursorColumn =
-      static_cast<uint32_t>(guest::read<int8_t>(screen + kItemScreenCursorColumn));
-  const auto cursorRow = static_cast<uint32_t>(guest::read<int8_t>(screen + kItemScreenCursorRow));
+uint8_t drawItemGrid(MenuCanvas &canvas, const MenuGrid &grid, uint32_t cursorColumn,
+                     uint32_t cursorRow, bool taken) {
+  const float size = grid.pitch - (kMenuCellPitch - kAtlasCell.width);
+  const float scale = size / kAtlasCell.width;
   uint8_t chosen = kItemIconNone;
-  for (uint32_t row = 0; row < kGridRows; ++row) {
-    for (uint32_t column = 0; column < kGridColumns; ++column) {
-      const float left = kMenuGridLeft + kMenuCellPitch * static_cast<float>(column);
-      const float top = kMenuGridTop + kMenuCellPitch * static_cast<float>(row);
-      const uint8_t cell =
-          column >= columns ? kItemIconNone
-                            : guest::read<uint8_t>(save, (masks ? kSaveMaskGrid : kSaveItemGrid) +
-                                                             row * columns + column);
-      // A mask cell holds its place among the masks, which follow the items' slots.
-      const uint8_t slot =
-          cell == kItemIconNone || !masks ? cell : static_cast<uint8_t>(kMaskSlotsFirst + cell);
-      const uint8_t item = slot == kItemIconNone ? kItemIconNone : slotItem(slot);
-      if (item == kItemIconNone) {
-        canvas.piece(kAtlasCellEmpty, left, top);
-      } else {
-        canvas.piece(kAtlasCell, left, top);
-        canvas.item(item, left + kAtlasCell.width / 2.0F, top + kAtlasCell.height / 2.0F, kCellIcon,
-                    hasCount(slot));
+  for (uint32_t row = 0; row < kMenuGridRows; ++row) {
+    for (uint32_t column = 0; column < grid.columns; ++column) {
+      const float left = kMenuGridLeft + grid.pitch * static_cast<float>(column);
+      const float top = kMenuGridTop + grid.pitch * static_cast<float>(row);
+      const GridCell cell = grid.cell(column, row);
+      const bool selected = row == cursorRow && column == cursorColumn;
+      drawMenuCell(canvas, left, top, size, cell.item != kItemIconNone, selected);
+      if (cell.item != kItemIconNone) {
+        canvas.item(cell.item, left + size / 2.0F, top + size / 2.0F,
+                    kMenuCellIcon * scale * (selected && taken ? kTakenGrow : 1.0F), cell.count);
       }
-      if (row == cursorRow && column == cursorColumn && column < columns) {
-        canvas.piece(kAtlasCursor, left - kMenuCursorGrow, top - kMenuCursorGrow);
-        chosen = item;
-      }
+      chosen = selected ? cell.item : chosen;
     }
   }
-  canvas.piece(kAtlasRule, kRuleX, kRuleTop, 1.0F, kRuleHeight);
+  return chosen;
+}
+
+void drawItemDetail(MenuCanvas &canvas, uint8_t frame, uint8_t text) {
+  canvas.piece(kAtlasCellBig, kMenuDetailLeft, kMenuDetailTop);
+  canvas.icon(frame, kMenuDetailLeft + kAtlasCellBig.width / 2.0F,
+              kMenuDetailTop + kAtlasCellBig.height / 2.0F, kBigIcon);
+  canvas.text(name, kMenuTextItemName + text, kNameLeft, kNameMiddle, Align::Left, kNameSize,
+              Ink::Dark);
+  canvas.text(description, kMenuTextItemDescription + text, kMenuDetailLeft, kDescriptionTop,
+              Align::Left, kDescriptionSize, Ink::Dark);
+}
+
+void drawItemDetail(MenuCanvas &canvas, uint8_t item) {
+  drawItemDetail(canvas, itemIconFrame(item), item);
+  if (AmmoLine line{}; ammoLine(item, line)) {
+    // The three magic arrows have no count of their own.
+    drawDetailCount(canvas, line.label, ammo(line.upgrade == kUpgradeQuiver ? kItemBow : item),
+                    line.upgrade == kNoUpgrade ? 0 : capacity(line.upgrade));
+  } else if (transformation(item)) {
+    canvas.text(ammoLabel, kMenuTextTransformation, kNameLeft, kAmmoMiddle, Align::Left, kAmmoSize,
+                Ink::Faded);
+  }
+}
+
+void drawDetailCount(MenuCanvas &canvas, int32_t label, uint32_t count, uint32_t capacity) {
+  const float width =
+      canvas.text(ammoLabel, label, kNameLeft, kAmmoMiddle, Align::Left, kAmmoSize, Ink::Faded);
+  drawMenuCount(canvas, count, capacity, kNameLeft + width + kAmmoGap, kAmmoMiddle, kAmmoDigits);
+}
+
+void drawItemMenu(void *manager, MenuTab tab, uintptr_t screen) {
+  const bool masks = tab == MenuTab::Masks;
+  const MenuGrid &grid = masks ? kMasks : kItems;
+  const auto column = static_cast<uint32_t>(guest::read<int8_t>(screen + kItemScreenCursorColumn));
+  const auto row = static_cast<uint32_t>(guest::read<int8_t>(screen + kItemScreenCursorRow));
+  const bool takeable = column < grid.columns && grid.cell(column, row).item != kItemIconNone;
+  MenuCanvas &canvas = beginAssignMenu(manager, tab, taken, takeable, nullptr);
+  const uint8_t chosen = drawItemGrid(canvas, grid, column, row, taken);
+  drawMenuRule(canvas);
   if (masks) {
     canvas.text(gridNote, kMenuTextTransformationRow, kGridNoteLeft, kGridNoteMiddle, Align::Left,
                 kGridNoteSize, Ink::Faded);
   }
   if (chosen != kItemIconNone) {
-    canvas.piece(kAtlasCellBig, kDetailLeft, kDetailTop);
-    canvas.item(chosen, kDetailLeft + kAtlasCellBig.width / 2.0F,
-                kDetailTop + kAtlasCellBig.height / 2.0F, kBigIcon, false);
-    canvas.text(name, kMenuTextItemName + chosen, kNameLeft, kNameMiddle, Align::Left, kNameSize,
-                Ink::Dark);
-    if (AmmoLine line{}; ammoLine(chosen, line)) {
-      const float width = canvas.text(ammoLabel, line.label, kNameLeft, kAmmoMiddle, Align::Left,
-                                      kAmmoSize, Ink::Faded);
-      drawMenuCount(canvas, ammo(chosen), line.upgrade == kNoUpgrade ? 0 : capacity(line.upgrade),
-                    kNameLeft + width + kAmmoGap, kAmmoMiddle, kAmmoDigits);
-    } else if (transformation(chosen)) {
-      canvas.text(ammoLabel, kMenuTextTransformation, kNameLeft, kAmmoMiddle, Align::Left,
-                  kAmmoSize, Ink::Faded);
-    }
-    canvas.text(description, kMenuTextItemDescription + chosen, kDetailLeft, kDescriptionTop,
-                Align::Left, kDescriptionSize, Ink::Dark);
+    drawItemDetail(canvas, chosen);
   }
-  drawMenuSlots(canvas, kDetailLeft, kSlotsTop, chosen, 0);
+  drawMenuSlots(canvas, kMenuDetailLeft, kSlotsTop, chosen, 0);
 }
 
 } // namespace z3dmods::mm3d

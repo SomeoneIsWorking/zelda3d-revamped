@@ -1,5 +1,5 @@
 {
-  "about": "MM3D (USA rev 1) draws its button prompts as 3DS art; each cell below, in the texture's own pixels [x0, y0, x1, y1], is drawn as port-assets' Xbox pad glyph for the pad button the app binds there (A/B/X/Y by name, L/R the triggers, ZL/ZR the bumpers, START the menu button, the circle pad the left stick, the power button's cell (icon 9, which no message uses) View, for the text's map prompts; the text sheet's four item-button cells, X, Y, I and II, name where our item slots start: Y, B, RB and the D-pad; the +Control Pad Left, icon 0x0E, which no message in any language uses, is Pause: LB held over Menu (chord: [held, pressed] in one cell), the key Esc). Boxes are placed on Henriko's 4K pack's art, so some sit on fractions of a pixel. inlay: the prompt sits on the art, which is filled in under the glyph. badge: the glyph is drawn over the art: over the pack's own button where it covers it, or on a touch button the pad reaches (ZL is View). chord: [held, pressed] in one cell, for the touch slots Project Restoration puts on ZR with X and Y. A texture in a GAR archive is <archive>.gar/<file>. {language} in a path stands for each of languages: the pack has English and Spanish sheets, with the prompts in the same cells, and no French ones, so French is drawn on the English copy where the French texture's pixels are the English ones (stand_in; every prompt cell), and from its own pixels enlarged where they differ (its words). key: in the text's prompt sheet and the map screen's (Zoom In and Out on X, the loupe's A), the app's key bindings (`z3d --keys` lines, \"<table> <name>\") for that prompt, which the install draws as key caps in the sheet's keyboard image; a cell of several keys shows them in one cap; Backspace is drawn as its legend. row: a letter to each equal part of the box in one size (the items' counts, whose blocky digits fill their cells with black). flip: the copied part upside down, its first pixels (feather) blended in: the Items and Masks tabs stand away from the screen's edge (item_screens.cpp), so their open bottoms and their shadow's are closed with their own top edges.",
+  "about": "MM3D (USA rev 1) draws its button prompts as 3DS art; each cell below, in the texture's own pixels [x0, y0, x1, y1], is drawn as port-assets' Xbox pad glyph for the pad button the app binds there (A/B/X/Y by name, L/R the triggers, ZL/ZR the bumpers, START the menu button, the circle pad the left stick, the power button's cell (icon 9, which no message uses) View, for the text's map prompts; the text sheet's four item-button cells, X, Y, I and II, name where our item slots start: Y, B, RB and the D-pad; the +Control Pad's other cells, which no message uses, are the pause menus' prompts (pause keys): icons 0x0A A, 0x0B B, 0x0D X, 0x0F L, 0x10 R; the +Control Pad Left, icon 0x0E, which no message in any language uses, is Pause: LB held over Menu (chord: [held, pressed] in one cell), the key Esc). Boxes are placed on Henriko's 4K pack's art, so some sit on fractions of a pixel. inlay: the prompt sits on the art, which is filled in under the glyph. badge: the glyph is drawn over the art: over the pack's own button where it covers it, or on a touch button the pad reaches (ZL is View). chord: [held, pressed] in one cell, for the touch slots Project Restoration puts on ZR with X and Y. A texture in a GAR archive is <archive>.gar/<file>. {language} in a path stands for each of languages: the pack has English and Spanish sheets, with the prompts in the same cells, and no French ones, so French is drawn on the English copy where the French texture's pixels are the English ones (stand_in; every prompt cell), and from its own pixels enlarged where they differ (its words). key: in the text's prompt sheet and the map screen's (Zoom In and Out on X, the loupe's A), the app's key bindings (`z3d --keys` lines, \"<table> <name>\") for that prompt, which the install draws as key caps in the sheet's keyboard image; a cell of several keys shows them in one cap; Backspace is drawn as its legend. row: a letter to each equal part of the box in one size (the items' counts, whose blocky digits fill their cells with black). flip: the copied part upside down, its first pixels (feather) blended in: the Items and Masks tabs stand away from the screen's edge (item_screens.cpp), so their open bottoms and their shadow's are closed with their own top edges.",
   "languages": ["US_English", "US_Spanish", "US_French"],
   "stand_in": {"US_French": "US_English"},
   "layout/{language}/Joker.Main.gar/parts.ctxb": [
@@ -11,13 +11,13 @@
     {"glyph": "rt", "box": [192, 0, 208, 16], "key": ["mouse shield"]},
     {"glyph": "start", "box": [208, 0, 224, 16], "key": ["play item_screen"]},
     {"glyph": "back", "box": [240, 0, 256, 16], "key": ["play map"]},
-    {"glyph": "dpad", "box": [96, 16, 112, 32], "key": ["menu up", "menu left", "menu down", "menu right"]},
-    {"glyph": "dpad_up", "box": [112, 16, 128, 32], "key": ["menu up"]},
+    {"glyph": "face_a", "box": [96, 16, 112, 32], "key": ["pause a"]},
+    {"glyph": "face_b", "box": [112, 16, 128, 32], "key": ["pause b"]},
     {"glyph": "rs", "box": [128, 16, 144, 32], "key": ["play first_person"]},
-    {"glyph": "dpad_down", "box": [144, 16, 160, 32], "key": ["menu down"]},
+    {"glyph": "face_x", "box": [144, 16, 160, 32], "key": ["pause x"]},
     {"chord": ["lb", "start"], "box": [160, 16, 176, 32], "key": ["play pause"]},
-    {"glyph": "dpad_vertical", "box": [176, 16, 192, 32], "key": ["menu up", "menu down"]},
-    {"glyph": "dpad_horizontal", "box": [192, 16, 208, 32], "key": ["menu left", "menu right"]},
+    {"glyph": "lt", "box": [176, 16, 192, 32], "key": ["pause l"]},
+    {"glyph": "rt", "box": [192, 16, 208, 32], "key": ["pause r"]},
     {"glyph": "ls", "box": [208, 16, 224, 32], "key": ["stick up", "stick left", "stick down", "stick right"]},
     {"glyph": "ls_up", "box": [224, 16, 240, 32], "key": ["stick up"]},
     {"glyph": "ls_right", "box": [240, 16, 256, 32], "key": ["stick right"]},
@@ -53,18 +53,18 @@
     {"glyph": "face_y", "box": [498, 100, 510, 112]}
   ],
   "layout/{language}/Joker.Main.Play.SubMenu.gar/menu_map_parts00.ctxb": [
-    {"glyph": "face_a", "box": [97.875, 7.75, 112.875, 22.75], "badge": true, "key": ["name a"]},
-    {"glyph": "face_a", "box": [175, 109, 189, 123], "badge": true, "key": ["name a"]},
-    {"glyph": "face_a", "box": [175, 145, 189, 159], "badge": true, "key": ["name a"]}
+    {"glyph": "face_a", "box": [97.875, 7.75, 112.875, 22.75], "badge": true, "key": ["pause a"]},
+    {"glyph": "face_a", "box": [175, 109, 189, 123], "badge": true, "key": ["pause a"]},
+    {"glyph": "face_a", "box": [175, 145, 189, 159], "badge": true, "key": ["pause a"]}
   ],
   "layout/{language}/Joker.Main.Play.SubMenu.gar/menu_schedule_parts00.ctxb": [
-    {"glyph": "face_a", "box": [432, 31, 446, 45], "badge": true, "key": ["name a"]},
-    {"glyph": "face_x", "box": [55, 103, 69, 117], "badge": true, "key": ["name x"]},
-    {"glyph": "face_a", "box": [399, 105, 413, 119], "badge": true, "key": ["name a"]}
+    {"glyph": "face_a", "box": [432, 31, 446, 45], "badge": true, "key": ["pause a"]},
+    {"glyph": "face_x", "box": [55, 103, 69, 117], "badge": true, "key": ["pause x"]},
+    {"glyph": "face_a", "box": [399, 105, 413, 119], "badge": true, "key": ["pause a"]}
   ],
   "layout/{language}/Joker.Main.Play.SubMenu.gar/world_map_base00.ctxb": [
-    {"glyph": "face_x", "box": [196, 208, 211, 223], "key": ["name x"]},
-    {"glyph": "face_x", "box": [196, 224, 211, 239], "key": ["name x"]}
+    {"glyph": "face_x", "box": [196, 208, 211, 223], "key": ["pause x"]},
+    {"glyph": "face_x", "box": [196, 224, 211, 239], "key": ["pause x"]}
   ],
   "layout/Joker.Main.Play.Ocarina.gar/menu_ocarina_parts01.ctxb": [
     {"glyph": "face_x", "box": [97, 232, 115, 253]},

@@ -25,7 +25,8 @@ enum class TextRoom : uint8_t { Line, Paragraph };
 class MenuText {
 public:
   constexpr MenuText() = default;
-  constexpr explicit MenuText(TextRoom room) : room_(room) {}
+  constexpr explicit MenuText(TextRoom room) : room_(room) {
+  }
 
 private:
   friend class MenuCanvas;
@@ -37,6 +38,9 @@ private:
   Ink ink_ = Ink::Dark;
 };
 
+// The item's frame in the item icons' picture.
+uint8_t itemIconFrame(uint8_t item);
+
 class MenuCanvas {
 public:
   // Starts a frame: the parts drawn from here are queued on `manager`.
@@ -47,6 +51,8 @@ public:
   void piece(const AtlasPiece &piece, float x, float y, float width, float height);
   // The item's icon, `size` across, centred on (x, y); its count when `count` is set.
   void item(uint8_t item, float x, float y, float size, bool count);
+  // The item icons' picture at `frame`, `size` across, centred on (x, y).
+  void icon(uint8_t frame, float x, float y, float size);
   // A person's face from the notebook's art (frame: the person's code less 0x6C), `size` across,
   // centred on (x, y), with its stamp: 0 none, 1 the stamp, 2 the failure's mark; and the alarm's
   // clock with `clock`.
@@ -70,6 +76,7 @@ private:
   };
 
   bool make();
+  void *nextIcon();
   void queue(void *layout);
 
   void *manager_ = nullptr;

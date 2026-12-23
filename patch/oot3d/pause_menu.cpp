@@ -55,7 +55,7 @@ inline constexpr float kStepRGap = 4.0F;
 inline constexpr float kStepIcon = 14.0F;
 inline constexpr float kTopHeight = 240.0F;
 // The footer: the hint at the left, the prompts' glyphs and words from the right.
-inline constexpr float kFooterMiddle = 229.0F;
+inline constexpr float kFooterMiddle = 227.0F;
 inline constexpr float kFooterTextSize = 12.0F;
 inline constexpr float kFooterRight = 386.0F;
 inline constexpr float kHintLeft = 14.0F;
@@ -297,57 +297,57 @@ float screenAlpha(uintptr_t menu, uint32_t quadsField, uint32_t quad) {
   return quadAlpha(guest::read<uintptr_t>(menu + quadsField), quad);
 }
 
+constexpr MenuFrameArt<AtlasPiece> kFrameArt = {&kAtlasDark,
+                                                {{&kAtlasPanelTl, &kAtlasPanelT, &kAtlasPanelTr},
+                                                 {&kAtlasPanelL, &kAtlasPanelC, &kAtlasPanelR},
+                                                 {&kAtlasPanelBl, &kAtlasPanelB, &kAtlasPanelBr}},
+                                                &kAtlasRule,
+                                                kMenuPanelInset,
+                                                kMenuPanelCorner,
+                                                kMenuRuleLeft,
+                                                kMenuRuleRight,
+                                                kMenuHeaderRule,
+                                                kMenuFooterRule,
+                                                kTopWidth,
+                                                kTopHeight};
+
 // The frame from the screen's top down to `bottom`: the backdrop, the paper panel nine-sliced (its
 // foot drawn where `closed`, else running on past `bottom`), the header's rule and, closed and
 // `footer`, the footer's.
 void drawFrame(float bottom, bool closed, bool footer = true) {
-  canvas.piece(kAtlasDark, 0.0F, 0.0F, kTopWidth, bottom);
-  const float corner = kMenuPanelCorner;
-  const float right = kTopWidth - kMenuPanelInset;
-  const float foot = closed ? kTopHeight - kMenuPanelInset : bottom;
-  const float xs[] = {kMenuPanelInset, kMenuPanelInset + corner, right - corner, right};
-  const float ys[] = {kMenuPanelInset, kMenuPanelInset + corner, closed ? foot - corner : foot,
-                      foot};
-  const AtlasPiece *slices[3][3] = {{&kAtlasPanelTl, &kAtlasPanelT, &kAtlasPanelTr},
-                                    {&kAtlasPanelL, &kAtlasPanelC, &kAtlasPanelR},
-                                    {&kAtlasPanelBl, &kAtlasPanelB, &kAtlasPanelBr}};
-  for (size_t row = 0; row < (closed ? 3U : 2U); ++row) {
-    for (size_t column = 0; column < 3; ++column) {
-      canvas.piece(*slices[row][column], xs[column], ys[row], xs[column + 1] - xs[column],
-                   ys[row + 1] - ys[row]);
-    }
-  }
-  // A rule a point thick, its middle on the art's line.
-  constexpr float kRule = 1.0F;
-  canvas.piece(kAtlasRule, kMenuRuleLeft, kMenuHeaderRule - kRule / 2.0F,
-               kMenuRuleRight - kMenuRuleLeft, kRule);
-  if (closed && footer) {
-    canvas.piece(kAtlasRule, kMenuRuleLeft, kMenuFooterRule - kRule / 2.0F,
-                 kMenuRuleRight - kMenuRuleLeft, kRule);
-  }
+  drawMenuFrame(canvas, kFrameArt, bottom, closed, footer);
 }
 
 // The frame's columns left of `left` and right of `right`, drawn again over what was drawn since
-// (the Map tab's map, whose clouds reach past its own edges): the backdrop, the panel's edge slices
-// and its paper.
+// (the Map tab's map, whose clouds reach past its own edges): the backdrop, the panel's slices and
+// the header's rule.
 void drawFrameSides(float left, float right) {
   const float corner = kMenuPanelInset + kMenuPanelCorner;
   const float panelRight = kTopWidth - kMenuPanelInset;
   const float foot = kTopHeight - kMenuPanelInset;
   const float ys[] = {kMenuPanelInset, kMenuPanelInset + kMenuPanelCorner, foot - kMenuPanelCorner,
                       foot};
-  const AtlasPiece *lefts[] = {&kAtlasPanelTl, &kAtlasPanelL, &kAtlasPanelBl};
-  const AtlasPiece *rights[] = {&kAtlasPanelTr, &kAtlasPanelR, &kAtlasPanelBr};
+  // A side is the panel's edge column and as much of its middle one.
+  struct Column {
+    size_t slice;
+    float left;
+    float right;
+  };
+  const Column columns[] = {{0, kMenuPanelInset, corner},
+                            {1, corner, left},
+                            {1, right, panelRight - kMenuPanelCorner},
+                            {2, panelRight - kMenuPanelCorner, panelRight}};
   canvas.piece(kAtlasDark, 0.0F, 0.0F, kMenuPanelInset, kTopHeight);
   canvas.piece(kAtlasDark, panelRight, 0.0F, kTopWidth - panelRight, kTopHeight);
-  for (size_t row = 0; row < 3; ++row) {
-    canvas.piece(*lefts[row], kMenuPanelInset, ys[row], kMenuPanelCorner, ys[row + 1] - ys[row]);
-    canvas.piece(*rights[row], panelRight - kMenuPanelCorner, ys[row], kMenuPanelCorner,
-                 ys[row + 1] - ys[row]);
+  for (const Column &column : columns) {
+    for (size_t row = 0; row < 3; ++row) {
+      canvas.piece(*kFrameArt.slices[row][column.slice], column.left, ys[row],
+                   column.right - column.left, ys[row + 1] - ys[row]);
+    }
   }
-  canvas.piece(kAtlasPanelC, corner, kMenuPanelInset, left - corner, foot - kMenuPanelInset);
-  canvas.piece(kAtlasPanelC, right, kMenuPanelInset, panelRight - kMenuPanelCorner - right,
-               foot - kMenuPanelInset);
+  const float ruleTop = kMenuHeaderRule - 0.5F;
+  canvas.piece(kAtlasRule, kMenuRuleLeft, ruleTop, left - kMenuRuleLeft, 1.0F);
+  canvas.piece(kAtlasRule, right, ruleTop, kMenuRuleRight - right, 1.0F);
 }
 
 // The header's tabs, `selected` lit, and the buttons that step between them either side; the

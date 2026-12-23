@@ -5,6 +5,8 @@
 // The game hit-tests where it draws, so the stylus spreads across the top screen
 // (top_touch_screen.cpp readTouch).
 #include "../common/guest.hpp"
+#include "gear_menu.hpp"
+#include "pause_menu.hpp"
 #include "song_menu.hpp"
 #include "layout_draws.hpp"
 #include "symbols.hpp"
@@ -63,9 +65,20 @@ constinit FrameRoots roots;
 } // namespace
 
 // GearScreen_Draw's queueing of its page (layout_draws.cpp).
+// The single-screen menus draw their own header.
+void drawGearTitleBar(void *manager, void *layout, int32_t queue, int32_t order) {
+  if (!singleScreenMenus()) {
+    drawLayoutGame(manager, layout, queue, order);
+  }
+}
+
 void drawGearPage(void *manager, void *layout, int32_t /*queue*/, int32_t order) {
   if (songMenuUp()) {
     drawSongMenu(manager);
+    return;
+  }
+  if (singleScreenMenus()) {
+    drawGearMenu(manager);
     return;
   }
   page.place(layout);
@@ -74,7 +87,7 @@ void drawGearPage(void *manager, void *layout, int32_t /*queue*/, int32_t order)
 
 // GearScreen_Draw's queueing of its cursor.
 void drawGearCursor(void *manager, void *layout, int32_t /*queue*/, int32_t order) {
-  if (songMenuUp()) {
+  if (songMenuUp() || singleScreenMenus()) {
     return;
   }
   roots.place(layout, kFrame);

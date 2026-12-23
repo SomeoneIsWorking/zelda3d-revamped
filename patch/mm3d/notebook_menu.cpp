@@ -82,7 +82,7 @@ inline constexpr float kStripTimesLeft = 136.0F;
 inline constexpr float kStripPlaceLeft = 208.0F;
 
 inline constexpr int32_t kDayText[nb::kDays] = {kMenuTextDayOne, kMenuTextDayTwo,
-                                                 kMenuTextFinalDay};
+                                                kMenuTextFinalDay};
 inline constexpr uint32_t kBarsMost = 16;
 inline constexpr uint32_t kPersonStepsMost = 8;
 
@@ -232,8 +232,10 @@ public:
     if (gamePrompt(screen)) {
       return;
     }
+    // buttonsPressed2 repeats while a button is held, which only the cursor follows.
+    constexpr uint32_t kMoves = kPadMenuUp | kPadMenuDown | kPadMenuLeft | kPadMenuRight;
     const uint32_t pressed = guest::read<uint32_t>(play, kPlayInputPressed) |
-                             guest::read<uint32_t>(play, kPlayInputPressed2);
+                             (guest::read<uint32_t>(play, kPlayInputPressed2) & kMoves);
     MenuPoint at{};
     if (menuPress(at)) {
       takeMenuPress();
@@ -243,7 +245,7 @@ public:
         clickSchedule(at);
       }
     }
-    if ((pressed & kButtonY) != 0) {
+    if ((pressed & kButtonX) != 0) {
       view_ = view_ == View::Events ? View::Schedule : View::Events;
     } else if (view_ == View::Events) {
       updateEvents(screen, pressed);
@@ -264,18 +266,18 @@ public:
       settle(screen);
       const AlarmChoice choice = alarmChoice(screen);
       if (choice.possible) {
-        prompts[count++] = {&kAtlasPillA, kAlarmPromptLeft,
-                            choice.set ? kMenuTextClearAlarm : kMenuTextSetAlarm, kButtonA};
+        prompts[count++] = {kMenuTextButtonA, choice.set ? kMenuTextClearAlarm : kMenuTextSetAlarm,
+                            kButtonA};
       }
-      prompts[count++] = {&kAtlasPillY, kSchedulePromptLeft, kMenuTextNotebookSchedule, kButtonY};
+      prompts[count++] = {kMenuTextButtonX, kMenuTextNotebookSchedule, kButtonX};
     } else {
       if (barEvent(screen) >= 0) {
-        prompts[count++] = {&kAtlasPillA, kDetailsPromptLeft, kMenuTextEventDetails, kButtonA};
+        prompts[count++] = {kMenuTextButtonA, kMenuTextEventDetails, kButtonA};
       }
-      prompts[count++] = {&kAtlasPillY, kEventsPromptLeft, kMenuTextNotebookEvents, kButtonY};
+      prompts[count++] = {kMenuTextButtonX, kMenuTextNotebookEvents, kButtonX};
     }
     prompts[count++] = kMenuClose;
-    MenuCanvas &canvas = beginMenu(manager, MenuTab::Notebook, false, prompts, count);
+    MenuCanvas &canvas = beginMenu(manager, MenuTab::Notebook, 0, prompts, count);
     if (view_ == View::Events) {
       drawEvents(canvas, screen);
     } else {
@@ -287,11 +289,6 @@ public:
   }
 
 private:
-  static constexpr float kAlarmPromptLeft = 200.0F;
-  static constexpr float kSchedulePromptLeft = 272.0F;
-  static constexpr float kDetailsPromptLeft = 192.0F;
-  static constexpr float kEventsPromptLeft = 284.0F;
-
   // The notebook's own message (a new entry, a stamp) waits for its buttons.
   static bool gamePrompt(const uint8_t *screen) {
     return guest::read<int32_t>(screen, kSchedulePrompt) != kSchedulePromptNone;
@@ -505,6 +502,10 @@ private:
       }
     }
     canvas.piece(kAtlasRule, kRuleX, kRuleTop, 1.0F, kRuleHeight);
+    if (item_ < 0) {
+      canvas.text(eventTexts.rows[0], kMenuTextNotebookEmpty, kHeadingLeft,
+                  kListTop + kAtlasRowOn.height / 2.0F, Align::Left, kRowTextSize, Ink::Faded);
+    }
     if (item_ >= 0) {
       drawEvent(canvas, screen);
     }
@@ -593,12 +594,17 @@ private:
       canvas.piece(kAtlasNow, dayLeft(today - 1) + minuteX(nb::nowMinutes()), kTableTop - 2.0F,
                    kNowWidth, kTablePitch * static_cast<float>(kTableRows));
     }
+    const float middle = kStripTop + kStripHeight / 2.0F;
+    if (count == 0) {
+      canvas.text(scheduleTexts.name, kMenuTextNotebookEmpty, kStripNameLeft, middle, Align::Left,
+                  kSmallSize, Ink::Faded);
+      return;
+    }
     canvas.piece(kAtlasRowOn, kRowLeft, kStripTop, kTableRight - kRowLeft, kStripHeight);
     Bar bar{};
     if (!cursorBar(bar)) {
       return;
     }
-    const float middle = kStripTop + kStripHeight / 2.0F;
     canvas.text(scheduleTexts.name, nb::personName(people[person_]), kStripNameLeft, middle,
                 Align::Left, kSmallSize, Ink::Dark);
     drawWindow(canvas, scheduleTexts.day, bar.window, kStripDayLeft, kStripTimesLeft, middle);

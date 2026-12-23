@@ -14,6 +14,12 @@ UI_SCREEN_ITEMS = "touch_menus"
 UI_SCREEN_MASKS = "touch_menus"
 UI_SCREEN_MAP = "touch_menus"
 UI_SCREEN_SCHEDULE = "touch_menus"
+UI_SCREEN_PRESENT_ITEM = "touch_menus"
+UI_SCREEN_PRESENT_MASK = "touch_menus"
+UI_SCREEN_PRESENT_PHOTO = "touch_menus"
+UI_SCREEN_LAP_TIME = "touch_menus"
+UI_SCREEN_RETURN_TO_START = "top_only"
+UI_SCREEN_DROP_SPOT = "top_only"
 
 [modes.top_only]
 

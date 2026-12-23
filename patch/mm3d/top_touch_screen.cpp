@@ -30,8 +30,9 @@ using LayoutDrawFn = void (*)(void *manager, void *layout, int32_t queue, int32_
 
 // The touch screens the patch has the game draw on the top screen.
 inline constexpr uintptr_t kScreensOnTop[] = {
-    kTitleUiScreen, kFileSelectUiScreen, kItemsUiScreen,    kMasksUiScreen,
-    kGearUiScreen,  kMapUiScreen,        kScheduleUiScreen, kOcarinaUiScreen};
+    kTitleUiScreen,       kFileSelectUiScreen,  kItemsUiScreen,        kMasksUiScreen,
+    kGearUiScreen,        kMapUiScreen,         kScheduleUiScreen,     kOcarinaUiScreen,
+    kPresentItemUiScreen, kPresentMaskUiScreen, kPresentPhotoUiScreen, kLapTimeUiScreen};
 
 // PRESS START, under the title's logo.
 inline constexpr float kPressStartDrop = 44.0F;

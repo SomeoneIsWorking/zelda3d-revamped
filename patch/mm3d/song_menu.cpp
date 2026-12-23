@@ -27,11 +27,9 @@ inline constexpr float kRowPitch = 14.0F;
 inline constexpr float kRowLeft = 10.0F;
 inline constexpr float kDotLeft = 16.0F;
 inline constexpr float kNameLeft = 27.0F;
-inline constexpr float kNotesLeft = 134.0F;
+inline constexpr float kNotesLeft = 141.0F;
 inline constexpr float kListTextSize = 9.0F;
 inline constexpr float kRuleX = 228.0F;
-inline constexpr float kRuleTop = 34.0F;
-inline constexpr float kRuleHeight = 180.0F;
 inline constexpr float kDetailLeft = 236.0F;
 inline constexpr float kTitleMiddle = 44.0F;
 inline constexpr float kTitleSize = 13.0F;
@@ -44,10 +42,9 @@ inline constexpr float kStaffNoteSize = 9.0F;
 inline constexpr float kDoesTop = 104.0F;
 inline constexpr float kDoesSize = 9.0F;
 inline constexpr float kSlotsTop = 150.0F;
-inline constexpr MenuPrompt kPrompts[] = {
-    {&kAtlasPillSlot, 222.0F, kMenuTextAssign, 0},
-    {&kAtlasPillA, 296.0F, kMenuTextPlay, kButtonA},
-    kMenuClose};
+// X plays from the menus, where A takes a song; A plays from the list a slot opened in play.
+inline constexpr MenuPrompt kPlay{kMenuTextButtonX, kMenuTextPlay, kButtonX};
+inline constexpr MenuPrompt kPlayListed{kMenuTextButtonA, kMenuTextPlay, kButtonA};
 
 struct SongTexts {
   MenuText names[kRowCount];
@@ -59,10 +56,15 @@ struct SongTexts {
 };
 constinit SongTexts texts;
 constinit int32_t cursor = 0;
-// A pressed on a learned song: the tab closes once A is let go, so play does not take the press.
+// A learned song asked for: the tab closes once the button is let go, so play does not take the
+// press.
 constinit bool playing = false;
-// The Gear screen was opened by the song list's slot: the tab shows with the game's own screens too.
-constinit bool fromSlot = false;
+// Opened by a slot in play, to play a song from.
+constinit bool listed = false;
+// The cursor's song is taken, waiting for the slot's button that assigns it.
+constinit bool taken = false;
+// The Gear screen shows this tab.
+constinit bool shown = false;
 
 const uint8_t *save() {
   return reinterpret_cast<const uint8_t *>(kCommonData) + kCommonSave;
@@ -78,6 +80,14 @@ bool available(uint32_t entry) {
     return guest::read<uint8_t>(save(), kSaveItems + kSlotOcarina) != kItemNone;
   }
   return learned(entry);
+}
+
+bool playable(uint32_t entry) {
+  return entry != songs::kSongList && learned(entry);
+}
+
+const MenuPrompt &prompt() {
+  return listed ? kPlayListed : kPlay;
 }
 
 void drawStaff(MenuCanvas &canvas, uint32_t row) {
@@ -98,7 +108,7 @@ void drawStaff(MenuCanvas &canvas, uint32_t row) {
 } // namespace
 
 bool songMenuUp() {
-  return (singleScreenMenus() || fromSlot) && screens::active() == screens::at(kUiScreenGear);
+  return shown && screens::active() == screens::at(kUiScreenGear);
 }
 
 int32_t songMenuEntry() {
@@ -108,14 +118,30 @@ int32_t songMenuEntry() {
   return static_cast<int32_t>(kRows[cursor]);
 }
 
+bool songTaken() {
+  return taken;
+}
+
+void dropSong() {
+  taken = false;
+}
+
+void showSongs(bool songs) {
+  shown = songs;
+  listed = false;
+  taken = false;
+}
+
 void openSongList() {
-  fromSlot = true;
+  shown = true;
+  listed = true;
   screens::change(kUiScreenGear);
 }
 
 void updateSongMenu(uint8_t *play) {
   if (screens::active() != screens::at(kUiScreenGear)) {
-    fromSlot = false;
+    shown = false;
+    taken = false;
     return;
   }
   if (!songMenuUp()) {
@@ -127,31 +153,38 @@ void updateSongMenu(uint8_t *play) {
       at.y < kListTop + kRowPitch * static_cast<float>(kRowCount)) {
     takeMenuPress();
     cursor = static_cast<int32_t>((at.y - kListTop) / kRowPitch);
+    taken = false;
   }
-  const uint32_t pressed = guest::read<uint32_t>(play, kPlayInputPressed) |
-                           guest::read<uint32_t>(play, kPlayInputPressed2);
-  if ((pressed & kPadMenuUp) != 0 && cursor > 0) {
-    --cursor;
-  } else if ((pressed & kPadMenuDown) != 0 && cursor + 1 < kRowCount) {
-    ++cursor;
+  const uint32_t pressed = guest::read<uint32_t>(play, kPlayInputPressed);
+  // The cursor moves on while its direction is held.
+  const uint32_t moved = pressed | guest::read<uint32_t>(play, kPlayInputPressed2);
+  uint32_t kept = kButtonB | kButtonL | kButtonR;
+  if (taken) {
+    taken = (pressed & (kButtonA | kButtonB)) == 0;
+    kept &= ~kButtonB;
+  } else {
+    if ((moved & kPadMenuUp) != 0 && cursor > 0) {
+      --cursor;
+    } else if ((moved & kPadMenuDown) != 0 && cursor + 1 < kRowCount) {
+      ++cursor;
+    }
+    taken = !listed && (pressed & kButtonA) != 0 && available(kRows[cursor]);
+    playing = playing || ((pressed & prompt().button) != 0 && playable(kRows[cursor]));
   }
-  if ((pressed & kButtonA) != 0 && kRows[cursor] != songs::kSongList && learned(kRows[cursor])) {
-    playing = true;
-  }
-  if (playing && (guest::read<uint32_t>(play, kPlayInputHeld) & kButtonA) == 0) {
+  if (playing && (guest::read<uint32_t>(play, kPlayInputHeld) & prompt().button) == 0) {
     playing = false;
     playSongFromMenu(kRows[cursor]);
     screens::change(kUiScreenMain);
   }
   // The Gear screen sees only what leaves the tab.
-  const uint32_t kept = kButtonB | kButtonL | kButtonR;
   guest::write(play, kPlayInputPressed, guest::read<uint32_t>(play, kPlayInputPressed) & kept);
   guest::write(play, kPlayInputPressed2, guest::read<uint32_t>(play, kPlayInputPressed2) & kept);
 }
 
 void drawSongMenu(void *manager) {
-  MenuCanvas &canvas = beginMenu(manager, MenuTab::Songs, true, kPrompts,
-                                 sizeof(kPrompts) / sizeof(kPrompts[0]));
+  MenuCanvas &canvas =
+      beginAssignMenu(manager, MenuTab::Songs, taken, !listed && available(kRows[cursor]),
+                      playable(kRows[cursor]) ? &prompt() : nullptr);
   for (int32_t i = 0; i < kRowCount; ++i) {
     const uint32_t entry = kRows[i];
     const bool list = entry == songs::kSongList;
@@ -162,7 +195,9 @@ void drawSongMenu(void *manager) {
     }
     const bool known = available(entry);
     canvas.piece(known ? kAtlasDotOn : kAtlasDotOff, kDotLeft, middle - kAtlasDotOn.height / 2.0F);
-    const int32_t name = list ? kMenuTextSongList : known ? kMenuTextSongName + i : kMenuTextUnknown;
+    const int32_t name = list    ? kMenuTextSongList
+                         : known ? kMenuTextSongName + i
+                                 : kMenuTextUnknown;
     canvas.text(texts.names[i], name, kNameLeft, middle, Align::Left, kListTextSize,
                 known ? Ink::Dark : Ink::Faded);
     if (known && !list) {
@@ -170,14 +205,14 @@ void drawSongMenu(void *manager) {
                   middle, Align::Left, kListTextSize, Ink::Dark);
     }
   }
-  canvas.piece(kAtlasRule, kRuleX, kRuleTop, 1.0F, kRuleHeight);
+  drawMenuRule(canvas, kRuleX);
   const uint32_t entry = kRows[cursor];
   int32_t song = 0;
   if (entry == songs::kSongList) {
     if (available(entry)) {
       song = static_cast<int32_t>(entry) + 1;
-      canvas.text(texts.title, kMenuTextSongList, kDetailLeft, kTitleMiddle, Align::Left, kTitleSize,
-                  Ink::Dark);
+      canvas.text(texts.title, kMenuTextSongList, kDetailLeft, kTitleMiddle, Align::Left,
+                  kTitleSize, Ink::Dark);
       canvas.text(texts.does, kMenuTextSongListDoes, kDetailLeft, kStaffTop, Align::Left, kDoesSize,
                   Ink::Dark);
     }

@@ -267,7 +267,8 @@ private:
   // Menu presses held back a read, so the menus see the release before them.
   MenuPad menuPending_;
   MenuPad padMenuPending_;
-  // A pad with the buttons that were held as it came: they are not presses until they are let go.
+  // A pad with the buttons that were held as it came, or as the pause menus' table came or went:
+  // they are not presses until they are let go.
   struct HostPad {
     SDL_Gamepad *pad = nullptr;
     std::bitset<SDL_GAMEPAD_BUTTON_COUNT> heldSince;
@@ -287,6 +288,10 @@ private:
   bool gameHeld_ = false;
   double mouseScale_ = 1.0;
   bool itemAimed_ = false;
+  // The keys held as the pause menus' table came or went, which press nothing until let go (the
+  // pads' in HostPad): what opened, closed or assigned means something else on the other side.
+  PadMode readMode_ = PadMode::ByName;
+  std::bitset<SDL_SCANCODE_COUNT> staleKeys_;
   // The slot last pressed in play: the one that took out the item in hand.
   std::optional<size_t> lastSlot_;
 };

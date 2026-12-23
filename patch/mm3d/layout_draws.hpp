@@ -23,9 +23,13 @@ void drawItemCell(void *manager, void *layout, int32_t queue, int32_t order);
 void drawItemsPage(void *manager, void *layout, int32_t queue, int32_t order);
 void drawMasksPage(void *manager, void *layout, int32_t queue, int32_t order);
 
-// The Gear screen's page and cursor (gear_screen.cpp).
+// The Gear screen's title bar, page and cursor (gear_screen.cpp).
+void drawGearTitleBar(void *manager, void *layout, int32_t queue, int32_t order);
 void drawGearPage(void *manager, void *layout, int32_t queue, int32_t order);
 void drawGearCursor(void *manager, void *layout, int32_t queue, int32_t order);
+
+// Not drawn: a touch backdrop, or what a menu of ours draws in its place.
+void skipLayout(void *manager, void *layout, int32_t queue, int32_t order);
 
 // The Map screen's page and the top screen's info (map_screen.cpp).
 void drawMapPage(void *manager, void *layout, int32_t queue, int32_t order);

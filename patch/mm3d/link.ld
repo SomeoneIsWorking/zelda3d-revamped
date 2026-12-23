@@ -28,6 +28,10 @@ SECTIONS {
   .patch.mask_screen_draw kMaskScreenDraw : { KEEP(*(.patch.mask_screen_draw)) }
   .patch.item_cursor_draw kItemScreenDrawCursor : { KEEP(*(.patch.item_cursor_draw)) }
   .patch.item_base_draw kItemScreenDrawBase : { KEEP(*(.patch.item_base_draw)) }
+  .patch.present_item_draw kPresentItemDraw : { KEEP(*(.patch.present_item_draw)) }
+  .patch.present_mask_draw kPresentMaskDraw : { KEEP(*(.patch.present_mask_draw)) }
+  .patch.present_photo_draw kPresentPhotoDraw : { KEEP(*(.patch.present_photo_draw)) }
+  .patch.lap_time_draw kLapTimeDraw : { KEEP(*(.patch.lap_time_draw)) }
   .patch.gear_screen_draw kGearScreenDraw : { KEEP(*(.patch.gear_screen_draw)) }
   .patch.ocarina_screen_draw kOcarinaScreenDraw : { KEEP(*(.patch.ocarina_screen_draw)) }
   .patch.title_screen_draw kTitleScreenDraw : { KEEP(*(.patch.title_screen_draw)) }

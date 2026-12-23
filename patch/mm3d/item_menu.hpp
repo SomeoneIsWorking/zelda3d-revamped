@@ -11,8 +11,50 @@ namespace z3dmods::mm3d {
 // the grid with its cursor, the item under it and the slots.
 void drawItemMenu(void *manager, MenuTab tab, uintptr_t screen);
 
-// A click on a cell puts the game's cursor there, before the screen's update.
-void clickItemMenu(MenuTab tab, uintptr_t screen);
+// A grid of items at the left of the menu, four rows of square cells `pitch` apart.
+struct GridCell {
+  uint8_t item = kItemIconNone;
+  bool count = false;
+};
+struct MenuGrid {
+  uint32_t columns;
+  float pitch;
+  GridCell (*cell)(uint32_t column, uint32_t row);
+};
+inline constexpr uint32_t kMenuGridRows = 4;
+inline constexpr float kMenuCellIcon = 21.0F;
+// The top left of the detail, right of the rule.
+inline constexpr float kMenuDetailLeft = 206.0F;
+inline constexpr float kMenuDetailTop = 36.0F;
+
+// The Items tab's cell, none right of its five columns.
+GridCell inventoryCell(uint32_t column, uint32_t row);
+// The item in the inventory's slot.
+uint8_t inventoryItem(uint8_t slot);
+
+// The grid with its cursor, the item under it larger while it is `taken`; that item.
+uint8_t drawItemGrid(MenuCanvas &canvas, const MenuGrid &grid, uint32_t cursorColumn,
+                     uint32_t cursorRow, bool taken = false);
+
+// The detail right of the rule: an item's icon large, its name, what is carried of it and its
+// description; or the icon at `frame` with the game's item message `text` (menu_text.toml Item).
+void drawItemDetail(MenuCanvas &canvas, uint8_t item);
+void drawItemDetail(MenuCanvas &canvas, uint8_t frame, uint8_t text);
+// The line under the detail's name: "label 20 / 30", without a capacity of 0.
+void drawDetailCount(MenuCanvas &canvas, int32_t label, uint32_t count, uint32_t capacity);
+
+// A click on a cell of the grid, taken.
+bool clickGrid(const MenuGrid &grid, uint32_t &column, uint32_t &row);
+
+// The tab's buttons and clicks before the screen's update: A takes the cursor's item and puts it
+// back, as B does; a click on a cell puts the game's cursor there. The game's own item buttons stay
+// out of it.
+void updateItemMenu(uint8_t *play, MenuTab tab, uintptr_t screen);
+
+// Whether an item is taken, waiting for the slot's button that assigns it (slot_items.cpp), and
+// the end of that.
+bool itemTaken();
+void dropItem();
 
 // ItemScreen_Update overridden (hooks.s): the game's, its Left and Right steps scoped as the item
 // grid's.

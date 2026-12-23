@@ -149,6 +149,24 @@ Mockups in `mockups/` (placeholder art and note sequences; the layout is the des
   the Notebook), the Notebook's Events and Schedule. Nothing differs from the mockups but the
   Notebook's view switch: Y in the footer, where the mockup drew Events and Schedule as tabs in
   its own header, which the five tabs' header replaced.
+- 2026-12-22 (plans/0094): what MM3D's tabs could not do that the game's screens could, added:
+  - A Gear tab between Masks and Songs (`gear_menu.cpp`): the game's Gear cells in four named rows
+    (equipment; instruments and the pieces of heart; remains; keepsakes) with their names and
+    descriptions, and the Pictograph Box's picture on A.
+  - The choices a talk asks for (an item, a mask, the pictograph) and the Song of Double Time's
+    hour, which the game shows on the touch screen (`choice_menu.cpp`).
+  - A keyboard: the slots are its eight on 1 to 8, Q and E the tabs, the prompts its keys.
+  - One rule for B, as in OoT3D (issue 0061): the pad's B was a slot's button on Items, Masks and
+    Songs, so nothing the footer named closed them. A takes the cursor's entry, a slot's button
+    assigns it, B closes on every tab, X plays a song.
+  - Choosing where to soar is no tab: the header names the song in the tabs' place and they do not
+    step, and the box of instructions, which hid the map and the question, is left out
+    (`map_screen.cpp` `soaring`).
+  - The Map tab has our footer too: the game's place name at its left, X zooming in or out and B, in
+    place of the game's Return, A and X corner pieces. The magnifier, the arrows and A, which only
+    enlarge the touch screen's local map, are left out. A dungeon's floor map stands large by the
+    slider.
+  - The pictograph is shown between our header and footer.
 
 ## Work
 1. One pause-menu owner in the patch: the header (tabs, day, clock), the footer's prompts and the

@@ -7,6 +7,7 @@
 // draws, so the stylus spreads across the top screen as at file select (top_touch_screen.cpp
 // readTouch).
 #include "../common/guest.hpp"
+#include "choice_menu.hpp"
 #include "item_menu.hpp"
 #include "pause_menu.hpp"
 #include "layout_draws.hpp"
@@ -139,7 +140,7 @@ void drawPlaced(void *manager, void *layout, int32_t order) {
 void drawMessageWindow(void *manager, void *window, int32_t queue, int32_t order) {
   const auto active = guest::read<uintptr_t>(kUiScreenContext + kUiActiveScreen);
   const bool itemScreen = active == kItemsUiScreen || active == kMasksUiScreen;
-  if (itemScreen && singleScreenMenus()) {
+  if ((itemScreen && singleScreenMenus()) || choiceUp()) {
     return;
   }
   description.place(window, itemScreen);

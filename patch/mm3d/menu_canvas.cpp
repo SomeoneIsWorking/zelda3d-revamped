@@ -46,8 +46,8 @@ struct TextLayout {
 };
 // The quest plate's title, its other parts hidden.
 inline constexpr const char *kLineHidden[] = {
-    "text_new",           "e_quest_num_next_g",  "e_quest_num_effect_g", "e_quest_num_g",
-    "char_seal",          "quest_plate_selected", "quest_plate_default", "category_color_sheet_g"};
+    "text_new",  "e_quest_num_next_g",   "e_quest_num_effect_g", "e_quest_num_g",
+    "char_seal", "quest_plate_selected", "quest_plate_default",  "category_color_sheet_g"};
 // The time telop's text (decomp docs/ui.md "Elements": its room is 128) without the plate.
 inline constexpr const char *kParagraphHidden[] = {"plate"};
 inline constexpr TextLayout kTextLayouts[] = {
@@ -91,8 +91,8 @@ uint8_t *element(void *layout, const char *pane) {
 // message is set again while it is up. Before it first opens it has no text state to set (decomp
 // docs/message.md "Parsing").
 void restoreWindowMessage() {
-  auto *window = guest::read<uint8_t *>(guest::function<uint8_t *(*)()>(kMessageMgrGet)(),
-                                        kMessageMgrWindow);
+  auto *window =
+      guest::read<uint8_t *>(guest::function<uint8_t *(*)()>(kMessageMgrGet)(), kMessageMgrWindow);
   if (guest::read<uint32_t>(window, kMessageWindowState) == 0) {
     return;
   }
@@ -187,21 +187,40 @@ void MenuCanvas::piece(const AtlasPiece &piece, float x, float y, float width, f
   queue(layout);
 }
 
-void MenuCanvas::item(uint8_t item, float x, float y, float size, bool count) {
+uint8_t itemIconFrame(uint8_t item) {
+  return item == kItemIconNone ? kEmptyFrame
+                               : guest::function<uint8_t (*)(uint32_t)>(kItemIconFrameOf)(item);
+}
+
+void *MenuCanvas::nextIcon() {
   if (!made_ || usedIcons_ == kIcons) {
-    return;
+    return nullptr;
   }
   void *&icon = icons_[usedIcons_++];
   if (icon == nullptr) {
     icon = create(layoutId(kIconLayout));
-    if (icon == nullptr) {
-      return;
-    }
   }
-  const uint8_t frame = item == kItemIconNone
-                            ? kEmptyFrame
-                            : guest::function<uint8_t (*)(uint32_t)>(kItemIconFrameOf)(item);
+  return icon;
+}
+
+void MenuCanvas::icon(uint8_t frame, float x, float y, float size) {
+  void *icon = nextIcon();
+  if (icon == nullptr) {
+    return;
+  }
   guest::function<void (*)(void *, uint32_t)>(kItemIconSetFrame)(icon, frame);
+  guest::function<void (*)(void *, uint32_t)>(kItemIconShowCount)(icon, 0);
+  ui::place(ui::root(icon), x, y, size / kIconSize);
+  ui::calc(icon, 0.0F);
+  queue(icon);
+}
+
+void MenuCanvas::item(uint8_t item, float x, float y, float size, bool count) {
+  void *icon = nextIcon();
+  if (icon == nullptr) {
+    return;
+  }
+  guest::function<void (*)(void *, uint32_t)>(kItemIconSetFrame)(icon, itemIconFrame(item));
   guest::function<void (*)(void *, uint32_t)>(kItemIconShowCount)(icon, count ? 1 : 0);
   if (count) {
     guest::function<void (*)(void *, int32_t)>(kItemIconSetCount)(
@@ -305,9 +324,9 @@ float MenuCanvas::text(MenuText &text, int32_t message, float x, float y, Align 
     text.ink_ = ink;
     step = kPrintAll;
     // Its third argument is the message's default colour index.
-    guest::function<SetMessageFn>(kUiWidgetSetMessage)(
-        nullptr, text.pane_, message, kInks[static_cast<size_t>(ink)].index, 1, 0,
-        kLines[static_cast<size_t>(align)]);
+    guest::function<SetMessageFn>(kUiWidgetSetMessage)(nullptr, text.pane_, message,
+                                                       kInks[static_cast<size_t>(ink)].index, 1, 0,
+                                                       kLines[static_cast<size_t>(align)]);
     restoreWindowMessage();
   }
   // The root moved so the box's left edge, middle or right edge is on x, and a paragraph's first

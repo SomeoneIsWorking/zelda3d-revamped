@@ -200,6 +200,24 @@ _ZN7z3dmods4mm3d19drawTitleScreenGameEPvS1_S1_S1_:
 _ZN7z3dmods4mm3d24drawFileSelectScreenGameEPvS1_S1_S1_:
     push {r4, r5, r6, lr}
     b kFileSelectScreenDraw + 4
+@ The game's draws of the choices a talk or a song asks for.
+.text
+.global _ZN7z3dmods4mm3d19drawPresentItemGameEPvS1_S1_S1_
+_ZN7z3dmods4mm3d19drawPresentItemGameEPvS1_S1_S1_:
+    push {r4, r5, r6, lr}
+    b kPresentItemDraw + 4
+.global _ZN7z3dmods4mm3d19drawPresentMaskGameEPvS1_S1_S1_
+_ZN7z3dmods4mm3d19drawPresentMaskGameEPvS1_S1_S1_:
+    push {r4, r5, r6, lr}
+    b kPresentMaskDraw + 4
+.global _ZN7z3dmods4mm3d20drawPresentPhotoGameEPvS1_S1_S1_
+_ZN7z3dmods4mm3d20drawPresentPhotoGameEPvS1_S1_S1_:
+    push {r4, lr}
+    b kPresentPhotoDraw + 4
+.global _ZN7z3dmods4mm3d15drawLapTimeGameEPvS1_S1_S1_
+_ZN7z3dmods4mm3d15drawLapTimeGameEPvS1_S1_S1_:
+    push {r4, lr}
+    b kLapTimeDraw + 4
 @ The game's FileSelectScreen_UpdateStart.
 .text
 .global _ZN7z3dmods4mm3d13fileStartGameEPvS1_
@@ -247,6 +265,22 @@ _ZN7z3dmods4mm3d13fileStartGameEPvS1_:
 .section .patch.gear_screen_draw, "ax", %progbits
     b _ZN7z3dmods4mm3d14drawGearScreenEPvS1_S1_S1_
 .section .expect.gear_screen_draw, "", %progbits
+    .word 0xE92D4010 @ push {r4, lr}
+.section .patch.present_item_draw, "ax", %progbits
+    b _ZN7z3dmods4mm3d21drawPresentItemScreenEPvS1_S1_S1_
+.section .expect.present_item_draw, "", %progbits
+    .word 0xE92D4070 @ push {r4-r6, lr}
+.section .patch.present_mask_draw, "ax", %progbits
+    b _ZN7z3dmods4mm3d21drawPresentMaskScreenEPvS1_S1_S1_
+.section .expect.present_mask_draw, "", %progbits
+    .word 0xE92D4070 @ push {r4-r6, lr}
+.section .patch.present_photo_draw, "ax", %progbits
+    b _ZN7z3dmods4mm3d22drawPresentPhotoScreenEPvS1_S1_S1_
+.section .expect.present_photo_draw, "", %progbits
+    .word 0xE92D4010 @ push {r4, lr}
+.section .patch.lap_time_draw, "ax", %progbits
+    b _ZN7z3dmods4mm3d17drawLapTimeScreenEPvS1_S1_S1_
+.section .expect.lap_time_draw, "", %progbits
     .word 0xE92D4010 @ push {r4, lr}
 .section .patch.ocarina_screen_draw, "ax", %progbits
     b _ZN7z3dmods4mm3d17drawOcarinaScreenEPvS1_S1_S1_

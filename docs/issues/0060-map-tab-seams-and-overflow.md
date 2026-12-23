@@ -5,7 +5,7 @@ status: open
 symptom: seams in the area label, the game's own tabs and BACK; the map covers the header and footer
 tags: oot3d,menus,map
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-22
 ---
 
 # The Map tab's art has seams and spills past the menu's frame
@@ -15,6 +15,8 @@ User, 2026-12-16 (Fedora, 3840x2160, OoT3D, single-screen menus): a bug report o
 The map screen is the game's own, drawn at its own place and size over the frame: it covers the header's rule and the footer, and its own tabs and BACK duplicate the header's tabs and B.
 
 Partly fixed: the game's own tabs and BACK are moved off the screen while the single-screen Map tab is up (patch/oot3d/pause_quads.cpp `build(hidden)`). The map is drawn scaled into the panel between the header's rule and the frame's foot: the touch screen's projection is scaled while the tab is up (patch/oot3d/top_touch_screen.cpp `touchProjection`). The menus' frame is placed back by as much (`MenuCanvas::undoScale`), its sides are drawn again over the clouds that reach past the map, and the stylus's hit tests undo the scale (patch/oot3d/pause_screens.cpp). Run mn7: the map sits inside the frame.
+
+Fixed 2026-12-22 (plan 0094): the redrawn sides covered the frame's gold top and bottom edges and the header's rule beside the map with plain paper; they are now drawn with the frame's own slices.
 
 Still open: thin light lines across the game's area-name box (Kokiri Forest), at its slices' joins. They show with the texture pack off as well, so they come from the game's own quads at the upscaled resolution (run mn9).
 
