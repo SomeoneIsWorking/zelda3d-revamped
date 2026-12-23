@@ -58,6 +58,7 @@ add_executable(z3d
   src/set_install.cpp
   src/game_window.cpp
   src/window_mode.cpp
+  src/x11_loss.cpp
   src/pad_input.cpp
   src/test_pad.cpp
   src/lawn_host.cpp

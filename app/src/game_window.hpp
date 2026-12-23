@@ -70,6 +70,8 @@ public:
   // Called by the renderer at the end of every emulated frame; it pumps the events unless a menu
   // pumps them itself (pollMenu) while it runs a game.
   void PollEvents() override;
+  // The compositor ended under the app: the window's loop is asked to close. From any thread.
+  void OnDisplayLost() override;
   void setMenuPumps(bool menuPumps) {
     menuPumps_ = menuPumps;
   }

@@ -2,6 +2,7 @@
 
 #include "pad_input.hpp"
 #include "game_screens.hpp"
+#include "x11_loss.hpp"
 
 #include "common/settings.h"
 #include "core/3ds.h"
@@ -97,6 +98,7 @@ GameWindow::GameWindow(const AppConfig &config, PadInput &pad)
     SDL_SetWindowFullscreen(window_, mode_.fullscreen());
   }
   window_info = nativeSurface(window_, metalView_);
+  endWithXServer();
   updateLayout();
 }
 
@@ -113,6 +115,13 @@ void GameWindow::PollEvents() {
   if (!menuPumps_) {
     pump(true, {});
   }
+}
+
+void GameWindow::OnDisplayLost() {
+  lucent::warn("z3d", "the display is gone, closing");
+  SDL_Event quit{};
+  quit.type = SDL_EVENT_QUIT;
+  SDL_PushEvent(&quit);
 }
 
 std::vector<SDL_FPoint> GameWindow::pollMenu(const std::function<void(const SDL_Event &)> &each) {
