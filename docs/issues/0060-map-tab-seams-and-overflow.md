@@ -5,7 +5,7 @@ status: open
 symptom: seams in the area label, the game's own tabs and BACK; the map covers the header and footer
 tags: oot3d,menus,map
 created: 2026-12-16
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # The Map tab's art has seams and spills past the menu's frame
@@ -19,5 +19,11 @@ Partly fixed: the game's own tabs and BACK are moved off the screen while the si
 Fixed 2026-12-22 (plan 0094): the redrawn sides covered the frame's gold top and bottom edges and the header's rule beside the map with plain paper; they are now drawn with the frame's own slices.
 
 Still open: thin light lines across the game's area-name box (Kokiri Forest), at its slices' joins. They show with the texture pack off as well, so they come from the game's own quads at the upscaled resolution (run mn9).
+
+User, 2026-12-23: the line in the area-name box is still there, and the map leaves empty paper either side of it; it should fill the panel.
+
+The line: the box is quads 12 to 14 of `gMapMenuQuadPositions`, two 8 wide ends and a one-texel middle stretched between them. The likely cause is that upscaled, an end is sampled up to its cell's very edge, so filtering takes in the texel beside it. To try: the ends' cells half a texel narrower at the joins.
+
+The sides: the map is quad 0, a 320x240 cell of `menu_map_parts01.ctxb` whose lowest 40 rows are blank paper. Tried on the picture itself, the game's and the texture pack's: its outermost columns stretched or mirrored over the sides repeat mountains and the compass. What looks right is the map at about the touch screen's own size, its blank foot cut off, its left and right edges fading over about 12 pixels into plain parchment from the sheet's lower right. The clouds, the marks, the box and the stylus's hit tests have to follow the new size and place.
 
 Since: v0.8.3.
