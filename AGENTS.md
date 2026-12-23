@@ -41,8 +41,10 @@ Ocarina of Time 3D (USA, 0004000000033500) and Majora's Mask 3D (USA, 0004000000
   `azahar-core/` in the shared dependency prefix (`Config.dependencies`); see [docs/app.md](docs/app.md). Rebuild the app: `ninja -C build/app`.
 - `... z3dmods play [game]`: the z3d app in a window with the installed sets: its title picker, or
   one game directly; its saves live in `~/.local/share/zelda3d-revamped/` (moved from `z3d-mods/` on first use), apart from standalone Azahar's.
-  `... z3dmods shortcut` adds the per-machine desktop shortcut (the picker); `--host ally` builds the
-  package and installs it in `~/Games/z3d` on the Ally with its own shortcuts; the player's data there stays.
+  `... z3dmods shortcut` adds the per-machine desktop shortcut (the picker); `--host ally-player` builds the
+  package and installs it in `~/Games/z3d` on the Ally with its own shortcuts (`ally-player` is the
+  player's account, for installing and reading files only; `ally` is the agents' account, for builds, tests
+  and runs), and refuses while the app runs there; the player's data there stays.
 - macOS (Apple silicon): the same checkout builds and plays. Needs Homebrew's `cmake ninja
   sdl3 sdl3_ttf sdl3_image molten-vk vulkan-loader vulkan-headers openssl@3 xz llvm lld librsvg` (the patch is built
   with Homebrew's LLVM, not Apple's clang; glyphs are drawn by rsvg-convert, since Homebrew's

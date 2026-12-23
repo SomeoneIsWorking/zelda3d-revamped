@@ -36,12 +36,22 @@ def _rsync(sources: list[Path | str], host: str, target: Path, *flags: str) -> N
     subprocess.run(["rsync", "-a", *flags, *map(str, sources), f"{host}:{shlex.quote(str(target))}"], check=True)
 
 
+def _refuse_running(host: str, root: Path) -> None:
+    """A copy the player has open is never replaced under them."""
+    # The host's own shell names the program too, so each process's file is compared, not its words.
+    running = _ssh(host, f"for exe in /proc/[0-9]*/exe; do [ \"$exe\" -ef {shlex.quote(str(root / config.PRODUCT))} ] "
+                         "&& echo \"$exe\"; done; true")
+    if running:
+        raise RuntimeError(f"{host}: the installed app is running; install it once it is closed")
+
+
 def install(cfg: Config, host: str) -> list[Path]:
     """Builds the package, copies it to `host` and returns the entries written there."""
     home = Path(_ssh(host, "echo $HOME"))
     root = home / FOLDER
     user = root / "user"
     built = package.build(cfg, package.folder(cfg))
+    _refuse_running(host, root)
     backup = home / BACKUPS / f"user-{time.strftime('%Y%m%d-%H%M%S')}.tar"
     applications = home / ".local/share/applications"
     icons = home / ".local/share/icons/hicolor/scalable/apps"
