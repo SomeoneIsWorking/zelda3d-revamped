@@ -220,6 +220,13 @@ maintainer's:
 - Not run on a runner: anything that needs a dump (the setup, the input tests, the harness).
   Those stay on the maintainer's machines.
 
+### Seen (2026-12-24)
+- `v0.11.1` (commit a813e01), the first in the order above: the workflow's token saw the draft and attached the
+  AppImage and the macOS zip to it (run 51442481491), the Windows zip is from here; all three match their
+  `.sha256` and name the same two commits. Before it was published: both games played from the Windows zip under
+  Wine, `first-run-appimage` on the Ally with the draft's AppImage. The macOS app was not started. The
+  player's copy on the Ally is that AppImage's content, saves and options unchanged.
+
 ### Seen (2026-12-23)
 - `v0.11.0` (commit f8b318a): the AppImage and the macOS zip from the tag's run (51379786112), the Windows zip
   built here from the same commit before the tag; all three match their `.sha256`. Both games played from the
