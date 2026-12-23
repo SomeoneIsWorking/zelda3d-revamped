@@ -28,7 +28,7 @@ def run(cfg: Config, program: Path, words: list[str], data: Path | None, seconds
         user.mkdir()
     program = program.resolve()
     with Session(out, [str(program), *words], app_keys.AppKeys(cfg), {config.APP_DATA_ENV: str(user)},
-                 program=program.name) as session:
+                 program=config.PRODUCT if program.suffix == ".AppImage" else program.name) as session:
         left = seconds
         while left > 0:
             session.wait(min(STEP, left))

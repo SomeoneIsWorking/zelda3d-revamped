@@ -119,5 +119,6 @@ switched the picker over.
   by the packaged app with no mods folder, the base mod downloaded. Windows, under Wine: 70 MB, zip 29 MB (46); its
   MM3D set of 2,176 files is the Linux one's, the images equal by pixels (they are packed by another zlib). Both
   games' sets made on the Ally by `install`.
-- Left: the picker's own setup by the input test (`setup` and its failures) and a package's first run on the Ally,
-  a macOS package, and Android's ([0092](0092-android-and-touch.md)).
+- 2026-12-23, on the Ally: `setup`, `setup-archive`, `setup-wrong-dump`, `setup-missing-mod` and `setup-different-mod`
+  pass, and `first-run-appimage` with the AppImage a hosted runner built; both games then run from it (`trial`).
+- Left: a start on a real Mac, and Android's package ([0092](0092-android-and-touch.md)).

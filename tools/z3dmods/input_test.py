@@ -2403,7 +2403,8 @@ def _session(cfg: Config, scenario: str, out: Path) -> Session:
             return Session(out, desktop_container.command(cfg, out, [launcher, *dumps],
                                                           {config.APP_DATA_ENV: str(user)}, program), keys,
                            program=desktop_container.PROGRAM, unpaced=scenario in UNPACED)
-        return Session(out, [str(launcher)], keys, {config.APP_DATA_ENV: str(user), "HOME": str(home)}, unpaced=scenario in UNPACED)
+        return Session(out, [str(launcher)], keys, {config.APP_DATA_ENV: str(user), "HOME": str(home)},
+                       program=config.PRODUCT, unpaced=scenario in UNPACED)
     app.seed_user(cfg, user, fresh=True)
     if scenario in PREPARE:
         PREPARE[scenario](cfg, user, out)
