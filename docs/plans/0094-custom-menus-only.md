@@ -1,7 +1,7 @@
 ---
 id: 0094
 title: "The custom pause menus are the only ones offered"
-status: in-progress
+status: done
 created: 2026-12-22
 ---
 
