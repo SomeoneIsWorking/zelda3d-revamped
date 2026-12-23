@@ -88,10 +88,14 @@ uint8_t *element(void *layout, const char *pane) {
 }
 
 // UiWidget_SetMessage parses into play's message box's set, which the box prints from: its own
-// message is set again (decomp docs/message.md "Parsing").
+// message is set again while it is up. Before it first opens it has no text state to set (decomp
+// docs/message.md "Parsing").
 void restoreWindowMessage() {
   auto *window = guest::read<uint8_t *>(guest::function<uint8_t *(*)()>(kMessageMgrGet)(),
                                         kMessageMgrWindow);
+  if (guest::read<uint32_t>(window, kMessageWindowState) == 0) {
+    return;
+  }
   guest::function<int32_t (*)(void *, uint32_t, int32_t)>(kMessageWindowSetText)(
       window, guest::read<uint32_t>(window, kMessageWindowTextId), 0);
 }
