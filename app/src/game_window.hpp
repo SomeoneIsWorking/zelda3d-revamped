@@ -3,6 +3,7 @@
 // games the title picker draws on it and pumps it with pollMenu().
 #pragma once
 
+#include "display_loss.hpp"
 #include "app_config.hpp"
 #include "game_screens.hpp"
 #include "window_mode.hpp"
@@ -158,6 +159,7 @@ private:
   bool hidden_;
   WindowMode mode_;
   SDL_Window *window_ = nullptr;
+  DisplayLoss displayLoss_;
   // macOS only: the view of the window's CAMetalLayer (SDL_MetalView).
   void *metalView_ = nullptr;
   uint64_t frames_ = 0;

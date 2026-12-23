@@ -1,7 +1,7 @@
 ---
 id: 0103
 title: The app aborts when its display goes away
-status: investigating
+status: resolved
 symptom: "vk::OutOfHostMemoryError getSurfacePresentModesKHR, terminate called, SIGABRT"
 state_items: []
 tags: [core, vulkan, shutdown]
@@ -23,18 +23,22 @@ A tool's session ends the app before Gamescope (`input_test.Session`), so test r
 
 ## Cause and fix
 
-Two things ended the app, whichever came first:
+On X11 two things ended the app badly, whichever came first; on Wayland two more could hang it:
 
 - The core's present thread asks the surface for its size and modes, and on a dead connection the driver answers
   `VK_ERROR_OUT_OF_HOST_MEMORY`, which nothing caught. Core `97eff3b14` takes that as a lost display: it stops
   presenting and tells the frontend (`EmuWindow::OnDisplayLost`), and the app closes as if its window had been closed.
 - Xlib ends the program itself, by `exit()` from whatever thread first used a dead connection. The statics went under the
   running threads: a segmentation fault. SDL and Gamescope's Vulkan layer have connections of their own, so a
-  handler on the window's alone was not enough. `app/src/x11_loss.cpp` sets one for all of them, which logs it and
-  ends the app at once, successfully.
+  handler on the window's alone was not enough. The app sets one for all of them, which logs it and ends the
+  app at once, successfully.
+- On Wayland the driver waited without end for the dead compositor to hand back an image, and the closing app for the
+  present thread. Core `d68527a48` waits a second for an image, then drops the frame.
+- On Wayland libdecor, SDL's window borders, can loop for ever on a dead connection, so SDL's request to quit
+  never reaches the app. A thread watches the connection's other end and ends the app three seconds after it goes.
 
-`inputtest display-gone` and `display-gone-mm3d` kill Gamescope under the running game, and first its reaper, which
-would kill the app itself. `display-gone-wayland` does the same with the window on Wayland,
-where SDL sees the loss and asks the app to quit.
+The X11 handler and the Wayland watch are `app/src/display_loss.hpp`.
 
-Left: on Wayland one run of two (Ally) went on for 15 s with nothing logged, until the test killed it.
+Seen 2026-12-23 on the Ally: `inputtest display-gone` and `display-gone-mm3d` kill Gamescope under the running game,
+and first its reaper, which would kill the app itself; the app says so and ends. With the window on Wayland
+(`display-gone-wayland`) one run in about three had hung; after the last two fixes twenty of twenty ended.

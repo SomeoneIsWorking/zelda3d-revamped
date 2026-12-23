@@ -2,7 +2,6 @@
 
 #include "pad_input.hpp"
 #include "game_screens.hpp"
-#include "x11_loss.hpp"
 
 #include "common/settings.h"
 #include "core/3ds.h"
@@ -98,7 +97,9 @@ GameWindow::GameWindow(const AppConfig &config, PadInput &pad)
     SDL_SetWindowFullscreen(window_, mode_.fullscreen());
   }
   window_info = nativeSurface(window_, metalView_);
-  endWithXServer();
+  displayLoss_.watch(window_info.type == Frontend::WindowSystemType::Wayland
+                         ? window_info.display_connection
+                         : nullptr);
   updateLayout();
 }
 
