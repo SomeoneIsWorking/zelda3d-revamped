@@ -113,4 +113,11 @@ void touchPoint(uint16_t *x, uint16_t *y, uint8_t *held) {
   *held = guest::read<uint8_t>(kTouchPoint + kTouchPointHeld);
 }
 
+uint32_t touchedNote() {
+  return guest::read<int32_t>(kOcarinaScreenState) == kOcarinaScreenPlay &&
+                 guest::read<int32_t>(kOcarinaScreenNoteTouched) != 0
+             ? guest::read<uint32_t>(kOcarinaScreenNote)
+             : 0;
+}
+
 } // namespace z3dmods::oot3d

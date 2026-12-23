@@ -18,4 +18,8 @@ StylusPoint ocarinaPagePoint(const StylusPoint &stylus);
 // point as ocarinaPagePoint has it.
 void touchPoint(uint16_t *x, uint16_t *y, uint8_t *held);
 
+// The pad button of the note the stylus holds, 0 for none: The One Screen gives the note mapping
+// the pad's own buttons alone.
+uint32_t touchedNote();
+
 } // namespace z3dmods::oot3d

@@ -2,6 +2,7 @@
 
 #include "../common/guest.hpp"
 #include "../common/song_sequence.hpp"
+#include "ocarina_touch.hpp"
 #include "symbols.hpp"
 
 namespace z3dmods::oot3d {
@@ -21,11 +22,12 @@ void playSong(uint8_t song) {
   }
 }
 
-// Called by PadMgr_RequestPadData where it has the pad word its note mapping reads (hooks.s).
+// Called by PadMgr_RequestPadData where it has the pad word its note mapping reads (hooks.s): the
+// song's next notes, and the note a finger holds.
 uint32_t nextSongNotes() {
   const bool ready = guest::read<int32_t>(kOcarinaScreenState) == kOcarinaScreenPlay &&
                      guest::read<uint8_t>(kAudioOcarinaInputEnabled) == 1;
-  return sequence.next(ready, kNoteButtons);
+  return sequence.next(ready, kNoteButtons) | touchedNote();
 }
 
 } // namespace z3dmods::oot3d

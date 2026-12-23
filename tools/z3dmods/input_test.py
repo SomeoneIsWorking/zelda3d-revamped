@@ -2489,6 +2489,8 @@ TOUCH_OCARINA = "slot5"
 # Where the ocarina's screen draws its notes (X, Y and B's), its song list's button and what puts it away.
 TOUCH_NOTES = {"oot3d": ((318, 67), (336, 48), (353, 67)), "mm3d": ((92, 68), (63, 98), (121, 98))}
 TOUCH_SONG_LIST = {"oot3d": (381, 85), "mm3d": (164, 126)}
+# The notes, twice over, of Zelda's Lullaby and of Epona's Song, which a town takes without a cutscene.
+TOUCH_SONG = {"oot3d": (0, 2, 1), "mm3d": (2, 0, 1)}
 TOUCH_OCARINA_AWAY = {"oot3d": (299, 87), "mm3d": TOUCH_BACK}
 
 
@@ -2521,28 +2523,21 @@ def _touch_ocarina(session: Session, pad: Gamepad, game: str) -> None:
     fingers.tap_top(*TOUCH_BACK)
     session.wait(2)
     session.shot("song-list-left")
-    if game == "mm3d":
-        fingers.tap_top(*TOUCH_OCARINA_AWAY[game])
-        session.expect("the screen is for play", 10)
-        session.wait(1)
-        session.shot("put-away")
-        return
-    # OoT3D's list left puts the ocarina away: out again, Quit, and out once more for a whole song.
+    # The list left has put the ocarina away.
     fingers.press(TOUCH_OCARINA)
     session.wait(3)
     fingers.tap_top(*TOUCH_OCARINA_AWAY[game])
     fingers.place("sword", 10)
     session.wait(1)
-    session.shot("quit")
+    session.shot("put-away")
     fingers.press(TOUCH_OCARINA)
     session.wait(3)
-    left, _, right = TOUCH_NOTES[game]
-    for note in (left, right, TOUCH_NOTES[game][1]) * 2:
-        fingers.tap_top(*note)
+    for note in TOUCH_SONG[game] * 2:
+        fingers.tap_top(*TOUCH_NOTES[game][note])
         session.wait(0.35)
-    session.shot("lullaby-notes")
+    session.shot("song-notes")
     session.wait(2.5)
-    session.shot("lullaby-played")
+    session.shot("song-played")
 
 
 def _touch_name_key(fingers: Fingers, session: Session, row: int, column: float) -> None:
