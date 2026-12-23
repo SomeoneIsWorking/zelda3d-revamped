@@ -583,7 +583,8 @@ The checkout is named in `env-assets/local.json` as `"azahar_source"`; `app.py` 
 not at the pinned revision. `app.core` builds and installs the core once per revision and
 toolchain into `<dependencies>/azahar-core/<revision>-clang/prefix` (`Config.dependencies`, build tree beside it), with
 `AZAHAR_OPTIONS` (no Qt, SDL2, libretro, OpenGL, software renderer, OpenAL, tests or network
-services). `app.binary` then configures `app/` on its own into `build/app` with
+services). A newly built core removes the builds of revisions no longer in use (`core_store.py`: kept are those a
+worktree pins or has a build tree configured with, and the last release's). `app.binary` then configures `app/` on its own into `build/app` with
 `-DCMAKE_PREFIX_PATH=<prefix>` (Clang, Ninja); `build/app` holds only the app's and Lucent's
 objects. Rebuild the app: `ninja -C build/app`.
 

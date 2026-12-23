@@ -13,7 +13,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from z3dmods import app, config
+from z3dmods import app, config, core_store
 from z3dmods.config import Config
 
 # The shared checkouts app/CMakeLists.txt builds from, under the home folder.
@@ -67,7 +67,7 @@ def package_flags(cfg: Config, run_path: str | None = None) -> list[str]:
     """CMake flags that keep this machine's folders out of what a package holds: a source file is
     named from its checkout, and what is built has `run_path` alone, or none."""
     home = Path.home()
-    named = {app.azahar_source(cfg): "azahar", cfg.repo: "z3d", cfg.dependencies / "azahar-core": "azahar-core",
+    named = {app.azahar_source(cfg): "azahar", cfg.repo: "z3d", cfg.dependencies / core_store.STORE: "azahar-core",
              **{home / checkout: name for name, checkout in HOME_CHECKOUTS.items()}, home: "builder"}
     maps = " ".join(f"-ffile-prefix-map={folder}={name}" for folder, name in named.items())
     run = (["-DCMAKE_SKIP_RPATH=ON"] if run_path is None

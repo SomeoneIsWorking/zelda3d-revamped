@@ -11,7 +11,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from z3dmods import app, sources
+from z3dmods import app, core_store, sources
 from z3dmods.config import Config
 
 IMAGE = "localhost/z3d-package-build"
@@ -37,7 +37,7 @@ def image(cfg: Config) -> str:
 
 def _command(cfg: Config, command: list[str]) -> list[str]:
     home = Path.home()
-    cores = cfg.dependencies / "azahar-core"
+    cores = cfg.dependencies / core_store.STORE
     cores.mkdir(parents=True, exist_ok=True)
     cache = home / CCACHE
     cache.mkdir(parents=True, exist_ok=True)

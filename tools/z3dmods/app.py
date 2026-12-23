@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from z3dmods import config, options
+from z3dmods import config, core_store, options
 from z3dmods.config import Config
 
 if TYPE_CHECKING:
@@ -107,11 +107,12 @@ def _jobs(cfg: Config) -> list[str]:
 
 
 def core_prefix(cfg: Config, builder: Builder = HOST) -> Path:
-    return cfg.dependencies / "azahar-core" / f"{AZAHAR_REVISION}-{builder.toolchain}" / "prefix"
+    return cfg.dependencies / core_store.STORE / f"{AZAHAR_REVISION}-{builder.toolchain}" / "prefix"
 
 
 def core(cfg: Config, builder: Builder = HOST) -> Path:
-    """Builds and installs the core only when its prefix for this revision does not exist."""
+    """Builds and installs the core only when its prefix for this revision does not exist; a new one
+    replaces the builds nothing uses any more."""
     prefix = core_prefix(cfg, builder)
     if not any(prefix.glob("lib*/cmake/AzaharCore/AzaharCoreConfig.cmake")):
         tree = prefix.parent / "build"
@@ -122,6 +123,7 @@ def core(cfg: Config, builder: Builder = HOST) -> Path:
                           *builder.flags(cfg)])
         # -k 0: a failed build names every unit that fails, not only the first.
         builder.run(cfg, ["ninja", "-k", "0", *_jobs(cfg), "-C", str(tree), "install"])
+        core_store.drop_superseded(cfg)
     return prefix
 
 
