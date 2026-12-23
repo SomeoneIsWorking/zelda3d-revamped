@@ -260,8 +260,8 @@ void TitlePicker::draw() {
     if (!side.item) {
       continue;
     }
-    side.item->glow(middleOf(i, window), radius,
-                    side.chosen * (kGlowLeast + (kGlowMost - kGlowLeast) * swell));
+    side.item->glow(middleOf(i, window),
+                    {radius, side.chosen * (kGlowLeast + (kGlowMost - kGlowLeast) * swell)});
     side.item->draw(middleOf(i, window), radius, {side.turn, i != selected_}, side.shown);
   }
   if (!picking_) {

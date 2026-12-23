@@ -31,8 +31,12 @@ public:
     bool grey = false;
     bool operator==(const Look &) const = default;
   };
-  // The light it gives off, behind where draw() puts it: `strength` 0 to 1.
-  void glow(SDL_FPoint centre, float radius, float strength) const;
+  // The light it gives off, behind where draw() puts it in the same `radius`: `strength` 0 to 1.
+  struct Light {
+    float radius = 0.0F;
+    float strength = 0.0F;
+  };
+  void glow(SDL_FPoint centre, const Light &light) const;
   // Inside a circle of `radius` round `centre`, whichever way it is turned.
   void draw(SDL_FPoint centre, float radius, const Look &look, float alpha);
 

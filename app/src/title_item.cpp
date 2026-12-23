@@ -233,12 +233,12 @@ TitleItem::~TitleItem() {
   SDL_DestroyTexture(drawn_);
 }
 
-void TitleItem::glow(SDL_FPoint centre, float radius, float strength) const {
-  if (strength <= 0.0F) {
+void TitleItem::glow(SDL_FPoint centre, const Light &light) const {
+  if (light.strength <= 0.0F) {
     return;
   }
-  SDL_SetTextureAlphaModFloat(halo_, strength);
-  const float reach = radius * kGlowReach;
+  SDL_SetTextureAlphaModFloat(halo_, light.strength);
+  const float reach = light.radius * kGlowReach;
   const SDL_FRect to{centre.x - reach, centre.y - reach, reach * 2.0F, reach * 2.0F};
   SDL_RenderTexture(renderer_, halo_, nullptr, &to);
 }
