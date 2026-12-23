@@ -20,10 +20,16 @@ using XLossHandler = int (*)(void *display);
 using XSetLossHandler = XLossHandler (*)(XLossHandler handler);
 using WaylandDisplayFd = int (*)(void *display);
 
-template <typename Function> Function libraryFunction(const char *library, const char *name) {
+struct Symbol {
+  const char *library;
+  const char *name;
+};
+
+template <typename Function> Function libraryFunction(const Symbol &symbol) {
   // Loaded once in the process, whoever asks, and kept.
-  SDL_SharedObject *object = SDL_LoadObject(library);
-  return object == nullptr ? nullptr : reinterpret_cast<Function>(SDL_LoadFunction(object, name));
+  SDL_SharedObject *object = SDL_LoadObject(symbol.library);
+  return object == nullptr ? nullptr
+                           : reinterpret_cast<Function>(SDL_LoadFunction(object, symbol.name));
 }
 
 // Nothing of the window can be taken down in order: every call on the display fails or waits.
@@ -49,7 +55,8 @@ DisplayLoss::~DisplayLoss() {
 }
 
 void DisplayLoss::watch(void *waylandDisplay) {
-  if (const auto set = libraryFunction<XSetLossHandler>("libX11.so.6", "XSetIOErrorHandler")) {
+  if (const auto set = libraryFunction<XSetLossHandler>(
+          {.library = "libX11.so.6", .name = "XSetIOErrorHandler"})) {
     set(xGone);
   }
   if (waylandDisplay != nullptr) {
@@ -58,8 +65,8 @@ void DisplayLoss::watch(void *waylandDisplay) {
 }
 
 void DisplayLoss::watchWayland(void *display) {
-  const auto fdOf =
-      libraryFunction<WaylandDisplayFd>("libwayland-client.so.0", "wl_display_get_fd");
+  const auto fdOf = libraryFunction<WaylandDisplayFd>(
+      {.library = "libwayland-client.so.0", .name = "wl_display_get_fd"});
   std::array<int, 2> stop{};
   if (thread_.joinable() || fdOf == nullptr || pipe(stop.data()) != 0) {
     return;

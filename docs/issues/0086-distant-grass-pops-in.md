@@ -34,5 +34,24 @@ nothing in it comes at once.
 
 Cost there: 169k blades and 184 draws a lawn draw at the median, 187k and 186 at most in the busiest log, by the
 core's own count. The blades are what was reckoned and about the old rule's; the draws are five times as many, from
-smaller runs of cells. The same Ally ran the input tests at 52 to 60 frames a second with other builds beside them; the time the lawn itself
-takes was not measured.
+smaller runs of cells.
+
+Measured before and after, 2026-12-23 (Ally, 5x, Hyrule Field at noon, the same 960 vblanks' walk, unpaced, no
+frame interpolation; the core with this change against the same core without it, two runs a side, each alone on
+the machine). Counts repeat exactly, or nearly so:
+
+| | before | after | change | spread between runs |
+|---|---|---|---|---|
+| lawn vertex shader runs | 219.7 M | 234.6 M | +6.8 % | 0 |
+| lawn pixel shader runs | 2021.7 M | 1676.1 M | -17.1 % | 0 |
+| lawn draw calls, median of a lawn draw | 27 | 161 | x6 | 0 |
+| Vulkan worker, instructions a vblank | 347.9 k | 379.1 k | +9.0 % | 0 |
+| game thread, instructions a vblank | 18.39 M | 18.50 M | +0.6 % | 0.5 % |
+| lawn's time on the graphics processor | 364, 468 ms | 338, 497 ms | none found | 25 %, 38 % |
+| whole graphics time a vblank | 2.91, 3.09 ms | 2.86, 3.22 ms | none found | 6 %, 12 % |
+
+The longer grass costs no noticeable part of the frame: the lawn is 12 to 16 % of the graphics time in both, and the
+walk ran at more than four times real time. With interpolation the lawn is drawn for each in-between too, in both.
+
+The meter was checked: the lawn drawn twice on purpose reads as exactly twice the vertex and pixel runs, 999 ms of
+the lawn's time and 3.65 ms a vblank.
