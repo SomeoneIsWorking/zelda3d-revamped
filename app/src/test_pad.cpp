@@ -87,9 +87,13 @@ TestPad::~TestPad() {
   }
 }
 
-Response TestPad::attach() {
+Response TestPad::attach(const std::string &held) {
   if (joystick_ != nullptr) {
     return Response::text(409, "Conflict", "attached already\n");
+  }
+  const SDL_GamepadButton button = SDL_GetGamepadButtonFromString(held.c_str());
+  if (!held.empty() && (button == SDL_GAMEPAD_BUTTON_INVALID || button >= kButtons)) {
+    return refused("attach's held wants an SDL button");
   }
   SDL_VirtualJoystickDesc desc;
   SDL_INIT_INTERFACE(&desc);
@@ -101,14 +105,19 @@ Response TestPad::attach() {
   desc.name = "z3d input test pad";
   desc.userdata = &reads_;
   desc.Update = countRead;
+  // The app opens the pad once the joysticks are unlocked, so it finds the held button down.
+  SDL_LockJoysticks();
   const SDL_JoystickID id = SDL_AttachVirtualJoystick(&desc);
-  if (id == 0) {
-    return Response::text(500, "Internal Server Error", std::string(SDL_GetError()) + "\n");
+  joystick_ = id == 0 ? nullptr : SDL_OpenJoystick(id);
+  const std::string error = SDL_GetError();
+  if (joystick_ != nullptr && !held.empty()) {
+    SDL_SetJoystickVirtualButton(joystick_, button, true);
   }
-  joystick_ = SDL_OpenJoystick(id);
+  SDL_UnlockJoysticks();
   if (joystick_ == nullptr) {
-    const std::string error = SDL_GetError();
-    SDL_DetachVirtualJoystick(id);
+    if (id != 0) {
+      SDL_DetachVirtualJoystick(id);
+    }
     return Response::text(500, "Internal Server Error", error + "\n");
   }
   lucent::info("pad", "test pad: attached as joystick {}", id);
@@ -135,7 +144,7 @@ Response TestPad::serve(const lucent::http::Request &request) {
   const std::lock_guard lock(mutex_);
   const std::string_view path = request.path();
   if (path == "/attach") {
-    return attach();
+    return attach(field(fields, "held").value_or(""));
   }
   if (joystick_ == nullptr) {
     return Response::text(409, "Conflict", "not attached\n");

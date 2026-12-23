@@ -64,16 +64,19 @@ MM3D_SLOT_2 = (200, 122)
 
 class Session:
     def __init__(self, out: Path, args: list[str], keys: AppKeys, env: dict[str, str] | None = None,
-                 program: str = "z3d", size: tuple[int, int] = (WIDTH, HEIGHT), unpaced: bool = False) -> None:
+                 program: str = "z3d", size: tuple[int, int] = (WIDTH, HEIGHT), unpaced: bool = False,
+                 wayland: bool = False) -> None:
         """`program` is the one Gamescope starts whose environment names the display: the app,
         or what stands between Gamescope and it. `keys` are the app's bindings. An `unpaced` app
-        runs with no frame limit or vsync."""
+        runs with no frame limit or vsync; a `wayland` one opens its window on Gamescope's Wayland
+        socket, not its Xwayland."""
         self.out = out
         self._keys = keys
         self._size = size
         self._args = args
         self._program = program
         self._unpaced = unpaced
+        self._wayland = wayland
         self._extra_env = env or {}
         self._gamescope: subprocess.Popen | None = None
         self._app: int | None = None
@@ -87,7 +90,9 @@ class Session:
         self.out.mkdir(parents=True, exist_ok=True)
         log = (self.out / "gamescope.log").open("wb")
         self._gamescope = subprocess.Popen(
-            ["gamescope", "--backend", "headless", "-W", str(self._size[0]), "-H", str(self._size[1]), "--", *args],
+            ["gamescope", "--backend", "headless", "-W", str(self._size[0]), "-H", str(self._size[1]),
+             # Gamescope gives what it starts SDL settings of its own, for its Xwayland.
+             *(["--expose-wayland", "--", "env", "SDL_VIDEO_DRIVER=wayland"] if self._wayland else ["--"]), *args],
             env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
         self._env = self._wait_for_app()
         return self
@@ -138,6 +143,37 @@ class Session:
         time.sleep(seconds)
         if self._gamescope.poll() is not None:
             raise RuntimeError(f"gamescope exited; see {self.out / 'gamescope.log'}")
+
+    def lose_display(self, seconds: float = 15) -> str:
+        """Ends Gamescope alone, at once, and returns what the app logs from then on, once it has
+        ended by itself: Gamescope's reaper, which would end the app too, goes with it."""
+        assert self._gamescope and self._app is not None
+        log = self.out / "gamescope.log"
+        start = log.stat().st_size
+        reaper = self._reaper(self._app)
+        os.kill(reaper, signal.SIGSTOP)
+        self._gamescope.kill()
+        self._gamescope.wait()
+        os.kill(reaper, signal.SIGKILL)
+        running = Path(f"/proc/{self._app}")
+        deadline = time.monotonic() + seconds
+        while running.exists() and time.monotonic() < deadline:
+            time.sleep(0.1)
+        if running.exists():
+            os.kill(self._app, signal.SIGKILL)
+            raise RuntimeError(f"the app went on for {seconds}s with its display gone; see {log}")
+        return log.read_bytes()[start:].decode(errors="replace")
+
+    @staticmethod
+    def _reaper(pid: int) -> int:
+        """The gamescopereaper the process was started under."""
+        while pid > 1:
+            status = dict(line.split(":", 1) for line in Path(f"/proc/{pid}/status").read_text().splitlines())
+            # The kernel keeps 15 characters of a name.
+            if status["Name"].strip() == "gamescopereaper"[:15]:
+                return pid
+            pid = int(status["PPid"])
+        raise RuntimeError("the app was not started by Gamescope's reaper")
 
     def expect(self, text: str, seconds: float = 30) -> str:
         """Waits for the app to log a line holding `text` after the last line expected, and
@@ -265,13 +301,17 @@ class Gamepad:
         self._session = session
         self._url = ""
 
+    def attach(self, held: str = "") -> str:
+        """Connects the pad, with a button already down where one is `held`; the app's line on opening it."""
+        line, _ = self._session.logged("test pad: listening on port", 60)
+        self._url = f"http://127.0.0.1:{int(line.rsplit(' ', 1)[1])}/"
+        self._send("attach", **({"held": PAD_BUTTONS[held]} if held else {}))
+        _, attached = self._session.logged("test pad: attached", 10)
+        return self._session.logged("[pad] opened", 10, attached)[0]
+
     def _post(self, command: str, **query: str | int) -> None:
         if not self._url:
-            line, _ = self._session.logged("test pad: listening on port", 60)
-            self._url = f"http://127.0.0.1:{int(line.rsplit(' ', 1)[1])}/"
-            self._send("attach")
-            _, attached = self._session.logged("test pad: attached", 10)
-            self._session.logged("[pad] opened", 10, attached)
+            self.attach()
         self._send(command, **query)
 
     def _send(self, command: str, **query: str | int) -> None:
@@ -336,6 +376,17 @@ def _oot3d(session: Session, pad: Gamepad) -> None:
     pad.stick(32767, 0, 1.2)
     session.wait(1)
     session.shot("pad-moved-link")
+
+
+def _display_gone(session: Session, _pad: Gamepad) -> None:
+    """Gamescope ends under the running game: the app ends for it, by no crash (issue 0103)."""
+    session.wait(20)
+    session.shot("title")
+    said = session.lose_display()
+    # The app's line, or SDL's as it asks the app to quit.
+    lost = "the display is gone" in said or "Wayland display connection closed by server" in said
+    if not lost or "terminate called" in said or "Unhandled SIG" in said:
+        raise RuntimeError(f"the app did not end for its lost display; see {session.out / 'gamescope.log'}")
 
 
 OOT3D_BOOT = ["wait:20", "start", "wait:3", "a", "wait:2", "a", "wait:8"]
@@ -1490,6 +1541,20 @@ def _stage(session: Session, pad: Gamepad) -> None:
     session.shot("mm3d-playing")
 
 
+def _held_pad(session: Session, pad: Gamepad) -> None:
+    """A pad connected to the picker with A down picks nothing until A is let go and pressed again."""
+    session.expect("picker: on ")
+    session.wait(PICKER_LOADED)
+    if "a button held already" not in (opened := pad.attach(held="a")):
+        raise RuntimeError(f"the app did not see A held as the pad came: {opened}")
+    session.quiet("picker: picked", 3)
+    session.shot("still-the-picker")
+    pad.hold("a", False)
+    session.quiet("picker: picked", 1)
+    pad.button("a")
+    session.expect("picker: picked ")
+
+
 # How long the picker takes to read its items before it reads keys.
 PICKER_LOADED = 3
 
@@ -2353,7 +2418,8 @@ def _debug(session: Session, pad: Gamepad, game: str, file_1: Callable[[Session]
     session.shot("state-loaded")
 
 
-DIRECT = {"hum": lambda session, pad: _hum(session, pad, _oot3d_file_1),
+DIRECT = {"display-gone": _display_gone, "display-gone-mm3d": _display_gone, "display-gone-wayland": _display_gone,
+          "hum": lambda session, pad: _hum(session, pad, _oot3d_file_1),
           "hum-mm3d": lambda session, pad: _hum(session, pad, _mm3d_file_1), "options-mm3d": _options_mm3d, "name-mm3d": _name_mm3d, "oot3d": _oot3d, "mm3d": _mm3d, "verbs-mm3d": _verbs_mm3d, "map-first-mm3d": _map_first_mm3d, "gaps": _gaps, "notebook-mm3d": _notebook_mm3d, "map-zoom-mm3d": _map_zoom_mm3d, "masks-mm3d": _masks_mm3d, "autosave-mm3d": _mm3d_reload, "camera": _camera, "camera-mm3d": _camera_mm3d, "hotswap": _hotswap, "slots": _slots, "slots-small": _slots,
           "slots-mm3d": _slots_mm3d, "slots-mm3d-small": _slots_mm3d, "aim": _aim, "view-hold": _view_hold, "shield-key": _shield_key, "aim-mm3d": _aim_mm3d,
           "aim-fast": _aim_fast, "camera-fast": _camera_fast, "camera-mq": _camera, "fire": _fire,
@@ -2381,7 +2447,7 @@ DIRECT = {"hum": lambda session, pad: _hum(session, pad, _oot3d_file_1),
           "interp-scenes-mm3d": lambda session, pad: _interp_scenes(session, pad, _mm3d_file_1,
                                                                     "mm3d-clock-town.json")}
 # The game a direct scenario launches, when it is not the scenario's name.
-DIRECT_GAME = {"hum": "oot3d", "hum-mm3d": "mm3d", "options-mm3d": "mm3d", "name-mm3d": "mm3d", "hotswap": "mm3d", "slots": "oot3d", "slots-small": "oot3d", "slots-mm3d": "mm3d", "slots-mm3d-small": "mm3d",
+DIRECT_GAME = {"display-gone": "oot3d", "display-gone-mm3d": "mm3d", "display-gone-wayland": "oot3d", "hum": "oot3d", "hum-mm3d": "mm3d", "options-mm3d": "mm3d", "name-mm3d": "mm3d", "hotswap": "mm3d", "slots": "oot3d", "slots-small": "oot3d", "slots-mm3d": "mm3d", "slots-mm3d-small": "mm3d",
                "aim": "oot3d", "view-hold": "oot3d", "shield-key": "oot3d", "aim-mm3d": "mm3d", "verbs-mm3d": "mm3d", "map-first-mm3d": "mm3d", "gaps": "oot3d", "notebook-mm3d": "mm3d", "map-zoom-mm3d": "mm3d", "masks-mm3d": "mm3d",
                "autosave-mm3d": "mm3d", "camera": "oot3d", "camera-mm3d": "mm3d", "aim-fast": "oot3d",
                "camera-fast": "oot3d", "camera-mq": "oot3d", "fire": "oot3d", "fire-mm3d": "mm3d",
@@ -2397,6 +2463,8 @@ UNPACED = ("report", "settings", "options", "options-oot3d", "menu-pad", "picker
            "notebook-mm3d")
 RECORDED = ("interp-textures", "interp-textures-mm3d", "interp-turn", "interp-turn-mm3d", "aim-smooth", "aim-stick", "aim-stick-mm3d", "interp-scenes",
             "interp-scenes-mm3d")
+# The scenarios whose window is on Wayland.
+WAYLAND = ("display-gone-wayland",)
 # The window of a scenario that is not WIDTH by HEIGHT.
 SIZES = {"slots-small": SMALL, "slots-mm3d-small": SMALL}
 # The options a direct scenario runs with, over the player's (`--option`): the games' own pause screens.
@@ -2431,7 +2499,7 @@ PREPARE = {"hum": _hummed(_oot3d_slots_file), "hum-mm3d": _hummed(_mm3d_slots_fi
            "setup-wrong-dump": _without_set, "setup-missing-mod": _without_set, "setup-different-mod": _without_set,
            "setup-archive": _without_archive_set}
 # Scenarios on the picker as `z3dmods play` starts it, on the test's own user folder.
-PICKER = {"menu-pad": _menu_pad, "setup": _setup, "setup-wrong-dump": _setup_refused, "setup-missing-mod": _setup_download,
+PICKER = {"menu-pad": _menu_pad, "stage": _stage, "held-pad": _held_pad, "setup": _setup, "setup-wrong-dump": _setup_refused, "setup-missing-mod": _setup_download,
           "setup-different-mod": _setup_download, "setup-archive": _setup_archive}
 # The player's files a picker scenario runs on, when they are not the config's.
 FILES = {"setup-wrong-dump": _wrong_dump, "setup-missing-mod": _missing_mod, "setup-different-mod": _different_mod,
@@ -2444,7 +2512,7 @@ PACKAGE_PROGRAM = {"first-run": lambda cfg: package.folder(cfg) / config.PRODUCT
                    "appimage-older-desktop": lambda cfg: package.folder(cfg).with_name(package.APPIMAGE)}
 # The package scenarios that run in the older desktop's container.
 OLDER_DESKTOP = ("appimage-older-desktop",)
-SCENARIOS = {**DIRECT, **PICKER, **PACKAGE, "picker": _picker, "stage": _stage, "options": _options, "options-oot3d": _options_oot3d}
+SCENARIOS = {**DIRECT, **PICKER, **PACKAGE, "picker": _picker, "options": _options, "options-oot3d": _options_oot3d}
 
 
 def _session(cfg: Config, scenario: str, out: Path) -> Session:
@@ -2479,8 +2547,8 @@ def _session(cfg: Config, scenario: str, out: Path) -> Session:
         args = args + [part for option in OPTIONS.get(scenario, ()) for part in ("--option", option)]
         if (out / MICROPHONE).exists():
             args = args + ["--microphone", str(out / MICROPHONE)]
-        return Session(out, args, keys,
-                       size=SIZES.get(scenario, (WIDTH, HEIGHT)), unpaced=scenario in UNPACED)
+        return Session(out, args, keys, size=SIZES.get(scenario, (WIDTH, HEIGHT)), unpaced=scenario in UNPACED,
+                       wayland=scenario in WAYLAND)
     if scenario in PICKER:
         files = FILES[scenario](cfg, out) if scenario in FILES else cfg
         return Session(out, play.launch_args(files, None, user), keys, unpaced=scenario in UNPACED)

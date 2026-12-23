@@ -23,11 +23,12 @@ public:
   TestPad &operator=(TestPad &&) = delete;
 
 private:
-  // POST /attach, /button?name=<SDL button>&down=0|1, /axis?name=<SDL axis>&value=<int16>.
-  // A change is answered once the app's loop has read it, so a press ends no sooner than the app
-  // has seen it begin, however long the loop stalls.
+  // POST /attach[?held=<SDL button>] (down since before the app sees the pad), /button?name=<SDL
+  // button>&down=0|1, /axis?name=<SDL axis>&value=<int16>. A change is answered once the app's loop
+  // has read it, so a press ends no sooner than the app has seen it begin, however long the loop
+  // stalls.
   lucent::http::Response serve(const lucent::http::Request &request);
-  lucent::http::Response attach();
+  lucent::http::Response attach(const std::string &held);
   // Waits until SDL's next read of the pad.
   void awaitRead();
 

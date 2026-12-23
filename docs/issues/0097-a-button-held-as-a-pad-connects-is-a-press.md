@@ -1,12 +1,12 @@
 ---
 id: 0097
 title: "A button held as a pad connects is a press"
-status: investigating
+status: resolved
 symptom: "the title picker starts a game by itself as it opens"
 state_items: S008, S012
 tags: input,picker,tests
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # A button held as a pad connects is a press
@@ -23,4 +23,8 @@ Fix: `PadInput` keeps, for each pad, the buttons held as it came, and reads them
 
 Seen after it (Ally, five foreign pads connected): `slots` and `setup-wrong-dump` open the test's pad alone, and each
 press of it is read. `slots` also left the unpaced scenarios: at two to four times the speed a 0.2 s push of the stick
-moved the cursor several cells. Left: `stage` again, and a real pad connected with a button held.
+moved the cursor several cells.
+
+Shown 2026-12-23 (Ally): `inputtest held-pad` connects a pad to the picker with A already down (the test pad's
+`/attach?held=`). The app logs the held button, picks nothing for three seconds nor as A is let go, and picks on
+the next press. `stage` passes too; it now starts the checkout's app, not the installed shortcut.
