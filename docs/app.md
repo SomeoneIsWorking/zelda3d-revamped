@@ -92,13 +92,14 @@ laid out by `tools/z3dmods/slot_link.py`), and `PadInput` reads the host through
   (`kGames`), and the eleven item slots, which go to the patch as bits of the link's `held`, not
   as 3DS buttons. LB (Shift on the keyboard) is the chord: held, A, B, X and Y are slots 8 to 11
   and Menu is Pause.
-- Assign (an item screen, the ocarina's song list, an item or song taken on OoT3D's single-screen
-  menus): the play table with the left mouse button left as the stylus (the right one is still
+- Assign (a game's own item screen, the ocarina's song list, an item, mask or song taken on the
+  single-screen menus): the play table with the left mouse button left as the stylus (the right one is still
   the shield's R, OoT3D's next item-screen page); Menu and Backspace leave the screen
   (`GameVerbs::leave`).
-- Menu (OoT3D's single-screen menus with nothing taken): a pad's buttons by name, as in By name;
-  the keys are `pause` in `z3d --keys`: Q and E the tabs, Space confirms, Backspace or Tab goes
-  back, Enter saves, X is the tab's second action, the arrows and WASD move. The mouse is the
+- Menu (the single-screen menus with nothing taken, MM3D's map, notebook and Gear screens): a pad's buttons by name, as in By name;
+  the keys are `pause` in `z3d --keys`: Q and E the tabs, Space confirms, Backspace, Tab or M goes
+  back, Enter saves in OoT3D and closes in MM3D, X is the tab's second action, the arrows and WASD
+  move, 1 to 8 put the cursor's item or song on their slots. The mouse is the
   stylus. The menus show the keyboard's eight slots (1 to 8) and, with the pad, the chord's four
   as well.
 The left mouse button on the bottom screen is the stylus where it shows. `z3d --keys` prints
@@ -267,6 +268,10 @@ changes the row the cursor is on.
   `Settings::values.romfs_layers` and the core stacks it over `romfs/` when the game loads (both
   games' `stair_steps`: stone or painted stepped stairs in three sizes). The manifest leaves the option out
   unless the install wrote all its folders. Standalone Azahar never loads a layer.
+- An `[[option]]` with `hidden = true` keeps its switch and its code but is offered to nobody: the
+  options do not list it, and a value stored before it was hidden is ignored (`GameOptions`).
+  `--option` still sets it for a run. Both games' `menu_layout` ("Pause menus") is hidden, on
+  "Single screen"; taking the line out offers the games' own pause screens again.
 - The app's own rows follow, under Display: the resolution (`GameSetup::resolution`, the
   core's `resolution_factor`: Auto is the launch's `--resolution`, which a shown window leaves out
   so the core scales the top screen's drawn size over 400x240, rounded up; 1x to 10x are fixed;

@@ -35,6 +35,8 @@ struct Option {
   std::vector<std::string> layers;
   // An app switch's owner (frame_interpolation); empty for the others.
   std::string app;
+  // Kept at the set's default: not listed, and no choice of it is kept or read (options.py).
+  bool hidden = false;
 };
 
 // How our play HUD is drawn: its elements' size about their nearest corner of the top screen, and

@@ -107,6 +107,8 @@ default = "Ivy"
 
 # The pause menus on the one screen (pause_menu.cpp, docs/plans/oot3d-single-screen.md): the
 # game's screens one at a time, widened, or the single-screen design with its tabs.
+# Hidden: every player has the single-screen menus. The game's own screens still work behind it, and
+# a run's `--option menu_layout=0` shows them; without `hidden` the player may choose.
 [[option]]
 id = "menu_layout"
 category = "Display"
@@ -114,7 +116,8 @@ group = "HUD and menus"
 field = "menuLayout"
 label = "Pause menus"
 choices = ["Game screens", "Single screen"]
-default = "Game screens"
+default = "Single screen"
+hidden = true
 
 # A 60 Hz in-between of each two 30 Hz ticks, the game's draw run again (docs/plans/replay-interpolation.md).
 [[option]]

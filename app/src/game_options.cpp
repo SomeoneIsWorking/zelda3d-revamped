@@ -138,6 +138,8 @@ GameOptions::GameOptions(const GameSetup &setup, const Files &files)
       const bool onPad = pad != nullptr && pad->string() != nullptr;
       const lucent::json::Value *app = entry.find("app");
       const bool onApp = app != nullptr && app->string() != nullptr;
+      const lucent::json::Value *hidden = entry.find("hidden");
+      const bool isHidden = hidden != nullptr && hidden->boolean() != nullptr && *hidden->boolean();
       const bool inBlock = !onPad && !onApp && layers.empty();
       if (inBlock && blockCount_ != items_.size()) {
         throw std::runtime_error(manifest.string() + ": the patch's options come before the app's");
@@ -146,7 +148,7 @@ GameOptions::GameOptions(const GameSetup &setup, const Files &files)
           {*id->string(), *label->string(), *category->string(),
            group != nullptr && group->string() != nullptr ? *group->string() : std::string(),
            std::move(choices), static_cast<uint8_t>(*value), onPad ? *pad->string() : std::string(),
-           std::move(scales), std::move(layers), onApp ? *app->string() : std::string()});
+           std::move(scales), std::move(layers), onApp ? *app->string() : std::string(), isHidden});
       blockCount_ += inBlock ? 1 : 0;
     }
   }
@@ -185,15 +187,24 @@ GameOptions::GameOptions(const GameSetup &setup, const Files &files)
     items_.push_back(std::move(opacity));
   }
   if (setup_.customTextures) {
-    items_.push_back(
-        {kTexturesId, "Texture pack", kDisplay, kWorldGroup, switchChoices(), 1, {}, {}, {}, {}});
+    items_.push_back({kTexturesId,
+                      "Texture pack",
+                      kDisplay,
+                      kWorldGroup,
+                      switchChoices(),
+                      1,
+                      {},
+                      {},
+                      {},
+                      {},
+                      false});
   }
   if (stored_.empty()) {
     return;
   }
   if (const auto document = readJson(stored_)) {
     for (Option &item : items_) {
-      const lucent::json::Value *value = document->find(item.id);
+      const lucent::json::Value *value = item.hidden ? nullptr : document->find(item.id);
       const auto choice = value != nullptr ? value->integer() : std::nullopt;
       if (choice && *choice >= 0 && static_cast<size_t>(*choice) < item.choices.size()) {
         item.value = static_cast<uint8_t>(*choice);
@@ -289,9 +300,12 @@ void GameOptions::save() const {
   std::filesystem::create_directories(stored_.parent_path());
   std::ofstream file(stored_);
   file << "{";
-  for (size_t i = 0; i < items_.size(); ++i) {
-    file << (i == 0 ? "\n" : ",\n") << "  \"" << items_[i].id
-         << "\": " << static_cast<int>(items_[i].value);
+  const char *between = "\n";
+  for (const Option &item : items_) {
+    if (!item.hidden) {
+      file << between << "  \"" << item.id << "\": " << static_cast<int>(item.value);
+      between = ",\n";
+    }
   }
   file << "\n}\n";
   if (!file) {

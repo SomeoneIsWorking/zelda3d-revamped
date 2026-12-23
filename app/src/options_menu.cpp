@@ -132,7 +132,10 @@ OptionsMenu::OptionsMenu(const MenuCanvas &canvas, GameWindow &window, const Pad
     groups_.push_back({group, {row}});
   };
   for (size_t i = 0; i < options_.items().size(); ++i) {
-    add(options_.items()[i].category, {Row::Kind::Option, i}, options_.items()[i].group);
+    const Option &item = options_.items()[i];
+    if (!item.hidden) {
+      add(item.category, {Row::Kind::Option, i}, item.group);
+    }
   }
   add(kDisplay, {Row::Kind::Fullscreen, 0}, kPicture);
   if (folders) {

@@ -6,7 +6,9 @@ app's, applied to the pad it feeds the game (app/src/pad_input.hpp); one with `s
 choice of those instead of on or off, its `default` one of them. One with `app` is an app switch
 read by the owner it names (`frame_interpolation`: app/src/frame_interpolation.hpp). Those with `layers` are a
 choice of Off or one of their folders of replacement game files beside the installed `romfs/`,
-which the app layers in; `default` names the one it starts on. Generates the patch's `options.hpp` and the manifest the app's options
+which the app layers in; `default` names the one it starts on. One with `hidden` keeps its default for
+every player: the app does not list it and neither keeps nor reads a choice of it, and only a run's own
+`--option` sets another. Generates the patch's `options.hpp` and the manifest the app's options
 menu reads and writes guest memory from (docs/app.md, "Options").
 """
 
@@ -56,6 +58,8 @@ class Option:
     group: str = ""
     # A patch byte's labels by value, or None for on or off.
     choices: tuple[str, ...] | None = None
+    # Its default for every player, unlisted.
+    hidden: bool = False
 
 
 def load(repo: Path, game: str) -> list[Option]:
@@ -64,7 +68,8 @@ def load(repo: Path, game: str) -> list[Option]:
     options = [Option(e["id"], e["label"], e["default"], e.get("field"), e.get("pad"),
                       tuple(Layer(**layer) for layer in e.get("layers", ())),
                       tuple(e["scales"]) if "scales" in e else None, e.get("app"), e["category"],
-                      e.get("group", ""), tuple(e["choices"]) if "choices" in e else None)
+                      e.get("group", ""), tuple(e["choices"]) if "choices" in e else None,
+                      e.get("hidden", False))
                for e in entries]
     for option in options:
         if sum((option.field is not None, option.pad is not None, bool(option.layers),
@@ -119,6 +124,7 @@ def manifest(repo: Path, game: str, address: int, layers: set[str], link: int | 
     # A layer option's choices are Off and its layers, in order.
     items = [{"id": o.id, "label": o.label, "category": o.category, "default": o.default}
              | ({"group": o.group} if o.group else {})
+             | ({"hidden": True} if o.hidden else {})
              | ({"pad": o.pad} if o.pad else {})
              | ({"choices": list(o.choices), "default": _value(o)} if o.choices else {})
              | ({"app": o.app} if o.app else {})

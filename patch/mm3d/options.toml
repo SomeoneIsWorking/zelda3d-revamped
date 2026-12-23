@@ -65,6 +65,8 @@ default = "Normal"
 
 # The pause menus on the one screen (pause_menu.cpp): the game's screens one at a time at full
 # size, or the single-screen design with its tabs (the notebook as the Notebook tab).
+# Hidden: every player has the single-screen menus. The game's own screens still work behind it, and
+# a run's `--option menu_layout=0` shows them; without `hidden` the player may choose.
 [[option]]
 id = "menu_layout"
 category = "Display"
@@ -72,7 +74,8 @@ group = "HUD and menus"
 field = "menuLayout"
 label = "Pause menus"
 choices = ["Game screens", "Single screen"]
-default = "Game screens"
+default = "Single screen"
+hidden = true
 
 [[option]]
 id = "volume"
