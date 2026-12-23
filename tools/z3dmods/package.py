@@ -44,7 +44,7 @@ from z3dmods.config import Config
 DESKTOP_LIBRARIES = ("linux-vdso", "ld-linux", "libc.", "libm.", "libgcc_s", "libstdc++")
 APPIMAGE = f"{config.PRODUCT}-x86_64.AppImage"
 SOURCE = """z3d links Azahar's core (GPL-2.0-or-later), so this build as a whole is under the GPL
-(licenses/azahar/license.txt). Our own files are MIT (LICENSE). Its source, each at the commit
+(licenses/azahar/license.txt). The project's files are MIT (LICENSE). The build's source, each at the commit
 this build was made from:
   https://github.com/SomeoneIsWorking/zelda3d-revamped at {revision}
 {sources}

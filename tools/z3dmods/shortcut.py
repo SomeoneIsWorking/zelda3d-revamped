@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 from pathlib import Path
 
 from z3dmods import config, play
@@ -73,6 +74,7 @@ def mac_bundle(bundle: Path, svg: Path) -> Path:
         shutil.rmtree(bundle)
     (contents / "MacOS").mkdir(parents=True)
     (contents / "Resources").mkdir()
+    version = tomllib.loads((config.REPO / "pyproject.toml").read_text())["project"]["version"]
     _mac_icon(svg, contents / "Resources" / f"{config.PRODUCT}.icns")
     (contents / "Info.plist").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -84,6 +86,8 @@ def mac_bundle(bundle: Path, svg: Path) -> Path:
         f"<key>CFBundleExecutable</key><string>{config.PRODUCT}</string>\n"
         f"<key>CFBundleIconFile</key><string>{config.PRODUCT}</string>\n"
         "<key>CFBundlePackageType</key><string>APPL</string>\n"
+        f"<key>CFBundleShortVersionString</key><string>{version}</string>\n"
+        f"<key>CFBundleVersion</key><string>{version}</string>\n"
         "<key>LSApplicationCategoryType</key><string>public.app-category.games</string>\n"
         "<key>NSHighResolutionCapable</key><true/>\n"
         "</dict></plist>\n")
