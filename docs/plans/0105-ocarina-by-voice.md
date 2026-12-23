@@ -1,7 +1,7 @@
 ---
 id: 0105
 title: Songs on the ocarina by humming, whistling or an instrument
-status: planned
+status: in-progress
 created: 2026-12-23
 ---
 
@@ -37,6 +37,15 @@ guide only.
    games' songs in several keys, and speech, noise and the games' music, which must match nothing.
 2. The option, the microphone and the way to the patch; an input test that feeds sound from a file.
 3. A try by the user with a real microphone on the PC and the Ally, with the speakers on.
+
+## Progress
+
+- 2026-12-23, step 1: the recogniser is `app/src/song_ear.hpp` on `pitch_tracker` and `note_finder`. A song has to
+  begin after a short rest, and fit clearly better than the next one. `app/tests/hear_song_check.py`, on made
+  sounds only: every song played true on an instrument is heard; by a voice or whistle about a third of a semitone
+  off, 87 to 100% are, half a semitone off, 77 to 89%. One wrong song in 1056. In an hour of speech, noise and other
+  tunes, two songs. MM3D is the harder game: Soaring and the Goron Lullaby's intro have nearly the same steps. No
+  recording of a person was tried yet.
 
 ## Open
 
