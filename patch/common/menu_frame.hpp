@@ -27,6 +27,19 @@ constexpr MenuSlotPlace menuSlotPlace(float x, float y, uint32_t slot, float pit
           y + rowPitch * static_cast<float>(row)};
 }
 
+// The slots the menus show with the keyboard: its keys 1 to 8 (app/src/pad_input.cpp kSlotKeys).
+inline constexpr uint32_t kMenuKeyboardSlots = 8;
+
+// A keyboard slot's cell with the first's top left at (x, y): in one row, or in two where that
+// would pass `right`, the panel's edge (Songs).
+constexpr MenuSlotPlace menuKeyboardSlotPlace(float x, float y, uint32_t slot, float pitch,
+                                              float rowPitch, float right) {
+  const bool fits = x + pitch * static_cast<float>(kMenuKeyboardSlots) <= right;
+  const uint32_t columns = fits ? kMenuKeyboardSlots : kMenuKeyboardSlots / 2;
+  return {x + pitch * static_cast<float>(slot % columns),
+          y + rowPitch * static_cast<float>(slot / columns)};
+}
+
 // A number's digits up to three, most significant first, from the atlas's ten; how many.
 // Constant divisors: the CPU has no divide.
 template <typename Piece>

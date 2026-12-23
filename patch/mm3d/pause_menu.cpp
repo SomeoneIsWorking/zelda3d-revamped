@@ -103,15 +103,11 @@ uint32_t slotsShown() {
   return keyboardInUse() ? kMenuKeyboardSlots : kSlotCount;
 }
 
-// A slot's cell, from the slots' label at (x, y): the keyboard's in one row, or in two where that
-// is wider than the panel (Songs).
+// A slot's cell, from the slots' label at (x, y).
 MenuSlotPlace slotPlace(float x, float y, uint32_t slot) {
   if (keyboardInUse()) {
-    const float width = kMenuSlotPitch * static_cast<float>(kMenuKeyboardSlots);
-    const uint32_t columns =
-        x + width <= kMenuRuleRight ? kMenuKeyboardSlots : kMenuKeyboardSlots / 2;
-    return {x + kMenuSlotPitch * static_cast<float>(slot % columns),
-            y + kSlotsTop + kMenuSlotRowPitch * static_cast<float>(slot / columns)};
+    return menuKeyboardSlotPlace(x, y + kSlotsTop, slot, kMenuSlotPitch, kMenuSlotRowPitch,
+                                 kMenuRuleRight);
   }
   return menuSlotPlace(x, y + kSlotsTop, slot, kMenuSlotPitch, kMenuSlotRowPitch, kMenuSlotBadge);
 }

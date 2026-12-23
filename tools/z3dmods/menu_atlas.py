@@ -467,8 +467,7 @@ def generate(game: str, out: Path) -> Path | None:
         lines += [f"// Each slot's ring, by slot.\ninline constexpr AtlasPiece kAtlasSlotRings[{len(rings)}] = {{"
                   + ", ".join(rings) + "};",
                   "// The keyboard's slots.",
-                  f"inline constexpr uint32_t kMenuKeyboardSlots = {KEYBOARD_SLOTS};",
-                  "inline constexpr AtlasPiece kAtlasSlotKeys[kMenuKeyboardSlots] = {"
+                  f"inline constexpr AtlasPiece kAtlasSlotKeys[{KEYBOARD_SLOTS}] = {{"
                   + ", ".join(f"kAtlasSlotKey{n}" for n in range(1, KEYBOARD_SLOTS + 1)) + "};"]
     lines += ["// The frame's panel, its slices' corner side and the rules' ends; a slot's glyph's middle",
               "// down its cell and its side.",

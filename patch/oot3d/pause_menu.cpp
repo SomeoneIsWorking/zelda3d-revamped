@@ -590,19 +590,17 @@ float drawMenuCount(MenuCanvas &canvas, uint32_t count, uint32_t capacity, float
 
 namespace {
 
-// The keyboard's slots, on 1 to 8 (app/src/pad_input.cpp kSlotKeys).
-constexpr uint32_t kKeyboardSlots = 8;
-
 // The slots the menus show: the keyboard's eight (1 to 8), or with the pad all eleven, the chord's
 // four behind its badge.
 uint32_t slotsShown() {
-  return keyboardInUse() ? kKeyboardSlots : kSlotCount;
+  return keyboardInUse() ? kMenuKeyboardSlots : kSlotCount;
 }
 
-// The keyboard's eight in one row; the pad's seven, then the chord's four behind its badge.
+// The keyboard's eight in a row, or two; the pad's seven, then the chord's four behind its badge.
 MenuSlotPlace slotPlace(float x, float y, uint32_t slot) {
   if (keyboardInUse()) {
-    return {x + kMenuSlotPitch * static_cast<float>(slot), y + kSlotsTop};
+    return menuKeyboardSlotPlace(x, y + kSlotsTop, slot, kMenuSlotPitch, kMenuSlotRowPitch,
+                                 kMenuRuleRight);
   }
   return menuSlotPlace(x, y + kSlotsTop, slot, kMenuSlotPitch, kMenuSlotRowPitch, kMenuSlotBadge);
 }
