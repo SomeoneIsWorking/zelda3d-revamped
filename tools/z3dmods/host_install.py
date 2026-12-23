@@ -2,8 +2,8 @@
 folder is the package (package.py) with the player's data in `user/` inside it. The host's own
 files serve it: the dumps in ROM/3DS of its home folder, the player's mod downloads in
 `user/mods`; its picker sets each game up from them. What is in `user/` stays, and is copied
-aside first. A menu and a Desktop entry open the title picker, and so does a Steam shortcut for game mode
-(re-harness `steam_shortcut.py`, through the host's running Steam).
+aside first. A menu and a Desktop entry open the title picker; openSU, which finds the
+folder itself, names the game by the menu one.
 """
 
 from __future__ import annotations
@@ -11,7 +11,6 @@ from __future__ import annotations
 import json
 import shlex
 import subprocess
-import sys
 import time
 from pathlib import Path
 
@@ -24,8 +23,6 @@ ROMS = "ROM/3DS"
 SAVES = app.COPIED
 # What a backup leaves out of user/: the sets and the mod downloads, which setup makes again.
 DERIVED = ("user/Azahar/load", "user/mods", "user/Azahar/shaders", "user/Azahar/log")
-FORMER_PROGRAM = "z3d"
-STEAM_NAME = shortcut.DISPLAY_NAME
 
 
 def _ssh(host: str, command: str) -> str:
@@ -60,8 +57,6 @@ def install(cfg: Config, host: str) -> list[Path]:
                f"{shlex.quote(str(applications))} {shlex.quote(str(icons))} && "
                f"tar -C {shlex.quote(str(root))} {excluded} -cf {shlex.quote(str(backup))} user")
     _rsync([f"{built}/"], host, root, "--delete", "--exclude=/user")
-    # Steam entries added before the rename start this name.
-    _ssh(host, f"ln -s {shlex.quote(config.PRODUCT)} {shlex.quote(str(root / FORMER_PROGRAM))}")
     present = _ssh(host, f"ls {shlex.quote(str(user / 'Azahar'))} {shlex.quote(str(user))}").split()
     saves = cfg.app_data / "Azahar"
     for name in SAVES:
@@ -83,9 +78,4 @@ def install(cfg: Config, host: str) -> list[Path]:
     written = [applications / entry.name, home / "Desktop" / entry.name]
     for path in written:
         _rsync([entry], host, path)
-    steam_shortcut = Path.home() / "repo" / "shared" / "re-harness" / "tools" / "steam_shortcut.py"
-    steam = subprocess.run([sys.executable, "-I", str(steam_shortcut), "--host", host, "add", "--name", STEAM_NAME,
-                            "--exe", str(root / config.PRODUCT)], text=True, capture_output=True, check=False)
-    if steam.returncode != 0:
-        print(f"{host}: no Steam shortcut: {steam.stderr.strip()}")
     return [*written, backup]
