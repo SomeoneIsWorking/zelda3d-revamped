@@ -291,6 +291,12 @@ class Gamepad:
         time.sleep(seconds)
         self._post("button", name=PAD_DPAD[direction], down=0)
 
+    def trigger(self, name: str, seconds: float = 0.15) -> None:
+        """A trigger by SDL's axis name, pressed right in."""
+        self._post("axis", name=name, value=32767)
+        time.sleep(seconds)
+        self._post("axis", name=name, value=0)
+
     def steer(self, x: int, y: int) -> None:
         """Left stick, -32768..32767 with y growing downward, left there."""
         self._post("axis", name="leftx", value=x)
@@ -517,10 +523,18 @@ def _chorded(pad: Gamepad, button: str, seconds: float = 0.15) -> None:
     pad.hold("lb", False)
 
 
+def _take(session: Session, pad: Gamepad, assign: Callable[[], None]) -> None:
+    """On a menus' tab: A takes the entry under the cursor and `assign` puts it on a slot."""
+    pad.button("a")
+    session.wait(0.5)
+    assign()
+    session.wait(0.5)
+
+
 def _slots(session: Session, pad: Gamepad) -> None:
     """OoT3D's item slots from a real pad and keyboard, in a file with items, the ocarina and
-    songs and no slot set but the ocarina's: Menu opens the item screen, where Y, RB, the
-    D-pad's Right and LB with A each take the item under the cursor; in play each uses its
+    songs and no slot set but the ocarina's: Menu opens the Items tab, where A takes the item under
+    the cursor for Y, RB, the D-pad's Right and LB with A, and B closes; in play each uses its
     item, and 1 on the keyboard uses Y's with the HUD on key caps. The D-pad's Down brings
     the ocarina out, RB its song list, where the D-pad's Up takes Epona's Song, and Up in play
     plays it."""
@@ -531,8 +545,7 @@ def _slots(session: Session, pad: Gamepad) -> None:
     session.shot("item-screen")
     for take in (lambda: pad.button("y"), lambda: pad.button("rb"), lambda: pad.dpad("right"),
                  lambda: _chorded(pad, "a")):
-        take()
-        session.wait(0.5)
+        _take(session, pad, take)
         pad.stick(32767, 0, 0.2)
         session.wait(0.5)
     session.shot("assigned")
@@ -540,7 +553,7 @@ def _slots(session: Session, pad: Gamepad) -> None:
     session.key("stick", "up")
     session.wait(0.5)
     session.shot("assigned-keys")
-    pad.button("start")
+    pad.button("b")
     session.wait(2)
     session.shot("play-slots")
     # Into the room: the bomb's blast could carry Link out of the door behind him.
@@ -613,8 +626,8 @@ MM3D_OCARINA_FRAME = (4, 4, 0.55)
 
 def _slots_mm3d(session: Session, pad: Gamepad) -> None:
     """MM3D's item slots from a real pad and keyboard, in a file with the ocarina, a bow, bombs,
-    a bottle and songs and no slot set but the ocarina's: Menu opens the Items screen, where
-    Y takes the bow, RB and the D-pad's Right the bombs and LB with A the bottle; in play each
+    a bottle and songs and no slot set but the ocarina's: Menu opens the Items tab, where A takes
+    the bow for Y, the bombs for RB and the D-pad's Right and the bottle for LB with A; in play each
     uses its item, and 1 on the keyboard the bow with the HUD on key caps. The D-pad's Down
     brings the ocarina out, a click its song list, where the D-pad's Up takes the Song of Time;
     in play a tap of Up does nothing and Up held plays it."""
@@ -623,25 +636,21 @@ def _slots_mm3d(session: Session, pad: Gamepad) -> None:
     pad.button("start")
     session.wait(2)
     session.shot("items-screen")
-    pad.button("y")
-    session.wait(0.5)
+    _take(session, pad, lambda: pad.button("y"))
     for _ in range(4):
         pad.stick(32767, 0, 0.2)
         session.wait(0.5)
-    pad.button("rb")
-    session.wait(0.5)
-    pad.dpad("right")
-    session.wait(0.5)
+    _take(session, pad, lambda: pad.button("rb"))
+    _take(session, pad, lambda: pad.dpad("right"))
     for x, y in ((0, 32767), (0, 32767), (-32767, 0)):
         pad.stick(x, y, 0.2)
         session.wait(0.5)
-    _chorded(pad, "a")
-    session.wait(0.5)
+    _take(session, pad, lambda: _chorded(pad, "a"))
     session.shot("assigned")
     session.key("stick", "up")
     session.wait(0.5)
     session.shot("assigned-keys")
-    pad.button("start")
+    pad.button("b")
     session.wait(2)
     session.shot("play-slots")
     for name, use in (("y", lambda: pad.button("y", 1.0)), ("rb", lambda: pad.button("rb")),
@@ -686,26 +695,26 @@ def _slots_mm3d(session: Session, pad: Gamepad) -> None:
         session.shot(f"song-{shot}")
 
 
-# The Items screen's Masks tab on the top screen, first of the tabs down its left
-# (patch/mm3d/item_screens.cpp).
-MM3D_MASKS_TAB = (52, 59)
+# The single-screen menus' tabs across MM3D's header (tools/z3dmods/menu_atlas.py), each clicked in
+# its middle.
+MM3D_TABS = {name: (22 + 48 * place + 22, 16)
+             for place, name in enumerate(("items", "masks", "gear", "songs", "map", "notebook"))}
 
 
 def _masks_mm3d(session: Session, pad: Gamepad) -> None:
-    """MM3D's Masks screen from a real pad: Menu opens Items, a click its Masks tab, the stick
-    goes to the Bunny Hood and the D-pad's Left takes it; in play Left puts it on and takes it
+    """MM3D's Masks tab from a real pad: Menu opens Items, a click the Masks tab, the stick
+    goes to the Bunny Hood, A takes it and the D-pad's Left assigns it; in play Left puts it on and takes it
     off. The right stick's click is first person and again leaves it."""
     _mm3d_file_1(session)
     pad.button("start")
     session.wait(2)
-    session.click_top(*MM3D_MASKS_TAB)
+    session.click_top(*MM3D_TABS["masks"])
     session.wait(2)
     session.shot("masks-screen")
     for x, y in ((32767, 0), (32767, 0), (0, 32767)):
         pad.stick(x, y, 0.2)
         session.wait(0.5)
-    pad.dpad("left")
-    session.wait(0.5)
+    _take(session, pad, lambda: pad.dpad("left"))
     session.shot("assigned")
     pad.button("start")
     session.wait(2)
@@ -726,7 +735,7 @@ def _masks_mm3d(session: Session, pad: Gamepad) -> None:
 
 def _verbs_mm3d(session: Session, pad: Gamepad) -> None:
     """MM3D's screens from play: M and the pad's LB with View open the map, R brings the ocarina out,
-    LB with Menu opens Gear; the sword's button leaves each."""
+    LB with Menu opens the Gear tab; the sword's button leaves each."""
     _mm3d_file_1(session)
     for name, press in (("key-map", lambda: session.key("play", "map")), ("pad-view", lambda: _chorded(pad, "select")),
                         ("key-ocarina", lambda: session.key("play", "ocarina")),
@@ -756,8 +765,7 @@ def _map_first_mm3d(session: Session, pad: Gamepad) -> None:
 
 def _gaps(session: Session, pad: Gamepad) -> None:
     """OoT3D's inputs its text names: inside the Deku Tree the pad's LB with View opens the map and closes
-    it, as M does; in the item screen the right mouse button turns to Gear and the middle one
-    back; R brings the ocarina out and R again its song list."""
+    it, as M does; in the item screen E turns to Gear and Q back, and Tab closes it; R brings the ocarina out and R again its song list."""
     _oot3d_file_1(session)
     session.shot("play")
     for name, press in (("pad-view", lambda: _chorded(pad, "select")), ("key-map", lambda: session.key("play", "map"))):
@@ -770,10 +778,10 @@ def _gaps(session: Session, pad: Gamepad) -> None:
     session.key("play", "item_screen")
     session.wait(2)
     session.shot("items")
-    session.mouse_button("shield")
+    session.key("pause", "r")
     session.wait(2)
     session.shot("gear")
-    session.mouse_button("target")
+    session.key("pause", "l")
     session.wait(2)
     session.shot("items-again")
     session.key("play", "item_screen")
@@ -789,33 +797,39 @@ def _gaps(session: Session, pad: Gamepad) -> None:
 
 def _notebook_mm3d(session: Session, pad: Gamepad) -> None:
     """MM3D with the Bombers' Notebook: the pad's LB with View opens the map and again the notebook,
-    B goes back to play; the same with M."""
+    B goes back to play; M opens the map, E turns to the notebook, B goes back; M closes the map."""
     _mm3d_file_1(session)
-    for name, press in (("pad-view", lambda: _chorded(pad, "select")), ("key-map", lambda: session.key("play", "map"))):
+    for name, press, again in (("pad-view", lambda: _chorded(pad, "select"), lambda: _chorded(pad, "select")),
+                               ("key-map", lambda: session.key("play", "map"), lambda: session.key("pause", "r"))):
         press()
         session.wait(3)
         session.shot(f"{name}-map")
-        press()
+        again()
         session.wait(3)
         session.shot(f"{name}-notebook")
         pad.button("b")
         session.wait(3)
         session.shot(f"{name}-play")
+    session.key("play", "map")
+    session.wait(3)
+    session.key("play", "map")
+    session.wait(3)
+    session.shot("key-map-closed")
 
 
 def _map_zoom_mm3d(session: Session, pad: Gamepad) -> None:
     """MM3D with every region's map: the minimap in play at the top screen's bottom right; on the
-    Map screen the pad's X zooms in at the loupe and out
-    again, the left stick moves the loupe; the same with the keyboard's X by name and its stick
-    keys, the prompts shown as caps."""
+    Map screen the pad's X zooms into the player's region and out again, and A and the left
+    stick change nothing; the same with the keyboard's X, the prompts shown as caps."""
     _mm3d_file_1(session)
     session.shot("play-minimap")
     _chorded(pad, "select")
     session.wait(3)
     session.shot("pad-map")
+    pad.button("a")
     pad.stick(0, -20000, 0.4)
     session.wait(1)
-    session.shot("pad-loupe-up")
+    session.shot("pad-a-and-stick")
     pad.button("x")
     session.wait(3)
     session.shot("pad-zoom-in")
@@ -827,13 +841,10 @@ def _map_zoom_mm3d(session: Session, pad: Gamepad) -> None:
     session.key("play", "map")
     session.wait(3)
     session.shot("key-map")
-    session.key("stick", "down", 0.4)
-    session.wait(1)
-    session.shot("key-loupe-down")
-    session.key("name", "x")
+    session.key("pause", "x")
     session.wait(3)
     session.shot("key-zoom-in")
-    session.key("name", "x")
+    session.key("pause", "x")
     session.wait(3)
     session.shot("key-zoom-out")
 
@@ -1604,8 +1615,82 @@ def _file_fade(session: Session, pad: Gamepad) -> None:
     session.shot("faded")
 
 
+def _menus_mm3d(session: Session, pad: Gamepad) -> None:
+    """MM3D's single-screen menus with the notebook owned: Menu opens the Items tab, RT steps through
+    every tab to the Notebook and stops there, LT goes back; the stick moves Gear's cursor. A click
+    on a tab opens it, on a cell takes the cursor there and on a slot gives it the item. On the
+    keyboard the slots are its eight: 7 takes the item, E and Q step through the tabs and
+    Backspace closes."""
+    _mm3d_file_1(session)
+    pad.button("start")
+    session.wait(2)
+    session.shot("pad-items")
+    for tab in list(MM3D_TABS)[1:]:
+        pad.trigger("righttrigger")
+        session.wait(2)
+        session.shot(f"pad-{tab}")
+    pad.trigger("righttrigger")
+    session.wait(1)
+    session.shot("pad-last")
+    for _ in range(3):
+        pad.trigger("lefttrigger")
+        session.wait(2)
+    for x, y in ((0, 32767), (32767, 0)):
+        pad.stick(x, y, 0.2)
+        session.wait(0.5)
+    session.shot("pad-gear-moved")
+    for tab in ("songs", "masks", "items"):
+        session.click_top(*MM3D_TABS[tab])
+        session.wait(2)
+        session.shot(f"click-{tab}")
+    # The first row's last cell, the bombs, then the first slot.
+    session.click_top(12 + 4 * 36 + 16, 36 + 16)
+    session.wait(1)
+    session.click_top(206 + 10, 140 + 12 + 8)
+    session.wait(1)
+    session.shot("click-assigned")
+    session.key("slot", "7")
+    session.wait(1)
+    session.shot("key-assigned")
+    session.key("pause", "r")
+    session.wait(2)
+    session.key("pause", "r")
+    session.wait(2)
+    session.shot("key-gear")
+    session.key("pause", "l")
+    session.wait(2)
+    session.shot("key-masks")
+    session.key("pause", "b")
+    session.wait(2)
+    session.shot("closed")
+
+
+def _old_menus_mm3d(session: Session, pad: Gamepad) -> None:
+    """MM3D's own pause screens, which no player is offered (menu_layout's `hidden`): Items with the
+    slots' column, a click on its Masks tab, Menu, which leaves where B is a slot's, then Gear and
+    the map from play."""
+    _mm3d_file_1(session)
+    pad.button("start")
+    session.wait(2)
+    session.shot("items")
+    # The first of the tabs down the left (patch/mm3d/item_screens.cpp).
+    session.click_top(52, 59)
+    session.wait(2)
+    session.shot("masks")
+    pad.button("start")
+    session.wait(2)
+    for name, press in (("gear", "start"), ("map", "select")):
+        _chorded(pad, press)
+        session.wait(3)
+        session.shot(name)
+        pad.button("b")
+        session.wait(3)
+    session.shot("play")
+
+
 def _pause_wide(session: Session, pad: Gamepad) -> None:
-    """OoT3D's pause screens on the widened top screen: the save prompt's book fills it and BACK
+    """OoT3D's own pause screens, which no player is offered (menu_layout's `hidden`), on the widened
+    top screen: the save prompt's book fills it and BACK
     sits in its corner; B closes it; the item screen is as wide, our inventory above the tabs
     along the bottom and left of the slot column: a click on a cell moves the cursor there, a click
     on BACK in the corner closes it, a click on the Map tab opens the map, and there a click on its
@@ -1675,11 +1760,6 @@ def _menus_keys(session: Session, pad: Gamepad) -> None:
     pad.button("b")
     session.wait(1.5)
     session.shot("pad-b")
-
-
-def _menus_keys_file(cfg: Config, user: Path, out: Path) -> None:
-    _oot3d_slots_file(cfg, user, out)
-    _store_options(cfg, user, "oot3d", {"menu_layout": 1})
 
 
 def _files_mm3d(session: Session, pad: Gamepad) -> None:
@@ -2232,6 +2312,8 @@ DIRECT = {"options-mm3d": _options_mm3d, "name-mm3d": _name_mm3d, "oot3d": _oot3
           "file-fade": _file_fade,
           "pause-wide": _pause_wide,
           "menus-keys": _menus_keys,
+          "menus-mm3d": _menus_mm3d,
+          "menus-old-mm3d": _old_menus_mm3d,
           "files-mm3d": _files_mm3d,
           "interp-turn-mm3d": lambda session, pad: _interp_turn(session, _mm3d_file_1),
           "debug": lambda session, pad: _debug(session, pad, "oot3d", _oot3d_file_1),
@@ -2246,23 +2328,27 @@ DIRECT_GAME = {"options-mm3d": "mm3d", "name-mm3d": "mm3d", "hotswap": "mm3d", "
                "camera-fast": "oot3d", "camera-mq": "oot3d", "fire": "oot3d", "fire-mm3d": "mm3d",
                "interp": "oot3d", "interp-off": "oot3d", "interp-mm3d": "mm3d", "interp-textures": "oot3d",
                "interp-textures-mm3d": "mm3d", "interp-turn": "oot3d", "interp-turn-mm3d": "mm3d", "aim-smooth": "oot3d", "aim-stick": "oot3d", "aim-stick-mm3d": "mm3d", "report": "oot3d", "settings": "oot3d", "file-fade": "oot3d", "pause-wide": "oot3d", "files-mm3d": "mm3d",
-               "menus-keys": "oot3d", "interp-scenes": "oot3d", "interp-scenes-mm3d": "mm3d", "debug": "oot3d", "debug-mm3d": "mm3d"}
+               "menus-keys": "oot3d", "menus-mm3d": "mm3d", "menus-old-mm3d": "mm3d", "interp-scenes": "oot3d", "interp-scenes-mm3d": "mm3d", "debug": "oot3d", "debug-mm3d": "mm3d"}
 # The direct scenarios that record every present into presents/ (app --record).
 # Scenarios that judge states by log lines and shots alone, not by how far the game ran in a time:
 # the app runs them as fast as it can.
 UNPACED = ("report", "settings", "options", "options-oot3d", "menu-pad", "picker", "setup", "setup-archive",
            "setup-different-mod", "setup-missing-mod", "setup-wrong-dump", "first-run", "hotswap",
-           "oot3d", "mm3d", "pause-wide", "menus-keys", "masks-mm3d", "notebook-mm3d")
+           "oot3d", "mm3d", "pause-wide", "menus-keys", "menus-mm3d", "menus-old-mm3d",
+           "notebook-mm3d")
 RECORDED = ("interp-textures", "interp-textures-mm3d", "interp-turn", "interp-turn-mm3d", "aim-smooth", "aim-stick", "aim-stick-mm3d", "interp-scenes",
             "interp-scenes-mm3d")
 # The window of a scenario that is not WIDTH by HEIGHT.
 SIZES = {"slots-small": SMALL, "slots-mm3d-small": SMALL}
+# The options a direct scenario runs with, over the player's (`--option`): the games' own pause screens.
+OPTIONS = {"pause-wide": ("menu_layout=0",), "menus-old-mm3d": ("menu_layout=0",)}
 # What a scenario puts in its user folder before the app starts.
-PREPARE = {"slots": _oot3d_slots_file, "menus-keys": _menus_keys_file, "slots-small": _oot3d_slots_file, "slots-mm3d": _mm3d_slots_file,
-           "slots-mm3d-small": _mm3d_slots_file, "aim": _oot3d_slots_file, "view-hold": _oot3d_slots_file, "shield-key": lambda cfg, user, out: _oot3d_slots_file(cfg, user, out, aimed_on_y=True), "aim-mm3d": _mm3d_slots_file, "verbs-mm3d": _mm3d_slots_file,
-           "map-first-mm3d": lambda cfg, user, out: (_mm3d_slots_file(cfg, user, out),
-                                                         _store_options(cfg, user, "mm3d", {"menu_layout": 1})),
-           "masks-mm3d": _mm3d_slots_file, "gaps": _oot3d_slots_file,
+PREPARE = {"slots": _oot3d_slots_file, "menus-keys": _oot3d_slots_file,
+           "menus-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, notebook=True,
+                                                                 maps=True),
+           "menus-old-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, maps=True),
+           "slots-small": _oot3d_slots_file, "slots-mm3d": _mm3d_slots_file,
+           "slots-mm3d-small": _mm3d_slots_file, "aim": _oot3d_slots_file, "view-hold": _oot3d_slots_file, "shield-key": lambda cfg, user, out: _oot3d_slots_file(cfg, user, out, aimed_on_y=True), "aim-mm3d": _mm3d_slots_file, "verbs-mm3d": _mm3d_slots_file, "map-first-mm3d": _mm3d_slots_file, "masks-mm3d": _mm3d_slots_file, "gaps": _oot3d_slots_file,
            "notebook-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, notebook=True),
            "map-zoom-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, maps=True),
            "autosave-mm3d": _mm3d_autosave_file, "files-mm3d": _mm3d_autosave_file, "camera": _oot3d_slots_file, "camera-mm3d": _mm3d_slots_file,
@@ -2329,6 +2415,7 @@ def _session(cfg: Config, scenario: str, out: Path) -> Session:
             (out / "presents").mkdir(parents=True)
             args = app.launch_args(cfg, GameSet.named(cfg.repo, name), user, 1) + [
                 "--title", games.TITLES[name], "--app-id", play.DESKTOP_ID, "--record", str(out / "presents")]
+        args = args + [part for option in OPTIONS.get(scenario, ()) for part in ("--option", option)]
         return Session(out, args, keys,
                        size=SIZES.get(scenario, (WIDTH, HEIGHT)), unpaced=scenario in UNPACED)
     if scenario in PICKER:
