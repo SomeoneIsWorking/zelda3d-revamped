@@ -68,3 +68,10 @@ tablet (arm64, Android 12, Maleoon 910: Vulkan 1.2, no BC textures, no logic op,
   screen; both now take them, and MM3D's single-screen menus name no key or button on touch. MM3D's
   ocarina notes carry the marks its songs are written in. OoT3D's still carry pad letters, as its song
   list does, while its Songs tab shows the marks. Left: the tablet, and a phone.
+
+- 2026-12-23, part 3: a song tapped in OoT3D did not play, as The One Screen dropped touched notes; the
+  patch now passes them on (built, not yet run in a game). At a phone's density OoT3D's layout is good;
+  its `touch-phone` run stopped at the camera check, which looked before the camera was still and now
+  waits (not yet rerun). To run once the Ally is back, with the sets built anew: `touch-ocarina`,
+  `touch-ocarina-mm3d`, `touch-phone`, `touch-phone-mm3d`, `touch-picker`, `touch-name-mm3d`, `touch`,
+  `touch-mm3d`, and for pad and keyboard `slots`, `slots-mm3d`, `menus-keys`, `aim-stick`.
