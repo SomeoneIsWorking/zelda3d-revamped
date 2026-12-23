@@ -43,10 +43,12 @@ void updateMapMenu(void *menus);
 // the gear screen's tab ours and the map under our header.
 void drawGearMenu();
 void drawMapMenu();
-// The single-screen Map tab's scale of the game's map and the point it is scaled about, in the
-// touch screen's pixels, while the tab is up: the touch screen's projection is scaled by it
-// (top_touch_screen.cpp), and the menus' frame and the stylus's hit tests undo it.
-bool mapTabScale(float &scale, float &x, float &y);
+// Whether the Map tab shows the overworld's map, not a dungeon's.
+bool overworldMapShown();
+// The single-screen Map tab's scale of the game's map while the tab is up: the touch screen's
+// projection is scaled by it (top_touch_screen.cpp), and the menus' frame and the stylus's hit
+// tests undo it.
+bool mapTabScale(ScreenScale &placing);
 // SaveMenu_Draw (0x425298), overridden: the game's, and the device's B over BACK's.
 void drawSaveMenu();
 // From ItemMenu_Draw (pause_screens.cpp): whether the Items tab was drawn in place of the screen.

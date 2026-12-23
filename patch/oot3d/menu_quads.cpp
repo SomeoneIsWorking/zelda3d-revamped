@@ -22,4 +22,20 @@ void shiftQuads(uintptr_t batch, const QuadTables &tables, QuadRange quads, floa
   }
 }
 
+void placeQuads(uintptr_t batch, const QuadTables &tables, QuadRange quads,
+                const QuadPlacing &placing) {
+  for (uint32_t quad = quads.first; quad < quads.first + quads.count; ++quad) {
+    const uintptr_t at = tables.positions + quad * 2 * sizeof(float);
+    const uintptr_t sizeAt = tables.sizes + quad * 2 * sizeof(float);
+    const float corner[] = {
+        placing.x + (guest::read<float>(at) - placing.x) * placing.scale,
+        placing.y + (guest::read<float>(at + sizeof(float)) - placing.y) * placing.scale +
+            placing.dy};
+    const float size[] = {guest::read<float>(sizeAt) * placing.scale,
+                          guest::read<float>(sizeAt + sizeof(float)) * placing.scale};
+    guest::function<SetRectsFn>(kQuadBatchSetRects)(reinterpret_cast<void *>(batch), corner, size,
+                                                    1, static_cast<int32_t>(quad));
+  }
+}
+
 } // namespace z3dmods::oot3d

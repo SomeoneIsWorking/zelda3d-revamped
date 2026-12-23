@@ -29,4 +29,16 @@ struct QuadRange {
 // `quads` of `batch`, built from `tables`, moved across by `dx`.
 void shiftQuads(uintptr_t batch, const QuadTables &tables, QuadRange quads, float dx);
 
+// A place of the touch screen's that quads are sized about, and moved by.
+struct QuadPlacing {
+  float x;
+  float y;
+  float scale;
+  float dy;
+};
+
+// `quads` of `batch`, built from `tables`, sized about a point and moved down.
+void placeQuads(uintptr_t batch, const QuadTables &tables, QuadRange quads,
+                const QuadPlacing &placing);
+
 } // namespace z3dmods::oot3d

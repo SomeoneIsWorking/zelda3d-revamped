@@ -9,6 +9,8 @@ kGearMenuUpdate = "GearMenu_Update"
 kGearMenuDraw = "GearMenu_Draw"
 kMapMenuUpdate = "MapMenu_Update"
 kMapMenuDraw = "MapMenu_Draw"
+# Whether the map screen shows a dungeon's map (MapMenu_Draw picks its layout by it).
+kMapMenuInDungeon = "FUN_002f1268"
 kSaveMenuDraw = "SaveMenu_Draw"
 kGearMenuCellOwned = "GearMenu_CellOwned"
 kGearMenuEquip = "GearMenu_Equip"

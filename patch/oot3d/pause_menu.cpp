@@ -12,6 +12,7 @@
 #include "game.hpp"
 #include "item_grid.hpp"
 #include "item_menu_nodes.hpp"
+#include "map_sheet.hpp"
 #include "menu_layout.hpp"
 #include "options.hpp"
 #include "pause_screens.hpp"
@@ -34,6 +35,8 @@ namespace {
 using PadFn = uint32_t (*)();
 using TouchPointFn = void (*)(uint16_t *x, uint16_t *y, uint8_t *down);
 
+// Between the map and the header's rule above it, and a dungeon's and the panel's foot.
+inline constexpr float kMapGap = 2.0F;
 // options.toml's menu_layout choices, in order.
 inline constexpr uint8_t kSingleScreen = 1;
 // The screens' state words while they close (decomp docs/pause.md "Their state"; read each tick:
@@ -89,6 +92,7 @@ inline constexpr float kSaveGroundY = 2.0F;
 inline constexpr size_t kFooterPromptsMost = kMenuPromptsMost + 1;
 
 constinit MenuCanvas canvas;
+constinit MapSheet mapSheet;
 
 // The gear screen's tab: Gear from Items, Songs from the Map, else the last shown.
 struct TabState {
@@ -350,6 +354,38 @@ void drawFrameSides(float left, float right) {
   canvas.piece(kAtlasRule, right, ruleTop, kMenuRuleRight - right, 1.0F);
 }
 
+// The frame round the overworld's map, drawn again over the clouds that reach past the part of the
+// map shown: the backdrop's top, the panel's edges and the paper up to the map, and the header's
+// rule. The panel's lower corners are clear of them.
+void drawFrameRoundMap() {
+  const float corner = kMenuPanelInset + kMenuPanelCorner;
+  const float panelRight = kTopWidth - kMenuPanelInset;
+  const float mapTop = kMenuHeaderRule + kMapGap;
+  const float xs[] = {kMenuPanelInset, corner, panelRight - kMenuPanelCorner, panelRight};
+  canvas.piece(kAtlasDark, 0.0F, 0.0F, kTopWidth, kMenuPanelInset);
+  for (size_t column = 0; column < 3; ++column) {
+    canvas.piece(*kFrameArt.slices[0][column], xs[column], kMenuPanelInset,
+                 xs[column + 1] - xs[column], kMenuPanelCorner);
+    canvas.piece(*kFrameArt.slices[1][column], xs[column], corner, xs[column + 1] - xs[column],
+                 mapTop - corner);
+  }
+  // Beside the map: each edge slice's outer part, as wide as the paper left there.
+  const float side = kMenuRuleLeft - kMenuPanelInset;
+  const float share = side / kMenuPanelCorner;
+  const float height = kTopHeight - corner - mapTop;
+  AtlasPiece edge = *kFrameArt.slices[1][0];
+  edge.uWidth *= share;
+  canvas.piece(edge, kMenuPanelInset, mapTop, side, height);
+  edge = *kFrameArt.slices[1][2];
+  edge.u += edge.uWidth * (1.0F - share);
+  edge.uWidth *= share;
+  canvas.piece(edge, kMenuRuleRight, mapTop, side, height);
+  canvas.piece(kAtlasDark, 0.0F, mapTop, kMenuPanelInset, height);
+  canvas.piece(kAtlasDark, panelRight, mapTop, kMenuPanelInset, height);
+  canvas.piece(kAtlasRule, kMenuRuleLeft, kMenuHeaderRule - 0.5F, kMenuRuleRight - kMenuRuleLeft,
+               1.0F);
+}
+
 // The header's tabs, `selected` lit, and the buttons that step between them either side; the
 // tabs' words go after, with the canvas's other words.
 void drawHeaderPieces(MenuTab selected) {
@@ -425,6 +461,7 @@ float menuPresence() {
 
 void buildPauseMenu() {
   canvas.forget();
+  mapSheet.forget();
 }
 
 namespace {
@@ -797,6 +834,7 @@ void drawMapMenu() {
   if (up) {
     // The game builds the map's screen once; the menus option can change after.
     placeMapMenu();
+    placeMapNameBox();
   }
   if (!up || !singleScreenMenus() || !canvas.ready()) {
     mapMenuDrawGame();
@@ -806,21 +844,27 @@ void drawMapMenu() {
     return;
   }
   // The frame under the game's map, as the other tabs' under their parts, the header over it. The
-  // map is drawn smaller, inside the panel below the header (issue 0060); its own tabs and BACK
-  // are off the screen (pause_screens.cpp initMapMenu): the header's tabs and B do theirs.
-  canvas.begin(screenAlpha(kMapMenu, kMapMenuQuads, kMapMenuQuadTabs) * presence);
-  float scale = 1.0F;
-  float aboutX = 0.0F;
-  float aboutY = 0.0F;
-  if (mapTabScale(scale, aboutX, aboutY)) {
-    canvas.undoScale(scale, aboutX, aboutY);
+  // map is scaled into the panel below the header, the overworld's picture drawn as mapSheet across
+  // it (issue 0060); its own tabs and BACK are off the screen (pause_screens.cpp initMapMenu): the
+  // header's tabs and B do theirs.
+  const float alpha = screenAlpha(kMapMenu, kMapMenuQuads, kMapMenuQuadTabs) * presence;
+  const bool overworld = overworldMapShown();
+  canvas.begin(alpha);
+  ScreenScale placing;
+  if (mapTabScale(placing)) {
+    canvas.undoScale(placing);
   }
   shown.slots = false;
   drawFrame(kTopHeight, true, false);
   canvas.split();
+  if (overworld) {
+    mapSheet.draw(alpha);
+  }
   mapMenuDrawGame();
-  if (scale < 1.0F) {
-    const float half = kTouchWidth * scale / 2.0F;
+  if (overworld) {
+    drawFrameRoundMap();
+  } else {
+    const float half = kTouchWidth * placing.across / 2.0F;
     drawFrameSides(kTopWidth / 2.0F - half, kTopWidth / 2.0F + half);
   }
   drawHeaderPieces(MenuTab::Map);
@@ -831,20 +875,35 @@ void drawMapMenu() {
   canvas.end();
 }
 
-bool mapTabScale(float &scale, float &x, float &y) {
+bool overworldMapShown() {
+  using InDungeonFn = int32_t (*)();
+  return guest::function<InDungeonFn>(kMapMenuInDungeon)() == 0;
+}
+
+bool mapTabScale(ScreenScale &placing) {
   if (!singleScreenMenus() || hostUp() != Host::Map) {
     return false;
   }
-  // The map's 240 rows from just below the header's rule to just above the panel's foot, its
-  // middle column on the screen's.
-  constexpr float kTouchHeight = 240.0F;
-  constexpr float kGap = 2.0F;
-  constexpr float kTop = kMenuHeaderRule + kGap;
-  constexpr float kBottom = kTopHeight - kMenuPanelInset - kGap;
-  scale = (kBottom - kTop) / kTouchHeight;
+  constexpr float kTop = kMenuHeaderRule + kMapGap;
+  if (overworldMapShown()) {
+    // The part shown fills the panel under the header's rule, as wide as the rule, which keeps it
+    // clear of the panel's round corners.
+    constexpr float kLeft = kMenuRuleLeft - kWideMargin;
+    constexpr float kRight = kMenuRuleRight - kWideMargin;
+    placing.across = (kRight - kLeft) / (kMapShownRight - kMapShownLeft);
+    placing.down = placing.across;
+    placing.aboutX = (kLeft - placing.across * kMapShownLeft) / (1.0F - placing.across);
+    placing.aboutY = (kTop - placing.down * kMapShownTop) / (1.0F - placing.down);
+    return true;
+  }
+  // A dungeon's 240 rows down to just above the panel's foot, its middle column on the screen's.
   // y' = about + scale * (y - about): row 0 lands on kTop.
-  y = kTop / (1.0F - scale);
-  x = kTouchWidth / 2.0F;
+  constexpr float kTouchHeight = 240.0F;
+  constexpr float kBottom = kTopHeight - kMenuPanelInset - kMapGap;
+  placing.across = (kBottom - kTop) / kTouchHeight;
+  placing.down = placing.across;
+  placing.aboutX = kTouchWidth / 2.0F;
+  placing.aboutY = kTop / (1.0F - placing.down);
   return true;
 }
 

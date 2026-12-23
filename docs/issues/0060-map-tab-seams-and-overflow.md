@@ -1,7 +1,7 @@
 ---
 id: 0060
 title: The Map tab's art has seams and spills past the menu's frame
-status: open
+status: resolved
 symptom: seams in the area label, the game's own tabs and BACK; the map covers the header and footer
 tags: oot3d,menus,map
 created: 2026-12-16
@@ -18,14 +18,32 @@ Partly fixed: the game's own tabs and BACK are moved off the screen while the si
 
 Fixed 2026-12-22 (plan 0094): the redrawn sides covered the frame's gold top and bottom edges and the header's rule beside the map with plain paper; they are now drawn with the frame's own slices.
 
-Still open: thin light lines across the game's area-name box (Kokiri Forest), at its slices' joins. They show with the texture pack off as well, so they come from the game's own quads at the upscaled resolution (run mn9).
+## The line in the area-name box
+The box is quads 12 to 14 of `gMapMenuQuadPositions`, two 8 wide ends and a one-texel middle stretched
+between them. Upscaled, an end was sampled up to its cell's very edge, so filtering took in the texel
+beside it, a thin light line at each join, with the texture pack off as well. The ends' cells are now half a
+texel narrower at the joins (`patch/oot3d/pause_screens.cpp`), in both menu designs.
 
-User, 2026-12-23: the line in the area-name box is still there, and the map leaves empty paper either side of it; it should fill the panel.
+## The empty paper beside the map
+User, 2026-12-23: the map should fill the panel; by cropping it a little, not stretching it.
 
-The line: the box is quads 12 to 14 of `gMapMenuQuadPositions`, two 8 wide ends and a one-texel middle stretched between them. The likely cause is that upscaled, an end is sampled up to its cell's very edge, so filtering takes in the texel beside it. To try: the ends' cells half a texel narrower at the joins.
+The overworld's picture is quad 0, a 320x240 cell of `menu_map_parts01.ctxb` whose lowest 40 rows are blank
+paper. The part from column 1 to 317 and row 13 to 178.5 has the panel's proportions and holds every
+place that can be picked. The patch draws that part itself (`patch/oot3d/map_sheet.cpp`), the game's own quad
+showing a clear texel, and the touch screen's projection scales everything over it evenly by the same amount
+(`mapTabScale`), as the stylus's hit tests do. The frame's top and sides are drawn again over the clouds
+that reach past the part shown. The name box is put at the panel's lower right, each frame, since the
+game sets those quads' columns and widths again as the map opens. A dungeon's map is as before.
 
-The sides: the map is quad 0, a 320x240 cell of `menu_map_parts01.ctxb` whose lowest 40 rows are blank paper. Tried on the picture itself, the game's and the texture pack's: its outermost columns stretched or mirrored over the sides repeat mountains and the compass. What looks right is the map at about the touch screen's own size, its blank foot cut off, its left and right edges fading over about 12 pixels into plain parchment from the sheet's lower right. The clouds, the marks, the box and the stylus's hit tests have to follow the new size and place.
+Tried and dropped: the picture's outermost columns stretched or mirrored over the sides (mountains and the
+compass repeat); the map at its size on plain parchment (built; the user did not like it); an image model
+continuing the picture past its edges (not needed once cropped).
 
-2026-12-23, on the Ally: with the ends' cells half a texel narrower the line is gone (picture run oo-map; not landed yet). The sides of plain parchment were built and shown to the user, who did not like them and asked for a local image model to continue the picture past its edges. Moving quad 0 off the screen does not hide the game's own picture.
+Known: Lake Hylia lies near the picture's foot, so the cursor on it reaches a little over the panel's edge.
+
+Seen 2026-12-23 on the Ally: the map fills the panel with its own proportions, the name box has no line; the
+D-pad and clicks reach the places at the map's left, right and lower edges; the input tests menus-keys, gaps,
+slots and pause-wide (the game's own design, unchanged but for the line) pass. Death Mountain, the highest
+place, was not marked in the test file even with the whole map shown, so its cursor was not seen.
 
 Since: v0.8.3.

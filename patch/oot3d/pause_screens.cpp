@@ -1,10 +1,10 @@
 // The pause screens our way (pause_quads.hpp). Each screen's builder is overridden: the game's
 // own runs (hooks.s, the builder's first instruction and a branch back into it), then its quads
 // are placed ours: BACK cornered, the tabs' bar off the screen, the tabs along the bottom moved
-// right of BACK, and on the item screen the panel and the button column off the screen for ours. Touch_InRect is ours
-// too, so that while one of them is open BACK and the tabs answer where we draw them; the rest of
-// it is the game's: the stylus's point inside the rect, edges in, once its flag for the phase is
-// up.
+// right of BACK, and on the item screen the panel and the button column off the screen for ours.
+// Touch_InRect is ours too, so that while one of them is open BACK and the tabs answer where we
+// draw them; the rest of it is the game's: the stylus's point inside the rect, edges in, once its
+// flag for the phase is up.
 #include "pause_screens.hpp"
 
 #include "../common/guest.hpp"
@@ -38,6 +38,22 @@ inline constexpr uint32_t kColumnQuads = 13;
 inline constexpr uint32_t kBackQuads = 2;
 inline constexpr uint32_t kBackLitQuads = 3;
 inline constexpr uint32_t kMapBackLitQuads = 5;
+// The overworld map screen's quads: the map's picture, and the area name's box, an end, a one
+// texel middle stretched between them and the end mirrored.
+inline constexpr uint32_t kMapPicture = 0;
+inline constexpr float kClearPoint[2] = {412.0F, 8.0F};
+inline constexpr uint32_t kNameBoxLeft = 12;
+inline constexpr uint32_t kNameBoxRight = 14;
+// All of the box, with the name and the marks in it, 128 by 40 with its lower right corner at
+// (316, 192); on the single-screen Map tab smaller and higher, inside the part of the map shown and
+// under Kokiri Forest's frame.
+inline constexpr QuadRange kNameBox{12, 6};
+inline constexpr QuadPlacing kNameBoxPlaced{316.0F, 192.0F, 0.8F, -18.0F};
+inline constexpr QuadPlacing kNameBoxGame{316.0F, 192.0F, 1.0F, 0.0F};
+// The box's end in menu_map_parts01.ctxb, half a texel short of its joined side: drawn at more than
+// the 3DS's size, its last column took in the next texel, a light line at each join (issue 0060).
+inline constexpr float kNameBoxEnd[2] = {344.0F, 168.0F};
+inline constexpr float kNameBoxEndSize[2] = {7.5F, 40.0F};
 // The Map tab's face, the item screen's middle tab.
 inline constexpr uint32_t kMapTab = 1;
 // A model's draw in its vtable.
@@ -202,6 +218,13 @@ void placeMapMenu() {
                   kMapMenuQuadBackLit,
                   kMapBackLitQuads},
                  hidden);
+  // The single-screen menus draw the map's picture themselves (map_sheet.hpp), so the game's shows
+  // a clear point of the sheet.
+  constexpr float kNothing[] = {0.0F, 0.0F};
+  constexpr float kWholeMap[] = {320.0F, 240.0F};
+  guest::function<SetUvsFn>(kQuadBatchSetUvs)(guest::read<void *>(kMapMenu + kMapMenuQuads),
+                                              hidden ? kClearPoint : kNothing,
+                                              hidden ? kNothing : kWholeMap, 1, kMapPicture);
   otherMapQuads.build(guest::read<uintptr_t>(kMapMenu + kMapMenuOtherQuads),
                       {{kMapMenuOtherQuadPositions, kMapMenuOtherQuadSizes},
                        kMapMenuOtherQuadTabs,
@@ -213,8 +236,21 @@ void placeMapMenu() {
                       hidden);
 }
 
+// The game puts these quads' places across back as the map opens, so they are set as it is drawn.
+void placeMapNameBox() {
+  placeQuads(guest::read<uintptr_t>(kMapMenu + kMapMenuQuads),
+             {kMapMenuQuadPositions, kMapMenuQuadSizes}, kNameBox,
+             singleScreenMenus() ? kNameBoxPlaced : kNameBoxGame);
+}
+
 void initMapMenu() {
   mapMenuGame();
+  void *batch = guest::read<void *>(kMapMenu + kMapMenuQuads);
+  const float mirrored[] = {kNameBoxEnd[0] + kNameBoxEndSize[0], kNameBoxEnd[1]};
+  const float mirroredSize[] = {-kNameBoxEndSize[0], kNameBoxEndSize[1]};
+  const auto setUvs = guest::function<SetUvsFn>(kQuadBatchSetUvs);
+  setUvs(batch, kNameBoxEnd, kNameBoxEndSize, 1, kNameBoxLeft);
+  setUvs(batch, mirrored, mirroredSize, 1, kNameBoxRight);
   mapPlaced = false;
   placeMapMenu();
 }
@@ -241,10 +277,10 @@ int touchInRect(int x, int y, int width, int height, int phase) {
   const auto top = static_cast<uint32_t>(rect.y);
   uint32_t touchX = guest::read<uint16_t>(kTouch + kTouchX);
   uint32_t touchY = guest::read<uint16_t>(kTouch + kTouchY);
-  // The Map tab draws the map smaller: a touch on it is where it would be at the game's size.
-  if (float scale = 1.0F, aboutX = 0.0F, aboutY = 0.0F; mapTabScale(scale, aboutX, aboutY)) {
-    const float atX = aboutX + (static_cast<float>(touchX) - aboutX) / scale;
-    const float atY = aboutY + (static_cast<float>(touchY) - aboutY) / scale;
+  // The Map tab scales the map: a touch on it is where it would be at the game's size.
+  if (ScreenScale placing; mapTabScale(placing)) {
+    const float atX = placing.undoX(static_cast<float>(touchX));
+    const float atY = placing.undoY(static_cast<float>(touchY));
     touchX = atX > 0.0F ? static_cast<uint32_t>(atX) : 0;
     touchY = atY > 0.0F ? static_cast<uint32_t>(atY) : 0;
   }

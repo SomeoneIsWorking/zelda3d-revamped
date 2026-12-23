@@ -202,7 +202,7 @@ void MenuCanvas::begin(float alpha) {
   ordered_ = 0;
   pendingCount_ = 0;
   alpha_ = alpha;
-  scale_ = 1.0F;
+  placing_ = {};
 }
 
 void MenuCanvas::icon(const MenuIcon &icon, float x, float y, float size) {
@@ -244,7 +244,8 @@ void MenuCanvas::piece(const AtlasPiece &piece, float x, float y, float width, f
   }
   const MenuLayout &at = layouts_[layout];
   at.cell(quad, {piece.u, piece.v}, {piece.uWidth, piece.vHeight});
-  at.place(quad, atX(x - kWideMargin), atY(y), width / scale_, height / scale_);
+  at.place(quad, atX(x - kWideMargin), atY(y), width / placing_.across,
+           height / placing_.down);
   at.tint(quad, kWhite.red, kWhite.green, kWhite.blue);
 }
 
@@ -259,7 +260,8 @@ void MenuCanvas::item(uint8_t item, float x, float y, float size) {
                                                      static_cast<int32_t>(quad), item);
   const float left = atX(x - size / 2.0F - kWideMargin);
   const float top = atY(y - size / 2.0F);
-  const float side = size / scale_;
+  // Square: the one tab that is scaled draws no items.
+  const float side = size / placing_.across;
   at.place(quad, static_cast<int32_t>(left), static_cast<int32_t>(top), static_cast<int32_t>(side),
            static_cast<int32_t>(side));
   at.placeCount(quad, left + side, top + side, 0.0F);
@@ -274,7 +276,8 @@ void MenuCanvas::cell(Kind kind, float u, float v, float cellSide, float x, floa
   }
   const MenuLayout &at = layouts_[layout];
   at.cell(quad, {u, v}, {cellSide, cellSide});
-  at.place(quad, atX(x - kWideMargin), atY(y), size / scale_, size / scale_);
+  at.place(quad, atX(x - kWideMargin), atY(y), size / placing_.across,
+           size / placing_.down);
   const Rgb &rgb = kind == Kind::Glyphs ? kInks[static_cast<size_t>(ink)] : kWhite;
   at.tint(quad, rgb.red, rgb.green, rgb.blue);
 }

@@ -50,6 +50,22 @@ constexpr MenuIcon slotIcon(uint32_t slot) {
   return {static_cast<int16_t>(slot * kMessageIconCell), 6 * kMessageIconCell};
 }
 
+// A scale of the touch screen's pixels, across and down, about a point.
+struct ScreenScale {
+  float across = 1.0F;
+  float down = 1.0F;
+  float aboutX = 0.0F;
+  float aboutY = 0.0F;
+
+  // The place that the scale puts at `x` or `y`.
+  [[nodiscard]] float undoX(float x) const {
+    return aboutX + (x - aboutX) / across;
+  }
+  [[nodiscard]] float undoY(float y) const {
+    return aboutY + (y - aboutY) / down;
+  }
+};
+
 class MenuCanvas {
 public:
   // With the pause screens (pause_screens.cpp initItemMenu): the layouts made before are gone with
@@ -64,13 +80,11 @@ public:
   bool ready();
   // Starts a frame of the menus at `alpha`.
   void begin(float alpha);
-  // From here the frame is drawn for a projection that scales the touch screen by `scale` about
-  // (x, y), its pixels (the Map tab, top_touch_screen.cpp): each place is taken back by as much,
-  // so it shows where it is asked for. 1 for none; begin puts it back to none.
-  void undoScale(float scale, float x, float y) {
-    scale_ = scale;
-    aboutX_ = x;
-    aboutY_ = y;
+  // From here the frame is drawn for a projection that scales the touch screen by `placing` (the
+  // Map tab, top_touch_screen.cpp): each place is taken back by as much, so it shows where it is
+  // asked for. begin puts it back to none.
+  void undoScale(const ScreenScale &placing) {
+    placing_ = placing;
   }
   // A piece with its top left at (x, y), at its own size or stretched to width x height.
   void piece(const AtlasPiece &piece, float x, float y);
@@ -137,15 +151,13 @@ private:
   PendingIcon pending_[kPendingIcons] = {};
   size_t pendingCount_ = 0;
   float alpha_ = 1.0F;
-  float scale_ = 1.0F;
-  float aboutX_ = 0.0F;
-  float aboutY_ = 0.0F;
+  ScreenScale placing_;
   // A place in the touch screen's pixels taken back by undoScale's.
   [[nodiscard]] float atX(float x) const {
-    return aboutX_ + (x - aboutX_) / scale_;
+    return placing_.undoX(x);
   }
   [[nodiscard]] float atY(float y) const {
-    return aboutY_ + (y - aboutY_) / scale_;
+    return placing_.undoY(y);
   }
   bool built_ = false;
   bool wanted_ = false;

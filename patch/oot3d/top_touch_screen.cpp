@@ -72,8 +72,6 @@ bool widened() {
   return fileSelectUp() || pauseUp();
 }
 
-
-
 // Which of The One Screen's passes is binding a viewport: Presentation_Target's binding of a
 // screen, or Presentation_DrawQueued's of a file select fade.
 enum class Binding : uint8_t { None, Target, Fade };
@@ -98,16 +96,17 @@ void touchProjection(void *camera, float *projection, const float *view) {
     constexpr float squeeze = kTouchWidth / kTopWidth;
     widenedProjection[kClipYOffset] += widenedProjection[kClipYScale] * kWideMargin * squeeze;
     widenedProjection[kClipYScale] *= squeeze;
-    // The single-screen Map tab draws the game's map smaller, inside its panel: the map's draws
+    // The single-screen Map tab draws the game's map scaled into its panel: the map's draws
     // are queued with the menus' own in the touch screen's layers, so every layer's projection is
     // scaled, and the menus' frame is placed back by as much (pause_menu.cpp drawMapMenu).
-    if (float scale = 1.0F, aboutX = 0.0F, aboutY = 0.0F; mapTabScale(scale, aboutX, aboutY)) {
+    if (ScreenScale placing; mapTabScale(placing)) {
       constexpr int kRow = 4;
       for (int row = 0; row < kRow; ++row) {
         float *line = widenedProjection + row * kRow;
-        line[3] += (line[0] * aboutX + line[1] * aboutY) * (1.0F - scale);
-        line[0] *= scale;
-        line[1] *= scale;
+        line[3] += line[0] * placing.aboutX * (1.0F - placing.across) +
+                   line[1] * placing.aboutY * (1.0F - placing.down);
+        line[0] *= placing.across;
+        line[1] *= placing.down;
       }
     }
     setMatricesGame(camera, widenedProjection, view);
