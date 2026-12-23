@@ -217,6 +217,11 @@ maintainer's:
   Those stay on the maintainer's machines.
 
 ### Seen (2026-12-23)
+- `v0.11.0` (commit f8b318a): the AppImage and the macOS zip from the tag's run (51379786112), the Windows zip
+  built here from the same commit before the tag; all three match their `.sha256`. Both games played from the
+  Windows zip under Wine, `first-run-appimage` on the Ally with the published AppImage; the macOS app has its
+  version and its microphone text, and was not started. The player's copy on the Ally updated, saves and
+  options unchanged.
 - `v0.10.0` (commit 97e786b): the AppImage and the macOS zip from the tag's run (51333858157), the
   Windows zip built here from the same commit; all three match their `.sha256`, and none names a home
   folder. The Windows zip under Wine, the AppImage's `first-run-appimage` on the Ally. The macOS
