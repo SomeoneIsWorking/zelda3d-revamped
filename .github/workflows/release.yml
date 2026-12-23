@@ -1,8 +1,10 @@
 # The Linux and macOS packages, built the way the maintainer builds them (`z3dmods package`), from
 # public sources only: no game data and no mod is fetched or needed. Started by hand it keeps them
-# as run artifacts; from a release tag it attaches them to that tag's release, skipping each one
-# the release already holds (a package published from the maintainer's build). The Windows
-# package is cross-built on the maintainer's Linux machine and attached from there (release skill).
+# as run artifacts; from a release tag it attaches them to that tag's draft release, skipping each
+# one the draft already holds (a package from the maintainer's build). The maintainer makes the draft
+# before the tag is pushed and publishes it once every file is there: one made or published here would
+# notify everyone who watches the repository. The Windows package is cross-built on the maintainer's
+# Linux machine and attached from there (release skill).
 name: release
 
 on:
@@ -26,6 +28,9 @@ jobs:
   published:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    # Drafts are shown to a token that may write alone.
+    permissions:
+      contents: write
     outputs:
       linux: ${{ steps.release.outputs.linux }}
       macos: ${{ steps.release.outputs.macos }}
@@ -36,7 +41,10 @@ jobs:
         run: |
           assets=""
           if [ "$GITHUB_REF_TYPE" = tag ]; then
-            assets=$(gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' || true)
+            if ! assets=$(gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name'); then
+              echo "::error::$GITHUB_REF_NAME has no release: make its draft, then run this again"
+              exit 1
+            fi
           fi
           for pair in linux=zelda3d-revamped-x86_64.AppImage macos=zelda3d-revamped-macos-arm64.zip; do
             held=false
@@ -165,10 +173,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release create "$GITHUB_REF_NAME" --verify-tag --title "Zelda3D: Revamped $GITHUB_REF_NAME" \
-                --notes-file "docs/releases/$GITHUB_REF_NAME.md"
-          fi
           shopt -s nullglob
           files=(package/*)
           if [ ${#files[@]} -gt 0 ]; then gh release upload "$GITHUB_REF_NAME" "${files[@]}"; fi

@@ -206,9 +206,13 @@ maintainer's:
 - `v0.1.0` was published from the maintainer's build: a clean worktree of the tagged commit,
   `z3dmods package`, then `gh release create`.
 - `.github/workflows/release.yml` runs the same `z3dmods package` on a hosted runner, started
-  by hand (the AppImage is the run's artifact) or by a `v*` tag (it attaches the AppImage to
-  the tag's release, making the release from the notes file when there is none; it builds
-  nothing when the release already holds an AppImage). `z3dmods sources` gives the runner the
+  by hand (the AppImage is the run's artifact) or by a `v*` tag (it attaches the AppImage and the
+  macOS zip to the tag's draft release and builds neither when the draft holds it; without a draft it
+  fails). It never makes or publishes a release, which would send everyone who watches the repository a
+  notice. The order: commit and tag locally, push the commit, `gh release create v<version> --draft
+  --title "Zelda3D: Revamped v<version>" --notes-file docs/releases/v<version>.md`, push the tag, attach
+  the Windows zip and its `.sha256`, and once all six files are there `gh release edit v<version>
+  --draft=false`. `z3dmods sources` gives the runner the
   checkouts at the revisions `sources.py` pins, so bump those to what a release's `SOURCE.txt`
   names. It needs no game data and no mod: a package is made of none. The runner's Ubuntu has
   ImageMagick 6, so it draws the glyphs with Fedora's in a container
