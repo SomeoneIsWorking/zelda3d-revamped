@@ -495,6 +495,7 @@ between the leaves. The ivy's darker tone is not a problem to them; the leaves a
   patch's tile). The user, 2026-12-09, of a first cut that filled the patch with the blurred colour
   between its painted leaves (near black, a dark slab in the cliff): it should look like the walls
   beside it.
+- It is made without a pack too, from the game's own paintings (0120).
 - The app (`vine_host.cpp`) selects it while the choice is Ivy, as it selects the tubes' variant
   for Custom: the switch stays live, no reinstall. The other three choices select what they did.
 - Every alpha-tested card has the room's geometry behind it (a ray against the card's normal into
