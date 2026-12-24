@@ -220,7 +220,8 @@ public:
     return mouseScale_;
   }
   // Whether an item is aimed in first person (mouse_aim.hpp): the left mouse button and RT then
-  // press the slot pressed last, which fires it, instead of the sword and the shield.
+  // press what took it out, which fires it, instead of the sword and the shield: its slot, or the
+  // sword button for what a form does with that (Deku Link's bubble).
   void aimItem(bool aimed) {
     itemAimed_ = aimed;
   }
@@ -292,8 +293,9 @@ private:
   // pads' in HostPad): what opened, closed or assigned means something else on the other side.
   PadMode readMode_ = PadMode::ByName;
   std::bitset<SDL_SCANCODE_COUNT> staleKeys_;
-  // The slot last pressed in play: the one that took out the item in hand.
-  std::optional<size_t> lastSlot_;
+  // The slot last pressed in play, none when the sword button was: what took out the item in hand.
+  std::optional<size_t> aimedBy_;
+  bool swordHeld_ = false;
 };
 
 } // namespace z3d::app

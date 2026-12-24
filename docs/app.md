@@ -171,8 +171,9 @@ hidden, the mouse is the stylus again. How it is exact:
   back starts at once.
 - An item aimed (`stateFlags1` has the decomp's `PLAYER_STATE1_ITEM_AIMED`, read through
   `"aim"`'s `state_flags` and `item_aimed`; clear in the plain look) makes `PadInput` send the
-  left mouse button and RT to the slot pressed last, the one that took the item out: its own
-  button fires it (OoT3D on the press, MM3D's bow when let go). The games' R does not fire
+  left mouse button and RT to what took the item out, whose own button fires it (OoT3D on the
+  press, MM3D's bow when let go): the slot pressed last, or the sword button when it was pressed after
+  any slot (Deku Link's bubble, Zora Link's fins; `z3dmods inputtest bubble-mm3d`, `fins-mm3d`). The games' R does not fire
   (`pol-fire-oot2`, `pol-fire-mm2`). In the plain look and the rest of play the left button is
   the sword. Seen in a window with real mouse clicks (`z3dmods inputtest fire`, `fire-mm3d`):
   the sword swings, slot 1 aims the Slingshot or the bow, two clicks take the count from 20 to

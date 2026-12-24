@@ -469,11 +469,12 @@ MM3D_ITEMS = ("BOW", "BOMB")
 
 
 def _mm3d_slots_file(cfg: Config, user: Path, out: Path, notebook: bool = False, maps: bool = False,
-                     aimed_on_y: bool = False) -> None:
+                     aimed_on_y: bool = False, form: str = "") -> None:
     """File 1 at South Clock Town's owl statue with the ocarina, a bow, bombs, an empty bottle,
     the Bunny Hood, every song, with `notebook` the Bombers' Notebook, with `maps` every
     region's and scene's map and with `aimed_on_y` the bow on the game's Y and so on slot 1 (the patch's
-    slots are made again from the game's buttons), written by the game's own save there."""
+    slots are made again from the game's buttons), with `form` as that
+    PLAYER_FORM_ with a full magic meter, written by the game's own save there."""
     d = symbols.load(cfg.repo, "mm3d")
     save = symbols.global_(d, "gCommonData") + symbols.offset(d, "CommonData.save")
     items = save + symbols.offset(d, "SaveData.items")
@@ -497,6 +498,10 @@ def _mm3d_slots_file(cfg: Config, user: Path, out: Path, notebook: bool = False,
         # Every scene's map, as Tingle's maps show them: the minimap in play.
         scenes = save + symbols.offset(d, 'SaveData.scenesVisible')
         script.insert(-1, f"poke:{scenes:#x},{'ff' * 4 * d.define('SCENES_VISIBLE_WORDS')}")
+    if form:
+        script[-1:-1] = [f"poke:{save + symbols.offset(d, 'SaveData.playerForm'):#x},{d.define(f'PLAYER_FORM_{form}'):02x}",
+                         f"poke:{save + symbols.offset(d, 'SaveData.magicAcquired'):#x},01",
+                         f"poke:{save + symbols.offset(d, 'SaveData.magic'):#x},30"]
     if aimed_on_y:
         equipment = save + symbols.offset(d, "SaveData.equipment")
         button_slots = equipment + symbols.offset(d, "EquipmentData.buttonSlots")
@@ -1233,6 +1238,31 @@ def _fire_mm3d(session: Session, pad: Gamepad) -> None:
     session.mouse_button("sword")
     session.wait(0.3)
     session.shot("sword-again")
+
+
+def _bubble_mm3d(session: Session, pad: Gamepad) -> None:
+    """MM3D as Deku Link the button held blows up a bubble and let go sends it, as Zora Link it aims the fins and throws
+    them: the left mouse button, then after a slot was pressed too, then the pad's X."""
+    _mm3d_file_1(session)
+    session.shot("play")
+
+    def bubble(name: str, hold: Callable[[bool], None]) -> None:
+        hold(True)
+        session.wait(0.8)
+        session.shot(f"{name}-held")
+        session.wait(1.2)
+        session.shot(f"{name}-grown")
+        hold(False)
+        session.wait(0.3)
+        session.shot(f"{name}-sent")
+        session.wait(2)
+        session.shot(f"{name}-after")
+
+    bubble("mouse", lambda down: session.mouse_held("sword", down))
+    session.key("slot", "1")
+    session.wait(1.5)
+    bubble("mouse-after-slot", lambda down: session.mouse_held("sword", down))
+    bubble("pad", lambda down: pad.hold("x", down))
 
 
 def _setup_refused(session: Session, pad: Gamepad) -> None:
@@ -2428,7 +2458,7 @@ DIRECT = {"display-gone": _display_gone, "display-gone-mm3d": _display_gone, "di
           "hum-mm3d": lambda session, pad: _hum(session, pad, _mm3d_file_1), "options-mm3d": _options_mm3d, "name-mm3d": _name_mm3d, "oot3d": _oot3d, "mm3d": _mm3d, "verbs-mm3d": _verbs_mm3d, "map-first-mm3d": _map_first_mm3d, "gaps": _gaps, "notebook-mm3d": _notebook_mm3d, "map-zoom-mm3d": _map_zoom_mm3d, "masks-mm3d": _masks_mm3d, "autosave-mm3d": _mm3d_reload, "camera": _camera, "camera-mm3d": _camera_mm3d, "hotswap": _hotswap, "slots": _slots, "slots-small": _slots,
           "slots-mm3d": _slots_mm3d, "slots-mm3d-small": _slots_mm3d, "aim": _aim, "view-hold": _view_hold, "shield-key": _shield_key, "aim-mm3d": _aim_mm3d,
           "aim-fast": _aim_fast, "camera-fast": _camera_fast, "camera-mq": _camera, "fire": _fire,
-          "fire-mm3d": _fire_mm3d, "interp": lambda session, pad: _interp(session, "on", _oot3d_file_1),
+          "fire-mm3d": _fire_mm3d, "bubble-mm3d": _bubble_mm3d, "fins-mm3d": _bubble_mm3d, "interp": lambda session, pad: _interp(session, "on", _oot3d_file_1),
           "interp-off": lambda session, pad: _interp(session, "off", _oot3d_file_1),
           "interp-mm3d": lambda session, pad: _interp(session, "on", _mm3d_file_1),
           "interp-textures": lambda session, pad: _interp_textures(session, _oot3d_file_1, 4),
@@ -2455,7 +2485,7 @@ DIRECT = {"display-gone": _display_gone, "display-gone-mm3d": _display_gone, "di
 DIRECT_GAME = {"display-gone": "oot3d", "display-gone-mm3d": "mm3d", "display-gone-wayland": "oot3d", "hum": "oot3d", "hum-mm3d": "mm3d", "options-mm3d": "mm3d", "name-mm3d": "mm3d", "hotswap": "mm3d", "slots": "oot3d", "slots-small": "oot3d", "slots-mm3d": "mm3d", "slots-mm3d-small": "mm3d",
                "aim": "oot3d", "view-hold": "oot3d", "shield-key": "oot3d", "aim-mm3d": "mm3d", "verbs-mm3d": "mm3d", "map-first-mm3d": "mm3d", "gaps": "oot3d", "notebook-mm3d": "mm3d", "map-zoom-mm3d": "mm3d", "masks-mm3d": "mm3d",
                "autosave-mm3d": "mm3d", "camera": "oot3d", "camera-mm3d": "mm3d", "aim-fast": "oot3d",
-               "camera-fast": "oot3d", "camera-mq": "oot3d", "fire": "oot3d", "fire-mm3d": "mm3d",
+               "camera-fast": "oot3d", "camera-mq": "oot3d", "fire": "oot3d", "fire-mm3d": "mm3d", "bubble-mm3d": "mm3d", "fins-mm3d": "mm3d",
                "interp": "oot3d", "interp-off": "oot3d", "interp-mm3d": "mm3d", "interp-textures": "oot3d",
                "interp-textures-mm3d": "mm3d", "interp-turn": "oot3d", "interp-turn-mm3d": "mm3d", "aim-smooth": "oot3d", "aim-stick": "oot3d", "aim-stick-mm3d": "mm3d", "report": "oot3d", "settings": "oot3d", "file-fade": "oot3d", "pause-wide": "oot3d", "files-mm3d": "mm3d",
                "menus-keys": "oot3d", "menus-mm3d": "mm3d", "menus-old-mm3d": "mm3d", "interp-scenes": "oot3d", "interp-scenes-mm3d": "mm3d", "debug": "oot3d", "debug-mm3d": "mm3d"}
@@ -2490,6 +2520,8 @@ PREPARE = {"hum": _hummed(_oot3d_slots_file), "hum-mm3d": _hummed(_mm3d_slots_fi
            "camera-mq": lambda cfg, user, out: _oot3d_slots_file(cfg, user, out, master_quest=True),
            "fire": lambda cfg, user, out: _oot3d_slots_file(cfg, user, out, aimed_on_y=True),
            "fire-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, aimed_on_y=True),
+           "bubble-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, form="DEKU"),
+           "fins-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, form="ZORA"),
            "interp-off": lambda cfg, user, out: _store_options(cfg, user, "oot3d", {"frame_interpolation": 0}),
            "interp-mm3d": _mm3d_slots_file, "interp-textures-mm3d": _mm3d_slots_file, "interp-turn-mm3d": _mm3d_slots_file,
            "aim-smooth": lambda cfg, user, out: _oot3d_slots_file(cfg, user, out, aimed_on_y=True),

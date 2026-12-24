@@ -454,7 +454,9 @@ void PadInput::readHost() {
   uint16_t slots = 0;
   // The left mouse button or RT while an item is aimed.
   bool fire = false;
+  bool sword = false;
   const auto press = [&](Verb verb) {
+    sword = sword || verb == Verb::Sword;
     // A screen that assigns slots closes on the input that opened it.
     const bool leaves = mode_ == PadMode::Assign && verb == Verb::ItemScreen;
     held |= leaves ? game_->leave : game_->buttons[static_cast<size_t>(verb)];
@@ -629,15 +631,24 @@ void PadInput::readHost() {
   for (bool MenuPad::*held : {&MenuPad::left, &MenuPad::right, &MenuPad::up, &MenuPad::down}) {
     menu.*held = menu.*held || padMenu.*held;
   }
+  if (mode_ == PadMode::Play) {
+    if (sword && !swordHeld_ && !itemAimed_) {
+      aimedBy_.reset();
+    }
+    // What the sword button aims stays its own: a slot pressed meanwhile takes out nothing.
+    if (const uint16_t pressed = slots & static_cast<uint16_t>(~slots_);
+        pressed != 0 && (!itemAimed_ || aimedBy_)) {
+      aimedBy_ = static_cast<size_t>(std::countr_zero(pressed));
+    }
+  }
+  swordHeld_ = sword;
+  if (fire && aimedBy_) {
+    slots |= static_cast<uint16_t>(1U << *aimedBy_);
+  } else if (fire) {
+    held |= game_->buttons[static_cast<size_t>(Verb::Sword)];
+  }
   for (size_t i = 0; i < state.buttons.size(); ++i) {
     state.buttons[i] = ((held >> i) & 1U) != 0;
-  }
-  if (const uint16_t pressed = slots & static_cast<uint16_t>(~slots_);
-      mode_ == PadMode::Play && pressed != 0) {
-    lastSlot_ = static_cast<size_t>(std::countr_zero(pressed));
-  }
-  if (fire && lastSlot_) {
-    slots |= static_cast<uint16_t>(1U << *lastSlot_);
   }
   gameHeld_ = held != 0 || slots != 0;
   if (mode_ == PadMode::None) {
