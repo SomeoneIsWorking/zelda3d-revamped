@@ -112,11 +112,13 @@ CameraTrack::inputs(float t, const std::optional<Moved> &player) const {
       to.camera == 0 || passedDoor(from, to) || newShot(from, to) || readGroup(from, to)) {
     return std::nullopt;
   }
-  const auto [eye, at] =
+  const auto [eye, at, up] =
       from.drawn && to.drawn && player
-          ? blendCarried({from.cameraEye, from.cameraAt}, {to.cameraEye, to.cameraAt}, *player, t)
+          ? blendCarried({from.cameraEye, from.cameraAt, from.viewUp},
+                         {to.cameraEye, to.cameraAt, to.viewUp}, *player, t)
           : Look{.eye = blendOrbit(from.cameraAt, from.cameraEye, to.cameraAt, to.cameraEye, t),
-                 .at = lerp(from.cameraAt, to.cameraAt, t)};
+                 .at = lerp(from.cameraAt, to.cameraAt, t),
+                 .up = lerp(from.viewUp, to.viewUp, t)};
   // The unshaken points between the ticks, shaken by the newer tick's quake offset.
   Vec3 viewEye = eye;
   Vec3 viewAt = at;
@@ -127,7 +129,7 @@ CameraTrack::inputs(float t, const std::optional<Moved> &player) const {
   std::vector<Core::SectionReplay::Input> out{
       replayInput(to.play + addresses_.viewEye, viewEye),
       replayInput(to.play + addresses_.viewAt, viewAt),
-      replayInput(to.play + addresses_.viewUp, normalized(lerp(from.viewUp, to.viewUp, t))),
+      replayInput(to.play + addresses_.viewUp, normalized(up)),
       replayInput(to.play + addresses_.viewFovy, lerp(from.fovy, to.fovy, t)),
       replayInput(to.camera + addresses_.cameraEye, eye),
       replayInput(to.camera + addresses_.cameraAt, at),

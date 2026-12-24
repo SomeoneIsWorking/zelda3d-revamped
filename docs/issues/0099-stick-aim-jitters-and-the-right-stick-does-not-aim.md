@@ -107,6 +107,16 @@ degrees a tick, 0.02 in one of 6), with about 5.5 units between it and the eye.
 player: it turns with the look's yaw about where he stands and with its pitch about the joint the two ticks' eyes give (`blendCarried`,
 app/src/motion_blend.hpp).
 
-**Seen.** The same 99 turns through the new code: 0.001 units at most. Both games take the same way.
+The picture's up turns with it: blended straight it tilted the in-between by 0.17 degrees in a turn of 10 degrees sideways and 4 up a tick,
+0.32 in one of 25 and 3.
 
-Not seen yet: in the window, and on the Mac.
+**Seen.** The same 99 turns through the new code: 0.001 units at most. In the running game (harness, Ally, OoT3D, the same fast mouse
+turns, 204 presents 800 wide) the Slingshot's red tip against the middle of its places in the presents before and after:
+
+| | Middle | Nine in ten under | Most |
+|---|---|---|---|
+| Before | 0.98 px | 1.85 px | 7.48 px |
+| Eye on the arc | 0.11 px | 0.47 px | 1.01 px |
+| Up turned too | TBD | TBD | TBD |
+
+Both games take the same way. Not seen yet: the Mac; the hookshot, the boomerang and OoT3D's bow.
