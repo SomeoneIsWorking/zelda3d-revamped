@@ -197,7 +197,10 @@ cuts.
   it to the joints, so an in-between drew the arm with the newer tick's pitch against a view half
   way: 2.8 pixels to and fro on every present at 0.6 degrees a tick (800 wide). The actor track's
   `limbs` blends this turn and the head's for the player's id; 0.08 pixels at twice that turn
-  (issue 0099, `inputtest aim-stick`).
+  (issue 0099, `inputtest aim-stick`). The player's focus is taken as the draw left it where the draw
+  ran the camera again: his draw moves it to his head and shows his whole body unless it is close
+  before the view's eye, so a focus a tick older than the view drew another arm in every in-between
+  of a fast turn (`inputtest aim-turns`).
 - Step 4, declared cuts. Shipwright declares two camera cuts: `Camera_Special9` when the door
   timer runs out and `animState` goes 1 to 2 (the eye jumps to the door's far side), and
   `Camera_SetCSParams`. Door cut: built. A door within a scene (the Fire Temple lobby's left door,

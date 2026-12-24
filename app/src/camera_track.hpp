@@ -99,6 +99,10 @@ public:
   // Takes the tick's camera from the memory the section started from, or, where its draw ran the
   // camera again, from the memory the real section left.
   void sample(Core::SectionReplay &replay, const Emulator &emulator);
+  // Whether the draw of the tick sampled last ran the camera again.
+  [[nodiscard]] bool cameraDrawn() const {
+    return current_ && current_->drawn;
+  }
   // The view's inputs a fraction `t` of the way from the previous tick to this one, or nothing at
   // a cut: no previous tick, another play state or camera, or a play state started again (its
   // frame count not one on from the previous tick's: a scene change, warp or respawn), or, where
@@ -120,6 +124,8 @@ private:
     // The active camera's function index, and its animState.
     int16_t function = -1;
     int16_t animState = 0;
+    // The draw ran the camera again, and the view and camera are the ones it left.
+    bool drawn = false;
     uint16_t cutsceneEyeShot = 0;
     uint16_t cutsceneAtShot = 0;
     int32_t cutsceneShot = 0;

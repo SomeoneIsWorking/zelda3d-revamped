@@ -378,7 +378,7 @@ void FrameInterpolation::interpolate(Core::SectionReplay &replay, Section &secti
     section.camera->sample(replay, emulator_);
   }
   if (section.actors) {
-    section.actors->sample(replay);
+    section.actors->sample(replay, emulator_, section.camera && section.camera->cameraDrawn());
   }
   if (section.skeletons) {
     section.skeletons->sample(replay);

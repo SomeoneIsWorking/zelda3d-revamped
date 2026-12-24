@@ -2335,6 +2335,40 @@ def _aim_stick(session: Session, pad: Gamepad, game: str, file_1: Callable[[Sess
         _steady(session, f"item in hand, {side} stick up", [y for _, y in picture_shift.shifts(shown, item)], False)
 
 
+# Fast turns of an aimed item, (x, y) counts a move and how many moves: up, down over the whole
+# pitch, each way round and both at once. One move a game tick or so.
+FAST_AIM = ((0, -60, 8), (0, 60, 16), (0, -60, 8), (300, 0, 12), (-300, 0, 12), (200, -80, 8), (-200, 80, 14),
+            (200, -80, 8), (500, 0, 8), (-500, 60, 8))
+FAST_AIM_EVERY = 0.033
+# The item and the arm that holds it, and how much further a present may be from both its
+# neighbours there than they are from each other, in levels of 255: the turning view stays under 7,
+# another arm is above 20.
+HELD_PART = (0.15, 0.40, 0.75, 0.98)
+ODD_PRESENT = 15.0
+
+
+def _aim_turns_fast(session: Session, file_1: Callable[[Session], None]) -> None:
+    """Every present recorded (--record): the mouse turns an aimed item fast every way, and no
+    present shows it or the arm that holds it otherwise than the presents beside it do."""
+    session.expect("frame interpolation on", 60)
+    file_1(session)
+    session.key("slot", "0")
+    session.expect("mouse aim:")
+    session.wait(1.5)
+    first = len(_presents(session))
+    for x, y, moves in FAST_AIM:
+        for _ in range(moves):
+            session.mouse(x, y)
+            time.sleep(FAST_AIM_EVERY)
+    shown = _presents(session)[first:-IN_WRITING]
+    odd = picture_shift.odd_ones(shown, HELD_PART)
+    with (session.out / "odd.txt").open("w") as kept:
+        kept.writelines(f"{frame.name} {by:.1f}\n" for frame, by in zip(shown[1:-1], odd, strict=True))
+    wrong = [frame.name for frame, by in zip(shown[1:-1], odd, strict=True) if by > ODD_PRESENT]
+    if len(shown) < 100 or wrong:
+        raise RuntimeError(f"{len(wrong)} of {len(shown)} presents show another arm: {' '.join(wrong[:8])} (odd.txt)")
+
+
 # Routes through several scenes (tools/z3dmods/routes/): the circle pad a harness walk held from the
 # scenario's File 1, [x, y, seconds] each ([0, 0, s] a wait), and ["mouse", dx, seconds] turns.
 ROUTES = Path(__file__).parent / "routes"
@@ -2536,6 +2570,8 @@ DIRECT = {"display-gone": _display_gone, "display-gone-mm3d": _display_gone, "di
           "interp-textures-mm3d": lambda session, pad: _interp_textures(session, _mm3d_file_1, 6),
           "interp-turn": lambda session, pad: _interp_turn(session, _oot3d_file_1),
           "aim-smooth": lambda session, pad: _aim_smooth(session, _oot3d_file_1),
+          "aim-turns": lambda session, pad: _aim_turns_fast(session, _oot3d_file_1),
+          "aim-turns-mm3d": lambda session, pad: _aim_turns_fast(session, _mm3d_file_1),
           "aim-stick": lambda session, pad: _aim_stick(session, pad, "oot3d", _oot3d_file_1),
           "aim-stick-mm3d": lambda session, pad: _aim_stick(session, pad, "mm3d", _mm3d_file_1),
           "report": _report,
@@ -2559,7 +2595,8 @@ DIRECT_GAME = {"achievements-mm3d": "mm3d", "display-gone": "oot3d", "display-go
                "autosave-mm3d": "mm3d", "camera": "oot3d", "camera-mm3d": "mm3d", "aim-fast": "oot3d",
                "camera-fast": "oot3d", "camera-mq": "oot3d", "fire": "oot3d", "fire-mm3d": "mm3d", "bubble-mm3d": "mm3d", "fins-mm3d": "mm3d",
                "interp": "oot3d", "interp-off": "oot3d", "interp-mm3d": "mm3d", "interp-textures": "oot3d",
-               "interp-textures-mm3d": "mm3d", "interp-turn": "oot3d", "interp-turn-mm3d": "mm3d", "aim-smooth": "oot3d", "aim-stick": "oot3d", "aim-stick-mm3d": "mm3d", "report": "oot3d", "settings": "oot3d", "file-fade": "oot3d", "pause-wide": "oot3d", "files-mm3d": "mm3d",
+               "interp-textures-mm3d": "mm3d", "interp-turn": "oot3d", "interp-turn-mm3d": "mm3d", "aim-smooth": "oot3d", "aim-turns": "oot3d",
+               "aim-turns-mm3d": "mm3d", "aim-stick": "oot3d", "aim-stick-mm3d": "mm3d", "report": "oot3d", "settings": "oot3d", "file-fade": "oot3d", "pause-wide": "oot3d", "files-mm3d": "mm3d",
                "menus-keys": "oot3d", "menus-mm3d": "mm3d", "menus-old-mm3d": "mm3d", "interp-scenes": "oot3d", "interp-scenes-mm3d": "mm3d", "debug": "oot3d", "debug-mm3d": "mm3d"}
 # The direct scenarios that record every present into presents/ (app --record).
 # Scenarios that judge states by log lines and shots alone, not by how far the game ran in a time:
@@ -2568,7 +2605,8 @@ UNPACED = ("achievements", "achievements-mm3d", "report", "settings", "options",
            "setup-different-mod", "setup-missing-mod", "setup-wrong-dump", "first-run", "hotswap",
            "oot3d", "mm3d", "pause-wide", "menus-keys", "menus-mm3d", "menus-old-mm3d",
            "notebook-mm3d")
-RECORDED = ("interp-textures", "interp-textures-mm3d", "interp-turn", "interp-turn-mm3d", "aim-smooth", "aim-stick", "aim-stick-mm3d", "interp-scenes",
+RECORDED = ("interp-textures", "interp-textures-mm3d", "interp-turn", "interp-turn-mm3d", "aim-smooth", "aim-turns",
+            "aim-turns-mm3d", "aim-stick", "aim-stick-mm3d", "interp-scenes",
             "interp-scenes-mm3d")
 # The scenarios whose window is on Wayland.
 WAYLAND = ("display-gone-wayland",)
@@ -2599,6 +2637,8 @@ PREPARE = {"achievements": _achieved,
            "interp-off": lambda cfg, user, out: _store_options(cfg, user, "oot3d", {"frame_interpolation": 0}),
            "interp-mm3d": _mm3d_slots_file, "interp-textures-mm3d": _mm3d_slots_file, "interp-turn-mm3d": _mm3d_slots_file,
            "aim-smooth": lambda cfg, user, out: _oot3d_slots_file(cfg, user, out, aimed_on_y=True),
+           "aim-turns": lambda cfg, user, out: _oot3d_slots_file(cfg, user, out, aimed_on_y=True),
+           "aim-turns-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, aimed_on_y=True),
            "aim-stick": lambda cfg, user, out: _oot3d_slots_file(cfg, user, out, aimed_on_y=True),
            "aim-stick-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, aimed_on_y=True),
            "interp-scenes-mm3d": _mm3d_slots_file,

@@ -10,7 +10,7 @@ constexpr uint32_t kMaxActors = 0x400;
 
 } // namespace
 
-void ActorTrack::sample(Core::SectionReplay &replay) {
+void ActorTrack::sample(Core::SectionReplay &replay, const Emulator &emulator, bool cameraDrawn) {
   const auto play = readStart<uint32_t>(replay, addresses_.play);
   previous_ = play == play_ ? std::move(current_) : decltype(previous_){};
   current_.clear();
@@ -37,6 +37,10 @@ void ActorTrack::sample(Core::SectionReplay &replay) {
       if (addresses_.limbs && sample.id == addresses_.limbs->id) {
         sample.headRotation = readStart<Vec3s>(replay, actor + addresses_.limbs->head);
         sample.upperRotation = readStart<Vec3s>(replay, actor + addresses_.limbs->upper);
+        if (cameraDrawn) {
+          sample.focusPosition = readEnd<Vec3>(emulator, actor + addresses_.focusPosition)
+                                     .value_or(sample.focusPosition);
+        }
       }
       current_[actor] = sample;
     }
