@@ -2,7 +2,7 @@
 but the desktop's own libraries (docs/plans/packed-app.md).
 
     zelda3d-revamped    the app, which finds the rest beside itself (app/src/package_files.hpp)
-    AppRun, zelda3d-revamped.desktop, zelda3d-revamped.svg
+    AppRun, zelda3d-revamped.desktop, zelda3d-revamped.svg, .DirIcon, usr/share/metainfo/
                         what makes the folder an AppDir; `appimage` packs it into one file
     lib/                every library the app links but the C and C++ runtimes, built in a container
                         of an older distribution (build_container.py)
@@ -30,6 +30,7 @@ from z3dmods import (
     app,
     build_container,
     config,
+    glyphs,
     kit,
     launcher_file,
     play,
@@ -42,6 +43,8 @@ from z3dmods.config import Config
 # stand in for. Every other one it links comes along (the font, text and image libraries with
 # what they need). Vulkan is not linked: the core opens the desktop's loader.
 DESKTOP_LIBRARIES = ("linux-vdso", "ld-linux", "libc.", "libm.", "libgcc_s", "libstdc++")
+# What software catalogs read of the app (AppStream).
+METAINFO = Path("packaging") / f"{config.PRODUCT}.metainfo.xml"
 APPIMAGE = f"{config.PRODUCT}-x86_64.AppImage"
 SOURCE = """z3d links Azahar's core (GPL-2.0-or-later), so this build as a whole is under the GPL
 (licenses/azahar/license.txt). The project's files are MIT (LICENSE). The build's source, each at the commit
@@ -51,7 +54,7 @@ this build was made from:
 azahar is the core, with its submodules; lucent, setup-ui, bug-report, self-update, RmlUi and RecompAchievements are built into the app;
 port-assets is assets/ and what kit/prebuilt/glyphs/ is drawn from.
 lib/ holds SDL3, SDL3_ttf and SDL3_image built from the release tarballs that
-packaging/Containerfile names, and Ubuntu 24.04's own builds of the rest (apt source <package>).
+packaging/Containerfile names, and Ubuntu 22.04's own builds of the rest (apt source <package>).
 """
 LICENSES = """The licences of what this package holds that is not ours.
 
@@ -63,7 +66,7 @@ RecompAchievements/ built into the app: RecompLauncher's own licence, which lets
                     under the game's; rcheevos.txt and cjson.txt (MIT) are what it carries
 SDL3/, SDL3_ttf/, SDL3_image/
                     lib/libSDL3*.so
-ubuntu/<package>    the other libraries in lib/, each Ubuntu 24.04 package's copyright file
+ubuntu/<package>    the other libraries in lib/, each Ubuntu 22.04 package's copyright file
 appimage-runtime    the AppImage's own first bytes: github.com/AppImage/type2-runtime
                     (MIT), release {runtime}
 assets/LICENSE      port-assets' glyphs (MIT), which kit/prebuilt/glyphs/ is drawn from
@@ -262,8 +265,13 @@ def build(cfg: Config, out: Path) -> Path:
     check_updates(cfg, program)
     core = next(app.core_prefix(cfg, build_container.BUILDER).glob("lib*/libazahar_core.so"))
     _libraries(cfg, program, core, out / "lib", out / "licenses")
-    # What makes the folder an AppDir: its entry point, desktop entry and icon.
+    # What makes the folder an AppDir: its entry point, desktop entry and icon, and the icon as the
+    # picture file managers and AppImage catalogs read.
     (out / "AppRun").symlink_to(program.name)
+    glyphs.draw(cfg.repo / "app" / "icon" / "z3d.svg", out / ".DirIcon", 256)
+    metainfo = out / "usr" / "share" / "metainfo"
+    metainfo.mkdir(parents=True)
+    shutil.copy2(cfg.repo / METAINFO, metainfo)
     (out / f"{play.DESKTOP_ID}.desktop").write_text(shortcut.desktop_entry(program.name))
     app_contents(cfg, out)
     _check_floor(out)

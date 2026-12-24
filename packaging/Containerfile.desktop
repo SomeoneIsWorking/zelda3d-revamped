@@ -2,7 +2,7 @@
 # starts the AppImage there (tools/z3dmods/desktop_container.py): the build container's base
 # with what a desktop has and the package leaves to it (a Vulkan driver, the X11 and Wayland
 # client libraries, the C++ runtime) and nothing of ours.
-FROM docker.io/library/ubuntu:24.04@sha256:534baea6a22c03a63003dbc8dbe78fe34bc0d7e595d9a9dc9834884ff530eb55
+FROM mirror.gcr.io/library/ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
 
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
