@@ -25,5 +25,8 @@ hidden, and the HUD comes back later than Link can move: a tap in between was pl
   (`patch/*/hud.toml`). At the title and the credits it is as before.
 - A tap still counting ends when its button goes away (`app/src/touch_controls.cpp`).
 
-`inputtest touch-skip` and `touch-skip-mm3d` warp to a place with an arrival cutscene, tap Skip every 0.2 s from its
-start until well into play, and fail when a screen opens.
+`inputtest touch-skip` and `touch-skip-mm3d` warp to a place with an arrival cutscene, tap Skip about 12 times a
+second from its first frame until play, and fail when Skip never comes up or a screen opens.
+
+Not reproduced: on Fedora the build from before the fix passed them too (OoT3D five times, MM3D once). Its log shows Skip
+up for 0.1 s after OoT3D's screen was already play's, in MM3D for 1.4 s. To be seen on the phone.

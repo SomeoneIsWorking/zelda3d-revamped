@@ -6,7 +6,7 @@ symptom: "BACK drawn as a cut-off corner button 40 pixels in from the left, over
 state_items: S018
 tags: oot3d,file-select,menus
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # OoT3D: a dialog's BACK stands away from the corner
@@ -25,4 +25,9 @@ begins 4 pixels in from the touch screen's edge, and a touch left of that screen
 `screenTouch` (app/src/game_screens.cpp) now keeps a touch 6 pixels inside the edges. Input test `touch` presses
 BACK at the corners of its picture.
 
-The dialog's box also shows two thin lines where its slices meet; not looked into yet.
+## The thin lines in the panels
+
+The dialog's box shows a thin light line where its slices meet, and so do file select's panels (reported again 2026-12-25 from the
+Mac, about 2000x1200). As in issue 0060: a panel is an end, a one-texel middle stretched and the end again, and the ends' cells
+are read up to their edge, where filtering takes in the art beside them. `trimJoins` (patch/oot3d/menu_quads.cpp) takes half a texel
+off each cell where it meets another, in all of both screens' quads.

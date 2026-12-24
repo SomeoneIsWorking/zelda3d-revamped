@@ -2941,6 +2941,7 @@ def _touch_ocarina(session: Session, pad: Gamepad, game: str) -> None:
 
 # How often Skip is tapped, for how long at most, and how long play is then looked at.
 SKIP_EVERY = 0.03
+SKIP_LOOKS_EVERY = 1.0
 SKIP_SPAM_SECONDS = 40
 SKIP_SETTLES = 3
 
@@ -2967,7 +2968,7 @@ def _touch_skip(session: Session, pad: Gamepad, game: str) -> None:
             break
         # The app shows the buttons outside play for a while after a touch.
         fingers.tap(*(skip or (0.5, 0.3)), 0.05)
-        time.sleep(SKIP_EVERY)
+        time.sleep(SKIP_EVERY if skip else SKIP_LOOKS_EVERY)
     if skip is None:
         raise RuntimeError(f"no Skip came up on the way to {place}")
     session.shot("skipped")

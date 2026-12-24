@@ -41,4 +41,9 @@ struct QuadPlacing {
 void placeQuads(uintptr_t batch, const QuadTables &tables, QuadRange quads,
                 const QuadPlacing &placing);
 
+// Trims the cells of `count` quads of `batch`, whose cells `uvs` holds, by half a texel at each
+// side where another quad of the same row and height begins or ends: drawn larger than on the 3DS,
+// a cell read up to its edge takes in the art beside it, a line at each join (issue 0060, 0112).
+void trimJoins(uintptr_t batch, const QuadTables &tables, const QuadTables &uvs, uint32_t count);
+
 } // namespace z3dmods::oot3d
