@@ -90,7 +90,8 @@
   - `options_menu`: one game's options screen, its categories down the left, on the picker and over a game.
   - `keyboard_applet`, `keyboard_screen`: the console's software keyboard held for the player, and the screen that asks for the text (a file's name), typed or picked from a grid of keys.
   - `debug_tools`: the options' Debug category over a running game: the warp's places and times from the manifest asked of the patch through the link block, and one saved emulator state a game.
-  - `achievements`: the game's achievements (`patch/<game>/achievements.toml`): watched on its memory every frame, earned when their conditions turn true in play, kept in the player's folder.
+  - `achievements`: a running game watched for its achievements every frame: earned when their conditions turn true in play.
+  - `achievement_book`: the games' lists (`patch/<game>/achievements.toml`), what the player has earned of them, and openSU's file.
   - `guest_value`: values in the game's memory and conditions on them, as the manifest's tables name them; the HUD and the achievements read through it.
   - `title_picker`: the in-window title picker, an item for each game side by side (menu canvas), pad and click.
   - `title_item`: the picker's turning item, its model from the player's dump, drawn with the SDL renderer.

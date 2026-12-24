@@ -13,6 +13,7 @@ playing = [
 id = "mm3d.magic"
 title = "Whole Again, Mostly"
 text = "Receive magic from the Great Fairy."
+art = 20
 points = 5
 when = [{ at = ["gCommonData", "CommonData.save", "SaveData.magicAcquired"], bytes = 1, least = 1 }]
 
@@ -20,6 +21,7 @@ when = [{ at = ["gCommonData", "CommonData.save", "SaveData.magicAcquired"], byt
 id = "mm3d.notebook"
 title = "Everyone's Business"
 text = "Join the Bombers and get their notebook."
+art = 109
 points = 5
 when = [{ at = ["gCommonData", "CommonData.save", "SaveData.questItems"], bytes = 4, bit = "QUEST_BOMBERS_NOTEBOOK" }]
 
@@ -27,6 +29,7 @@ when = [{ at = ["gCommonData", "CommonData.save", "SaveData.questItems"], bytes 
 id = "mm3d.fourth-heart"
 title = "Four Hearts, Three Days"
 text = "Carry a fourth heart."
+art = 111
 points = 5
 when = [{ at = ["gCommonData", "CommonData.save", "SaveData.healthCapacity"], bytes = 2, least = 0x40 }]
 
@@ -34,6 +37,7 @@ when = [{ at = ["gCommonData", "CommonData.save", "SaveData.healthCapacity"], by
 id = "mm3d.bunny-hood"
 title = "March, Little Ones"
 text = "Get the Bunny Hood."
+art = "ITEM_MASK_BUNNY"
 points = 10
 when = [{ at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_BUNNY"], bytes = 1, equals = "ITEM_MASK_BUNNY" }]
 
@@ -41,5 +45,6 @@ when = [{ at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_B
 id = "mm3d.double-magic"
 title = "Twice the Trick"
 text = "Have the magic meter doubled."
+art = 21
 points = 10
 when = [{ at = ["gCommonData", "CommonData.save", "SaveData.doubleMagicAcquired"], bytes = 1, least = 1 }]

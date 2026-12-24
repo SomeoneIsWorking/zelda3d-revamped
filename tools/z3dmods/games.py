@@ -193,9 +193,12 @@ def _achievements(repo: Path, game: str, d: symbols.Decomp) -> dict[str, object]
         seen.add(name)
         if not entry.get("title") or not entry.get("text") or not entry.get("when"):
             raise SystemExit(f"{path}: {name} wants a title, a text and when")
+        if not isinstance(entry.get("art"), (int, str)):
+            raise SystemExit(f"{path}: {name} wants the game's art: an item, its number or an icon's name")
+        entry["art"] = str(d.define(entry["art"]) if entry["art"] in d.defines else entry["art"])
         if entry.get("points") not in ACHIEVEMENT_POINTS or entry.get("kind", "story") not in ACHIEVEMENT_KINDS:
             raise SystemExit(f"{path}: {name} has points {entry.get('points')}, kind {entry.get('kind')}")
-    return {"playing": _resolved(d, table["playing"]), "list": _resolved(d, table["achievement"])}
+    return {"game": game, "icons": HUD_ICONS, "playing": _resolved(d, table["playing"]), "list": _resolved(d, table["achievement"])}
 
 
 def _aim(repo: Path, game: str, d: symbols.Decomp) -> dict[str, int]:

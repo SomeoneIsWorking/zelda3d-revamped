@@ -1,16 +1,14 @@
-// The achievements of a game (docs/plans/0109-achievements.md): a list in its z3d-options.json
-// (from patch/<game>/achievements.toml), each with conditions on the game's own memory. One is
-// earned when its conditions turn true in play. What a loaded file already has is kept as had
-// earlier, with no time. Kept for all of a game's files together.
+// Watches a running game for its achievements (docs/plans/0109-achievements.md): each has
+// conditions on the game's own memory, and is earned when they turn true in play. What a loaded
+// file already has is kept as had earlier, with no time.
 #pragma once
 
+#include "achievement_book.hpp"
 #include "emulator.hpp"
-#include "guest_value.hpp"
 
 #include <cstdint>
+#include <deque>
 #include <filesystem>
-#include <map>
-#include <string>
 #include <vector>
 
 namespace z3d::app {
@@ -19,39 +17,33 @@ class DebugTools;
 
 class Achievements {
 public:
-  // Watches nothing when the manifest has no "achievements". `stored` is the player's file.
-  Achievements(Emulator &emulator, const DebugTools &debug, const std::filesystem::path &manifest,
-               std::filesystem::path stored);
+  // `manifest` is the running set's z3d-options.json. Watches nothing when the book has no
+  // achievements of its game.
+  Achievements(Emulator &emulator, const DebugTools &debug, AchievementBook &book,
+               const std::filesystem::path &manifest);
+
+  // One just earned, for the player to be told of, and how long they have been: 0 to 1.
+  struct Notice {
+    const Achievement *achievement = nullptr;
+    float through = 0.0F;
+  };
+  // Without an achievement when there is none to tell of.
+  [[nodiscard]] Notice notice() const;
 
 private:
-  struct Entry {
-    std::string id;
-    std::string title;
-    std::vector<GuestCondition> when;
-    bool held = false;
-  };
-  struct Earned {
-    // Seconds since 1970; 0 for one a loaded file already had.
-    int64_t at = 0;
-    // The Debug menu had been used since the game was started.
-    bool casual = false;
-  };
-
   void update();
-  void keep(const Entry &entry, Earned earned);
-  void load();
-  void save() const;
 
   Emulator &emulator_;
   const DebugTools &debug_;
-  std::filesystem::path stored_;
-  // A file is loaded and the game in play while these hold.
-  std::vector<GuestCondition> playing_;
-  std::vector<Entry> entries_;
-  // By id; one no longer in the list stays.
-  std::map<std::string, Earned> earned_;
+  AchievementBook &book_;
+  const AchievementBook::Game *game_ = nullptr;
+  // Whether each of the list's conditions held at the last frame.
+  std::vector<bool> held_;
   bool inPlay_ = false;
   uint32_t debugUses_ = 0;
+  // Earned and not told to the end yet; the first since that frame.
+  std::deque<const Achievement *> untold_;
+  uint64_t toldSince_ = 0;
   Emulator::Observation frameObservation_;
 };
 

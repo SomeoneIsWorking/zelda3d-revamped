@@ -66,3 +66,6 @@ for skill marked bonus, so they do not stand in the way of mastering. Master Que
   Refill, and was not run.
 - MM3D's file select has the play state and the game mode of play, and loads the file a frame before its screen goes:
   every achievement in the file would have been earned by loading it. `playing` asks for another screen too.
+- **Step 2 done but for a run under openSU, 2026-12-24.** The app's own notice with the game's art, and openSU's file:
+  the same test starts its second run as openSU would and checks the file at the start, after the load (all had
+  earlier) and after one is earned, and that no notice is drawn then.

@@ -33,6 +33,20 @@ constexpr uint8_t kInkAlpha = 8;
 // The ring's circle in its 72-unit square (sets/hud/ring.svg).
 constexpr double kArcCentre = 36.0;
 constexpr double kArcRadius = 31.0;
+constexpr const char *kGold = "#FFD23C";
+// A plate's rim and its corners' radius, shares of its height.
+constexpr double kPlateRim = 0.05;
+constexpr double kPlateRound = 0.22;
+
+// `art`, an SVG's text, at that size; null with SDL's error when it cannot be drawn.
+SDL_Surface *drawnSvg(const std::string &art, int width, int height) {
+  SDL_IOStream *stream = SDL_IOFromConstMem(art.data(), art.size());
+  SDL_Surface *surface = stream != nullptr ? IMG_LoadSizedSVG_IO(stream, width, height) : nullptr;
+  if (stream != nullptr) {
+    SDL_CloseIO(stream);
+  }
+  return surface;
+}
 
 // The rows and columns of `surface` (RGBA32) that hold ink; empty when it has none.
 SDL_Rect inkBounds(const SDL_Surface *surface) {
@@ -185,14 +199,23 @@ HudSprite HudAtlas::arc(int size, int step, int steps) {
         << " " << kArcRadius << " 0 " << (step * 2 > steps ? 1 : 0) << " 1 " << endX << " " << endY
         << "\"";
   }
-  art << " fill=\"none\" stroke=\"#FFD23C\" stroke-width=\"6\"/></svg>";
-  const std::string text = art.str();
-  SDL_IOStream *stream = SDL_IOFromConstMem(text.data(), text.size());
-  SDL_Surface *surface = stream != nullptr ? IMG_LoadSizedSVG_IO(stream, size, size) : nullptr;
-  if (stream != nullptr) {
-    SDL_CloseIO(stream);
+  art << " fill=\"none\" stroke=\"" << kGold << "\" stroke-width=\"6\"/></svg>";
+  return place(key, drawnSvg(art.str(), size, size));
+}
+
+HudSprite HudAtlas::plate(int width, int height) {
+  const std::string key = "plate@" + std::to_string(width) + "x" + std::to_string(height);
+  if (const auto found = sprites_.find(key); found != sprites_.end()) {
+    return found->second;
   }
-  return place(key, surface);
+  const double rim = height * kPlateRim;
+  std::ostringstream art;
+  art << "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " << width << " " << height
+      << "\" width=\"" << width << "\" height=\"" << height << "\"><rect x=\"" << rim << "\" y=\""
+      << rim << "\" width=\"" << width - 2 * rim << "\" height=\"" << height - 2 * rim << "\" rx=\""
+      << height * kPlateRound << "\" fill=\"#101820\" fill-opacity=\"0.8\" stroke=\"" << kGold
+      << "\" stroke-width=\"" << rim << "\"/></svg>";
+  return place(key, drawnSvg(art.str(), width, height));
 }
 
 int HudAtlas::outline(int height) {

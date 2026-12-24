@@ -1,5 +1,6 @@
 #include "hud.hpp"
 
+#include "achievements.hpp"
 #include "emulator.hpp"
 #include "game_window.hpp"
 #include "prompt_art.hpp"
@@ -72,6 +73,17 @@ constexpr int kChargeSteps = 24;
 // Frames a chord flip takes: 10 at 60 a second is 167 ms.
 constexpr float kFlipFrames = 10.0F;
 
+// The notice of an achievement: its place on the top screen, under the hearts and the meter, as
+// wide as its words need; the share of its time it moves in or out for; and shares of its height.
+constexpr ViewRect kNotice{8.0F, 66.0F, 0.0F, 34.0F};
+constexpr float kNoticeMove = 0.06F;
+constexpr const char *kNoticeKind = "Achievement";
+constexpr float kNoticeKindShare = 0.17F;
+constexpr float kNoticeKindMiddle = 0.31F;
+constexpr float kNoticeTitle = 0.23F;
+constexpr float kNoticeTitleMiddle = 0.66F;
+constexpr float kNoticeIcon = 0.72F;
+
 // `at` squashed to `share` of its height about its middle row.
 ViewRect squashed(const ViewRect &at, float share) {
   const float height = at.h * share;
@@ -97,10 +109,10 @@ ViewRect aboutCorner(const ViewRect &rect, float size) {
 
 } // namespace
 
-Hud::Hud(GameWindow &window, Emulator &emulator, const PadInput &pad, const SlotLink &link,
-         const GameScreens &screens, const GameOptions &options, const Files &files)
-    : window_(window), emulator_(emulator), pad_(pad), link_(link), screens_(screens),
-      options_(options) {
+Hud::Hud(GameWindow &window, Emulator &emulator, const PadInput &pad, const Shown &shown,
+         const GameOptions &options, const Files &files)
+    : window_(window), emulator_(emulator), pad_(pad), link_(shown.link), screens_(shown.screens),
+      achievements_(shown.achievements), options_(options) {
   const std::filesystem::path &manifest = files.manifest;
   std::ifstream file(manifest);
   if (files.assets.empty() || !file) {
@@ -429,17 +441,17 @@ void Hud::turn() {
 void Hud::update() {
   turn();
   quads_.clear();
+  const auto [width, height] = window_.pixelSize();
+  const HudLook look = options_.hudLook();
+  if (width != width_ || height != height_ || look.size != look_.size) {
+    width_ = width;
+    height_ = height;
+    atlas().clear();
+  }
+  look_ = look;
   // A screen that assigns slots shows the slots, unless it draws them itself; play shows the rest.
   const bool assign = link_.mode() == PadMode::Assign;
   if (assign ? !link_.slotsDrawn() : screens_.hudShown() || (!show_.empty() && hold(show_))) {
-    const auto [width, height] = window_.pixelSize();
-    const HudLook look = options_.hudLook();
-    if (width != width_ || height != height_ || look.size != look_.size) {
-      width_ = width;
-      height_ = height;
-      atlas().clear();
-    }
-    look_ = look;
     const HostDevice device = pad_.lastDevice();
     for (const Element &element : elements_) {
       // A text box may lie under anything but the counters in the bottom corner.
@@ -452,10 +464,48 @@ void Hud::update() {
       }
     }
   }
+  notice();
   Settings::values.overlay_image = atlas().image();
   Settings::values.overlay_quads = quads_;
   selectTextureVariant(TextureVariantOwner::Hud,
                        pad_.lastDevice() == HostDevice::Keyboard ? kKeyTextureVariant : "");
+}
+
+void Hud::notice() {
+  const Achievements::Notice told = achievements_.notice();
+  if (told.achievement == nullptr) {
+    return;
+  }
+  ViewRect box = viewWindowRect(width_, height_, kNotice);
+  box = {std::round(box.x), std::round(box.y), std::round(box.w), std::round(box.h)};
+  const auto capital = [&box](float share) {
+    return std::round(box.h * share);
+  };
+  const HudSprite title =
+      atlas().text(told.achievement->title, static_cast<int>(capital(kNoticeTitle)), HudInk::Light);
+  const HudSprite kind =
+      atlas().text(kNoticeKind, static_cast<int>(capital(kNoticeKindShare)), HudInk::Full);
+  const float icon = std::round(box.h * kNoticeIcon);
+  const float margin = std::round((box.h - icon) / 2.0F);
+  const float left = box.x + margin + icon + margin;
+  box.w = std::max(title.w, kind.w) + left - box.x + 2.0F * margin;
+  // In from the left and out again.
+  const float out =
+      std::min({1.0F, told.through / kNoticeMove, (1.0F - told.through) / kNoticeMove});
+  const auto line = [&](const HudSprite &words, float middle, float height) {
+    quad(words,
+         {left, box.y + std::round(box.h * middle + height / 2.0F) - words.base, words.w, words.h},
+         out);
+  };
+  const size_t first = quads_.size();
+  quad(atlas().plate(static_cast<int>(box.w), static_cast<int>(box.h)), box, out);
+  quad(art(told.achievement->art, icon, icon), {box.x + margin, box.y + margin, icon, icon}, out);
+  line(kind, kNoticeKindMiddle, capital(kNoticeKindShare));
+  line(title, kNoticeTitleMiddle, capital(kNoticeTitle));
+  const float slide = std::round((1.0F - out) * (box.w + box.x));
+  for (size_t i = first; i < quads_.size(); ++i) {
+    quads_[i].x -= slide;
+  }
 }
 
 // `sprite` drawn at `at` window pixels.

@@ -22,6 +22,7 @@
 
 namespace z3d::app {
 
+class Achievements;
 class GameWindow;
 
 class Hud {
@@ -32,10 +33,17 @@ public:
     // The game's z3d-options.json.
     std::filesystem::path manifest;
   };
+  // The running game's parts it reads: the item slots, the screen that is up, and what was just
+  // earned.
+  struct Shown {
+    const SlotLink &link;
+    const GameScreens &screens;
+    const Achievements &achievements;
+  };
   // Draws nothing without the assets or without "hud" in the manifest; `options` say its size and
   // opacity as it draws.
-  Hud(GameWindow &window, Emulator &emulator, const PadInput &pad, const SlotLink &link,
-      const GameScreens &screens, const GameOptions &options, const Files &files);
+  Hud(GameWindow &window, Emulator &emulator, const PadInput &pad, const Shown &shown,
+      const GameOptions &options, const Files &files);
   ~Hud();
   Hud(const Hud &) = delete;
   Hud &operator=(const Hud &) = delete;
@@ -154,6 +162,8 @@ private:
   [[nodiscard]] bool laneDisabled(uint32_t lane) const;
   void update();
   void draw(const Element &element);
+  // The achievement just earned: its art and title on a plate at the left, over anything.
+  void notice();
   void quad(const HudSprite &sprite, const ViewRect &at, float opacity = 1.0F);
   // The game's art of that name, scaled to the size.
   [[nodiscard]] HudSprite art(const std::string &name, float width, float height);
@@ -171,6 +181,7 @@ private:
   const PadInput &pad_;
   const SlotLink &link_;
   const GameScreens &screens_;
+  const Achievements &achievements_;
   const GameOptions &options_;
   HudLook look_;
   std::optional<HudAtlas> atlas_;

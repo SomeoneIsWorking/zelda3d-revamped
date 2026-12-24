@@ -47,6 +47,8 @@ public:
   static constexpr uint32_t kNoTint = 0xFFFFFF;
   // The first `step` of `steps` parts of a ring's rim, clockwise from the top: a hold filling up.
   [[nodiscard]] HudSprite arc(int size, int step, int steps);
+  // A dark rounded plate with a gold rim, for lettering to lie on.
+  [[nodiscard]] HudSprite plate(int width, int height);
   // Lettering in port-assets' key typeface with capitals `height` pixels tall, cut to its ink.
   [[nodiscard]] HudSprite text(const std::string &text, int height, HudInk ink);
   // The outline's width around lettering of that height that has one.

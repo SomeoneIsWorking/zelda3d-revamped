@@ -1,6 +1,7 @@
 # Ocarina of Time 3D's achievements (app/src/achievements.hpp, docs/plans/0109-achievements.md). `when` is on
 # the save, in the decomp's names, as in hud.toml; one is earned when all of it turns true in play. An id
-# never changes. `points` is 5, 10, 25 or 50; `kind` is story, win, missable or bonus, or left out.
+# never changes. `art` is the game's
+# icon for it: an item, by name or number, or a file of the set's z3d-hud-icons. `points` is 5, 10, 25 or 50; `kind` is story, win, missable or bonus, or left out.
 
 playing = [
   { at = ["gSaveContext", "SaveContext.gameMode"], bytes = 4, equals = 0 },
@@ -11,6 +12,7 @@ playing = [
 id = "oot3d.kokiri-emerald"
 title = "A Tree's Last Gift"
 text = "Receive the Kokiri's Emerald."
+art = "ITEM_KOKIRI_EMERALD"
 points = 10
 kind = "story"
 when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_KOKIRI_EMERALD" }]
@@ -19,6 +21,7 @@ when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"]
 id = "oot3d.stones"
 title = "Three for the Door"
 text = "Hold the Kokiri's Emerald, the Goron's Ruby and the Zora's Sapphire."
+art = "ITEM_ZORA_SAPPHIRE"
 points = 25
 kind = "story"
 when = [
@@ -31,6 +34,7 @@ when = [
 id = "oot3d.eponas-song"
 title = "Friend of the Ranch"
 text = "Learn Epona's Song."
+art = "ITEM_SONG_EPONA"
 points = 5
 when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_SONG_EPONA" }]
 
@@ -38,12 +42,14 @@ when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"]
 id = "oot3d.fourth-heart"
 title = "Room for One More"
 text = "Carry a fourth heart."
+art = "ITEM_HEART_CONTAINER"
 points = 5
 when = [{ at = ["gSaveContext", "SaveContext.healthCapacity"], bytes = 2, least = 0x40 }]
 
 [[achievement]]
 id = "oot3d.skulltulas-10"
-title = "Ten Legs Fewer, Eight Times"
+title = "Eighty Legs Less"
 text = "Collect 10 Gold Skulltula tokens."
+art = "ITEM_SKULL_TOKEN"
 points = 10
 when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.gsTokens"], bytes = 2, least = 10 }]

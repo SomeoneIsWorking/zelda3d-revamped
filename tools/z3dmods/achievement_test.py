@@ -2,12 +2,15 @@
 
 In play, each one's conditions are written false, then true, in the game's memory: it must be earned then and
 not before. The game saves that file, and a second run with nothing earned loads it: every one must be kept as
-had earlier and none earned. Then, after the Debug menu's Refill, one that turns true is casual.
+had earlier and none earned. Then, after the Debug menu's Refill, one that turns true is casual. The second run
+stands for one openSU started: the file it names must say the same at each step, and no notice is drawn. The
+first run's picture shows the app's own notice.
 """
 
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 from z3dmods import games, input_test, steps
@@ -22,6 +25,8 @@ SEEN_SECONDS = 0.2
 # From the boot to the loaded file in play: Start, then A presses.
 LOADED_WITHIN_PRESSES = 90
 AFTER_LOAD_SECONDS = 5
+# Twice the 3DS's own size, so that a notice can be read in the pictures.
+RESOLUTION = 2
 
 
 def _place(session: HarnessSession, condition: dict) -> int:
@@ -68,6 +73,15 @@ def _earned(path: Path) -> dict[str, dict]:
     return {entry["id"]: entry for entry in json.loads(path.read_text())["earned"]} if path.exists() else {}
 
 
+def _told(path: Path, table: dict) -> dict[str, int]:
+    """openSU's file: when each one earned was, after checking that it lists every one as the list does."""
+    listed = json.loads(path.read_text())["achievements"]
+    _expect("openSU's file lists every one with its picture", [
+        (one["id"], one["title"], one["text"], one.get("secret", False), Path(one["picture"]).is_file()) for one in listed
+    ] == [(one["id"], one["title"], one["text"], one.get("secret", False), True) for one in table["list"]])
+    return {one["id"]: one["unlocked"] for one in listed if "unlocked" in one}
+
+
 def _expect(what: str, right: bool) -> None:
     print(f"{'ok  ' if right else 'FAIL'} {what}", flush=True)
     if not right:
@@ -93,13 +107,17 @@ def run(cfg: Config, name: str) -> Path:
     table = layout.achievements
     out = cfg.repo / "scratch" / "achievement-test" / name
     names = {part: f"achievement-test-{name}-{part}" for part in ("played", "loaded")}
-    kept = {part: cfg.repo / "scratch" / "harness" / run_name / "achievements" / f"{cfg.rom(game.title_id).stem}.json"
+    kept = {part: cfg.repo / "scratch" / "harness" / run_name / "achievements" / f"{name}.json"
             for part, run_name in names.items()}
+
+    told = out / "opensu.json"
+    told.unlink(missing_ok=True)
+    started = replace(cfg, session_env={**cfg.session_env, "OPENSU_ACHIEVEMENTS_FILE": str(told)})
 
     def nothing_earned(part: str) -> None:
         kept[part].unlink(missing_ok=True)
 
-    with HarnessSession(cfg, game, names["played"], out / "played.log",
+    with HarnessSession(cfg, game, names["played"], out / "played.log", resolution=RESOLUTION,
                         prepare=lambda _user: nothing_earned("played")) as session:
         steps.run(session, list(BOOT[name]), out, layout)
         for entry in table["list"]:
@@ -112,9 +130,10 @@ def run(cfg: Config, name: str) -> Path:
         nothing_earned("loaded")
         input_test.copy_file(save, user)
 
-    with HarnessSession(cfg, game, names["loaded"], out / "loaded.log", prepare=loaded_file) as session:
+    with HarnessSession(started, game, names["loaded"], out / "loaded.log", resolution=RESOLUTION,
+                        prepare=loaded_file) as session:
         steps.run(session, ["wait:20", "start", "wait:3"], out, layout)
-        _expect("the title and the file select: nothing", not _earned(kept["loaded"]))
+        _expect("the title and the file select: nothing", not _earned(kept["loaded"]) and not _told(told, table))
         for _ in range(LOADED_WITHIN_PRESSES):
             if all(_holds(session, condition) for condition in table["playing"]):
                 break
@@ -125,7 +144,10 @@ def run(cfg: Config, name: str) -> Path:
         had = _earned(kept["loaded"])
         for entry in table["list"]:
             _expect(f"{entry['id']} loaded: had earlier, not earned", had.get(entry["id"], {"at": -1})["at"] == 0)
+        _expect("openSU's file: had earlier", _told(told, table) == {one["id"]: 0 for one in table["list"]})
         steps.run(session, ["debug:refill", "wait:1"], out, layout)
         got = _turn_true(session, table["list"][0], kept["loaded"])
         _expect(f"{table['list'][0]['id']} after Refill: casual", got["at"] > 0 and got["casual"])
+        _expect("openSU's file: that one with its time", _told(told, table)[table["list"][0]["id"]] == got["at"])
+        steps.run(session, ["shot:no-notice"], out, layout)
     return out

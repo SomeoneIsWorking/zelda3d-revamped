@@ -1,6 +1,7 @@
 // z3d: plays 3DS games on Azahar's core in a window, from its title picker or a direct launch,
 // or, with --hidden, runs one frame by frame from stdin lines for the tools (repl.hpp).
 // Flags: app_config.hpp.
+#include "achievement_book.hpp"
 #include "achievements.hpp"
 #include "app_config.hpp"
 #include "app_update.hpp"
@@ -96,22 +97,41 @@ std::filesystem::path debugState(const AppConfig &config, const GameSetup &game)
   return config.userDir / "states" / game.rom.stem().concat(".state");
 }
 
-// What the player has earned in a game.
-std::filesystem::path earnedFile(const AppConfig &config, const GameSetup &game) {
-  return config.userDir / "achievements" / game.rom.stem().concat(".json");
+// The achievements of `games`. The kit's lists are the app's own; a direct launch without a kit has
+// its game's set alone.
+AchievementBook achievementBook(const AppConfig &config, const std::vector<GameSetup> &games) {
+  std::vector<AchievementBook::Source> sources;
+  for (const GameSetup &game : games) {
+    const std::filesystem::path installed = config.userDir / game.options;
+    sources.push_back({.manifest = config.kit.empty()
+                                       ? installed
+                                       : setup::Kit(config.kit).path("prebuilt/" + game.name) /
+                                             installed.filename(),
+                       .set = installed.parent_path()});
+  }
+  return {sources, {.kept = config.userDir / "achievements", .openSu = config.openSuAchievements}};
+}
+
+std::vector<GameSetup> setupsOf(const GameLibrary &library) {
+  std::vector<GameSetup> games;
+  for (const Game &game : library.games()) {
+    games.push_back(game.setup);
+  }
+  return games;
 }
 
 // Plays a running game until the window closes or the menu is asked for. The game's options and
 // a bug report, and a text the game asks for, hold it for their screen on the menu canvas, then the
 // same game plays on; options that change its screens make them again around it.
 void play(const AppConfig &config, GameWindow &window, PadInput &pad, Emulator &emulator,
-          GameOptions &options, const std::string &title, const GameSetup &game) {
+          GameOptions &options, AchievementBook &book, const std::string &title,
+          const GameSetup &game) {
   const std::filesystem::path manifest = config.userDir / game.options;
   ModSwap mods(emulator, manifest.parent_path(), options.blockAddress());
   const LawnHost lawn(emulator, manifest);
   const VineHost vines(emulator, manifest);
   DebugTools debug(emulator, {.manifest = manifest, .state = debugState(config, game)});
-  const Achievements achievements(emulator, debug, manifest, earnedFile(config, game));
+  const Achievements achievements(emulator, debug, book, manifest);
   const auto keyboard = std::make_shared<KeyboardApplet>();
   if (!config.font.empty()) {
     emulator.setKeyboard(keyboard);
@@ -119,7 +139,8 @@ void play(const AppConfig &config, GameWindow &window, PadInput &pad, Emulator &
   while (!window.closeRequested()) {
     const GameScreens screens(window, emulator, manifest);
     SlotLink link(emulator, pad, manifest);
-    const Hud hud(window, emulator, pad, link, screens, options, {config.assets, manifest});
+    const Hud hud(window, emulator, pad, {link, screens, achievements}, options,
+                  {config.assets, manifest});
     const MouseAim aim(window, emulator, pad, link, manifest);
     const OcarinaListener listener(emulator, link, options, config, manifest);
     FrameInterpolation interpolation(emulator, manifest);
@@ -179,23 +200,23 @@ int direct(const AppConfig &config, const GameSetup &game, PadInput &pad) {
   const std::unique_ptr<TestPad> test = testPad(config);
   Emulator emulator(game.rom, window);
   options.apply(emulator, pad);
+  AchievementBook book = achievementBook(config, {game});
   if (!config.hidden) {
-    play(config, window, pad, emulator, options, config.title, game);
+    play(config, window, pad, emulator, options, book, config.title, game);
     return 0;
   }
   const GameScreens screens(window, emulator, config.userDir / game.options);
   SlotLink link(emulator, pad, config.userDir / game.options);
-  const Hud hud(window, emulator, pad, link, screens, options,
+  DebugTools debug(emulator,
+                   {.manifest = config.userDir / game.options, .state = debugState(config, game)});
+  const Achievements achievements(emulator, debug, book, config.userDir / game.options);
+  const Hud hud(window, emulator, pad, {link, screens, achievements}, options,
                 {config.assets, config.userDir / game.options});
   ModSwap mods(emulator, (config.userDir / game.options).parent_path(), options.blockAddress());
   MouseAim aim(window, emulator, pad, link, config.userDir / game.options);
   FrameInterpolation interpolation(emulator, config.userDir / game.options);
   const LawnHost lawn(emulator, config.userDir / game.options);
   const VineHost vines(emulator, config.userDir / game.options);
-  DebugTools debug(emulator,
-                   {.manifest = config.userDir / game.options, .state = debugState(config, game)});
-  const Achievements achievements(emulator, debug, config.userDir / game.options,
-                                  earnedFile(config, game));
   Repl repl(emulator, window, pad, options, mods, aim, interpolation, debug);
   std::cout << "ready\n" << std::flush;
   repl.serve(std::cin, std::cout);
@@ -204,13 +225,13 @@ int direct(const AppConfig &config, const GameSetup &game, PadInput &pad) {
 
 // Plays a game of the library until the player leaves it.
 void playGame(const AppConfig &config, GameWindow &window, PadInput &pad, const Game &game,
-              GameOptions &options) {
+              GameOptions &options, AchievementBook &book) {
   lucent::info("z3d", "booting {}", game.title);
   applyGameSettings(options.setup());
   window.boot(game.title);
   const auto running = std::make_unique<Emulator>(game.setup.rom, window);
   options.apply(*running, pad);
-  play(config, window, pad, *running, options, game.title, game.setup);
+  play(config, window, pad, *running, options, book, game.title, game.setup);
 }
 
 // --play: one game, without the picker; leaving it ends the app.
@@ -241,7 +262,8 @@ int straight(const AppConfig &config, PadInput &pad) {
     }
     options[index] = loadOptions(config, game->setup);
   }
-  playGame(config, window, pad, *game, options[index]);
+  AchievementBook book = achievementBook(config, {game->setup});
+  playGame(config, window, pad, *game, options[index], book);
   return 0;
 }
 
@@ -258,6 +280,7 @@ int picker(const AppConfig &config, PadInput &pad) {
   GameLibrary library = GameLibrary::load(kit, player);
   SetInstall install(kit, player, config.userDir);
   std::vector<GameOptions> options = loadAll(config, library, install);
+  AchievementBook book = achievementBook(config, setupsOf(library));
   // A launcher that started the app brings new versions itself.
   std::optional<AppUpdate> update;
   if (!config.launched) {
@@ -281,6 +304,7 @@ int picker(const AppConfig &config, PadInput &pad) {
       }
       library = GameLibrary::load(kit, player);
       options = loadAll(config, library, install);
+      book = achievementBook(config, setupsOf(library));
       continue;
     }
     const Game &game = library.games()[*chosen];
@@ -288,7 +312,7 @@ int picker(const AppConfig &config, PadInput &pad) {
       // The picker has just set the game up: its options exist now.
       options[*chosen] = loadOptions(config, game.setup);
     }
-    playGame(config, window, pad, game, options[*chosen]);
+    playGame(config, window, pad, game, options[*chosen], book);
     if (window.closeRequested()) {
       return 0;
     }

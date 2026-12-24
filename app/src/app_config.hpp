@@ -80,6 +80,9 @@ struct AppConfig {
   // Z3D_UPDATE_API: where new versions of the app are looked for instead of GitHub, a test's own
   // server on this computer (app_update.hpp).
   std::string updateApi;
+  // OPENSU_ACHIEVEMENTS_FILE: openSU started the app and shows the achievements in this file
+  // (achievement_book.hpp).
+  std::filesystem::path openSuAchievements;
   // --help: the usage to print before leaving.
   std::string help;
   // --keys alone: print every key binding (PadInput::listKeys) and leave.
@@ -107,7 +110,7 @@ struct AppConfig {
   // A flag and its value may be one argument: --play=oot3d.
   // Environment: Z3D_APP_DATA (a package's data folder), Z3D_TEST_PAD, Z3D_SILENT, Z3D_UNPACED,
   // Z3D_UPDATE_API;
-  // a launcher's RECOMPLAUNCHER_DATA and RECOMPLAUNCHER_MODE.
+  // a launcher's RECOMPLAUNCHER_DATA and RECOMPLAUNCHER_MODE; openSU's OPENSU_ACHIEVEMENTS_FILE.
   [[nodiscard]] static AppConfig parse(int argc, char **argv);
 };
 

@@ -368,7 +368,11 @@ resolves its conditions into the manifest's "achievements". `Achievements` reads
 - One is earned when all of its `when` turns true in play. What already holds when play starts, or right after
   the Debug menu gave something or loaded a state, is kept as had earlier (`at` 0); it can still be earned later.
 - One earned after the Debug menu was used is casual, until the app starts again. Earning it without replaces that.
-- Kept in `<user>/achievements/<dump's name>.json`, for all of the game's files together.
+- `AchievementBook` holds the lists of the games the app can play now and keeps what was earned in
+  `<user>/achievements/<game>.json`, for all of a game's files together. The lists are the kit's.
+- The HUD tells of one earned for five seconds: its title and the game's own art for it (`art`, an icon of the set).
+- openSU shows them itself: started with `OPENSU_ACHIEVEMENTS_FILE`, the app writes the whole list there at the start
+  and at each one earned (`unlocked` 0 for one had earlier), with the set's icons as pictures, and draws no notice.
 
 `z3dmods achievementtest <game>` proves the list: in play it writes each one's conditions false, then true, has the
 game save, and loads that file in a second run with nothing earned.
