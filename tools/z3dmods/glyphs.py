@@ -33,7 +33,8 @@ def _draw(svg: Path, png: Path) -> None:
         raise RuntimeError("this ImageMagick draws SVG without librsvg, which gets gradients wrong: "
                            "install rsvg-convert (brew install librsvg)")
     subprocess.run([magick, "-background", "none", "-density", "1200", str(svg), "-resize", f"{SIDE}x{SIDE}",
-                    str(png)], check=True)
+                    # The drawing's date would make every kit another one (set_inputs.py).
+                    "-strip", "-define", "png:exclude-chunks=date,time", str(png)], check=True)
 
 
 def _name(svg: Path) -> Path:
