@@ -77,6 +77,9 @@ struct AppConfig {
   // The tests' microphone: raw mono 32-bit float sound at 48000 Hz, heard from its start each time
   // the app begins to listen (ocarina_listener.hpp).
   std::filesystem::path microphone;
+  // Z3D_UPDATE_API: where new versions of the app are looked for instead of GitHub, a test's own
+  // server on this computer (app_update.hpp).
+  std::string updateApi;
   // --help: the usage to print before leaving.
   std::string help;
   // --keys alone: print every key binding (PadInput::listKeys) and leave.
@@ -102,7 +105,8 @@ struct AppConfig {
   // z3d --prepare [--oot3d <dump>] [--mm3d <dump>] [--mods <dir>]
   // z3d --set-up <oot3d|mm3d> --user <dir> --kit <dir> [--roms <dir>] [--mods <dir>]
   // A flag and its value may be one argument: --play=oot3d.
-  // Environment: Z3D_APP_DATA (a package's data folder), Z3D_TEST_PAD, Z3D_SILENT, Z3D_UNPACED;
+  // Environment: Z3D_APP_DATA (a package's data folder), Z3D_TEST_PAD, Z3D_SILENT, Z3D_UNPACED,
+  // Z3D_UPDATE_API;
   // a launcher's RECOMPLAUNCHER_DATA and RECOMPLAUNCHER_MODE.
   [[nodiscard]] static AppConfig parse(int argc, char **argv);
 };

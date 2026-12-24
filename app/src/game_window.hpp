@@ -163,6 +163,8 @@ private:
   // macOS only: the view of the window's CAMetalLayer (SDL_MetalView).
   void *metalView_ = nullptr;
   uint64_t frames_ = 0;
+  // Times the events were read: a loop that comes back to them shows its pictures.
+  uint32_t pumps_ = 0;
   bool menuPumps_ = false;
   bool closeRequested_ = false;
   bool menuRequested_ = false;

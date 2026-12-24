@@ -183,7 +183,7 @@ def _sign(bundle: Path) -> None:
 
 
 def folder(cfg: Config) -> Path:
-    return cfg.repo / "build" / "package" / f"{config.PRODUCT}.app"
+    return package.made_in(cfg) / f"{config.PRODUCT}.app"
 
 
 def build(cfg: Config, bundle: Path) -> Path:
@@ -191,6 +191,7 @@ def build(cfg: Config, bundle: Path) -> Path:
     resources = shortcut.mac_bundle(bundle, cfg.repo / "app" / "icon" / "z3d.svg")
     program = bundle / "Contents" / "MacOS" / config.PRODUCT
     shutil.copy2(app.current_binary(cfg, BUILDER), program)
+    package.check_updates(cfg, program)
     core = next(app.core_prefix(cfg, BUILDER).glob("lib*/libazahar_core*.dylib"))
     print("package: bundling libraries", flush=True)
     _bundle_libraries(program, core, resources / "lib", resources / "licenses")

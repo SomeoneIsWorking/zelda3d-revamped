@@ -54,6 +54,8 @@ class Config:
     tool_command: tuple[str, ...]
     # Builds' parallel jobs; 0 leaves it to ninja.
     jobs: int = 0
+    # A package to try an update with, and never one of a release.
+    test_release: TestRelease | None = None
 
     def rom(self, title_id: str) -> Path:
         if title_id not in self.roms:
@@ -95,6 +97,14 @@ class Config:
         return glyphs
 
 
+@dataclass(frozen=True)
+class TestRelease:
+    """A package that says it is `version` and takes the updates signed with `key`, or the real ones without it, to
+    try an update with."""
+    version: str
+    key: str | None = None
+
+
 # Moves the app's data (saves included) for a test run of the installed shortcut or of a package
 # (input_test.py).
 APP_DATA_ENV = "Z3D_APP_DATA"
@@ -104,6 +114,8 @@ TEST_PAD_ENV = "Z3D_TEST_PAD"
 SILENT_ENV = "Z3D_SILENT"
 # No frame limit or vsync: set for a tool's run that measures no pacing.
 UNPACED_ENV = "Z3D_UNPACED"
+# Where the app looks for its new versions instead of GitHub: a server on this machine.
+UPDATE_API_ENV = "Z3D_UPDATE_API"
 # Runs an app built elsewhere, such as against a core checkout with uncommitted changes.
 APP_BINARY_ENV = "Z3D_APP_BINARY"
 SESSION_KEYS = ("WAYLAND_DISPLAY", "DISPLAY", "XAUTHORITY", "XDG_SESSION_TYPE")

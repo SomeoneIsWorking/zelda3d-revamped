@@ -25,15 +25,18 @@
 
 namespace z3d::app {
 
+class AppUpdate;
 class GameWindow;
 class PadInput;
 class SetInstall;
 
 class TitlePicker {
 public:
+  // `update` is null when the app does not look for its new versions.
   // `options` holds one entry per game of the library, in its order; the library has one or two.
   TitlePicker(const MenuCanvas &canvas, GameWindow &window, PadInput &pad,
-              const GameLibrary &library, std::vector<GameOptions> &options, SetInstall &install);
+              const GameLibrary &library, std::vector<GameOptions> &options, SetInstall &install,
+              AppUpdate *update = nullptr);
   ~TitlePicker();
   TitlePicker(const TitlePicker &) = delete;
   TitlePicker &operator=(const TitlePicker &) = delete;
@@ -71,6 +74,8 @@ private:
   [[nodiscard]] size_t sideAt(SDL_FPoint window, SDL_FPoint at) const;
   // What the bottom line says about the game the picker is on.
   [[nodiscard]] std::vector<Hint> hints() const;
+  // The line at the top about a new version of the app.
+  void drawNotice(SDL_FPoint window) const;
   // A line of hints at the bottom, for the device the player used last.
   void hintLine(SDL_FPoint window, std::span<const Hint> line) const;
   void drawSetUp(const std::string &heading, const std::string &line, std::span<const Hint> below);
@@ -83,6 +88,7 @@ private:
   const GameLibrary &library_;
   std::vector<GameOptions> &options_;
   SetInstall &install_;
+  AppUpdate *update_;
   std::vector<Side> sides_;
   size_t selected_ = 0;
   uint64_t ticks_ = 0;

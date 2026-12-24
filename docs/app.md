@@ -45,7 +45,9 @@ with neither it is a package's app and finds those beside itself (`src/package_f
 `--record <dir>` (the window's play: every present's top screen, in-betweens included, as
 `<dir>/<index>.png`, written on threads of their own by `src/frame_recorder`; `z3dmods inputtest
 interp-textures` and `interp-textures-mm3d` record File 1's scene loading with the window's
-asynchronous custom textures, at render scale 1 so the writes keep up),
+asynchronous custom textures, at render scale 1 so the writes keep up; at a higher scale the frames pile up, and
+ending the app waits for them until the signal's grace is over. The HUD is drawn at the window's size, so in a picture
+smaller than the window it is larger than a player sees it),
 `--microphone <file>` (the tests' microphone: raw mono 32-bit float sound at 48000 Hz).
 `tools/z3dmods/app.py` derives a game's from its set. `play.py` passes the picker the checkout's kit
 (`build/kit`), dumps and downloads, and the font `app/fonts/OpenSans-Bold.ttf` (Open Sans Bold under the
@@ -81,6 +83,15 @@ Setup (`app/setup/`, [plans/setup-in-app.md](plans/setup-in-app.md)):
   question keeps that folder, and the picker reopens on the library the tools wrote. Each
   question shows the folder set now ("Now: ..."), which `<tools> folders --user <user> --kept
   roms|mods` prints.
+- The options' System category, "Updates", opened from the picker alone (`AppUpdate`, `src/app_update`, on
+  the shared `self-update`): its first row says what is known of a newer version and what A does (check, update,
+  restart), the text under the rows what is new in it, and the second row turns the check at the start off
+  (`<user>/updates.json`; at most one a day). The picker says at its top when a version is out. An update asked
+  for restarts the app when it is ready while the page is open; else the row offers it. Only a package replaces
+  itself (`Z3D_RELEASE_BUILD`), and one a launcher started has no such row. `main` begins with
+  `self_update::startup()` and ends with `finish()`; a new version is kept once the window has read its events
+  60 times (`GameWindow::pump`), else the old one comes back. The player's data is never part of a
+  package, also when it is `user/` in the package's folder.
 
 Windowed input (`pad_input`, plans/pc-controls-hud.md for the layout): the patch tells the app
 which table the game wants through the slot link (`slot_link`, `"link"` in `z3d-options.json`,
@@ -692,6 +703,11 @@ program sees the test's presses.
   setup, setup-wrong-dump, setup-missing-mod, setup-different-mod, setup-archive, first-run,
   first-run-appimage) passed with the pad's presses in its shots, while `/dev/input/by-id` and
   `/proc/bus/input/devices` listed no device that was not there before the run.
+
+- `z3dmods updatetest linux|windows` (`tools/z3dmods/update_test.py`) builds two packages that take a test key alone
+  (`build/package-test/`), serves the newer one on this machine, and updates the older one to it from the
+  options; `--live <version> --old <package>` updates a downloaded release from the public page instead. It
+  refuses a changed file of the player's. `Z3D_UPDATE_API` (`AppConfig::updateApi`) is the server's address.
 
 ## Checking it
 `uv run --frozen z3dmods play` opens the picker (`play mm3d` one game); `z3dmods shortcut` adds the

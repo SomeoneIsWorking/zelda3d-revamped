@@ -160,6 +160,8 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -169,6 +171,14 @@ jobs:
           pattern: zelda3d-revamped-*
           path: package
           merge-multiple: true
+      # The app's updater takes only signed packages, and the maintainer's tool signs one of these only
+      # when GitHub says this workflow built it from the tag (self-update, tools/release_signing.py).
+      - name: Attest that this run built the packages
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            package/*.AppImage
+            package/*.zip
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}

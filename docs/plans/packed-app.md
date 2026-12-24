@@ -211,12 +211,22 @@ maintainer's:
   fails). It never makes or publishes a release, which would send everyone who watches the repository a
   notice. The order: commit and tag locally, push the commit, `gh release create v<version> --draft
   --title "Zelda3D: Revamped v<version>" --notes-file docs/releases/v<version>.md`, push the tag, attach
-  the Windows zip and its `.sha256`, and once all six files are there `gh release edit v<version>
+  the Windows zip and its `.sha256`, sign (below), and once all eight files are there `gh release edit v<version>
   --draft=false`. `z3dmods sources` gives the runner the
   checkouts at the revisions `sources.py` pins, so bump those to what a release's `SOURCE.txt`
   names. It needs no game data and no mod: a package is made of none. The runner's Ubuntu has
   ImageMagick 6, so it draws the glyphs with Fedora's in a container
   (`packaging/Containerfile.glyphs`).
+- The notes begin with what is new, each item one line without breaks: the app shows the first lines under
+  Options, System, Updates and leaves headings, tables and pictures out. What the app is and which file is whose come after.
+- The app updates itself to a signed release alone (0107). The Windows package is built by self-update's
+  `release_signing.py build --tree <repo> --output build/package/windows/zelda3d-revamped-windows-x86_64.zip -- uv run
+  --frozen z3dmods package --windows` at the commit that gets the tag. Once the workflow has attached the
+  other two, they are downloaded and tried, then `release_signing.py sign <folder> --built-here
+  windows-x86_64=<zip> linux-x86_64=<AppImage> macos-arm64=<zip>` with `--repository`, `--product zelda3d-revamped`,
+  `--version`, `--commit` and `--workflow release.yml` makes `self-update.json` and its `.minisig`; both go on the draft,
+  and it is published only when `compare` exits 0. Afterwards the release before it updates itself from the public
+  page: `z3dmods updatetest linux|windows --live <version> --old <package>`.
 - Not run on a runner: anything that needs a dump (the setup, the input tests, the harness).
   Those stay on the maintainer's machines.
 
@@ -224,7 +234,9 @@ maintainer's:
 - `v0.11.1` (commit a813e01), the first in the order above: the workflow's token saw the draft and attached the
   AppImage and the macOS zip to it (run 51442481491), the Windows zip is from here; all three match their
   `.sha256` and name the same two commits. Before it was published: both games played from the Windows zip under
-  Wine, `first-run-appimage` on the Ally with the draft's AppImage. The macOS app was not started. The
+  Wine, `first-run-appimage` on the Ally with the draft's AppImage. The macOS app, started on the Mac the day after from
+  the published zip: finds the games folder's dumps, sets up both games (about 12 s and 5 s) and plays both, and Guide
+  goes back to the picker; not tried there: sound, a real gamepad, the approval of the first open. The
   player's copy on the Ally is that AppImage's content, saves and options unchanged.
 
 ### Seen (2026-12-23)

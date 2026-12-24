@@ -30,6 +30,7 @@ from z3dmods import (
     steps,
     system_config,
     trial,
+    update_test,
 )
 from z3dmods.game_set import GameSet
 
@@ -105,8 +106,21 @@ def check_pack(args: argparse.Namespace) -> None:
     print(f"{len(checked)} textures checked, overlays of the worst {args.worst} in {args.out}")
 
 
-def build_package(args: argparse.Namespace) -> None:
+def run_update_test(args: argparse.Namespace) -> None:
     cfg = dataclasses.replace(config.load(), jobs=args.jobs)
+    if args.live:
+        if args.old is None:
+            raise SystemExit("--live needs --old")
+        print(update_test.live(cfg, args.system, args.old, args.live))
+    else:
+        print(update_test.local(cfg, args.system, args.keep))
+
+
+def build_package(args: argparse.Namespace) -> None:
+    if args.test_key and not args.test_version:
+        raise SystemExit("--test-key needs --test-version")
+    test = config.TestRelease(args.test_version, args.test_key) if args.test_version else None
+    cfg = dataclasses.replace(config.load(), jobs=args.jobs, test_release=test)
     if sys.platform == "darwin":
         print(package_mac.build(cfg, args.out or package_mac.folder(cfg)))
         return
@@ -173,7 +187,16 @@ def main() -> None:
     packed.add_argument("--jobs", type=int, default=0, help="parallel build jobs; ninja's own count without it")
     packed.add_argument("--windows", action="store_true",
                         help="the Windows package instead, cross-built here: build/package/windows/z3d and its zip")
+    packed.add_argument("--test-version", help="a package to try an update with, made in build/package-test/<version>: the version it says it is")
+    packed.add_argument("--test-key", help="with it, the one public key whose updates it takes; the real ones without it")
     packed.set_defaults(run=build_package)
+    updated = commands.add_parser("updatetest", help="a package updated to a newer one from the app's own options, in a headless Gamescope")
+    updated.add_argument("system", choices=sorted(update_test.PACKAGES))
+    updated.add_argument("--keep", action="store_true", help="the two test packages as an earlier run built them")
+    updated.add_argument("--jobs", type=int, default=0, help="parallel build jobs; ninja's own count without it")
+    updated.add_argument("--live", metavar="VERSION", help="update --old to this version, public now, instead of one test package to another")
+    updated.add_argument("--old", type=Path, help="with --live: a downloaded package of an earlier release, or one made with --test-version alone")
+    updated.set_defaults(run=run_update_test)
     kitted = commands.add_parser("kit", help="write the folder the app's own setup (app/setup/) reads: the sets, tables, built patches, names and glyphs")
     kitted.add_argument("--out", type=Path, default=config.REPO / "build" / "kit", help="the folder to make (default: build/kit)")
     kitted.set_defaults(run=write_kit)

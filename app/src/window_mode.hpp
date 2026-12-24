@@ -2,6 +2,8 @@
 // picker. Nothing chosen means fullscreen.
 #pragma once
 
+#include "stored_switch.hpp"
+
 #include <filesystem>
 
 namespace z3d::app {
@@ -18,8 +20,8 @@ public:
   void setFullscreen(bool fullscreen);
 
 private:
-  std::filesystem::path stored_;
-  bool fullscreen_ = true;
+  StoredSwitch kept_;
+  bool fullscreen_;
 };
 
 } // namespace z3d::app

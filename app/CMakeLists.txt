@@ -29,6 +29,22 @@ add_subdirectory("${SETUP_UI_ROOT}" "${CMAKE_BINARY_DIR}/setup-ui" EXCLUDE_FROM_
 # The shared bug report form, on the same RmlUi and Lucent.
 set(BUG_REPORT_ROOT "$ENV{HOME}/repo/shared/bug-report" CACHE PATH "Shared bug-report checkout")
 add_subdirectory("${BUG_REPORT_ROOT}" "${CMAKE_BINARY_DIR}/bug-report" EXCLUDE_FROM_ALL)
+# The app's own new versions (src/app_update.hpp), on the same Lucent.
+set(SELF_UPDATE_ROOT "$ENV{HOME}/repo/shared/self-update" CACHE PATH "Shared self-update checkout")
+add_subdirectory("${SELF_UPDATE_ROOT}" "${CMAKE_BINARY_DIR}/self-update" EXCLUDE_FROM_ALL)
+# pyproject.toml has the version, unless a test names one.
+set(Z3D_VERSION "" CACHE STRING "The version this build says it is; pyproject.toml's when empty")
+if(NOT Z3D_VERSION)
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../pyproject.toml")
+  file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/../pyproject.toml" Z3D_VERSION_LINE REGEX "^version = " LIMIT_COUNT 1)
+  string(REGEX MATCH "[0-9]+\\.[0-9]+\\.[0-9]+" Z3D_VERSION "${Z3D_VERSION_LINE}")
+endif()
+# The working key and the spare one; a test signs with one of its own (z3dmods package --test-key).
+set(Z3D_UPDATE_KEYS
+  "RWS9IahuJdQqEJiAVfZfeBJ288p/2Kl+WLvYAkmyciH7UmO0+1jgGh+k"
+  "RWRUMmTkVqeU/RO1kexGEzp9Y6kOMaMnF3NPM4CuSrw4d+wXVCQYAXEk"
+  CACHE STRING "Public minisign keys whose signature a new version may carry")
+option(Z3D_RELEASE_BUILD "This is a package, which may replace itself" OFF)
 # RmlUi's own SDL_Renderer and SDL platform backends, from the RmlUi checkout setup-ui builds.
 get_target_property(Z3D_RMLUI_SOURCE RmlUi::Core SOURCE_DIR)
 set(Z3D_RMLUI_BACKENDS "${Z3D_RMLUI_SOURCE}/../../Backends")
@@ -36,6 +52,8 @@ set(Z3D_RMLUI_BACKENDS "${Z3D_RMLUI_SOURCE}/../../Backends")
 add_executable(z3d
   src/main.cpp
   src/app_config.cpp
+  src/app_update.cpp
+  src/stored_switch.cpp
   src/core_settings.cpp
   src/core_log.cpp
   src/game_library.cpp
@@ -93,9 +111,13 @@ add_executable(z3d
   src/player.cpp)
 target_sources(z3d PRIVATE $<IF:$<BOOL:${WIN32}>,src/term_signal_windows.cpp,src/term_signal_posix.cpp>
     $<IF:$<BOOL:${WIN32}>,src/display_loss_windows.cpp,src/display_loss_posix.cpp>)
-target_link_libraries(z3d PRIVATE AzaharCore::azahar_core z3d_setup_install lucent SDL3::SDL3 SDL3_ttf::SDL3_ttf SDL3_image::SDL3_image setup_ui::setup_ui bug_report::bug_report)
+target_link_libraries(z3d PRIVATE AzaharCore::azahar_core z3d_setup_install lucent SDL3::SDL3 SDL3_ttf::SDL3_ttf SDL3_image::SDL3_image setup_ui::setup_ui bug_report::bug_report self_update::self_update)
 target_include_directories(z3d PRIVATE "${Z3D_RMLUI_BACKENDS}")
 target_compile_definitions(z3d PRIVATE RMLUI_SDL_VERSION_MAJOR=3)
+list(TRANSFORM Z3D_UPDATE_KEYS REPLACE "(.+)" "\"\\1\"" OUTPUT_VARIABLE Z3D_KEY_WORDS)
+list(JOIN Z3D_KEY_WORDS "," Z3D_KEY_WORDS)
+set_source_files_properties(src/app_update.cpp src/main.cpp PROPERTIES COMPILE_DEFINITIONS
+  "Z3D_VERSION=\"${Z3D_VERSION}\";Z3D_UPDATE_KEYS=${Z3D_KEY_WORDS};$<$<BOOL:${Z3D_RELEASE_BUILD}>:Z3D_RELEASE_BUILD>")
 target_compile_options(z3d PRIVATE -Wall -Wextra -Werror)
 if(WIN32)
   # The game's window with no console; SDL_main.h gives it WinMain.

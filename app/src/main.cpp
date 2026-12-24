@@ -2,6 +2,7 @@
 // or, with --hidden, runs one frame by frame from stdin lines for the tools (repl.hpp).
 // Flags: app_config.hpp.
 #include "app_config.hpp"
+#include "app_update.hpp"
 #include "bug_report_screen.hpp"
 #include "core_log.hpp"
 #include "core_settings.hpp"
@@ -38,6 +39,7 @@
 
 #include <SDL3/SDL_main.h>
 #include <lucent/log.h>
+#include <self_update/self_update.h>
 
 #include <algorithm>
 #include <exception>
@@ -136,7 +138,8 @@ void play(const AppConfig &config, GameWindow &window, PadInput &pad, Emulator &
         KeyboardScreen(canvas, window, pad, *keyboard).run();
       } else {
         const GameSetup before = options.setup();
-        (void)OptionsMenu(canvas, window, pad, options, title, game.menuFont, false, &debug).run();
+        (void)OptionsMenu(canvas, window, pad, options, title, game.menuFont, {.debug = &debug})
+            .run();
         // After a loaded state too: a state carries the options block of the run that made it.
         options.apply(emulator, pad);
         remake = screensChanged(before, options.setup());
@@ -245,11 +248,17 @@ int picker(const AppConfig &config, PadInput &pad) {
   GameLibrary library = GameLibrary::load(kit, player);
   SetInstall install(kit, player, config.userDir);
   std::vector<GameOptions> options = loadAll(config, library, install);
+  // A launcher that started the app brings new versions itself.
+  std::optional<AppUpdate> update;
+  if (!config.launched) {
+    update.emplace(config);
+  }
   while (true) {
     std::optional<TitlePicker::Picked> picked;
     {
       const MenuCanvas canvas(window, config);
-      TitlePicker picker(canvas, window, pad, library, options, install);
+      TitlePicker picker(canvas, window, pad, library, options, install,
+                         update ? &*update : nullptr);
       picked = picker.run();
     }
     if (!picked) {
@@ -279,53 +288,63 @@ int picker(const AppConfig &config, PadInput &pad) {
   }
 }
 
-} // namespace
-} // namespace z3d::app
-
-int main(int argc, char **argv) {
+int run(int argc, char **argv) {
   try {
-    const z3d::app::AppConfig config = z3d::app::AppConfig::parse(argc, argv);
+    const AppConfig config = AppConfig::parse(argc, argv);
     if (!config.help.empty()) {
       std::cout << config.help << '\n';
       return 0;
     }
     if (config.listKeys) {
-      z3d::app::PadInput::listKeys(std::cout);
-      z3d::app::GameWindow::listKeys(std::cout);
+      PadInput::listKeys(std::cout);
+      GameWindow::listKeys(std::cout);
       return 0;
     }
     if (config.launched) {
       try {
-        z3d::app::copySaves(config.ownUserDirs, config.userDir);
+        copySaves(config.ownUserDirs, config.userDir);
       } catch (const std::exception &error) {
         // Not played without them: a new save would keep the player's own out for good.
         lucent::error("z3d", "saves: {}", error.what());
-        return z3d::app::kSavesNotCopied;
+        return kSavesNotCopied;
       }
     }
     if (!config.setUp.empty()) {
-      return z3d::app::setUpAlone(config);
+      return setUpAlone(config);
     }
     if (config.prepare) {
-      return z3d::app::prepareAlone(config);
+      return prepareAlone(config);
     }
-    z3d::app::PackageFiles::offerVulkan();
-    const z3d::app::TermSignal signals;
-    z3d::app::applyCoreSettings(config);
-    const z3d::app::CoreLog log;
-    z3d::app::PadInput pad(config.testPad);
+    PackageFiles::offerVulkan();
+    const TermSignal signals;
+    lucent::info("z3d", "version {}", AppUpdate::version());
+    applyCoreSettings(config);
+    const CoreLog log;
+    PadInput pad(config.testPad);
     if (config.game) {
-      return z3d::app::direct(config, *config.game, pad);
+      return direct(config, *config.game, pad);
     }
     if (!config.play.empty()) {
-      return z3d::app::straight(config, pad);
+      return straight(config, pad);
     }
-    return z3d::app::picker(config, pad);
-  } catch (const z3d::setup::Refused &refused) {
+    return picker(config, pad);
+  } catch (const setup::Refused &refused) {
     lucent::error("z3d", "{}", refused.what());
-    return z3d::app::kDumpRefused;
+    return kDumpRefused;
   } catch (const std::exception &error) {
     lucent::error("z3d", "{}", error.what());
     return 1;
   }
+}
+
+} // namespace
+} // namespace z3d::app
+
+int main(int argc, char **argv) {
+  // First, before anything is opened: it finishes or undoes an update that was cut off.
+  if (const auto ended = self_update::startup(argc, argv, z3d::app::AppUpdate::version())) {
+    return *ended;
+  }
+  // Last, with everything closed: a new version the player asked for takes this one's place.
+  return self_update::finish(z3d::app::run(argc, argv));
 }

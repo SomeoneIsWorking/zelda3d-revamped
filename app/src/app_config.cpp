@@ -33,6 +33,7 @@ constexpr const char *kLauncherModeVariable = "RECOMPLAUNCHER_MODE";
 constexpr const char *kTestPadVariable = "Z3D_TEST_PAD";
 constexpr const char *kSilentVariable = "Z3D_SILENT";
 constexpr const char *kUnpacedVariable = "Z3D_UNPACED";
+constexpr const char *kUpdateApiVariable = "Z3D_UPDATE_API";
 
 std::pair<std::string, uint8_t> parseOption(const std::string &text) {
   const size_t equals = text.find('=');
@@ -170,6 +171,7 @@ AppConfig AppConfig::parse(int argc, char **argv) {
   config.testPad = variable(kTestPadVariable) == "1";
   config.silent = config.hidden || variable(kSilentVariable) == "1";
   config.unpaced = config.hidden || variable(kUnpacedVariable) == "1";
+  config.updateApi = variable(kUpdateApiVariable);
   if (!config.setUp.empty() || config.prepare) {
     if (config.kit.empty() || config.userDir.empty()) {
       throw std::invalid_argument(std::string(kUsage));

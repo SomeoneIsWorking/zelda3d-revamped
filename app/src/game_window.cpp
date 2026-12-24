@@ -8,6 +8,7 @@
 #include "core/frontend/framebuffer_layout.h"
 
 #include <lucent/log.h>
+#include <self_update/self_update.h>
 
 #include <SDL3/SDL.h>
 
@@ -27,6 +28,8 @@ std::runtime_error sdlError(const char *what) {
 
 // The first window takes this much of the display, in the frame's shape.
 constexpr float kDisplayShare = 0.85F;
+// The app works once its events were read this many times.
+constexpr uint32_t kWorkingPumps = 60;
 
 // `metalView` receives the view a macOS window's layer lives in, for the window to free.
 Frontend::EmuWindow::WindowSystemInfo nativeSurface(SDL_Window *window, SDL_MetalView &metalView) {
@@ -176,6 +179,13 @@ void GameWindow::listKeys(std::ostream &out) {
 }
 
 void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> &each) {
+  if (pumps_ < kWorkingPumps) {
+    ++pumps_;
+    if (pumps_ == kWorkingPumps) {
+      // A new version that comes this far is kept (app_update.hpp).
+      self_update::confirm_started();
+    }
+  }
   SDL_Event event;
   while (SDL_PollEvent(&event)) {
     if (each) {

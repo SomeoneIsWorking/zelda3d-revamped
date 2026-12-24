@@ -48,7 +48,7 @@ SOURCE = """z3d links Azahar's core (GPL-2.0-or-later), so this build as a whole
 this build was made from:
   https://github.com/SomeoneIsWorking/zelda3d-revamped at {revision}
 {sources}
-azahar is the core, with its submodules; lucent, setup-ui, bug-report and RmlUi are built into the app;
+azahar is the core, with its submodules; lucent, setup-ui, bug-report, self-update and RmlUi are built into the app;
 port-assets is assets/ and what kit/prebuilt/glyphs/ is drawn from.
 lib/ holds SDL3, SDL3_ttf and SDL3_image built from the release tarballs that
 packaging/Containerfile names, and Ubuntu 24.04's own builds of the rest (apt source <package>).
@@ -57,8 +57,8 @@ LICENSES = """The licences of what this package holds that is not ours.
 
 azahar/             the core, lib/libazahar_core.so: license.txt (GPL-2.0), and under externals/
                     the libraries its source tree carries, of which the core builds in a part
-lucent/, setup-ui/, bug-report/, RmlUi/
-                    built into the app
+lucent/, setup-ui/, bug-report/, self-update/, RmlUi/
+                    built into the app; self-update/monocypher.md is its signature library's
 SDL3/, SDL3_ttf/, SDL3_image/
                     lib/libSDL3*.so
 ubuntu/<package>    the other libraries in lib/, each Ubuntu 24.04 package's copyright file
@@ -73,6 +73,9 @@ kit/sets/fonts/*-OFL.txt
                     Arimo and Jost, the games' text fonts, one weight of each also in fonts/ for
                     the options (SIL Open Font License 1.1)
 """
+# A public minisign key: 42 bytes in base64, beginning with the algorithm's "Ed".
+UPDATE_KEY = re.compile(r"RW[A-Za-z0-9+/]{54}")
+UPDATE_KEY_BYTES = re.compile(UPDATE_KEY.pattern.encode())
 # How a licence file is named in a source tree.
 LICENSE_NAMES = ("license", "licence", "copying", "copyright", "notice")
 
@@ -122,6 +125,8 @@ def _licenses(cfg: Config, out: Path) -> None:
         (out / source.name).mkdir(parents=True)
         for file in license_files(folder):
             shutil.copyfile(file, out / source.name / file.name)
+    shutil.copyfile(sources.folder(cfg, "self-update") / "third_party" / "monocypher" / "LICENCE.md",
+                    out / "self-update" / "monocypher.md")
     externals = app.azahar_source(cfg) / "externals"
     for folder in sorted(p for pattern in ("*", "*/*") for p in externals.glob(pattern) if p.is_dir()):
         for file in license_files(folder):
@@ -193,9 +198,26 @@ def appimage(cfg: Config, built: Path) -> Path:
     return image
 
 
+def made_in(cfg: Config) -> Path:
+    """The folder `z3dmods package` makes its packages in; one to try an update with is made apart."""
+    if cfg.test_release:
+        return cfg.repo / "build" / "package-test" / cfg.test_release.version
+    return cfg.repo / "build" / "package"
+
+
 def folder(cfg: Config) -> Path:
-    """Where `z3dmods package` makes the package."""
-    return cfg.repo / "build" / "package" / config.PRODUCT
+    return made_in(cfg) / config.PRODUCT
+
+
+def check_updates(cfg: Config, program: Path) -> None:
+    """Refuses a package's program that takes updates signed with other keys than it is to: the public
+    ones app/CMakeLists.txt names, or a test's own alone."""
+    kept = UPDATE_KEY.findall((cfg.repo / "app" / "CMakeLists.txt").read_text())
+    test = cfg.test_release
+    wanted = [test.key] if test and test.key else kept
+    held = {key.decode() for key in UPDATE_KEY_BYTES.findall(program.read_bytes())}
+    if len(kept) != 2 or held != set(wanted):
+        raise RuntimeError(f"{program} takes updates signed with {sorted(held)}, not {sorted(wanted)}")
 
 
 def app_contents(cfg: Config, out: Path) -> None:
@@ -232,6 +254,7 @@ def build(cfg: Config, out: Path) -> Path:
     out.mkdir(parents=True)
     program = out / config.PRODUCT
     shutil.copy2(app.current_binary(cfg, build_container.BUILDER), program)
+    check_updates(cfg, program)
     core = next(app.core_prefix(cfg, build_container.BUILDER).glob("lib*/libazahar_core.so"))
     _libraries(cfg, program, core, out / "lib", out / "licenses")
     # What makes the folder an AppDir: its entry point, desktop entry and icon.

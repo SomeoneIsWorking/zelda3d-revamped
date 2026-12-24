@@ -93,6 +93,8 @@ class Builder:
     compilers: tuple[str, ...] = tuple(COMPILERS)
     # The app's file in its tree.
     binary: str = "z3d"
+    # Its app is a package's, which may replace itself with a newer one (app/src/app_update.hpp).
+    release: bool = False
 
 
 def _run_here(_cfg: Config, command: list[str]) -> None:
@@ -127,6 +129,14 @@ def core(cfg: Config, builder: Builder = HOST) -> Path:
     return prefix
 
 
+def _release_flags(cfg: Config, builder: Builder) -> list[str]:
+    if not builder.release:
+        return []
+    test = cfg.test_release
+    return ["-DZ3D_RELEASE_BUILD=ON", *([f"-DZ3D_VERSION={test.version}"] if test else []),
+            *([f"-DZ3D_UPDATE_KEYS={test.key}"] if test and test.key else [])]
+
+
 # What an app tree records of the configure that made it.
 CONFIGURED = "z3d-configure.json"
 
@@ -135,7 +145,7 @@ def _build(cfg: Config, builder: Builder) -> Path:
     tree = builder.tree(cfg)
     prefix = core(cfg, builder)
     configure = ["cmake", "--fresh", "-S", str(cfg.repo / "app"), "-B", str(tree), "-G", "Ninja",
-                 "-DCMAKE_BUILD_TYPE=Release", *builder.compilers, f"-DCMAKE_PREFIX_PATH={prefix}", *builder.flags(cfg)]
+                 "-DCMAKE_BUILD_TYPE=Release", *builder.compilers, f"-DCMAKE_PREFIX_PATH={prefix}", *_release_flags(cfg, builder), *builder.flags(cfg)]
     stamp = tree / CONFIGURED
     # A tree configured otherwise (another core revision, other flags) is configured from scratch:
     # its cache keeps what the old configure found.

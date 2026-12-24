@@ -49,7 +49,7 @@ def _run_here(_cfg: Config, command: list[str]) -> None:
 
 
 BUILDER = app.Builder("llvm-mingw", lambda cfg: cfg.repo / "build" / "windows-app", _run_here, _flags,
-                      compilers=(), binary="z3d.exe")
+                      compilers=(), binary="z3d.exe", release=True)
 
 
 def _licenses(cfg: Config, licenses: Path) -> None:
@@ -60,7 +60,7 @@ def _licenses(cfg: Config, licenses: Path) -> None:
 
 
 def folder(cfg: Config) -> Path:
-    return cfg.repo / "build" / "package" / "windows" / config.PRODUCT
+    return package.made_in(cfg) / "windows" / config.PRODUCT
 
 
 def build(cfg: Config, out: Path) -> Path:
@@ -71,6 +71,7 @@ def build(cfg: Config, out: Path) -> Path:
     program = out / f"{config.PRODUCT}.exe"
     shutil.copy2(app.current_binary(cfg, BUILDER), program)
     print(_platform(cfg, "audit-windows", str(program)), end="")
+    package.check_updates(cfg, program)
     package.app_contents(cfg, out)
     _licenses(cfg, out / "licenses")
     package.finish(cfg, out, ["wine", str(program)])

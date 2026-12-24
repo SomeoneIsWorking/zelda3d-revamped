@@ -1,5 +1,6 @@
 #include "title_picker.hpp"
 
+#include "app_update.hpp"
 #include "game_window.hpp"
 #include "options_menu.hpp"
 #include "pad_input.hpp"
@@ -34,6 +35,9 @@ constexpr const char *kSetUpStarting = "Reading your game";
 constexpr const char *kSetUpFailed = "Setup failed";
 // Text size as a share of the window's height.
 constexpr float kTitleShare = 1.0F / 22.0F;
+// A new version's line, as a share of the window's height, and its middle down it.
+constexpr float kNoticeShare = 1.0F / 30.0F;
+constexpr float kNoticeMiddle = 0.045F;
 constexpr float kHeadingShare = 1.0F / 14.0F;
 // A line of text wraps at this share of the window's width.
 constexpr float kTextWidth = 0.9F;
@@ -82,9 +86,9 @@ struct Held {
 
 TitlePicker::TitlePicker(const MenuCanvas &canvas, GameWindow &window, PadInput &pad,
                          const GameLibrary &library, std::vector<GameOptions> &options,
-                         SetInstall &install)
+                         SetInstall &install, AppUpdate *update)
     : canvas_(canvas), renderer_(canvas.renderer()), font_(canvas.font()), window_(window),
-      pad_(pad), library_(library), options_(options), install_(install),
+      pad_(pad), library_(library), options_(options), install_(install), update_(update),
       sides_(library.games().size()) {
   if (sides_.empty() || sides_.size() > 2) {
     throw std::runtime_error("the title picker shows one or two games, not " +
@@ -221,11 +225,15 @@ std::optional<TitlePicker::Picked> TitlePicker::run() {
     }
     if (now.options && !before.options) {
       meter.reset();
-      OptionsMenu menu(canvas_, window_, pad_, options_[selected_],
-                       library_.games()[selected_].title,
-                       library_.games()[selected_].setup.menuFont, true);
-      if (menu.run() == OptionsMenu::Left::ForFolders) {
+      OptionsMenu menu(
+          canvas_, window_, pad_, options_[selected_], library_.games()[selected_].title,
+          library_.games()[selected_].setup.menuFont, {.folders = true, .update = update_});
+      const OptionsMenu::Left left = menu.run();
+      if (left == OptionsMenu::Left::ForFolders) {
         return Picked{};
+      }
+      if (left == OptionsMenu::Left::ForRestart) {
+        return std::nullopt;
       }
       before = Held::from(pad_.menu());
       select(selected_);
@@ -271,8 +279,20 @@ void TitlePicker::draw() {
       }
     }
     hintLine(window, hints());
+    drawNotice(window);
   }
   canvas_.present();
+}
+
+void TitlePicker::drawNotice(SDL_FPoint window) const {
+  const std::string line = update_ == nullptr ? std::string() : update_->notice();
+  if (line.empty()) {
+    return;
+  }
+  TTF_Text *const words = canvas_.label(canvas_.font(window.y * kNoticeShare), line, kDim);
+  TTF_SetTextWrapWidth(words, 0);
+  const SDL_FPoint size = textSize(words);
+  canvas_.draw(words, (window.x - size.x) / 2.0F, window.y * kNoticeMiddle - size.y / 2.0F);
 }
 
 void TitlePicker::drawName(size_t index, SDL_FPoint window) const {

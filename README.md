@@ -29,6 +29,9 @@ Your computer needs a graphics card with Vulkan (on a Mac, Apple silicon is enou
 3. Pick a game. The first time, the app sets it up and downloads the base mods it uses from their
    authors' releases, so be online.
 
+A newer version of the app is announced on its title screen; Options, System, Updates installs it. The check can be
+turned off there.
+
 The download holds no game data and no one else's mods. A texture pack is optional: put your own in a
 mods folder and choose that folder in the options. There is no Android version yet, and no touch controls.
 

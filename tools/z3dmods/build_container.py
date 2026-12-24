@@ -64,4 +64,4 @@ def _flags(cfg: Config) -> list[str]:
     return [*sources.package_flags(cfg, "$ORIGIN/lib"), "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--disable-new-dtags"]
 
 
-BUILDER = app.Builder(TOOLCHAIN, lambda cfg: cfg.repo / "build" / "package-app", run, _flags)
+BUILDER = app.Builder(TOOLCHAIN, lambda cfg: cfg.repo / "build" / "package-app", run, _flags, release=True)

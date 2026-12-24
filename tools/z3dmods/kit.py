@@ -31,7 +31,7 @@ DEBUG_CHECKS = "debug-checks.json"
 # The decomp's names of a game's exact build.
 SYMBOLS = "symbols.json"
 # The app's `--keys` listing.
-WHOLE = Path(config.PREBUILT) / "keys.txt"
+KEYS = Path(config.PREBUILT) / "keys.txt"
 
 
 def _table(source: Path, target: Path) -> None:
@@ -74,9 +74,10 @@ def folder(cfg: Config) -> Path:
 
 
 def current(cfg: Config) -> Path:
-    """The kit as it was last written, written now when it never was."""
+    """The kit as it was last written, written now when it never was, or not to its end: the manifests come last."""
     made = folder(cfg)
-    return made if (made / WHOLE).exists() else write(cfg, made)
+    whole = all((made / config.PREBUILT / name / options.MANIFEST).exists() for name in games.TITLES)
+    return made if whole else write(cfg, made)
 
 
 def write(cfg: Config, out: Path, keys: str | None = None) -> Path:
@@ -90,7 +91,7 @@ def write(cfg: Config, out: Path, keys: str | None = None) -> Path:
         glyphs.save(svgs, out / config.PREBUILT / glyphs.FOLDER)
     # The keys as the app binds them, which the prompts' key caps are drawn for: a set made before
     # they changed is made again.
-    (out / WHOLE).write_text(AppKeys(cfg).listing if keys is None else keys)
+    (out / KEYS).write_text(AppKeys(cfg).listing if keys is None else keys)
     font = cfg.key_font()
     _table(font, out / "assets" / font.relative_to(cfg.port_assets))
     patches = {}

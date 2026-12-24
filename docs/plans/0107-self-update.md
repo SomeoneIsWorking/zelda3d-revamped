@@ -1,7 +1,7 @@
 ---
 id: 0107
 title: "The app finds and installs its own new versions"
-status: planned
+status: in-progress
 created: 2026-12-24
 ---
 
@@ -23,9 +23,19 @@ Steps:
 3. What an update may replace on Windows: only the package's own files. The player's data must never carry the name of
    one. The package is several program files, so a power cut while they are moved can leave a mix; plan 0001 says
    what then happens. Fewer program files would shorten that moment.
-4. The release workflow attests its packages. The signing tool refuses a file no workflow of this repository built, and
-   the Windows zip is built on the maintainer's machine today: it has to be built by the workflow first.
+4. The release workflow attests its packages; the Windows zip is built on the maintainer's machine through the signing
+   tool, which takes it as `--built-here`. Building it in the workflow too would be nicer, and is not needed.
 5. A local check that updates a copy from one test version to the next (`tools/local_release.py`), on Linux and under
    Wine, with saves, settings, mods and sets compared before and after. A kept build folder remembers a test's
    key and version: the release's build is made fresh, and the package is checked for the real public keys.
 6. The first release with it, then one after it that a real copy updates to from the public page.
+
+Progress:
+
+- 2026-12-24: steps 1 to 5 are in. `z3dmods updatetest linux` and `updatetest windows` (Wine) build versions 1.0.0 and
+  1.1.0 with a test key and take the older one to the newer from the options menu: the new version runs in the old one's
+  place, its files are the new package's, and the folders, window mode, options, mods and save are unchanged. The
+  picker says a version is out in a line at its top; the look, the switch and the news are under Options, System,
+  Updates. `package.check_updates` refuses a package without the real public keys.
+- On Windows an empty hidden lock folder stays beside the program until the next start, which removes it.
+- Not shown: a real Windows PC, the Mac. Step 6 is open.

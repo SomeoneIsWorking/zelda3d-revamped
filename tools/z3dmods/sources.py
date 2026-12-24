@@ -18,6 +18,7 @@ from z3dmods.config import Config
 
 # The shared checkouts app/CMakeLists.txt builds from, under the home folder.
 HOME_CHECKOUTS = {"lucent": "repo/lucent", "setup-ui": "repo/shared/setup-ui", "bug-report": "repo/shared/bug-report",
+                  "self-update": "repo/shared/self-update",
                   "RmlUi": "repo/RmlUi", "target-platform": "repo/shared/target-platform"}
 # The AppImage runtime (github.com/AppImage/type2-runtime, MIT): the program a squashfs image of
 # the package folder is appended to.
@@ -54,12 +55,14 @@ SOURCES = (
            _home("setup-ui")),
     Source("bug-report", "https://github.com/SomeoneIsWorking/bug-report", "4a591b099954f22098ab1a01f626e0d1133342bd",
            _home("bug-report")),
+    Source("self-update", "https://github.com/SomeoneIsWorking/self-update", "5f0c5418986f730461cb555a1d8478aa95dfafed",
+           _home("self-update")),
     Source("RmlUi", "https://github.com/mikke89/RmlUi", "ba95ffe8bfb6370efb2cdcca927eaad4710c5413", _home("RmlUi")),
     Source("port-assets", "https://github.com/SomeoneIsWorking/port-assets",
            "72c5f509da2776c02f7c3c5eb7006035ab4a1062", lambda cfg: cfg.port_assets),
     # The Windows toolchain and libraries (package_windows.py).
     Source("target-platform", "https://github.com/SomeoneIsWorking/target-platform",
-           "376b622b9a82f947916574c89e64234bf38ec6bf", _home("target-platform")),
+           "1d77f23c11866e5f50351be7603f64577687a118", _home("target-platform")),
 )
 
 

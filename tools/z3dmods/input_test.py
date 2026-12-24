@@ -184,7 +184,7 @@ class Session:
         while time.monotonic() < deadline:
             data = log.read_bytes()
             while (end := data.find(b"\n", self._log_read)) >= 0:
-                line = data[self._log_read:end].decode(errors="replace")
+                line = data[self._log_read:end].decode(errors="replace").rstrip("\r")  # as Windows ends a line
                 self._log_read = end + 1
                 if text in line:
                     return line
@@ -1414,7 +1414,7 @@ def _first_run(session: Session, pad: Gamepad) -> None:
         pad.stick(*_STICK_WAYS[way], 0.12)
         session.wait(0.1)
 
-    _option_category(session, "folders", stick)
+    option_category(session, "folders", stick)
     session.wait(1)
     session.shot("options-folders")
     pad.button("a")
@@ -1574,12 +1574,12 @@ def _options(session: Session, pad: Gamepad) -> None:
         session.wait(0.2)
         session.key("menu", way)
 
-    _option_category(session, "cutscene_skip", menu, "options")
+    option_category(session, "cutscene_skip", menu, "options")
     session.key("menu", "a")
     session.expect("options: cutscene_skip = Off")
     session.shot("skip-off")
     _option_tabs(session)
-    _option_category(session, "fullscreen", menu)
+    option_category(session, "fullscreen", menu)
     session.shot("fullscreen-row")
     session.key("menu", "a")
     session.expect("fullscreen off")
@@ -1621,12 +1621,12 @@ def _options_oot3d(session: Session, pad: Gamepad) -> None:
         session.wait(0.2)
         session.key("menu", way)
 
-    _option_category(session, "quick_text", menu, "options")
+    option_category(session, "quick_text", menu, "options")
     session.key("menu", "a")
     session.expect("options: quick_text = Off")
     session.shot("quick-text-off")
     _option_tabs(session)
-    _option_category(session, "frame_interpolation", menu)
+    option_category(session, "frame_interpolation", menu)
     session.shot("frame-interpolation-row")
     menu("b")
     session.expect("options: page closed")
@@ -1908,7 +1908,7 @@ def _files_mm3d(session: Session, pad: Gamepad) -> None:
         session.wait(0.2)
         session.key("menu", way)
 
-    _option_category(session, "target_hold", menu, "options")
+    option_category(session, "target_hold", menu, "options")
     session.wait(0.5)
     session.shot("options-controls")
     menu("b")
@@ -1932,7 +1932,7 @@ def _options_mm3d(session: Session, pad: Gamepad) -> None:
         session.press([way.capitalize()])
         session.wait(0.2)
 
-    _option_category(session, "warp", arrow, "gameplay")
+    option_category(session, "warp", arrow, "gameplay")
     session.shot("debug")
     session.key("menu", "a")
     session.expect("options: page Warp", 5)
@@ -2008,7 +2008,7 @@ def _name_mm3d(session: Session, pad: Gamepad) -> None:
 _STICK_WAYS = {"up": (0, -32767), "down": (0, 32767), "right": (32767, 0)}
 
 
-def _option_category(session: Session, row: str, press: Callable[[str], object],
+def option_category(session: Session, row: str, press: Callable[[str], object],
                      shot: str | None = None) -> None:
     """From the open options, goes tab by tab to the category that lists `row`, opens its submenu
     when it is in one, and presses "down" (with `press`) to the row, each step waiting on the menu's log line."""
@@ -2016,6 +2016,13 @@ def _option_category(session: Session, row: str, press: Callable[[str], object],
         # A press right after a release would read as held.
         session.wait(0.2)
         press(way)
+
+    def to_row(wanted: str) -> None:
+        for _ in range(40):
+            if session.expect("options: row ", 5).endswith(f"options: row {wanted}"):
+                return
+            step("down")
+        raise RuntimeError(f"the options never reached the row {wanted}")
 
     line = session.expect("options: category ", 5)
     if shot is not None:
@@ -2032,13 +2039,11 @@ def _option_category(session: Session, row: str, press: Callable[[str], object],
     else:
         raise RuntimeError(f"the options have no category with {row}")
     if submenu:
-        while not session.expect("options: row ", 5).endswith(f"options: row {submenu}"):
-            step("down")
+        to_row(submenu)
         session.wait(0.2)
         session.key("menu", "a")
         session.expect("options: page ", 5)
-    while not session.expect("options: row ", 5).endswith(f"options: row {row}"):
-        step("down")
+    to_row(row)
 
 
 def _option_tabs(session: Session) -> None:
@@ -2059,11 +2064,11 @@ def _settings(session: Session, pad: Gamepad) -> None:
         session.press([way.capitalize()])
         session.wait(0.2)
 
-    _option_category(session, "hud_size", arrow, "options")
+    option_category(session, "hud_size", arrow, "options")
     session.press(["Right"])
     session.expect("options: hud_size = ", 5)
     _option_tabs(session)
-    _option_category(session, "resolution", arrow)
+    option_category(session, "resolution", arrow)
     session.wait(0.5)
     session.shot("picture")
     session.press(["Right"])
@@ -2277,7 +2282,7 @@ def _debug_open(session: Session, row: str) -> None:
         session.press([way.capitalize()])
         session.wait(0.2)
 
-    _option_category(session, row, arrow)
+    option_category(session, row, arrow)
 
 
 def _debug_pick(session: Session, kind: str, name: str) -> None:

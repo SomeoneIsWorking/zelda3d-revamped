@@ -22,6 +22,7 @@
 - `tools/z3dmods/harness.py`: the app headless as the run backend: frame-exact input, savestates, watchpoints.
 - `tools/z3dmods/harness_host.py`: where a harness run's app runs and a set is built: here, or an ssh host's mirror (`--host`).
 - `tools/z3dmods/system_config.py`: the 3DS system settings in a user folder's NAND (the language a run boots in).
+- `tools/z3dmods/update_test.py`: `z3dmods updatetest`: a package updated to a newer one from its options, Linux's or Windows' under Wine.
 - `tools/z3dmods/input_test.py`: `z3dmods inputtest`: the windowed app in a headless Gamescope driven by XTest keys and mouse and the app's test pad; the picker scenario runs the installed shortcut.
 - `tools/z3dmods/app_keys.py`: the app's key and mouse bindings read from `z3d --keys`, as X keysyms for the input tests.
 - `tools/z3dmods/play.py`: `z3dmods play [game]`: the app in a window on the player's session, with its own saves: the title picker over the dumps, or one game.
@@ -91,6 +92,8 @@
   - `title_picker`: the in-window title picker, an item for each game side by side (menu canvas), pad and click.
   - `title_item`: the picker's turning item, its model from the player's dump, drawn with the SDL renderer.
   - `game_window`: the SDL3 window as the core's `EmuWindow`: native Vulkan surface, per-frame event pump, mouse touch, the menu request, fullscreen; the picker's pump.
+  - `app_update`: the app's own newer versions (shared self-update): what the picker and the options say of one, and its install.
+  - `stored_switch`: one on or off choice in a JSON file of its own.
   - `window_mode`: the player's fullscreen choice, saved in `<user>/window.json`.
   - `pad_input`: the core's `z3d` input engine: the pad, keyboard and mouse tables (verbs and item slots in play, 3DS buttons by name elsewhere) and tool commands; the menus' pad (`MenuPad`), read by the host's button names.
   - `test_pad`: the input tests' gamepad: an SDL virtual pad in the app alone, made and driven over a loopback channel only `Z3D_TEST_PAD=1` opens.

@@ -7,10 +7,11 @@
 // from the tab leaves, as Esc, View, F10 or Guide do from anywhere. The mouse picks a tab or a row,
 // and changes the row it is on already. Changes are saved as they are made. Display also holds a
 // Fullscreen row (game_window.hpp); with `folders`, System holds a row that leaves to change the
-// games and mods folders (folder_setup.hpp). With `debug` (over a running game) a Debug category
-// follows: Warp opens a page of areas and each a page of its places, B going back a page; a place,
-// Refill, Time (left and right pick it, A sets it) and the state rows act with A and close the
-// menu, or say why the game refuses (debug_tools.hpp).
+// games and mods folders (folder_setup.hpp), and with `update` one that opens the app's own updates
+// (app_update.hpp): what is new, and A to install it. With `debug` (over a running game) a Debug
+// category follows: Warp opens a page of areas and each a page of its places, B going back a page;
+// a place, Refill, Time (left and right pick it, A sets it) and the state rows act with A and close
+// the menu, or say why the game refuses (debug_tools.hpp).
 #pragma once
 
 #include "menu_canvas.hpp"
@@ -23,18 +24,24 @@
 
 namespace z3d::app {
 
+class AppUpdate;
 class DebugTools;
 class GameOptions;
 class GameWindow;
 
 class OptionsMenu {
 public:
+  // What it holds beside the game's options, each where it is given.
+  struct Extra {
+    bool folders = false;
+    AppUpdate *update = nullptr;
+    DebugTools *debug = nullptr;
+  };
   OptionsMenu(const MenuCanvas &canvas, GameWindow &window, const PadInput &pad,
-              GameOptions &options, std::string title, std::string face, bool folders,
-              DebugTools *debug = nullptr);
+              GameOptions &options, std::string title, std::string face, const Extra &extra);
 
-  enum class Left { Back, ForFolders };
-  // Until the player goes back, asks for the folders, or the window closes.
+  enum class Left { Back, ForFolders, ForRestart };
+  // Until the player goes back, asks for the folders, updates the app, or the window closes.
   [[nodiscard]] Left run();
 
 private:
@@ -45,6 +52,10 @@ private:
       Option,
       Fullscreen,
       Folders,
+      // Opens the updates' page: its state, with A's action, and whether it looks by itself.
+      Updates,
+      Update,
+      UpdateCheck,
       Warp,
       Area,
       Place,
@@ -97,10 +108,10 @@ private:
   // A row's label and what it shows on the right.
   [[nodiscard]] std::pair<std::string, std::string> rowText(const Row &row) const;
   // A's word on the selected row.
-  [[nodiscard]] const char *changeWord() const;
+  [[nodiscard]] std::string changeWord() const;
   void openPage(std::string name, std::vector<Row> rows);
   void closePage();
-  // A on a Debug row: true when the menu closes for it.
+  // A on a row that opens a page, or a Debug row: true when the menu closes for it.
   bool act();
   // Whether the selected row's choices step with left and right.
   [[nodiscard]] bool steps(const Row &row) const;
@@ -114,6 +125,9 @@ private:
   void draw();
   void drawTabs(const Screen &screen);
   void drawRows(const Screen &screen);
+  // The updates' page's text, from `top` down to `bottom`.
+  void drawUpdateText(const Screen &screen, float top, float bottom);
+  [[nodiscard]] bool onUpdates() const;
   void drawRow(const Screen &screen, const Row &row, const SDL_FRect &box, bool selected);
   void drawFooter(const Screen &screen);
   enum class Align : uint8_t { Left, Middle, Right };
@@ -131,6 +145,9 @@ private:
   std::string face_;
   std::vector<Category> categories_;
   std::vector<Group> groups_;
+  AppUpdate *update_;
+  // The updates' row as it was logged last.
+  std::string updateLine_;
   DebugTools *debug_;
   std::vector<Page> pages_;
   // The Time row's choice in DebugTools::times().

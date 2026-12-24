@@ -1,5 +1,6 @@
 #include "options_menu.hpp"
 
+#include "app_update.hpp"
 #include "debug_tools.hpp"
 #include "game_options.hpp"
 #include "game_window.hpp"
@@ -25,6 +26,10 @@ constexpr const char *kClose = "Close";
 constexpr const char *kFolders = "Games and mods folders";
 constexpr const char *kFoldersChange = "Change";
 constexpr const char *kFoldersRow = "folders";
+constexpr const char *kUpdates = "Updates";
+constexpr const char *kUpdateWait = "Wait";
+// Between the updates' rows and the text under them.
+constexpr float kUpdateGap = 3.0F;
 constexpr const char *kFullscreen = "Fullscreen";
 constexpr const char *kFullscreenRow = "fullscreen";
 constexpr const char *kDisplay = "Display";
@@ -107,10 +112,10 @@ struct Held {
 } // namespace
 
 OptionsMenu::OptionsMenu(const MenuCanvas &canvas, GameWindow &window, const PadInput &pad,
-                         GameOptions &options, std::string title, std::string face, bool folders,
-                         DebugTools *debug)
+                         GameOptions &options, std::string title, std::string face,
+                         const Extra &extra)
     : canvas_(canvas), renderer_(canvas.renderer()), window_(window), pad_(pad), options_(options),
-      title_(std::move(title)), face_(std::move(face)), debug_(debug) {
+      title_(std::move(title)), face_(std::move(face)), update_(extra.update), debug_(extra.debug) {
   const auto add = [this](std::string_view name, Row row, const std::string &group = {}) {
     auto found = std::ranges::find(categories_, name, &Category::name);
     if (found == categories_.end()) {
@@ -138,8 +143,11 @@ OptionsMenu::OptionsMenu(const MenuCanvas &canvas, GameWindow &window, const Pad
     }
   }
   add(kDisplay, {Row::Kind::Fullscreen, 0}, kPicture);
-  if (folders) {
+  if (extra.folders) {
     add(kSystem, {Row::Kind::Folders, 0});
+  }
+  if (update_ != nullptr) {
+    add(kSystem, {Row::Kind::Updates});
   }
   if (debug_ != nullptr) {
     if (debug_->asks()) {
@@ -183,6 +191,12 @@ std::string OptionsMenu::rowId(const Row &row) const {
     return kFullscreenRow;
   case Row::Kind::Folders:
     return kFoldersRow;
+  case Row::Kind::Updates:
+    return "updates";
+  case Row::Kind::Update:
+    return "update";
+  case Row::Kind::UpdateCheck:
+    return "update_check";
   case Row::Kind::Warp:
     return "warp";
   case Row::Kind::Area:
@@ -215,6 +229,14 @@ std::pair<std::string, std::string> OptionsMenu::rowText(const Row &row) const {
     return {kFullscreen, window_.fullscreen() ? "On" : "Off"};
   case Row::Kind::Folders:
     return {kFolders, kFoldersChange};
+  case Row::Kind::Updates:
+    return {kUpdates, update_->shown().line};
+  case Row::Kind::Update: {
+    const AppUpdate::Shown shown = update_->shown();
+    return {shown.line, shown.action};
+  }
+  case Row::Kind::UpdateCheck:
+    return {"Look for new versions by itself", update_->automatic() ? "On" : "Off"};
   case Row::Kind::Warp:
     return {"Warp", {}};
   case Row::Kind::Area: {
@@ -235,12 +257,18 @@ std::pair<std::string, std::string> OptionsMenu::rowText(const Row &row) const {
   return {};
 }
 
-const char *OptionsMenu::changeWord() const {
+std::string OptionsMenu::changeWord() const {
   switch (row().kind) {
   case Row::Kind::Group:
+  case Row::Kind::Updates:
   case Row::Kind::Warp:
   case Row::Kind::Area:
     return kOpen;
+  case Row::Kind::Update: {
+    // Nothing to do while it works.
+    const std::string action = update_->shown().action;
+    return action.empty() ? kUpdateWait : action;
+  }
   case Row::Kind::Time:
     return kDebugSet;
   case Row::Kind::Place:
@@ -251,6 +279,7 @@ const char *OptionsMenu::changeWord() const {
   case Row::Kind::Option:
   case Row::Kind::Fullscreen:
   case Row::Kind::Folders:
+  case Row::Kind::UpdateCheck:
     break;
   }
   return kChange;
@@ -322,9 +351,14 @@ bool OptionsMenu::act() {
   case Row::Kind::Group:
     openPage(groups_[chosen.option].name, groups_[chosen.option].rows);
     return false;
+  case Row::Kind::Updates:
+    openPage(kUpdates, {{Row::Kind::Update}, {Row::Kind::UpdateCheck}});
+    return false;
   case Row::Kind::Option:
   case Row::Kind::Fullscreen:
   case Row::Kind::Folders:
+  case Row::Kind::Update:
+  case Row::Kind::UpdateCheck:
     return false;
   }
   status_ = done ? std::string() : "Not now: " + std::string(DebugTools::refusal(debug_->state()));
@@ -352,16 +386,21 @@ void OptionsMenu::pickCategory(size_t index) {
 
 bool OptionsMenu::steps(const Row &row) const {
   return row.kind == Row::Kind::Option || row.kind == Row::Kind::Fullscreen ||
-         row.kind == Row::Kind::Time;
+         row.kind == Row::Kind::Time || row.kind == Row::Kind::UpdateCheck;
 }
 
 bool OptionsMenu::opens(const Row &row) {
-  return row.kind == Row::Kind::Group || row.kind == Row::Kind::Warp || row.kind == Row::Kind::Area;
+  return row.kind == Row::Kind::Group || row.kind == Row::Kind::Updates ||
+         row.kind == Row::Kind::Warp || row.kind == Row::Kind::Area;
 }
 
 OptionsMenu::Did OptionsMenu::press() {
   if (row().kind == Row::Kind::Folders) {
     return Did::Folders;
+  }
+  if (row().kind == Row::Kind::Update) {
+    update_->act();
+    return Did::Stay;
   }
   // Debug's rows act on A; the Time row's choice is stepped by left and right alone.
   if (opens(row()) || (debug_ != nullptr && categories_[category_].name == kDebug)) {
@@ -399,6 +438,11 @@ void OptionsMenu::select(size_t index) {
 void OptionsMenu::step(int direction) {
   switch (row().kind) {
   case Row::Kind::Folders:
+  case Row::Kind::Update:
+    return;
+  case Row::Kind::UpdateCheck:
+    update_->setAutomatic(!update_->automatic());
+    lucent::info("menu", "options: update_check = {}", update_->automatic() ? "On" : "Off");
     return;
   case Row::Kind::Fullscreen:
     window_.setFullscreen(!window_.fullscreen());
@@ -410,6 +454,7 @@ void OptionsMenu::step(int direction) {
     return;
   }
   case Row::Kind::Group:
+  case Row::Kind::Updates:
   case Row::Kind::Warp:
   case Row::Kind::Area:
     if (direction > 0) {
@@ -438,7 +483,20 @@ OptionsMenu::Left OptionsMenu::run() {
   MenuMeter meter(canvas_, "options");
   pickCategory(category_);
   Did did = Did::Stay;
+  bool restart = false;
   while (!window_.closeRequested() && did == Did::Stay) {
+    if (onUpdates()) {
+      if (const std::string line = update_->shown().line; line != updateLine_) {
+        updateLine_ = line;
+        lucent::info("menu", "options: update: {}", line);
+      }
+      if (update_->restarts()) {
+        restart = true;
+        break;
+      }
+    } else if (update_ != nullptr) {
+      update_->leave();
+    }
     const std::vector<SDL_FPoint> clicks = window_.pollMenu();
     const Held now = Held::from(pad_.menu());
     const auto pressed = [&](bool Held::*button) {
@@ -483,6 +541,13 @@ OptionsMenu::Left OptionsMenu::run() {
     before = now;
     draw();
     meter.frame();
+  }
+  if (update_ != nullptr) {
+    update_->leave();
+  }
+  if (restart) {
+    lucent::info("menu", "options: closed for the new version");
+    return Left::ForRestart;
   }
   if (did == Did::Folders) {
     lucent::info("menu", "options: closed for the folders");
@@ -620,6 +685,9 @@ void OptionsMenu::drawRows(const Screen &screen) {
     rowBoxes_.push_back({box.x * s, box.y * s, box.w * s, box.h * s});
     y += kRowPitch;
   }
+  if (onUpdates()) {
+    drawUpdateText(screen, y + kUpdateGap, bottom);
+  }
   if (last - first_ < rows.size()) {
     const float s = screen.scale;
     const float tall = static_cast<float>(shown) * kRowPitch - (kRowPitch - kRowHeight);
@@ -632,6 +700,26 @@ void OptionsMenu::drawRows(const Screen &screen) {
     canvas_.box({x * s, (top + share(first_)) * s, kScrollWidth * s, share(shown) * s},
                 {radius, kGold, kGold, 0.0F});
   }
+}
+
+bool OptionsMenu::onUpdates() const {
+  return !pages_.empty() && rows().front().kind == Row::Kind::Update;
+}
+
+void OptionsMenu::drawUpdateText(const Screen &screen, float top, float bottom) {
+  const std::string words = update_->shown().text;
+  if (words.empty()) {
+    return;
+  }
+  const float s = screen.scale;
+  TTF_Text *const made = canvas_.label(canvas_.font(std::round(kPageText * s), face_), words, kInk);
+  TTF_SetTextWrapWidth(made, static_cast<int>((screen.size.x - 2.0F * kRowInset) * s));
+  // What does not fit is left out: the release's page has it all.
+  const SDL_Rect room{0, static_cast<int>(top * s), static_cast<int>(screen.size.x * s),
+                      static_cast<int>((bottom - top) * s)};
+  SDL_SetRenderClipRect(renderer_, &room);
+  canvas_.draw(made, std::round(kRowInset * s), std::round(top * s));
+  SDL_SetRenderClipRect(renderer_, nullptr);
 }
 
 void OptionsMenu::drawFooter(const Screen &screen) {
