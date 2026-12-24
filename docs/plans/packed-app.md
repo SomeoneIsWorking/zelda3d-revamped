@@ -224,7 +224,7 @@ maintainer's:
   --frozen z3dmods package --windows` at the commit that gets the tag. Once the workflow has attached the
   other two, they are downloaded and tried, then `release_signing.py sign <folder> --built-here
   windows-x86_64=<zip> linux-x86_64=<AppImage> macos-arm64=<zip>` with `--repository`, `--product zelda3d-revamped`,
-  `--version`, `--commit` and `--workflow release.yml` makes `self-update.json` and its `.minisig`; both go on the draft,
+  `--version`, `--commit` and `--workflow .github/workflows/release.yml` makes `self-update.json` and its `.minisig`; both go on the draft,
   and it is published only when `compare` exits 0. Afterwards the release before it updates itself from the public
   page: `z3dmods updatetest linux|windows --live <version> --old <package>`.
 - Not run on a runner: anything that needs a dump (the setup, the input tests, the harness).

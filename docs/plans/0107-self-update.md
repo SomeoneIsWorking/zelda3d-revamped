@@ -38,4 +38,9 @@ Progress:
   picker says a version is out in a line at its top; the look, the switch and the news are under Options, System,
   Updates. `package.check_updates` refuses a package without the real public keys.
 - On Windows an empty hidden lock folder stays beside the program until the next start, which removes it.
+- The first package of v0.12.0 crashed on the Ally as it asked GitHub (`free(): invalid pointer`), and was not published:
+  the core's library exports the LibreSSL built into it, which the app uses, and the system's libcurl, loaded for the
+  request, found those functions instead of its own OpenSSL's. The core's symbols now carry a version (fork `531531f09`,
+  `src/core_package/azahar_core.map`), which libcurl's do not match. The local update test asks over plain HTTP and
+  cannot show this; `inputtest first-run-appimage` asks GitHub itself.
 - Not shown: a real Windows PC, the Mac. Step 6 is open.
