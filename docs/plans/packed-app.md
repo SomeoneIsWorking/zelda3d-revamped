@@ -231,6 +231,10 @@ maintainer's:
   Those stay on the maintainer's machines.
 
 ### Seen (2026-12-24)
+- `v0.13.0` (commit 0538180), signed, `compare` 0. Before it was published: both games from the Windows zip under Wine and
+  `first-run-appimage` on the Ally with the draft's AppImage. Afterwards the public v0.12.1 updated itself to it from the
+  public page, on Linux and under Wine (`updatetest --live`). The player's copy on the Ally is that AppImage's content,
+  saves unchanged. Its macOS app was not started.
 - `v0.12.1` (commit 9eeff92), the first with the updater, signed: `compare` found all three packages on GitHub as signed. Before it was
   published: both games from the Windows zip under Wine, `first-run-appimage` on the Ally with the draft's AppImage.
   Then the update from the public page (0107). The player's copy on the Ally is that AppImage's content, saves unchanged.

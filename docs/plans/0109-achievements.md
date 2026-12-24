@@ -83,5 +83,7 @@ for skill marked bonus, so they do not stand in the way of mastering. Master Que
   was told over it. This app itself was not the game it started.
 - RecompLauncher itself is untested, by the maintainer's decision of 2026-12-24: it is not downloaded or run. The test
   against its channel stays.
-- Left: this app started by openSU, with one earned, and the list on RecompLauncher's website. None has been earned by
-  playing to it.
+- **Under the real openSU, 2026-12-24:** a hidden openSU started this app with Ocarina of Time 3D, one was earned (its condition
+  written into memory), and openSU told it once with its picture; its page then had 1 of 45. The app drew no notice.
+- Released in v0.13.0, 2026-12-24.
+- Left: the list on RecompLauncher's website. None has been earned by playing to it.
