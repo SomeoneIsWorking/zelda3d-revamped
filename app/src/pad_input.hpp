@@ -116,7 +116,21 @@ struct MenuPad {
 };
 
 // What the player last pressed something on; the mouse counts as the keyboard.
-enum class HostDevice : uint8_t { Pad, Keyboard };
+enum class HostDevice : uint8_t { Pad, Keyboard, Touch };
+// The devices' names in a HUD's description and the tools' commands.
+inline constexpr std::array kDeviceNames{
+    std::pair{std::string_view("pad"), HostDevice::Pad},
+    std::pair{std::string_view("keyboard"), HostDevice::Keyboard},
+    std::pair{std::string_view("touch"), HostDevice::Touch}};
+
+// What the fingers on the screen hold (touch_controls.hpp): verbs by Verb and 3DS buttons by
+// NativeButton as bits, the slots, and the circle pad, x right and y up.
+struct TouchHeld {
+  uint32_t verbs = 0;
+  uint32_t buttons = 0;
+  uint16_t slots = 0;
+  std::array<float, 2> stick{};
+};
 
 // The host inputs that press something, for whoever draws a prompt: a pad button (with the
 // chord held or not), and a key or a mouse button (SDL_BUTTON_*).
@@ -151,7 +165,13 @@ public:
   // go before the next readHost, as on a slow frame.
   void wentDown(SDL_Scancode key);
   void wentDown(SDL_JoystickID pad, SDL_GamepadButton button);
-  // The player's keyboard, mouse buttons and gamepads, as they are held now.
+  // A hint that names a pad's button was tapped, whether or not a pad is connected.
+  void tapped(SDL_GamepadButton button);
+  // The fingers' part of the next readHost.
+  void setTouch(const TouchHeld &held) {
+    touch_ = held;
+  }
+  // The player's keyboard, mouse buttons, gamepads and fingers, as they are held now.
   void readHost();
   // NativeButton bits.
   void setButtons(uint32_t mask);
@@ -198,7 +218,7 @@ public:
   [[nodiscard]] HostDevice lastDevice() const {
     return lastDevice_;
   }
-  // The tools say which device their input stands for.
+  // A finger or a click says it is the one in use; the tools, which their input stands for.
   void setDevice(HostDevice device) {
     lastDevice_ = device;
   }
@@ -221,7 +241,8 @@ public:
   }
   // Whether an item is aimed in first person (mouse_aim.hpp): the left mouse button and RT then
   // press what took it out, which fires it, instead of the sword and the shield: its slot, or the
-  // sword button for what a form does with that (Deku Link's bubble).
+  // sword button for what a form does with that (Deku Link's bubble); so does the sword's place on
+  // the screen.
   void aimItem(bool aimed) {
     itemAimed_ = aimed;
   }
@@ -286,6 +307,7 @@ private:
   uint16_t slots_ = 0;
   bool chord_ = false;
   HostDevice lastDevice_ = HostDevice::Pad;
+  TouchHeld touch_;
   bool gameHeld_ = false;
   double mouseScale_ = 1.0;
   bool itemAimed_ = false;

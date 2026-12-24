@@ -24,7 +24,7 @@ only. It links the core's shared library, so it is GPL-2.0-or-later as linked. T
 |---|---|
 | `run <frames>` | runs frames with the held pad and keeps the last one for `shot` |
 | `input <hex>` / `stick <x> <y>` / `cstick <x> <y>` | held buttons (bits in `Settings::NativeButton` order), circle pad and C-stick (signed 16-bit, y down) |
-| `device <pad\|keyboard>` | which device the held input stands for; the HUD's prompts follow it |
+| `device <pad\|keyboard\|touch>` | which device the held input stands for; the HUD's prompts follow it |
 | `gyro <x> <y> <z>` | the 3DS turning from now on, degrees a second of the game's time on the core's axes (x left along the D-pad, y out of the touch screen, z up along the D-pad) |
 | `mouse <dx> <dy>` | the mouse moved by that many counts (x right, y down) for the aim or the camera, as a window's mouse motion does; an error while the mouse is the stylus |
 | `r <va> <size>` / `w <va> <hex>` | guest memory of the running process: code, `.data`, `.bss`, heap; `w` drops translated code, so code writes take effect |
@@ -571,6 +571,30 @@ the pad's alone. The game's own text prompts follow the same
 device: each frame `Hud` selects the texture pack's `keyboard` variant while the keyboard was
 last used, where the install put the text's prompt sheet with key caps (`tools/z3dmods/hud.py`).
 
+### Touch
+A finger makes Touch the last device (`HostDevice::Touch`), a pad, key or mouse button takes it
+back; there is no setting. The first touch only brings the controls up. `touch_controls` keeps the
+contacts (Lucent's `touch::Router`: each belongs to what it began on until it lifts) and lets them
+all go at a switch of device, a pause, a menu and when the window loses focus. SDL makes no mouse
+events of fingers and no fingers of the mouse, so a touch acts once; menus get a finger as a tap from
+`GameWindow` itself.
+- In play an element with `device = "touch"` is a button drawn and pressed at its `touch` place
+  (`touch_places`): from a side of the safe area and a row of the top screen, in
+  density-independent points, a group shrinking as a whole where it has too little room. It shows the
+  slot's item, the action's word or its `mark` (port-assets `touch-controls`); an empty slot is not
+  there. The left half's free area is a stick about the point the thumb lands on; a drag on the
+  right half's turns the camera or the aim. Target and shield are held.
+- While text is up a tap anywhere is A and the left side still steers a choice. Elsewhere the whole
+  window is the stylus. Outside play (`outside = true`: titles, cutscenes) confirm, back and skip
+  stand there for five seconds after a touch.
+- Menus' footers and tabs are pressed themselves and name no button; the texture pack's `touch`
+  variant draws the games' own prompts without pad letters.
+- On a screen that assigns slots, a tap on a slot puts the selected item there. On MM3D's own Items
+  and Masks screens a tap on a cell moves the cursor to it (`patch/mm3d/item_menu.cpp`), where the
+  game's own would lift the item.
+- The ocarina's screen takes the stylus although text is up (`stylus_up` in the slot link). OoT3D's is
+  The One Screen's copy: `patch/oot3d/ocarina_touch.cpp` takes a tap on the copy back to the page.
+
 Seen in a window with real pad and key events at 1280x720 and 854x480 (`z3dmods inputtest
 slots`, `slots-small`, `slots-mm3d`, `slots-mm3d-small`; crops by `scratch/ctl/crops.py`): the
 rings fill as slots are assigned in the item screen, counts fall as the items are used, LB held
@@ -738,6 +762,9 @@ program sees the test's presses.
   hold its controls (SDL's names: `a`, `leftshoulder`, `dpup`, `leftx`, ...; y grows downward).
   The values reach the app at its next event pump, as a real pad's would, and the answer comes after it:
   a press shorter than a stall of the loop is still seen.
+- `POST /finger?id=<n>&phase=down|move|up|cancel&x=<0..100000>&y=<0..100000>` is a finger on the window
+  (shares of it), needing no `/attach`. The log channel `touch-zones` (`LUCENT_DEBUG`, set by the
+  test) names the touch buttons that are up and their middles, so `Fingers` presses them by name.
 - `Gamepad` in the test attaches on first use and keeps `hold`, `button`, `dpad` and `stick`.
 - Seen 2026-11-18: every scenario that uses the pad (oot3d, slots, slots-small, slots-mm3d,
   slots-mm3d-small, masks-mm3d, verbs-mm3d, gaps, notebook-mm3d, map-zoom-mm3d, menu-pad, picker,
@@ -761,7 +788,7 @@ it on that machine instead (`tools/z3dmods/host_install.py`): `~/Games/z3d/` is 
 `user/` in it is the player's data, which stays: `folders.json` (the dumps in the host's
 `~/ROM/3DS/`), the mod downloads in `user/mods/`, the sets its picker makes from them and the
 app's saves (copied from here only when the host has none). `user/` without the sets and the
-downloads is copied to `~/Games/z3d-backups/user-<time>.tar` first. Its menu and Desktop entries
+downloads is copied to `~/Games/z3d-backups/user-<time>.tar` first, of which the newest five stay. Its menu and Desktop entries
 run the package's app. Re-run it after a change.
 
 - First run, 2026-11-14, `z3dmods inputtest first-run` (the package's program on an empty data

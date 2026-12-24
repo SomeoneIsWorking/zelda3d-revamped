@@ -1,7 +1,9 @@
 // Our own play HUD, drawn over the top screen from the game's state: hearts, a meter, counters and
 // item buttons with the pad's glyphs. A game is data: the manifest's "hud" (z3d-options.json,
 // from patch/<game>/hud.toml) places the elements and says which guest memory each reads. The
-// game's own text prompts follow the same device: the texture pack's keyboard variant.
+// game's own text prompts follow the same device: the texture pack's keyboard or touch variant.
+// On touch the buttons are what the fingers press: the HUD says where (touch_controls.hpp), and
+// what the rest of the screen does.
 #pragma once
 
 #include "emulator.hpp"
@@ -11,12 +13,15 @@
 #include "pad_input.hpp"
 #include "game_screens.hpp"
 #include "slot_link.hpp"
+#include "touch_controls.hpp"
+#include "touch_places.hpp"
 
 #include <cstdint>
 #include <filesystem>
 #include <optional>
 #include <set>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -122,8 +127,18 @@ private:
     GuestValue dim;
     // Button: no prompt of its own, where a shared one beside it says which it is.
     bool bare = false;
-    // Drawn while a screen that assigns slots is up, instead of in play.
+    // Drawn while a screen that assigns slots is up, instead of in play; `byGame`: only pressed
+    // there, where the game draws the slot itself.
     bool assign = false;
+    bool byGame = false;
+    // Drawn for a while after a touch where neither is up: the title, a cutscene.
+    bool outside = false;
+    // On touch: the button's place, its silhouette (touch set) while it shows neither an item
+    // nor a word, and what it presses where that is not its slot or verb: a 3DS button, the
+    // app's options.
+    std::optional<TouchPlace> place;
+    std::string mark;
+    std::optional<TouchTarget> presses;
     // Drawn only while the device used last is this one; for both without it.
     std::optional<HostDevice> device;
   };
@@ -161,7 +176,21 @@ private:
   // Whether the game has the item button `lane` of its status array disabled.
   [[nodiscard]] bool laneDisabled(uint32_t lane) const;
   void update();
+  // Which of the elements are up.
+  enum class View : uint8_t { None, Play, Assign, Outside };
+  [[nodiscard]] View view();
+  [[nodiscard]] bool isUp(const Element &element, View view) const;
   void draw(const Element &element);
+  [[nodiscard]] ViewRect boxOf(const Element &element) const;
+  // Touch: whether a button has anything to press, its zone, its art, and the stick's.
+  [[nodiscard]] bool usable(const Element &element) const;
+  [[nodiscard]] static std::optional<TouchTarget> target(const Element &element);
+  void touchButton(const Element &element, const ViewRect &box);
+  void touchStick();
+  // Where fingers land: the buttons up, then what the rest of the screen is for.
+  void layTouch(View view);
+  // Logs the zones' middles, as shares of the window, when they changed.
+  void reportZones(float wide, float tall);
   // The achievement just earned: its art and title on a plate at the left, over anything.
   void notice();
   void quad(const HudSprite &sprite, const ViewRect &at, float opacity = 1.0F);
@@ -169,6 +198,8 @@ private:
   [[nodiscard]] HudSprite art(const std::string &name, float width, float height);
   // A button element with what it shows now.
   void button(const Element &element, const ViewRect &box);
+  // What a slot holds, dim while it cannot be used, with the ring of its hold.
+  void slotContent(size_t slot, const ViewRect &box);
   // An item's icon in a button's box, its count below (`lent`'s own count for a lent
   // item); a song's note.
   void content(const ViewRect &box, std::optional<uint32_t> item, std::optional<uint8_t> song,
@@ -186,6 +217,12 @@ private:
   HudLook look_;
   std::optional<HudAtlas> atlas_;
   std::vector<Element> elements_;
+  TouchPlaces places_;
+  std::vector<TouchZone> zones_;
+  std::string_view touchFor_;
+  std::string reported_;
+  // When play's view was last up, in SDL_GetTicks' milliseconds.
+  std::optional<uint64_t> played_;
   // A game without a table of its screens (game_screens.hpp) is in play while all of these hold.
   std::vector<GuestCondition> show_;
   // The game's array of counts and the index in it of each item that has one; the game's array
@@ -225,8 +262,9 @@ private:
   // chord's state by the frames shown, so a quick re-press turns it back from where it is.
   float flip_ = 0.0F;
   uint64_t flipFrame_ = 0;
-  unsigned width_ = 0;
-  unsigned height_ = 0;
+  // The window as it was when the frame began: asking the system for it costs too much for each
+  // button.
+  TouchPlaces::Screen screen_{0, 0};
   std::vector<Settings::OverlayQuad> quads_;
   Emulator::Observation frameObservation_;
 };

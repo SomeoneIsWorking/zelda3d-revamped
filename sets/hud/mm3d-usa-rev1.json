@@ -68,11 +68,11 @@
     {"glyph": "face_x", "box": [196, 224, 211, 239], "key": ["pause x"]}
   ],
   "layout/Joker.Main.Play.Ocarina.gar/menu_ocarina_parts01.ctxb": [
-    {"glyph": "face_x", "box": [97, 232, 115, 253]},
-    {"glyph": "face_y", "box": [121, 232, 139, 253]},
-    {"glyph": "face_a", "box": [144, 232, 163, 253]},
-    {"glyph": "lt", "box": [445, 149, 463, 170]},
-    {"glyph": "rt", "box": [445, 172, 463, 193]}
+    {"glyph": "face_x", "box": [97, 232, 115, 253], "key": ["mouse sword"]},
+    {"glyph": "face_y", "box": [121, 232, 139, 253], "key": ["slot 0"]},
+    {"glyph": "face_a", "box": [144, 232, 163, 253], "key": ["name a"]},
+    {"glyph": "lt", "box": [445, 149, 463, 170], "key": ["play target"]},
+    {"glyph": "rt", "box": [445, 172, 463, 193], "key": ["mouse shield"]}
   ],
   "layout/Joker.Main.gar/num_all00.ctxb": [
     {"row": "0123456789", "style": "white", "box": [0, 0, 110, 12]},

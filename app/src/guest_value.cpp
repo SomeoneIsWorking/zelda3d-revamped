@@ -10,6 +10,26 @@
 #include <utility>
 
 namespace z3d::app {
+namespace {
+
+// The whole numbers listed at `key`; empty without a list.
+std::vector<uint32_t> listed(const lucent::json::Value &object, std::string_view key) {
+  std::vector<uint32_t> found;
+  const lucent::json::Value *list = object.find(key);
+  if (list == nullptr || list->array() == nullptr) {
+    return found;
+  }
+  for (const lucent::json::Value &value : *list->array()) {
+    const std::optional<int64_t> number = value.integer();
+    if (!number) {
+      throw std::runtime_error("a condition's \"" + std::string(key) + "\" lists whole numbers");
+    }
+    found.push_back(static_cast<uint32_t>(*number));
+  }
+  return found;
+}
+
+} // namespace
 
 uint32_t tableInteger(const lucent::json::Value &object, std::string_view key, uint32_t otherwise) {
   const lucent::json::Value *value = object.find(key);
@@ -67,21 +87,13 @@ std::vector<GuestCondition> GuestCondition::parse(const lucent::json::Value &obj
     return found;
   }
   for (const lucent::json::Value &entry : *list->array()) {
-    GuestCondition condition{GuestValue::parse(entry), 0, UINT32_MAX, {}};
+    GuestCondition condition{GuestValue::parse(entry), 0, UINT32_MAX, {}, listed(entry, "except")};
     if (const lucent::json::Value *equals = entry.find("equals");
         equals != nullptr && equals->array() != nullptr) {
-      for (const lucent::json::Value &value : *equals->array()) {
-        if (!value.integer()) {
-          throw std::runtime_error("a condition's \"equals\" lists whole numbers");
-        }
-        condition.among.push_back(static_cast<uint32_t>(*value.integer()));
-      }
+      condition.among = listed(entry, "equals");
     } else {
       condition.least = tableInteger(entry, "equals", tableInteger(entry, "least", 0));
       condition.most = tableInteger(entry, "equals", tableInteger(entry, "most", UINT32_MAX));
-    }
-    if (entry.find("differs") != nullptr) {
-      condition.differs = tableInteger(entry, "differs", 0);
     }
     found.push_back(std::move(condition));
   }
@@ -90,7 +102,7 @@ std::vector<GuestCondition> GuestCondition::parse(const lucent::json::Value &obj
 
 bool GuestCondition::holds(const Emulator &emulator) const {
   const std::optional<uint32_t> found = value.read(emulator);
-  if (!found || found == differs) {
+  if (!found || std::ranges::find(except, *found) != except.end()) {
     return false;
   }
   return among.empty() ? *found >= least && *found <= most

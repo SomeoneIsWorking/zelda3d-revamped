@@ -69,7 +69,7 @@ bool notUnpacked(const fs::directory_entry &entry) {
   return stem && !fs::exists(unpackedAt(entry.path(), *stem));
 }
 
-void unpackOnce(const fs::path &archive, const fs::path &target, const Say &say) {
+void unpackOnce(const fs::path &archive, const Say &say, const fs::path &target) {
   if (fs::exists(target)) {
     return;
   }
@@ -185,8 +185,8 @@ void unpack(const fs::path &folder, const Say &say) {
   });
   for (const fs::path &archive : archives) {
     const std::string name = utf8(archive.filename());
-    unpackOnce(archive, unpackedAt(archive, present(archiveStem(name), "archive called " + name)),
-               say);
+    unpackOnce(archive, say,
+               unpackedAt(archive, present(archiveStem(name), "archive called " + name)));
   }
 }
 
@@ -194,7 +194,7 @@ void unpackChosen(const fs::path &folder, const fs::path &into, const Say &say) 
   for (const fs::path &archive : chosenFiles(folder)) {
     if (const auto stem = archiveStem(utf8(archive.filename()))) {
       const fs::path place = into / archive.parent_path().lexically_relative(folder);
-      unpackOnce(archive, place.lexically_normal() / utf8Path(*stem), say);
+      unpackOnce(archive, say, place.lexically_normal() / utf8Path(*stem));
     }
   }
 }

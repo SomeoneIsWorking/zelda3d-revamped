@@ -6,14 +6,19 @@
 
 namespace z3d::setup {
 
-Files menuAtlas(const Kit &kit, std::string_view game, bool newHash) {
+MenuAtlas menuAtlas(const Kit &kit, std::string_view game, bool newHash) {
   const std::string atlas = "prebuilt/" + std::string(game) + "/menu-atlas";
   if (!kit.has(atlas + ".png")) {
     return {};
   }
   const json::Value names = kit.table(atlas + ".json");
-  return {{json::string(json::at(names, newHash ? "bytes" : "decoded")),
-           readFile(kit.path(atlas + ".png"))}};
+  const std::string &name = json::string(json::at(names, newHash ? "bytes" : "decoded"));
+  MenuAtlas out{.images = {{name, readFile(kit.path(atlas + ".png"))}}, .touch = {}};
+  // An atlas that names no button has no touch image.
+  if (const std::string touch = atlas + "-touch.png"; kit.has(touch)) {
+    out.touch.emplace(name, readFile(kit.path(touch)));
+  }
+  return out;
 }
 
 } // namespace z3d::setup

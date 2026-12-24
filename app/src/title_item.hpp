@@ -2,6 +2,10 @@
 // dump. OoT3D's is the Ocarina of Time, MM3D's Majora's Mask.
 #pragma once
 
+#include "imaging/image.hpp"
+#include "window_presence.hpp"
+
+#include <SDL3/SDL_pixels.h>
 #include <SDL3/SDL_rect.h>
 
 #include <array>
@@ -17,8 +21,10 @@ namespace z3d::app {
 
 class TitleItem {
 public:
-  // `game` is the name its set goes by ("oot3d", "mm3d").
-  TitleItem(SDL_Renderer *renderer, std::string_view game, const std::filesystem::path &dump);
+  // `game` is the name its set goes by ("oot3d", "mm3d"); `window` tells when `renderer`'s textures
+  // are gone.
+  TitleItem(SDL_Renderer *renderer, WindowPresence &window, std::string_view game,
+            const std::filesystem::path &dump);
   ~TitleItem();
   TitleItem(const TitleItem &) = delete;
   TitleItem &operator=(const TitleItem &) = delete;
@@ -58,16 +64,22 @@ private:
   };
 
   void render(int side, const Look &look);
+  void makeTextures();
+  void dropTextures();
 
   SDL_Renderer *renderer_;
   std::vector<Vertex> vertices_;
   std::vector<Triangle> triangles_;
+  // The skins' pictures in colour, for textures made again.
+  std::vector<setup::Image> images_;
   std::vector<Skin> skins_;
+  SDL_FColor light_{};
   float front_ = 0.0F;
   SDL_Texture *halo_ = nullptr;
   // The item drawn at twice its size, kept while nothing about it changes.
   SDL_Texture *drawn_ = nullptr;
   Look drawnLook_;
+  WindowPresence::Watch presence_;
 };
 
 } // namespace z3d::app

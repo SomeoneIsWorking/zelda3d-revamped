@@ -30,7 +30,8 @@ void placeMapNameBox();
 // screen's model, the slot column under the layout at +0x40 and the prompts over all of it.
 void drawItemMenu();
 // Touch_InRect, overridden (hooks.s touch_in_rect): whether the stylus is in the rect in the
-// phase; while a pause screen is open, BACK's and its tabs' rects are where we draw them.
+// phase; while a pause screen is open, BACK's and its tabs' rects are where we draw them, and
+// on the ocarina's screen the stylus is where the copy of it shows (ocarina_touch.hpp).
 int touchInRect(int x, int y, int width, int height, int phase);
 
 } // namespace z3dmods::oot3d

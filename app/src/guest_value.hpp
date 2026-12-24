@@ -1,6 +1,7 @@
 // Values in the game's memory and conditions on them, as the tables in z3d-options.json name them
 // (the HUD's elements, the achievements): { address, bytes } with pointer, hop, mask and shift, and
-// in a condition equals (one value or several), or least and most, or differs.
+// in a condition equals (one value or several), or least and most; except lists
+// values it is not.
 #pragma once
 
 #include <lucent/json.h>
@@ -33,14 +34,14 @@ struct GuestValue {
   [[nodiscard]] std::optional<uint32_t> read(const Emulator &emulator) const;
 };
 
-// Holds while the value reads `least` to `most`, or one of `among` where it names any, and
-// is not `differs`.
+// Holds while the value reads `least` to `most`, or one of `among` where it names any, and never
+// for one of `except`.
 struct GuestCondition {
   GuestValue value;
   uint32_t least = 0;
   uint32_t most = 0;
   std::vector<uint32_t> among;
-  std::optional<uint32_t> differs = std::nullopt;
+  std::vector<uint32_t> except;
 
   // The list at `key`; empty without one.
   static std::vector<GuestCondition> parse(const lucent::json::Value &object, std::string_view key);

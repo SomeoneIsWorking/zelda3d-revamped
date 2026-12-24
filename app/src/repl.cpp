@@ -12,6 +12,7 @@
 
 #include <lucent/log.h>
 
+#include <algorithm>
 #include <array>
 #include <charconv>
 #include <cstdint>
@@ -25,16 +26,16 @@
 namespace z3d::app {
 namespace {
 
-constexpr uint32_t kMaxRead = 1U << 24;
+constexpr uint32_t kMaxRead = 1U << 24U;
 constexpr float kStickFull = 32767.0F;
 
 std::string toHex(const std::vector<uint8_t> &bytes) {
   static constexpr char kDigits[] = "0123456789abcdef";
   std::string text;
   text.reserve(bytes.size() * 2);
-  for (const uint8_t byte : bytes) {
-    text.push_back(kDigits[byte >> 4]);
-    text.push_back(kDigits[byte & 0xF]);
+  for (const uint32_t byte : bytes) {
+    text.push_back(kDigits[byte >> 4U]);
+    text.push_back(kDigits[byte & 0xFU]);
   }
   return text;
 }
@@ -95,10 +96,12 @@ std::string Repl::execute(const std::string &line) {
   if (command == "device") {
     std::string device;
     args >> device;
-    if (device != "pad" && device != "keyboard") {
-      return "err device <pad|keyboard>";
+    const auto *known = std::ranges::find(kDeviceNames, std::string_view(device),
+                                          &std::pair<std::string_view, HostDevice>::first);
+    if (known == kDeviceNames.end()) {
+      return "err device <pad|keyboard|touch>";
     }
-    pad_.setDevice(device == "pad" ? HostDevice::Pad : HostDevice::Keyboard);
+    pad_.setDevice(known->second);
     return "ok";
   }
   if (command == "slots") {
@@ -292,7 +295,8 @@ std::string Repl::execute(const std::string &line) {
     return interpolation_.setMode(mode->second) ? "ok" : "err the game has no draw section to hook";
   }
   if (command == "debug") {
-    static constexpr std::array kStates{"not-in-play", "ready", "cutscene", "scene-change", "busy", "down"};
+    static constexpr std::array kStates{"not-in-play",  "ready", "cutscene",
+                                        "scene-change", "busy",  "down"};
     std::string what;
     args >> what;
     const DebugState state = debug_.state();

@@ -9,6 +9,7 @@ folder itself, names the game by the menu one.
 from __future__ import annotations
 
 import json
+import re
 import shlex
 import subprocess
 import time
@@ -21,8 +22,10 @@ FOLDER = "Games/z3d"
 BACKUPS = "Games/z3d-backups"
 ROMS = "ROM/3DS"
 SAVES = app.COPIED
-# What a backup leaves out of user/: the sets and the mod downloads, which setup makes again.
-DERIVED = ("user/Azahar/load", "user/mods", "user/Azahar/shaders", "user/Azahar/log")
+# What a backup leaves out of user/: the sets and the mod downloads, which setup makes again, and the cache of the
+# setup before the app's own.
+DERIVED = ("user/Azahar/load", "user/mods", "user/Azahar/shaders", "user/Azahar/log", "user/cache")
+KEPT_BACKUPS = 5
 FORMER_PROGRAM = "z3d"
 
 
@@ -57,6 +60,11 @@ def install(cfg: Config, host: str) -> list[Path]:
     _ssh(host, f"mkdir -p {shlex.quote(str(user / 'Azahar'))} {shlex.quote(str(backup.parent))} "
                f"{shlex.quote(str(applications))} {shlex.quote(str(icons))} && "
                f"tar -C {shlex.quote(str(root))} {excluded} -cf {shlex.quote(str(backup))} user")
+    # Only this tool's names, which sort by their time.
+    backups = _ssh(host, f"ls {shlex.quote(str(backup.parent))}").split("\n")
+    old = sorted(name for name in backups if re.fullmatch(r"user-\d{8}-\d{6}\.tar", name))[:-KEPT_BACKUPS]
+    if old:
+        _ssh(host, " ".join(["rm", "--", *(shlex.quote(str(backup.parent / name)) for name in old)]))
     _rsync([f"{built}/"], host, root, "--delete", "--exclude=/user")
     # openSU's games-folder scan starts the program named like its folder, and keeps the player's history by that path.
     _ssh(host, f"ln -s {shlex.quote(config.PRODUCT)} {shlex.quote(str(root / FORMER_PROGRAM))}")

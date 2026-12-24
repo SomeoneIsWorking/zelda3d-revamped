@@ -133,28 +133,29 @@ def _guest_address(d: symbols.Decomp, terms: list[str | int]) -> int:
 
 
 def _defined(d: symbols.Decomp, value: object) -> object:
-    """A number, one of the decomp's defines by name, or a list of either."""
+    """A number, one of the decomp's defines or globals (its address) by name, or a list of them."""
     if isinstance(value, list):
         return [_defined(d, entry) for entry in value]
+    if isinstance(value, str) and value in d.globals:
+        return symbols.global_(d, value)
     return d.define(value) if isinstance(value, str) else _resolved(d, value)
 
 
 def _resolved(d: symbols.Decomp, value: object) -> object:
     """hud.toml's `{ at = [...], through = "global" }` as `{ address, pointer }`, wherever it sits
     (`of = "player"`: an offset in the player actor, `pointer` the play state's and `hop` the actor's in it);
-    `differs` is an address too, one the value is not; a `bit` (a define's: that one is set); a `mask`, `shift`, the `equals` of a condition (one value or a list), or an `item` and
+    a `bit` (a define's: that one is set); a `mask`, `shift`, the `equals` or `except` of a condition (one value or a list),
+    or an `item` and
     `upgrade` may be one of the decomp's defines."""
     if isinstance(value, list):
         return [_resolved(d, entry) for entry in value]
     if not isinstance(value, dict):
         return value
     out = {key: _defined(d, entry) if key in DEFINED else _resolved(d, entry)
-           for key, entry in value.items() if key not in ("at", "through", "of", "differs")}
+           for key, entry in value.items() if key not in ("at", "through", "of")}
     if "bit" in out:
         shift = d.define(out.pop("bit"))
         out |= {"mask": 1 << shift, "shift": shift, "equals": 1}
-    if "differs" in value:
-        out["differs"] = _guest_address(d, value["differs"])
     if "at" in value:
         out["address"] = _guest_address(d, value["at"])
     if "through" in value:
@@ -177,8 +178,11 @@ def _hud(repo: Path, game: str, d: symbols.Decomp) -> dict[str, object] | None:
     shared = {key: d.define(table[key]) if isinstance(table[key], str) else _resolved(d, table[key])
               for key in HUD_SHARED if key in table}
     words = [system_config.LANGUAGES[language] for language in table["words"]["languages"]] if "words" in table else []
+    # The slots the game draws on touch, which the app gives the fingers.
+    pressed = [{"kind": "button", "device": "touch", "assign": True, "by_game": True, "slot": entry["slot"],
+                "rect": entry["rect"]} for entry in table.get("slot", []) if entry["device"] == "touch"]
     return {"icons": HUD_ICONS, "words": words, "show": _resolved(d, table.get("show", [])),
-            "elements": _resolved(d, table["element"])} | shared
+            "elements": _resolved(d, table["element"]) + pressed} | shared
 
 
 def _achievements(repo: Path, game: str, d: symbols.Decomp) -> dict[str, object]:
@@ -250,7 +254,7 @@ HUD_SHARED = ("ammo", "ammo_index", "ammo_full", "upgrades", "upgrade_masks", "u
               "upgrade_capacities", "upgrade_levels", "status", "disabled", "status_lanes", "lent", "song_colours")
 
 # The keys whose string value is one of the decomp's defines.
-DEFINED = ("mask", "shift", "equals", "item", "upgrade", "full")
+DEFINED = ("mask", "shift", "equals", "except", "item", "upgrade", "full")
 
 # The folder of item icons beside the installed patch: <item id>.png.
 HUD_ICONS = "z3d-hud-icons"

@@ -1,5 +1,6 @@
-// The input tests' gamepad: an SDL virtual Xbox 360 pad that only this process sees, made and
-// driven over a loopback HTTP channel (docs/app.md, "Input tests"). PadInput opens it like any pad.
+// The input tests' gamepad and fingers, driven over a loopback HTTP channel (docs/app.md, "Input
+// tests"): an SDL virtual Xbox 360 pad that only this process sees, which PadInput opens like any
+// pad, and SDL's own finger events, as a touch screen's driver posts them.
 #pragma once
 
 #include <lucent/http.h>
@@ -7,6 +8,7 @@
 #include <atomic>
 #include <cstdint>
 #include <mutex>
+#include <vector>
 
 struct SDL_Joystick;
 
@@ -26,9 +28,11 @@ private:
   // POST /attach[?held=<SDL button>] (down since before the app sees the pad), /button?name=<SDL
   // button>&down=0|1, /axis?name=<SDL axis>&value=<int16>. A change is answered once the app's loop
   // has read it, so a press ends no sooner than the app has seen it begin, however long the loop
-  // stalls.
+  // stalls. /finger?id=<n>&phase=down|move|up|cancel&x=<share>&y=<share>, shares of the window in
+  // hundred-thousandths, needs no pad.
   lucent::http::Response serve(const lucent::http::Request &request);
   lucent::http::Response attach(const std::string &held);
+  static lucent::http::Response finger(const std::vector<lucent::http::FormField> &fields);
   // Waits until SDL's next read of the pad.
   void awaitRead();
 

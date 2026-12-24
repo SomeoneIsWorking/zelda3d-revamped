@@ -48,3 +48,21 @@ def shifts(frames: Sequence[Path], part: Part) -> list[tuple[float, float]]:
     """How far the view turned right and down between each two frames, in pixels of `part`."""
     pictures = [_load(frame, part) for frame in frames]
     return [_shift(a, b) for a, b in zip(pictures, pictures[1:], strict=False)]
+
+
+def odd_ones(frames: Sequence[Path], part: Part) -> list[float]:
+    """For each frame but the first and last, how much further it is from the nearer of its two
+    neighbours than they are from each other in the part, in levels of 255: a turning view's frames
+    are about 0, one that shows something the neighbours do not is far above."""
+    def small(frame: Path) -> np.ndarray:
+        with Image.open(frame) as image:
+            size = image.size * 2
+            cut = image.convert("RGB").crop(tuple(round(at * of) for at, of in zip(part, size, strict=True)))
+            return np.asarray(cut.resize((96, 64), Image.Resampling.BOX), dtype=float)
+
+    def apart(a: np.ndarray, b: np.ndarray) -> float:
+        return float(np.abs(a - b).mean())
+
+    pictures = [small(frame) for frame in frames]
+    return [min(apart(at, before), apart(at, after)) - apart(before, after)
+            for before, at, after in zip(pictures, pictures[1:], pictures[2:])]

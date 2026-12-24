@@ -77,6 +77,7 @@ void CameraTrack::sample(Core::SectionReplay &replay, const Emulator &emulator) 
     sample.fovy = *fovy;
     sample.cameraEye = *cameraEye;
     sample.cameraAt = *cameraAt;
+    sample.drawn = true;
   }
   if (addresses_.shot) {
     const ShotCutAddresses &shot = *addresses_.shot;

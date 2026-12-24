@@ -8,11 +8,14 @@
 
 #include <SDL3/SDL_keyboard.h>
 #include <SDL3/SDL_mouse.h>
+#include <SDL3/SDL_timer.h>
 #include <lucent/json.h>
+#include <lucent/log.h>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <format>
 #include <fstream>
 #include <iterator>
 #include <numbers>
@@ -43,6 +46,20 @@ constexpr float kMeterAspect = 9.0F;
 // against the button.
 constexpr const char *kWordArt = "word_";
 constexpr float kLabelShare = 0.5F;
+// On touch: a button's silhouette and the game's icon in its ring, the most of it its word is wide
+// and tall, and the ring's tint while a finger holds it.
+constexpr float kMarkShare = 0.58F;
+constexpr float kLookShare = 0.5F;
+constexpr float kWordShare = 0.76F;
+constexpr float kWordTall = 0.36F;
+constexpr uint32_t kPressedTint = 0xFFD35A;
+// Fingers press this far outside a button too, in points.
+constexpr float kZoneRoom = 3.0F;
+// The knob against the stick's reach, and how long the buttons outside play stay after a touch.
+constexpr float kKnobShare = 0.5F;
+constexpr uint64_t kOutsideFor = 5000;
+// They wait out a room's change, which is over sooner.
+constexpr uint64_t kOutsideAfter = 1500;
 
 std::string text(const lucent::json::Value &object, std::string_view key) {
   const lucent::json::Value *value = object.find(key);
@@ -97,6 +114,33 @@ std::optional<Verb> verbNamed(const std::string &name) {
     }
   }
   return std::nullopt;
+}
+
+// The 3DS buttons a touch button can press by name.
+constexpr std::array kTouchButtons{
+    std::pair{std::string_view("a"), uint8_t{Settings::NativeButton::A}},
+    std::pair{std::string_view("b"), uint8_t{Settings::NativeButton::B}},
+    std::pair{std::string_view("start"), uint8_t{Settings::NativeButton::Start}}};
+
+// Where the touch buttons lie, for the input test's fingers (tools/z3dmods/input_test.py).
+constexpr lucent::Channel kZonesChannel{"touch-zones"};
+
+// A touch button by name; nothing for the free areas.
+std::string zoneName(TouchTarget target) {
+  switch (target.use) {
+  case TouchUse::Verb:
+    return std::string(kVerbNames.at(target.which).first);
+  case TouchUse::Slot:
+    return "slot" + std::to_string(target.which);
+  case TouchUse::Button:
+    return std::string(std::ranges::find(kTouchButtons, target.which,
+                                         &std::pair<std::string_view, uint8_t>::second)
+                           ->first);
+  case TouchUse::Options:
+    return "options";
+  default:
+    return {};
+  }
 }
 
 // `rect` grown by `size` about the top screen's corner nearest its middle, so a corner's group
@@ -164,12 +208,14 @@ Hud::Hud(GameWindow &window, Emulator &emulator, const PadInput &pad, const Show
   if (const lucent::json::Value *indices = hud->find("ammo_index");
       indices != nullptr && indices->array() != nullptr) {
     for (const lucent::json::Value &pair : *indices->array()) {
-      if (pair.array() == nullptr || pair.array()->size() != 2 || !(*pair.array())[0].integer() ||
-          !(*pair.array())[1].integer()) {
+      const lucent::json::Array *both = pair.array();
+      const bool isPair = both != nullptr && both->size() == 2;
+      const std::optional<int64_t> item = isPair ? both->front().integer() : std::nullopt;
+      const std::optional<int64_t> index = isPair ? both->back().integer() : std::nullopt;
+      if (!item || !index) {
         throw std::runtime_error(manifest.string() + ": hud ammo_index holds [item, index] pairs");
       }
-      ammoIndex_.emplace_back(static_cast<uint32_t>(*(*pair.array())[0].integer()),
-                              static_cast<uint32_t>(*(*pair.array())[1].integer()));
+      ammoIndex_.emplace_back(static_cast<uint32_t>(*item), static_cast<uint32_t>(*index));
     }
   }
   if (const lucent::json::Value *list = hud->find("lent");
@@ -236,7 +282,12 @@ Hud::Hud(GameWindow &window, Emulator &emulator, const PadInput &pad, const Show
     }
     Element element;
     element.kind = known->second;
-    element.rect = parseViewRect(entry.find("rect"), "hud " + kind + ": \"rect\"");
+    if (const lucent::json::Value *place = entry.find("touch")) {
+      element.place = parseTouchPlace(*place, "hud " + kind + ": \"touch\"");
+      places_.add(*element.place);
+    } else {
+      element.rect = parseViewRect(entry.find("rect"), "hud " + kind + ": \"rect\"");
+    }
     element.value = guest(entry, "value");
     element.capacity = guest(entry, "capacity");
     element.unit = tableInteger(entry, "unit", 1);
@@ -247,25 +298,33 @@ Hud::Hud(GameWindow &window, Emulator &emulator, const PadInput &pad, const Show
     element.slot = slotOf(entry, "slot");
     element.chordSlot = slotOf(entry, "chord_slot");
     element.verb = verbNamed(text(entry, "verb"));
-    if (const lucent::json::Value *chord = entry.find("chord");
-        chord != nullptr && chord->boolean() != nullptr) {
-      element.chord = *chord->boolean();
+    const auto flag = [&entry](std::string_view key) {
+      const lucent::json::Value *value = entry.find(key);
+      return value != nullptr && value->boolean() != nullptr && *value->boolean();
+    };
+    element.chord = flag("chord");
+    element.assign = flag("assign");
+    element.byGame = flag("by_game");
+    element.outside = flag("outside");
+    element.bare = flag("bare");
+    if (const std::string device = text(entry, "device"); !device.empty()) {
+      const auto *named = std::ranges::find(kDeviceNames, std::string_view(device),
+                                            &std::pair<std::string_view, HostDevice>::first);
+      if (named == kDeviceNames.end()) {
+        throw std::runtime_error(manifest.string() + ": no hud \"device\" " + device);
+      }
+      element.device = named->second;
     }
-    if (const lucent::json::Value *assign = entry.find("assign");
-        assign != nullptr && assign->boolean() != nullptr) {
-      element.assign = *assign->boolean();
-    }
-    if (const lucent::json::Value *bare = entry.find("bare");
-        bare != nullptr && bare->boolean() != nullptr) {
-      element.bare = *bare->boolean();
-    }
-    if (const std::string device = text(entry, "device"); device == "pad") {
-      element.device = HostDevice::Pad;
-    } else if (device == "keyboard") {
-      element.device = HostDevice::Keyboard;
-    } else if (!device.empty()) {
-      throw std::runtime_error(manifest.string() + ": hud \"device\" is pad or keyboard, not " +
-                               device);
+    element.mark = text(entry, "mark");
+    if (flag("options")) {
+      element.presses = {TouchUse::Options, 0};
+    } else if (const std::string button = text(entry, "button"); !button.empty()) {
+      const auto *named = std::ranges::find(kTouchButtons, std::string_view(button),
+                                            &std::pair<std::string_view, uint8_t>::first);
+      if (named == kTouchButtons.end()) {
+        throw std::runtime_error(manifest.string() + ": no hud \"button\" " + button);
+      }
+      element.presses = {TouchUse::Button, named->second};
     }
     element.glyph = text(entry, "glyph");
     if (const lucent::json::Value *looks = entry.find("looks");
@@ -334,6 +393,9 @@ void Hud::requireArt() {
   for (const Element &element : elements_) {
     std::ranges::for_each(element.art, piece);
     std::ranges::for_each(element.looks, piece, &Look::art);
+    if (!element.mark.empty()) {
+      atlas().requireSvg(kTouchSet, element.mark);
+    }
     switch (element.kind) {
     case Kind::Hearts:
       break;
@@ -377,6 +439,7 @@ void Hud::requireArt() {
 Hud::~Hud() {
   Settings::values.overlay_quads.clear();
   Settings::values.overlay_image.reset();
+  window_.touch().setZones({}, 1.0F, false);
 }
 
 std::optional<uint32_t> Hud::read(const GuestValue &value) const {
@@ -441,34 +504,214 @@ void Hud::turn() {
 void Hud::update() {
   turn();
   quads_.clear();
+  zones_.clear();
   const auto [width, height] = window_.pixelSize();
   const HudLook look = options_.hudLook();
-  if (width != width_ || height != height_ || look.size != look_.size) {
-    width_ = width;
-    height_ = height;
+  if (width != screen_.width || height != screen_.height || look.size != look_.size) {
     atlas().clear();
   }
+  screen_ = {width, height, window_.safeArea(), window_.point()};
   look_ = look;
-  // A screen that assigns slots shows the slots, unless it draws them itself; play shows the rest.
-  const bool assign = link_.mode() == PadMode::Assign;
-  if (assign ? !link_.slotsDrawn() : screens_.hudShown() || (!show_.empty() && hold(show_))) {
+  const View view = this->view();
+  if (view != View::None) {
     const HostDevice device = pad_.lastDevice();
     for (const Element &element : elements_) {
       // A text box may lie under anything but the counters in the bottom corner.
-      if (!assign && link_.textUp() && element.kind != Kind::Counter) {
+      if (view == View::Play && link_.textUp() && element.kind != Kind::Counter) {
         continue;
       }
-      if (element.assign == assign && element.device.value_or(device) == device &&
-          hold(element.when)) {
+      if (isUp(element, view) && element.device.value_or(device) == device && hold(element.when)) {
         draw(element);
       }
     }
   }
+  layTouch(view);
   notice();
   Settings::values.overlay_image = atlas().image();
   Settings::values.overlay_quads = quads_;
+  constexpr std::array kVariants{"", kKeyTextureVariant, kTouchTextureVariant};
   selectTextureVariant(TextureVariantOwner::Hud,
-                       pad_.lastDevice() == HostDevice::Keyboard ? kKeyTextureVariant : "");
+                       kVariants.at(static_cast<size_t>(pad_.lastDevice())));
+}
+
+// A screen that assigns slots shows the slots; play shows the rest.
+Hud::View Hud::view() {
+  if (link_.mode() == PadMode::Assign) {
+    return View::Assign;
+  }
+  if (screens_.hudShown() || (!show_.empty() && hold(show_))) {
+    played_ = SDL_GetTicks();
+    return View::Play;
+  }
+  const std::optional<uint64_t> touched = window_.touch().lastTouched();
+  const uint64_t now = SDL_GetTicks();
+  const bool lately =
+      touched && now - *touched < kOutsideFor && (!played_ || now - *played_ >= kOutsideAfter);
+  return lately && link_.mode() != PadMode::Menu && !link_.screenUp() ? View::Outside : View::None;
+}
+
+bool Hud::isUp(const Element &element, View view) const {
+  if (element.assign) {
+    // Unless the game draws them itself, where they are only pressed.
+    return view == View::Assign && element.byGame == link_.slotsDrawn();
+  }
+  return view == (element.outside ? View::Outside : View::Play);
+}
+
+std::optional<TouchTarget> Hud::target(const Element &element) {
+  if (element.device != HostDevice::Touch) {
+    return std::nullopt;
+  }
+  if (element.presses) {
+    return element.presses;
+  }
+  if (element.slot) {
+    return TouchTarget{TouchUse::Slot, static_cast<uint8_t>(*element.slot)};
+  }
+  if (element.verb) {
+    return TouchTarget{TouchUse::Verb, static_cast<uint8_t>(*element.verb)};
+  }
+  return std::nullopt;
+}
+
+bool Hud::usable(const Element &element) const {
+  // An empty slot is nothing to press in play, and would only cover the picture.
+  return element.assign || !element.slot || face(element, element.slot) != Face{};
+}
+
+ViewRect Hud::boxOf(const Element &element) const {
+  ViewRect box;
+  if (element.place) {
+    box = places_.box(*element.place,
+                      {screen_.width, screen_.height, screen_.safe, screen_.point * look_.size});
+  } else {
+    // A place the game draws at is as it is.
+    box = viewWindowRect(screen_.width, screen_.height,
+                         element.byGame ? element.rect : aboutCorner(element.rect, look_.size));
+  }
+  // Whole window pixels, so a sprite is drawn pixel for pixel.
+  return {std::round(box.x), std::round(box.y), std::round(box.w), std::round(box.h)};
+}
+
+void Hud::layTouch(View view) {
+  TouchControls &touch = window_.touch();
+  const auto wide = static_cast<float>(screen_.width);
+  const auto tall = static_cast<float>(screen_.height);
+  if (kZonesChannel) {
+    reportZones(wide, tall);
+  }
+  const SDL_FRect left{0.0F, 0.0F, wide / 2.0F, tall};
+  const SDL_FRect right{wide / 2.0F, 0.0F, wide / 2.0F, tall};
+  const bool talk =
+      link_.textUp() && !link_.stylusUp() && !link_.screenUp() && view != View::Assign;
+  std::string_view use = "stylus";
+  if (talk) {
+    // A tap anywhere goes on; the left side's stick still moves a choice.
+    use = "text";
+    zones_.push_back({{TouchUse::Stick, 0}, left});
+    zones_.push_back({{TouchUse::Button, Settings::NativeButton::A}, right});
+  } else if (link_.mode() == PadMode::Play && !link_.stylusUp() && !link_.screenUp()) {
+    use = "play";
+    zones_.push_back({{TouchUse::Stick, 0}, left});
+    zones_.push_back({{TouchUse::Look, 0}, right});
+  } else {
+    zones_.push_back({{TouchUse::Stylus, 0}, {0.0F, 0.0F, wide, tall}});
+  }
+  touch.setZones(zones_, screen_.point, talk);
+  if (use != touchFor_) {
+    touchFor_ = use;
+    lucent::info("touch", "the screen is for {}", use);
+  }
+  if (pad_.lastDevice() == HostDevice::Touch) {
+    touchStick();
+  }
+}
+
+void Hud::reportZones(float wide, float tall) {
+  std::string zones;
+  for (const TouchZone &zone : zones_) {
+    zones += std::format(" {}={:.4f},{:.4f}", zoneName(zone.target),
+                         (zone.box.x + zone.box.w / 2.0F) / wide,
+                         (zone.box.y + zone.box.h / 2.0F) / tall);
+  }
+  if (zones != reported_) {
+    lucent::debug(kZonesChannel, "touch zones:{}", zones);
+    reported_ = std::move(zones);
+  }
+}
+
+void Hud::touchStick() {
+  const std::optional<TouchControls::Stick> stick = window_.touch().stick();
+  if (!stick) {
+    return;
+  }
+  const auto ring = [this](SDL_FPoint middle, float radius) {
+    const float size = std::round(radius * 2.0F);
+    quad(atlas().svg(kHudSet, "ring", static_cast<int>(size), static_cast<int>(size)),
+         {std::round(middle.x - radius), std::round(middle.y - radius), size, size});
+  };
+  const float reach = TouchControls::kStickRadius * screen_.point;
+  ring(stick->middle, reach);
+  // The knob stands out by its darker glass.
+  ring(stick->at, reach * kKnobShare);
+  ring(stick->at, reach * kKnobShare);
+}
+
+void Hud::touchButton(const Element &element, const ViewRect &box) {
+  const std::optional<TouchTarget> presses = target(element);
+  if (!presses || !usable(element)) {
+    return;
+  }
+  const float room = kZoneRoom * screen_.point;
+  zones_.push_back(
+      {*presses, {box.x - room, box.y - room, box.w + 2.0F * room, box.h + 2.0F * room}});
+  if (element.byGame) {
+    return;
+  }
+  quad(atlas().svg(kHudSet, element.frame, static_cast<int>(box.w), static_cast<int>(box.h),
+                   window_.touch().pressed(*presses) ? kPressedTint : HudAtlas::kNoTint),
+       box);
+  const auto middle = [&box](const HudSprite &sprite) {
+    return ViewRect{std::round(box.x + (box.w - sprite.w) / 2.0F),
+                    std::round(box.y + (box.h - sprite.h) / 2.0F), sprite.w, sprite.h};
+  };
+  const float dim = read(element.dim).value_or(0) != 0 ? kDimmed : 1.0F;
+  if (const auto look = std::ranges::find_if(element.looks,
+                                             [this](const Look &each) {
+                                               return hold(each.when);
+                                             });
+      look != element.looks.end()) {
+    const HudSprite icon = art(look->art, 0.0F, std::round(box.h * kLookShare));
+    quad(icon, middle(icon), dim);
+    return;
+  }
+  const Face shown = face(element, element.slot);
+  if (element.slot) {
+    slotContent(*element.slot, box);
+  } else if (shown.item) {
+    const Lent *lend = lent(element);
+    content(box, shown.item, std::nullopt,
+            element.status.bytes != 0 && read(element.status) == disabled_, lend);
+  }
+  const std::optional<uint32_t> number =
+      element.slot || words_.empty() ? std::nullopt : action(element);
+  if (number && art_.contains(words_ + std::to_string(*number))) {
+    const std::string name = words_ + std::to_string(*number);
+    HudSprite word = art(name, 0.0F, std::round(box.h * kWordTall));
+    if (const float room = box.w * kWordShare; word.w > room) {
+      word = art(name, 0.0F, std::floor(word.h * room / word.w));
+    }
+    ViewRect at = middle(word);
+    if (shown.item) {
+      // Under the item, across the ring's foot.
+      at.y = std::round(box.y + box.h - word.h);
+    }
+    quad(word, at);
+  } else if (!element.slot && !shown.item && !element.mark.empty()) {
+    const auto size = static_cast<int>(std::round(box.w * kMarkShare));
+    const HudSprite mark = atlas().svg(kTouchSet, element.mark, size, size);
+    quad(mark, middle(mark), dim);
+  }
 }
 
 void Hud::notice() {
@@ -476,7 +719,7 @@ void Hud::notice() {
   if (told.achievement == nullptr) {
     return;
   }
-  ViewRect box = viewWindowRect(width_, height_, kNotice);
+  ViewRect box = viewWindowRect(screen_.width, screen_.height, kNotice);
   box = {std::round(box.x), std::round(box.y), std::round(box.w), std::round(box.h)};
   const auto capital = [&box](float share) {
     return std::round(box.h * share);
@@ -522,9 +765,11 @@ HudSprite Hud::art(const std::string &name, float width, float height) {
 }
 
 void Hud::draw(const Element &element) {
-  // Whole window pixels, so a sprite is drawn pixel for pixel.
-  ViewRect box = viewWindowRect(width_, height_, aboutCorner(element.rect, look_.size));
-  box = {std::round(box.x), std::round(box.y), std::round(box.w), std::round(box.h)};
+  ViewRect box = boxOf(element);
+  if (element.device == HostDevice::Touch) {
+    touchButton(element, box);
+    return;
+  }
   const auto sized = [&](const char *set, const std::string &name, float w, float h) {
     return atlas().svg(set, name, static_cast<int>(w), static_cast<int>(h));
   };
@@ -644,18 +889,7 @@ void Hud::button(const Element &element, const ViewRect &box) {
          box);
   }
   if (slot) {
-    const SlotLink::Slot &held = link_.slot(*slot);
-    // The game keeps a status for its own buttons only: a slot on one has that button's, a slot
-    // on none is as usable as the buttons it could take.
-    content(box, held.item, held.song,
-            held.lane != 0
-                ? laneDisabled(held.lane)
-                : !statusLanes_.empty() && std::ranges::all_of(statusLanes_, [this](uint32_t lane) {
-                    return laneDisabled(lane);
-                  }));
-    if (const int step = static_cast<int>(std::ceil(held.charge * kChargeSteps)); step > 0) {
-      quad(atlas().arc(static_cast<int>(box.w), step, kChargeSteps), box);
-    }
+    slotContent(*slot, box);
   } else {
     const Lent *lend = lent(element);
     content(box, item(element, lend), std::nullopt,
@@ -685,6 +919,21 @@ void Hud::button(const Element &element, const ViewRect &box) {
                     : element.verb ? PadInput::verbPrompt(*element.verb)
                                    : Prompt{};
   prompt(by, box.x - std::round(size / 4.0F), box.y - std::round(size / 4.0F), size);
+}
+
+void Hud::slotContent(size_t slot, const ViewRect &box) {
+  const SlotLink::Slot &held = link_.slot(slot);
+  // The game keeps a status for its own buttons only: a slot on one has that button's, a slot
+  // on none is as usable as the buttons it could take.
+  content(box, held.item, held.song,
+          held.lane != 0
+              ? laneDisabled(held.lane)
+              : !statusLanes_.empty() && std::ranges::all_of(statusLanes_, [this](uint32_t lane) {
+                  return laneDisabled(lane);
+                }));
+  if (const int step = static_cast<int>(std::ceil(held.charge * kChargeSteps)); step > 0) {
+    quad(atlas().arc(static_cast<int>(box.w), step, kChargeSteps), box);
+  }
 }
 
 void Hud::content(const ViewRect &box, std::optional<uint32_t> item, std::optional<uint8_t> song,

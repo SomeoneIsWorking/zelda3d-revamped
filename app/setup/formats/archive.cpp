@@ -9,7 +9,6 @@
 #include <lucent/zip.h>
 
 #include <array>
-#include <fstream>
 #include <limits>
 #include <vector>
 
@@ -30,7 +29,7 @@ void unzip(const std::filesystem::path &archive, const std::filesystem::path &ta
                                            .max_entries = std::numeric_limits<size_t>::max()};
   const bool whole =
       isChosen(archive)
-          ? lucent::zip::extract_archive(ChosenBytes(archive).view(), target, files, error, none)
+          ? lucent::zip::extract_archive(openChosenBytes(archive).view, target, files, error, none)
           : lucent::zip::extract_archive(archive, target, files, error, none);
   if (!whole) {
     throw Unreadable(error);
@@ -53,14 +52,16 @@ void unpackArchive(const std::filesystem::path &archive, const std::filesystem::
   const std::string name = lucent::text::ascii_lower(lucent::text::utf8(archive.filename()));
   if (name.ends_with(".zip")) {
     unzip(archive, target);
-  } else if (name.ends_with(".7z")) {
-    const PlayerFile file = openPlayerFile(archive);
-    if (!file.stream) {
-      throw Unreadable("it cannot be opened");
-    }
+    return;
+  }
+  const PlayerFile file = openPlayerFile(archive);
+  if (!file.stream) {
+    throw Unreadable("it cannot be opened");
+  }
+  if (name.ends_with(".7z")) {
     sevenzip::extract(*file.stream, target);
   } else {
-    tar::extract(archive, target);
+    tar::extract(file, target);
   }
 }
 

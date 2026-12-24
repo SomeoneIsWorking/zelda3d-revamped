@@ -98,7 +98,8 @@ TitlePicker::TitlePicker(const MenuCanvas &canvas, GameWindow &window, PadInput 
   for (size_t i = 0; i < sides_.size(); ++i) {
     const GameSetup &game = library_.games()[i].setup;
     try {
-      sides_[i].item = std::make_unique<TitleItem>(renderer_, game.name, game.rom);
+      sides_[i].item =
+          std::make_unique<TitleItem>(renderer_, window_.presence(), game.name, game.rom);
     } catch (const std::exception &e) {
       // The game stays on the picker by its name: its setup says what is wrong with the dump.
       lucent::error("menu", "picker: no item for {}: {}", library_.games()[i].title, e.what());
@@ -127,6 +128,10 @@ std::vector<Hint> TitlePicker::hints() const {
     return {choose(kUpdate), options};
   case SetInstall::State::Ready:
     break;
+  }
+  if (pad_.lastDevice() == HostDevice::Touch) {
+    // The options over a game have the way back.
+    return {choose(kPlay), options};
   }
   return {choose(kPlay), options, Hint{{GameWindow::menuPrompt()}, kReturn}};
 }

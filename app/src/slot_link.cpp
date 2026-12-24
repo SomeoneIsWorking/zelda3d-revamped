@@ -35,11 +35,11 @@ SlotLink::SlotLink(Emulator &emulator, PadInput &pad, const std::filesystem::pat
     throw std::runtime_error(manifest.string() +
                              ": the patch's slots are not the app's; install the game's set again");
   }
-  const Layout layout{link->at("held"),   link->at("mode"),        link->at("items"),
-                      link->at("songs"),  link->at("lanes"),       link->at("beat"),
-                      link->at("charge"), link->at("look"),        link->at("options"),
-                      link->at("device"), link->at("slots_drawn"), link->at("screen_up"),
-                      link->at("text_up")};
+  const Layout layout{link->at("held"),    link->at("mode"),        link->at("items"),
+                      link->at("songs"),   link->at("lanes"),       link->at("beat"),
+                      link->at("charge"),  link->at("look"),        link->at("options"),
+                      link->at("device"),  link->at("slots_drawn"), link->at("screen_up"),
+                      link->at("text_up"), link->at("stylus_up")};
   frameObservation_ = emulator_.onFrame([this, layout] {
     update(layout);
   });
@@ -73,13 +73,15 @@ void SlotLink::update(const Layout &layout) {
   std::array<uint8_t, 1> drawn{};
   std::array<uint8_t, 1> screen{};
   std::array<uint8_t, 1> text{};
+  std::array<uint8_t, 1> stylus{};
   // A process without the patch's pages (a game still loading) has no slots yet.
   if (!emulator_.write(layout.held, heldBytes) || !emulator_.write(layout.device, device) ||
       !emulator_.read(layout.mode, mode) || !emulator_.read(layout.items, items) ||
       !emulator_.read(layout.songs, songs) || !emulator_.read(layout.lanes, lanes) ||
       !emulator_.read(layout.beat, beat) || !emulator_.read(layout.charge, charge) ||
       !emulator_.read(layout.slotsDrawn, drawn) || !emulator_.read(layout.screenUp, screen) ||
-      !emulator_.read(layout.textUp, text) || mode[0] > static_cast<uint8_t>(PadMode::Menu)) {
+      !emulator_.read(layout.textUp, text) || !emulator_.read(layout.stylusUp, stylus) ||
+      mode[0] > static_cast<uint8_t>(PadMode::Menu)) {
     alive_.reset();
   } else if (beat[0] != beat_ || !alive_) {
     alive_ = beat[0] != beat_ ? std::optional(emulator_.framesRun()) : alive_;
@@ -92,11 +94,13 @@ void SlotLink::update(const Layout &layout) {
     slotsDrawn_ = false;
     screenUp_ = false;
     textUp_ = false;
+    stylusUp_ = false;
   } else {
     mode_ = static_cast<PadMode>(mode[0]);
     slotsDrawn_ = drawn[0] != 0;
     screenUp_ = screen[0] != 0;
     textUp_ = text[0] != 0;
+    stylusUp_ = stylus[0] != 0;
     for (size_t i = 0; i < kSlotCount; ++i) {
       slots_[i] = {items[i] != kNoItem ? std::optional(items[i]) : std::nullopt,
                    songs[i] != 0 ? std::optional(static_cast<uint8_t>(songs[i] - 1)) : std::nullopt,

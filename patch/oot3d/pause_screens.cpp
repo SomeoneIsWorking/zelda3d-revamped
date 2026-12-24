@@ -10,6 +10,7 @@
 #include "../common/guest.hpp"
 #include "inventory_screen.hpp"
 #include "menu_quads.hpp"
+#include "ocarina_touch.hpp"
 #include "pause_menu.hpp"
 #include "pause_quads.hpp"
 #include "slot_column.hpp"
@@ -275,8 +276,8 @@ int touchInRect(int x, int y, int width, int height, int phase) {
   const Rect rect = drawnRect({x, y, width, height});
   const auto left = static_cast<uint32_t>(rect.x);
   const auto top = static_cast<uint32_t>(rect.y);
-  uint32_t touchX = guest::read<uint16_t>(kTouch + kTouchX);
-  uint32_t touchY = guest::read<uint16_t>(kTouch + kTouchY);
+  auto [touchX, touchY] = ocarinaPagePoint(
+      {guest::read<uint16_t>(kTouch + kTouchX), guest::read<uint16_t>(kTouch + kTouchY)});
   // The Map tab scales the map: a touch on it is where it would be at the game's size.
   if (ScreenScale placing; mapTabScale(placing)) {
     const float atX = placing.undoX(static_cast<float>(touchX));

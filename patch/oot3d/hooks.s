@@ -131,6 +131,10 @@
     b _ZN7z3dmods5oot3d19initFileChooseQuadsEv
 .section .expect.file_choose_init_quads, "", %progbits
     .word 0xE92D5FF0 @ push {r4-r12, lr}
+.section .patch.dialog_init_quads, "ax", %progbits
+    b _ZN7z3dmods5oot3d15initDialogQuadsEv
+.section .expect.dialog_init_quads, "", %progbits
+    .word 0xE92D4FF0 @ push {r4-r11, lr}
 @ ObjOshihiki_Push overridden, and Player_Action_PushBlock after the game's (block_push.cpp).
 .section .patch.block_push, "ax", %progbits
     b _ZN7z3dmods5oot3d9pushBlockEPvS1_
@@ -165,6 +169,11 @@
     b _ZN7z3dmods5oot3d11touchInRectEiiiii
 .section .expect.touch_in_rect, "", %progbits
     .word 0xE92D0070 @ push {r4, r5, r6}
+@ TouchPoint_Get overridden: the stylus on the ocarina's screen where its copy shows (ocarina_touch.cpp).
+.section .patch.touch_point, "ax", %progbits
+    b _ZN7z3dmods5oot3d10touchPointEPtS1_Ph
+.section .expect.touch_point, "", %progbits
+    .word 0xE59F3018 @ ldr r3, [pc, #24]
 @ HudItemButtons_UpdateAmmo overridden: the item screen's grid rebuilt our way (slot_column.cpp).
 .section .patch.item_buttons_update, "ax", %progbits
     b _ZN7z3dmods5oot3d17updateItemButtonsEPv
@@ -353,6 +362,10 @@ _ZN7z3dmods5oot3d12saveMenuGameEv:
 _ZN7z3dmods5oot3d14fileChooseGameEv:
     push {r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
     b kFileChooseInitQuads + 4
+.global _ZN7z3dmods5oot3d10dialogGameEv
+_ZN7z3dmods5oot3d10dialogGameEv:
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b kDialogInitQuads + 4
 .global _ZN7z3dmods5oot3d12cutsceneGameEPvS1_PKv
 _ZN7z3dmods5oot3d12cutsceneGameEPvS1_PKv:
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}

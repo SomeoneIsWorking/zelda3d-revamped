@@ -84,6 +84,8 @@ target_sources(z3d PRIVATE
   ${Z3D_RMLUI_BACKENDS}/RmlUi_Platform_SDL.cpp
   src/title_item.cpp
   src/title_picker.cpp
+  src/touch_controls.cpp
+  src/touch_places.cpp
   src/menu_canvas.cpp
   src/local_time.cpp
   src/prompt_art.cpp
@@ -132,6 +134,8 @@ target_sources(z3d PRIVATE $<IF:$<BOOL:${WIN32}>,src/term_signal_windows.cpp,src
     $<IF:$<BOOL:${WIN32}>,src/display_loss_windows.cpp,src/display_loss_posix.cpp>)
 if(ANDROID)
   target_sources(z3d PRIVATE src/chosen_folders_android.cpp)
+  # ANativeWindow.
+  target_link_libraries(z3d PRIVATE android)
 endif()
 target_link_libraries(z3d PRIVATE AzaharCore::azahar_core z3d_setup_install lucent SDL3::SDL3 SDL3_ttf::SDL3_ttf SDL3_image::SDL3_image setup_ui::setup_ui bug_report::bug_report self_update::self_update rl_achievements)
 target_include_directories(z3d PRIVATE "${Z3D_RMLUI_BACKENDS}")

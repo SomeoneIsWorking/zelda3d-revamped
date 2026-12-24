@@ -94,8 +94,12 @@ struct ShownSlots {
 };
 constinit ShownSlots shownSlots;
 
+HostDevice deviceInUse() {
+  return static_cast<HostDevice>(slotLink().device);
+}
+
 bool keyboardInUse() {
-  return static_cast<HostDevice>(slotLink().device) == HostDevice::Keyboard;
+  return deviceInUse() == HostDevice::Keyboard;
 }
 
 // The slots shown: the keyboard's eight, its keys 1 to 8, or with the pad all eleven.
@@ -269,6 +273,9 @@ bool readMenuTouch(void *status) {
   if (singleScreenMenus() && soaringMapUp()) {
     return readMenuPointer(status, mapTakes);
   }
+  if (!singleScreenMenus() && itemScreen(screens::active())) {
+    return readMenuPointer(status, itemScreenTakes);
+  }
   const int32_t tab = singleScreenMenus() ? tabTakingShoulders() : -1;
   if (tab < 0) {
     takeMenuPress();
@@ -412,11 +419,14 @@ void drawHeader(MenuTab selected) {
     canvas.text(texts.tabs[i], kTabText[i], left + kAtlasTabOn.width / 2.0F, kHeaderMiddle,
                 Align::Centre, kTabTextSize, lit ? Ink::Paper : Ink::Dark);
   }
-  drawButton(texts.stepLeft, kMenuTextButtonL, kStepLeft, kHeaderMiddle, Align::Left,
-             kStepIconSize);
-  drawButton(texts.stepRight, kMenuTextButtonR,
-             kMenuTabLeft + kMenuTabPitch * static_cast<float>(kMenuTabCount) + kStepRightGap,
-             kHeaderMiddle, Align::Left, kStepIconSize);
+  // A finger taps the tabs themselves.
+  if (deviceInUse() != HostDevice::Touch) {
+    drawButton(texts.stepLeft, kMenuTextButtonL, kStepLeft, kHeaderMiddle, Align::Left,
+               kStepIconSize);
+    drawButton(texts.stepRight, kMenuTextButtonR,
+               kMenuTabLeft + kMenuTabPitch * static_cast<float>(kMenuTabCount) + kStepRightGap,
+               kHeaderMiddle, Align::Left, kStepIconSize);
+  }
   drawClock();
 }
 

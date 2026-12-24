@@ -20,6 +20,6 @@ struct PlayerMods {
 // finds the set's in it. A base mod the player has no copy of is downloaded into `user`. Refused
 // when one is another version or cannot be had.
 [[nodiscard]] PlayerMods playerMods(const GameSet &set, const std::filesystem::path &mods,
-                                    const std::filesystem::path &user, const Say &say);
+                                    const Say &say, const std::filesystem::path &user);
 
 } // namespace z3d::setup

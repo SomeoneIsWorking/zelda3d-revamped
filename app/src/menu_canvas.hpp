@@ -4,6 +4,7 @@
 #pragma once
 
 #include "pad_input.hpp"
+#include "window_presence.hpp"
 
 #include <SDL3/SDL_rect.h>
 #include <lucent/count_histogram.h>
@@ -29,6 +30,7 @@ struct TTF_TextEngine;
 namespace z3d::app {
 
 class GameWindow;
+struct TapTarget;
 struct AppConfig;
 
 struct Rgb {
@@ -110,7 +112,9 @@ public:
 
   // A hint's art against its words' size.
   static constexpr float kHintArtShare = 1.35F;
-  // One line of hints as `device` shows them: pad glyphs, or the caps of the keys. Its words are
+  // One line of hints as `device` shows them: pad glyphs, or the caps of the keys, or on touch
+  // the words alone, each a button (what only moves the cursor is left out). A click or a tap on a
+  // hint presses its first input. Its words are
   // `size` tall, or smaller when the line is wider than `width`; `at` is its top left corner,
   // or the middle of its top edge when `centred`. The font keeps its size.
   void hints(std::span<const Hint> line, HostDevice device, SDL_FPoint at, float size, float width,
@@ -126,6 +130,8 @@ public:
   void picture(const std::filesystem::path &file, const SDL_FRect &box, float share) const;
 
 private:
+  // Everything made of textures, which each frame makes again as it needs it.
+  void dropTextures();
   // Draws only when `draw`, and gives the width it takes.
   struct Words {
     Rgb ink = kMenuDim;
@@ -135,6 +141,7 @@ private:
   };
   float hintLine(std::span<const Hint> line, HostDevice device, SDL_FPoint at, float size,
                  bool draw, const Words &words) const;
+  float touchHint(const Hint &hint, SDL_FPoint at, float size, bool draw, const Words &words) const;
   // A set's art `height` pixels tall, made once per height.
   [[nodiscard]] SDL_Texture *art(std::string_view set, std::string_view name, int width,
                                  int height) const;
@@ -161,6 +168,7 @@ private:
   void *vkInstance_ = nullptr;
   uint64_t vkSurface_ = 0;
 #endif
+  GameWindow &window_;
   SDL_Renderer *renderer_ = nullptr;
   TTF_TextEngine *engine_ = nullptr;
   TTF_Font *font_ = nullptr;
@@ -172,8 +180,11 @@ private:
   mutable std::map<std::filesystem::path, Art> pictures_;
   mutable std::map<std::pair<std::string, float>, Sized> fonts_;
   mutable std::map<LabelKey, Label> labels_;
+  // The frame's hints, for the window once it is shown.
+  mutable std::vector<TapTarget> targets_;
   mutable Work work_;
   mutable uint32_t generation_ = 0;
+  WindowPresence::Watch presence_;
 };
 
 // A screen's cost per frame on its canvas, logged as `[perf] <name> ...` lines when it ends: the

@@ -3,7 +3,7 @@ id: 0031
 title: Both games on one screen by overrides
 status: in-progress
 created: 2026-12-03
-updated: 2026-12-05
+updated: 2026-12-24
 ---
 
 # Both games on one screen by overrides
@@ -43,6 +43,10 @@ part of one screen onto the other.
   clicked on the top screen (`files-mm3d`, `gs-mm4`); OoT3D's item screen, its Map and Gear tabs
   beside the touch area (`pause-wide`).
 
+- 2026-12-24 (the user, on their phone): what the base mods do belongs in the app itself, as
+  overrides, with no mod to choose or download. That adds Project Restoration (step 5) to The One
+  Screen (step 3). The texture packs stay an addition.
+
 ## Order
 1. Remove the screen layout option; each set's layout is the top screen alone.
 2. MM3D: every screen left on the overlay or side by side drawn by the game on the top screen;
@@ -50,3 +54,7 @@ part of one screen onto the other.
 3. OoT3D: The One Screen's work taken over screen by screen by our overrides (HUD, file select,
    title and frontends, pause screens, fades), then The One Screen removed from the set.
 4. The remaining mid-function patches in both games become overrides.
+5. MM3D: a list of what Project Restoration v1.5.9 changes, each change the set relies on made as
+   an override of ours, then Project Restoration removed from the set. It is GPL-2.0 and this
+   project's own code is MIT: write from the decomp and the game's behaviour, not from its source.
+6. The setup's download of base mods goes, with the mods folder left for texture packs alone.

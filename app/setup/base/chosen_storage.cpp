@@ -138,26 +138,24 @@ std::vector<std::filesystem::path> chosenFiles(const std::filesystem::path &fold
   return found;
 }
 
-ChosenBytes::ChosenBytes(const std::filesystem::path &path) {
+ChosenBytes openChosenBytes(const std::filesystem::path &path) {
   const Descriptor file(storage().open(lucent::text::utf8(path)));
   if (file.number() < 0) {
     throw std::runtime_error("it cannot be opened");
   }
   const uint64_t size = file.size();
   if (size == 0) {
-    return;
+    return {};
   }
   void *const at = mmap(nullptr, size, PROT_READ, MAP_PRIVATE, file.number(), 0);
   if (at == MAP_FAILED) {
     throw std::runtime_error("it cannot be read");
   }
-  view_ = {static_cast<const uint8_t *>(at), size};
-}
-
-ChosenBytes::~ChosenBytes() {
-  if (!view_.empty()) {
-    munmap(const_cast<uint8_t *>(view_.data()), view_.size());
-  }
+  return {.mapped = {at,
+                     [size](void *mapped) {
+                       munmap(mapped, size);
+                     }},
+          .view = {static_cast<const uint8_t *>(at), size}};
 }
 
 } // namespace z3d::setup

@@ -26,13 +26,19 @@ constexpr float kGraveNearer = 0.5F;
 constexpr float kNarrower = 0.93F;
 constexpr float kWider = 1.07F;
 // A song with fewer pitches than this in a row needs its repeated notes struck as often too.
-constexpr size_t kFewPitches = 4;
+constexpr size_t kFewPitches = 5;
 // In frames: a song begins after a rest, or a tune's middle would do; it ends with a pause, or its
 // last note held; notes further apart than kApart are not one song.
 constexpr int kRest = 40;
 constexpr int kPause = 45;
 constexpr int kHeld = 90;
 constexpr int kApart = 150;
+
+// A note whose pitch goes this fast one way, in semitones a frame, may be a slide between two; how
+// many of these are left out by turns, among so many of the last notes.
+constexpr float kSlide = 0.05F;
+constexpr size_t kSlidesTried = 6;
+constexpr size_t kLookBack = 14;
 
 constexpr float kFar = std::numeric_limits<float>::infinity();
 
@@ -76,24 +82,38 @@ void SongEar::forget() {
   judged_ = 0;
 }
 
-std::vector<SongEar::Run> SongEar::heardRuns(bool withSounding) const {
-  std::vector<Run> runs;
-  int end = 0;
-  const auto add = [&](const HeardNote &note) {
-    const int rest = note.start - end;
-    if (rest > kApart) {
-      runs.clear();
-    }
-    end = note.end;
-    join(runs, {note.pitch, 1, note.end - note.start + 1, runs.empty() || rest >= kRest});
-  };
-  std::ranges::for_each(finder_.notes(), add);
-  if (withSounding) {
-    if (const HeardNote *note = finder_.sounding()) {
-      add(*note);
+// The notes as heard, and as they are with each of the last few slides between them left out: a
+// slow slide holds near enough to a pitch to pass for a quick note, and a quick note slides.
+std::vector<std::vector<SongEar::Run>> SongEar::heardRuns(bool withSounding) const {
+  std::vector<HeardNote> notes = finder_.notes();
+  if (const HeardNote *note = finder_.sounding(); withSounding && note != nullptr) {
+    notes.push_back(*note);
+  }
+  std::vector<size_t> slides;
+  for (size_t at = notes.size(); at-- > 0 && notes.size() - at <= kLookBack;) {
+    if (notes[at].slide > kSlide && slides.size() < kSlidesTried) {
+      slides.push_back(at);
     }
   }
-  return runs;
+  std::vector<std::vector<Run>> ways;
+  for (uint32_t without = 0; without < 1U << slides.size(); ++without) {
+    std::vector<Run> &runs = ways.emplace_back();
+    int end = 0;
+    for (size_t at = 0; at < notes.size(); ++at) {
+      const auto slide = std::ranges::find(slides, at);
+      if (slide != slides.end() && ((without >> (slide - slides.begin())) & 1U) != 0) {
+        continue;
+      }
+      const HeardNote &note = notes[at];
+      const int rest = note.start - end;
+      if (rest > kApart) {
+        runs.clear();
+      }
+      end = note.end;
+      join(runs, {note.pitch, 1, note.end - note.start + 1, runs.empty() || rest >= kRest});
+    }
+  }
+  return ways;
 }
 
 // The notes' root mean square distance from the melody's in the key and width of steps that fit
@@ -132,16 +152,24 @@ float SongEar::distance(std::span<const Run> heard, const Melody &melody) {
 }
 
 // The melody the last of the runs heard are, if one is clearly the nearest.
-const SongEar::Melody *SongEar::match(const std::vector<Run> &heard) const {
+const SongEar::Melody *SongEar::match(const std::vector<std::vector<Run>> &ways) const {
   const Melody *nearest = nullptr;
   float least = kFar;
   float next = kFar;
   for (const Melody &melody : melodies_) {
-    if (melody.runs.size() < 2 || melody.runs.size() > heard.size()) {
+    float away = kFar;
+    for (const std::vector<Run> &heard : ways) {
+      if (melody.runs.size() < 2 || melody.runs.size() > heard.size()) {
+        continue;
+      }
+      const auto part = std::span(heard).last(melody.runs.size());
+      if (part.front().rested) {
+        away = std::min(away, distance(part, melody));
+      }
+    }
+    if (away == kFar) {
       continue;
     }
-    const auto part = std::span(heard).last(melody.runs.size());
-    const float away = part.front().rested ? distance(part, melody) : kFar;
     // Of two that fit, the longer explains more of what was heard.
     const bool longer =
         nearest != nullptr && away < kNearOverall && melody.runs.size() > nearest->runs.size();
@@ -173,9 +201,12 @@ std::optional<int> SongEar::judge() {
   } else if (sounding != nullptr && notes.size() != judged_) {
     // The melody went on: what came before the new pitch may be a whole song.
     judged_ = notes.size();
-    const std::vector<Run> runs = heardRuns(false);
-    if (!runs.empty() && std::abs(runs.back().pitch - sounding->pitch) >= kOnePitch) {
-      found = match(runs);
+    std::vector<std::vector<Run>> ways = heardRuns(false);
+    std::erase_if(ways, [&](const std::vector<Run> &runs) {
+      return runs.empty() || std::abs(runs.back().pitch - sounding->pitch) < kOnePitch;
+    });
+    if (!ways.empty()) {
+      found = match(ways);
       if (found != nullptr && found->continued) {
         found = nullptr;
       }

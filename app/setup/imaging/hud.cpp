@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <functional>
 #include <map>
 #include <stdexcept>
 #include <utility>
@@ -258,13 +259,16 @@ Colour styleOf(std::string_view style) {
 // What an edit does, which names its value too.
 std::string_view kindOf(const json::Value &edit) {
   for (const std::string_view kind : {"keep", "copy", "clear", "label", "row", "relabel", "shell",
-                                      "dpad", "glyph", "chord", "art", "ui"}) {
+                                      "dpad", "glyph", "chord", "art", "ui", "touch"}) {
     if (edit.find(kind) != nullptr) {
       return kind;
     }
   }
   throw std::runtime_error("an edit of a menu texture names nothing to do");
 }
+
+// Draws a prompt cell of the edit table for one device.
+using DrawPrompt = std::function<Image(const Prompts &prompts, Size size, const json::Value &cell)>;
 
 // Whether a texture's prompt cells name their keys; some but not all is a table's error.
 bool keyed(const json::Array &cells) {
@@ -283,6 +287,13 @@ bool keyed(const json::Array &cells) {
         "some of its prompt cells name a key and some are neither keyed nor pad_only");
   }
   return named != 0;
+}
+
+// Whether a texture shows something else on touch.
+bool touched(const json::Array &cells) {
+  return keyed(cells) || std::ranges::any_of(cells, [](const json::Value &cell) {
+           return cell.find("touch") != nullptr;
+         });
 }
 
 class Menus {
@@ -319,10 +330,10 @@ public:
     return edits_;
   }
   [[nodiscard]] Texture texture(const std::string &path) const;
-  // The pack's vanilla copy with the edits made at its scale; with `keys`, each prompt cell is the
-  // cap of its key.
+  // The pack's vanilla copy with the edits made at its scale, its prompt cells as `prompt`
+  // draws them.
   [[nodiscard]] Image composed(const Texture &texture, const json::Array &edits,
-                               const AppKeys *keys) const;
+                               const DrawPrompt &prompt) const;
 
 private:
   [[nodiscard]] std::optional<Image> packCopy(const ctxb::Contents &vanilla) const {
@@ -330,7 +341,7 @@ private:
     return file ? std::optional(readPng(*file)) : std::nullopt;
   }
   void make(Image &out, const Texture &texture, const json::Value &edit, std::string_view kind,
-            Box place, const AppKeys *keys) const;
+            Box place, const DrawPrompt &prompt) const;
   [[nodiscard]] Image shell(const json::Value &from, Size cell, Size size, int scale) const;
 
   Prompts prompts_;
@@ -414,7 +425,7 @@ Image Menus::shell(const json::Value &from, Size cell, Size size, int scale) con
 }
 
 void Menus::make(Image &out, const Texture &texture, const json::Value &edit, std::string_view kind,
-                 Box place, const AppKeys *keys) const {
+                 Box place, const DrawPrompt &prompt) const {
   const int scale = texture.scale();
   const Size size = place.size();
   const Place corner{place.left, place.top};
@@ -469,10 +480,9 @@ void Menus::make(Image &out, const Texture &texture, const json::Value &edit, st
     } else if (!json::boolean(edit, "badge", false)) {
       fill(out, place, {});
     }
-    lay(out,
-        keys != nullptr && edit.find("key") != nullptr ? prompts_.key(size, edit, *keys)
-                                                       : prompts_.pad(size, edit),
-        corner);
+    lay(out, prompt(prompts_, size, edit), corner);
+  } else if (kind == "touch") {
+    lay(out, prompt(prompts_, size, edit), corner);
   } else if (kind == "art") {
     draw(prompts_.glyph(size, "hud", json::string(json::at(edit, "art"))));
   } else if (kind == "ui") {
@@ -483,7 +493,8 @@ void Menus::make(Image &out, const Texture &texture, const json::Value &edit, st
   }
 }
 
-Image Menus::composed(const Texture &texture, const json::Array &edits, const AppKeys *keys) const {
+Image Menus::composed(const Texture &texture, const json::Array &edits,
+                      const DrawPrompt &prompt) const {
   Image out = texture.hires;
   Image uncovered = edited(texture);
   for (const json::Value &edit : edits) {
@@ -493,7 +504,7 @@ Image Menus::composed(const Texture &texture, const json::Array &edits, const Ap
     const std::vector<double> edges = numbers(box);
     drawRectangle(uncovered, {edges.at(0), edges.at(1), edges.at(2) - 1, edges.at(3) - 1},
                   {.fill = Colour{}, .outline = {}});
-    make(out, texture, edit, kind, scaledBox(box, texture.scale()), keys);
+    make(out, texture, edit, kind, scaledBox(box, texture.scale()), prompt);
   }
   if (const auto stray = inkBox(uncovered)) {
     throw std::runtime_error("the base mod edited " + std::to_string(stray->left) + ", " +
@@ -508,8 +519,16 @@ Image Menus::composed(const Texture &texture, const json::Array &edits, const Ap
 
 void menuImages(const Kit &kit, std::string_view table, const ReadGame &read,
                 const std::optional<std::filesystem::path> &baseRomfs, const TexturePack *pack,
-                const PutImage &image, const AppKeys &keys, const PutImage &keyboard,
-                size_t atOnce) {
+                const AppKeys &keys, const PutMenus &put, size_t atOnce) {
+  const DrawPrompt pad = [](const Prompts &prompts, Size size, const json::Value &cell) {
+    return prompts.pad(size, cell);
+  };
+  const DrawPrompt keyboard = [&keys](const Prompts &prompts, Size size, const json::Value &cell) {
+    return cell.find("key") != nullptr ? prompts.key(size, cell, keys) : prompts.pad(size, cell);
+  };
+  const DrawPrompt touch = [](const Prompts &prompts, Size size, const json::Value &cell) {
+    return prompts.touch(size, cell);
+  };
   const Menus menus(kit, table, read, baseRomfs, pack);
   const auto make = [&](const std::string &path, const json::Array &edits) {
     try {
@@ -517,9 +536,12 @@ void menuImages(const Kit &kit, std::string_view table, const ReadGame &read,
       const ctxb::Contents &named = texture.modded;
       const std::string name = pica::packName(named.image, named.pixels, named.format,
                                               pack != nullptr && pack->newHash());
-      image(name, writePng(menus.composed(texture, edits, nullptr)));
+      put.pad(name, writePng(menus.composed(texture, edits, pad)));
       if (keyed(edits)) {
-        keyboard(name, writePng(menus.composed(texture, edits, &keys)));
+        put.keyboard(name, writePng(menus.composed(texture, edits, keyboard)));
+      }
+      if (touched(edits)) {
+        put.touch(name, writePng(menus.composed(texture, edits, touch)));
       }
     } catch (const std::exception &error) {
       throw std::runtime_error(path + ": " + error.what());

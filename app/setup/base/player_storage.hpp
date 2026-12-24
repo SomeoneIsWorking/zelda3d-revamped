@@ -55,22 +55,12 @@ struct PlayerFile {
 // Every file under a chosen folder, sorted.
 [[nodiscard]] std::vector<std::filesystem::path> chosenFiles(const std::filesystem::path &folder);
 
-// A chosen file's bytes, read as they are used.
-class ChosenBytes {
-public:
-  // Throws when the file does not open.
-  explicit ChosenBytes(const std::filesystem::path &file);
-  ~ChosenBytes();
-  ChosenBytes(const ChosenBytes &) = delete;
-  ChosenBytes &operator=(const ChosenBytes &) = delete;
-  ChosenBytes(ChosenBytes &&) = delete;
-  ChosenBytes &operator=(ChosenBytes &&) = delete;
-  [[nodiscard]] View view() const {
-    return view_;
-  }
-
-private:
-  View view_;
+// A chosen file's bytes, read as they are used while `mapped` is held.
+struct ChosenBytes {
+  std::shared_ptr<const void> mapped;
+  View view;
 };
+// Throws when the file does not open.
+[[nodiscard]] ChosenBytes openChosenBytes(const std::filesystem::path &file);
 
 } // namespace z3d::setup

@@ -43,6 +43,8 @@ constexpr float kIconRoom = 22.0F;
 constexpr float kLockedShare = 0.3F;
 // Left and right move this many rows.
 constexpr size_t kAchievementStride = 6;
+constexpr const char *kTitles = "Choose another game";
+constexpr const char *kTitlesRow = "titles";
 constexpr const char *kFullscreen = "Fullscreen";
 constexpr const char *kFullscreenRow = "fullscreen";
 constexpr const char *kDisplay = "Display";
@@ -89,6 +91,8 @@ constexpr float kRowInset = 24.0F;
 constexpr float kRowsTop = 37.0F;
 constexpr float kRowHeight = 17.0F;
 constexpr float kRowPitch = 20.0F;
+constexpr float kRowGap = kRowPitch - kRowHeight;
+constexpr float kEarlierWidth = 26.0F;
 constexpr float kRowRadius = 3.0F;
 constexpr float kRowText = 11.0F;
 constexpr float kRowPad = 9.0F;
@@ -166,6 +170,9 @@ OptionsMenu::OptionsMenu(const MenuCanvas &canvas, GameWindow &window, const Pad
   if (update_ != nullptr) {
     add(kSystem, {Row::Kind::Updates});
   }
+  if (extra.titles) {
+    add(kSystem, {Row::Kind::Titles, 0});
+  }
   if (debug_ != nullptr) {
     if (debug_->asks()) {
       if (!debug_->areas().empty()) {
@@ -218,6 +225,8 @@ std::string OptionsMenu::rowId(const Row &row) const {
     return "achievements";
   case Row::Kind::Achievement:
     return "achievement:" + achievements_->list[row.option].id;
+  case Row::Kind::Titles:
+    return kTitlesRow;
   case Row::Kind::Warp:
     return "warp";
   case Row::Kind::Area:
@@ -275,6 +284,8 @@ std::pair<std::string, std::string> OptionsMenu::rowText(const Row &row) const {
                        : have->casual ? "With the Debug menu"
                                       : localTime(static_cast<std::time_t>(have->at), "%Y-%m-%d")};
   }
+  case Row::Kind::Titles:
+    return {kTitles, {}};
   case Row::Kind::Warp:
     return {"Warp", {}};
   case Row::Kind::Area: {
@@ -312,6 +323,7 @@ std::string OptionsMenu::changeWord() const {
   }
   case Row::Kind::Time:
     return kDebugSet;
+  case Row::Kind::Titles:
   case Row::Kind::Place:
   case Row::Kind::Refill:
   case Row::Kind::SaveState:
@@ -410,6 +422,7 @@ bool OptionsMenu::act() {
   case Row::Kind::Update:
   case Row::Kind::UpdateCheck:
   case Row::Kind::Achievement:
+  case Row::Kind::Titles:
     return false;
   }
   status_ = done ? std::string() : "Not now: " + std::string(DebugTools::refusal(debug_->state()));
@@ -457,6 +470,9 @@ OptionsMenu::Did OptionsMenu::press() {
   if (row().kind == Row::Kind::Achievement) {
     return Did::Stay;
   }
+  if (row().kind == Row::Kind::Titles) {
+    return Did::Titles;
+  }
   // Debug's rows act on A; the Time row's choice is stepped by left and right alone.
   if (opens(row()) || (debug_ != nullptr && categories_[category_].name == kDebug)) {
     return act() ? Did::Close : Did::Stay;
@@ -473,6 +489,10 @@ OptionsMenu::Did OptionsMenu::click(SDL_FPoint at) {
     pickCategory(static_cast<size_t>(tab - tabBoxes_.begin()));
     return Did::Stay;
   }
+  if (under(earlierBox_)) {
+    step(-1);
+    return Did::Stay;
+  }
   const auto box = std::ranges::find_if(rowBoxes_, under);
   if (box == rowBoxes_.end()) {
     return Did::Stay;
@@ -485,6 +505,25 @@ OptionsMenu::Did OptionsMenu::click(SDL_FPoint at) {
   return Did::Stay;
 }
 
+void OptionsMenu::scroll(float down) {
+  dragged_ += down;
+  const float pitch = kRowPitch * screen().scale;
+  const size_t shown = std::max<size_t>(rowBoxes_.size(), 1);
+  const size_t last = rows().size() > shown ? rows().size() - shown : 0;
+  while (std::abs(dragged_) >= pitch) {
+    const bool earlier = dragged_ > 0.0F;
+    dragged_ += earlier ? -pitch : pitch;
+    if (earlier ? first_ == 0 : first_ >= last) {
+      continue;
+    }
+    first_ = earlier ? first_ - 1 : first_ + 1;
+    // The cursor stays among the rows on show.
+    if (const size_t held = std::clamp(selected_, first_, first_ + shown - 1); held != selected_) {
+      select(held);
+    }
+  }
+}
+
 void OptionsMenu::select(size_t index) {
   selected_ = index;
   lucent::info("menu", "options: row {}", rowId(row()));
@@ -493,6 +532,7 @@ void OptionsMenu::select(size_t index) {
 void OptionsMenu::step(int direction) {
   switch (row().kind) {
   case Row::Kind::Folders:
+  case Row::Kind::Titles:
   case Row::Kind::Update:
     return;
   case Row::Kind::UpdateCheck:
@@ -588,6 +628,9 @@ OptionsMenu::Left OptionsMenu::run() {
     if (pressed(&Held::change)) {
       did = press();
     }
+    if (const float down = window_.takeMenuDrag(); down != 0.0F) {
+      scroll(down);
+    }
     if (!clicks.empty() && did == Did::Stay) {
       // One a frame: what is under the next may have moved.
       did = click(clicks.front());
@@ -614,7 +657,7 @@ OptionsMenu::Left OptionsMenu::run() {
     return Left::ForFolders;
   }
   lucent::info("menu", "options: closed");
-  return Left::Back;
+  return did == Did::Titles ? Left::ForTitles : Left::Back;
 }
 
 OptionsMenu::Screen OptionsMenu::screen() const {
@@ -718,6 +761,10 @@ void OptionsMenu::drawRow(const Screen &screen, const Row &row, const SDL_FRect 
       text(screen, value, kRowText, {right, middle}, selected ? kInk : kDim, Align::Right);
   if (stepped && selected) {
     text(screen, kEarlier, kRowText, {right - wide - kArrowGap, middle}, kInk, Align::Right);
+    // A finger's width about the arrow, not over the choice.
+    const float x = right - wide - kArrowGap;
+    earlierBox_ = {(x - kEarlierWidth) * s, (box.y - kRowGap / 2.0F) * s,
+                   (kEarlierWidth + kArrowGap) * s, kRowPitch * s};
   }
 }
 
@@ -759,12 +806,14 @@ void OptionsMenu::drawRows(const Screen &screen) {
   first_ = std::clamp(first_, selected_ + 1 > shown ? selected_ + 1 - shown : 0, selected_);
   const size_t last = std::min(rows.size(), first_ + shown);
   rowBoxes_.clear();
+  earlierBox_ = {};
   float y = top;
   for (size_t i = first_; i < last; ++i) {
     const SDL_FRect box{kRowInset, y, screen.size.x - 2.0F * kRowInset, kRowHeight};
     drawRow(screen, rows[i], box, i == selected_);
     const float s = screen.scale;
-    rowBoxes_.push_back({box.x * s, box.y * s, box.w * s, box.h * s});
+    // Down to the next row, so a tap between two is one's.
+    rowBoxes_.push_back({box.x * s, (box.y - kRowGap / 2.0F) * s, box.w * s, kRowPitch * s});
     y += kRowPitch;
   }
   if (onUpdates()) {

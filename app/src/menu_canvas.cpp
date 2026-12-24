@@ -95,11 +95,25 @@ constexpr float kCapLabelShare = 0.5F;
 constexpr float kCapWordRoom = 0.7F;
 constexpr Rgb kCapInk{24, 24, 30};
 constexpr float kTileRadius = 0.2F;
+// A hint's button on touch: its height and the room beside its words against a hint's art, the
+// words on a light ground's button, and the least a finger is given to hit, in points.
+constexpr float kTouchHintTall = 1.3F;
+constexpr float kTouchHintRoom = 0.6F;
+constexpr float kTouchHintSpace = 0.6F;
+constexpr Rgb kTouchHintPaper{236, 224, 196};
+constexpr float kTouchLeast = 40.0F;
 
 } // namespace
 
 MenuCanvas::MenuCanvas(GameWindow &window, const AppConfig &config)
-    : assets_(config.assets), fontFolder_(config.font.parent_path()) {
+    : window_(window), assets_(config.assets), fontFolder_(config.font.parent_path()),
+      presence_(window.presence().watch([this](SurfaceChange change) {
+        if (change == SurfaceChange::RendererRemade) {
+          dropTextures();
+          engine_ = TTF_CreateRendererTextEngine(renderer_);
+        }
+      })) {
+  window.awaitSurface();
 #ifdef __APPLE__
   auto *const instance = portableInstance();
   vkInstance_ = instance;
@@ -130,7 +144,7 @@ MenuCanvas::MenuCanvas(GameWindow &window, const AppConfig &config)
   }
 }
 
-MenuCanvas::~MenuCanvas() {
+void MenuCanvas::dropTextures() {
   for (const auto &[name, made] : art_) {
     SDL_DestroyTexture(made.texture);
   }
@@ -143,13 +157,22 @@ MenuCanvas::~MenuCanvas() {
   for (const auto &[key, made] : labels_) {
     TTF_DestroyText(made.text);
   }
+  art_.clear();
+  pictures_.clear();
+  boxes_.clear();
+  labels_.clear();
+  if (engine_ != nullptr) {
+    TTF_DestroyRendererTextEngine(engine_);
+    engine_ = nullptr;
+  }
+}
+
+MenuCanvas::~MenuCanvas() {
+  dropTextures();
   for (const auto &[size, made] : fonts_) {
     TTF_CloseFont(made.font);
   }
   TTF_CloseFont(font_);
-  if (engine_ != nullptr) {
-    TTF_DestroyRendererTextEngine(engine_);
-  }
   TTF_Quit();
   SDL_DestroyRenderer(renderer_);
 #ifdef __APPLE__
@@ -297,6 +320,7 @@ TTF_Text *MenuCanvas::label(TTF_Font *font, const std::string &line, Rgb color) 
 }
 
 void MenuCanvas::present() const {
+  window_.setTapTargets(std::exchange(targets_, {}));
   SDL_RenderPresent(renderer_);
   std::erase_if(labels_, [](auto &entry) {
     auto &[key, made] = entry;
@@ -366,6 +390,9 @@ void MenuCanvas::picture(const std::filesystem::path &file, const SDL_FRect &box
 float MenuCanvas::prompt(const Prompt &by, HostDevice device, SDL_FPoint at, float tall,
                          bool draw) const {
   const int side = static_cast<int>(tall);
+  if (device == HostDevice::Touch) {
+    return 0.0F;
+  }
   if (device == HostDevice::Pad) {
     const std::string_view glyph = by.pad ? glyphOf(*by.pad) : std::string_view();
     if (glyph.empty()) {
@@ -411,9 +438,18 @@ float MenuCanvas::hintLine(std::span<const Hint> hints, HostDevice device, SDL_F
   const float tall = std::round(size * kHintArtShare);
   float x = at.x;
   for (const Hint &hint : hints) {
+    if (device == HostDevice::Touch) {
+      // What takes several inputs moves the cursor, which a tap does by itself.
+      if (hint.by.size() == 1) {
+        x += x > at.x ? tall * kTouchHintSpace : 0.0F;
+        x += touchHint(hint, {x, at.y}, size, draw, words);
+      }
+      continue;
+    }
     if (&hint != &hints.front()) {
       x += tall * kHintSpace;
     }
+    const float start = x;
     for (const Prompt &by : hint.by) {
       if (draw && words.tiled && device == HostDevice::Pad && by.pad &&
           glyphOf(*by.pad).starts_with("dpad")) {
@@ -426,10 +462,35 @@ float MenuCanvas::hintLine(std::span<const Hint> hints, HostDevice device, SDL_F
     const SDL_FPoint lettering = textSize(line);
     if (draw) {
       this->draw(line, x, at.y + std::round((tall - lettering.y) / 2.0F));
+      if (!hint.by.empty()) {
+        targets_.push_back({{start, at.y, x + lettering.x - start, tall}, hint.by.front()});
+      }
     }
     x += lettering.x;
   }
   return x - at.x;
+}
+
+float MenuCanvas::touchHint(const Hint &hint, SDL_FPoint at, float size, bool draw,
+                            const Words &words) const {
+  const float tall = std::round(size * kHintArtShare);
+  TTF_Text *line =
+      label(font(size, words.face), hint.words, words.tiled ? kTouchHintPaper : kMenuText);
+  const SDL_FPoint lettering = textSize(line);
+  const float wide = lettering.x + 2.0F * std::round(tall * kTouchHintRoom);
+  if (draw) {
+    const float high = std::round(tall * kTouchHintTall);
+    const SDL_FRect button{at.x, at.y + std::round((tall - high) / 2.0F), wide, high};
+    const Rgb ground = words.tiled ? words.ink : kMenuTile;
+    box(button, {std::round(high / 3.0F), ground, words.tiled ? words.ink : kMenuDim,
+                 words.tiled ? 0.0F : std::max(1.0F, std::round(high / 20.0F))});
+    this->draw(line, at.x + (wide - lettering.x) / 2.0F,
+               at.y + std::round((tall - lettering.y) / 2.0F));
+    const float more = std::max(0.0F, (kTouchLeast * window_.point() - high) / 2.0F);
+    targets_.push_back(
+        {{button.x, button.y - more, button.w, button.h + 2.0F * more}, hint.by.front()});
+  }
+  return wide;
 }
 
 void MenuCanvas::hints(std::span<const Hint> line, HostDevice device, SDL_FPoint at, float size,

@@ -420,6 +420,10 @@ void PadInput::wentDown(SDL_JoystickID pad, SDL_GamepadButton button) {
   }
 }
 
+void PadInput::tapped(SDL_GamepadButton button) {
+  buttonsDown_.set(button);
+}
+
 MenuPad PadInput::shownMenu(const MenuReads &reads, MenuPad &pending) {
   static constexpr std::array kButtons{
       &MenuPad::up, &MenuPad::down, &MenuPad::left,  &MenuPad::right,    &MenuPad::a,   &MenuPad::b,
@@ -452,7 +456,7 @@ void PadInput::readHost() {
   const bool pause = game_ != nullptr && mode_ == PadMode::Menu;
   uint32_t held = 0;
   uint16_t slots = 0;
-  // The left mouse button or RT while an item is aimed.
+  // The left mouse button, RT or the sword's place while an item is aimed.
   bool fire = false;
   bool sword = false;
   const auto press = [&](Verb verb) {
@@ -528,6 +532,20 @@ void PadInput::readHost() {
       }
     }
   }
+  if (play) {
+    for (size_t i = 0; i < kVerbCount; ++i) {
+      if (((touch_.verbs >> i) & 1U) == 0) {
+        continue;
+      }
+      if (const auto verb = static_cast<Verb>(i); verb == Verb::Sword && itemAimed_) {
+        fire = true;
+      } else {
+        press(verb);
+      }
+    }
+    slots |= touch_.slots;
+  }
+  held |= touch_.buttons;
   if (SDL_GetTicks() < backUntil_) {
     held |= bit(Settings::NativeButton::B);
   }
@@ -546,6 +564,7 @@ void PadInput::readHost() {
       circle[binding.axis] += binding.push;
     }
   }
+  circle = {stronger(circle[0], touch_.stick[0]), stronger(circle[1], touch_.stick[1])};
   MenuPad padMenu;
   MenuPad padMenuDown;
   bool padHeld = false;
@@ -617,7 +636,6 @@ void PadInput::readHost() {
               std::abs(axis(pad, SDL_GAMEPAD_AXIS_LEFTY)) > kStickMoved;
     for (const MenuButton &binding : kMenuButtons) {
       padMenu.*binding.held = padMenu.*binding.held || host.holds(binding.pad);
-      padMenuDown.*binding.held = padMenuDown.*binding.held || buttonsDown_.test(binding.pad);
     }
     padMenu.left = padMenu.left || axis(pad, SDL_GAMEPAD_AXIS_LEFTX) < -kStickMoved;
     padMenu.right = padMenu.right || axis(pad, SDL_GAMEPAD_AXIS_LEFTX) > kStickMoved;
@@ -625,6 +643,8 @@ void PadInput::readHost() {
     padMenu.down = padMenu.down || axis(pad, SDL_GAMEPAD_AXIS_LEFTY) > kStickMoved;
   }
   for (const MenuButton &binding : kMenuButtons) {
+    // Outside the pads' loop: a hint is tapped with no pad connected too.
+    padMenuDown.*binding.held = padMenuDown.*binding.held || buttonsDown_.test(binding.pad);
     menu.*binding.held = menu.*binding.held || padMenu.*binding.held;
     menuDown.*binding.held = menuDown.*binding.held || padMenuDown.*binding.held;
   }
@@ -663,7 +683,8 @@ void PadInput::readHost() {
   padMenu_ = shownMenu({padMenu, padMenuDown, padMenu_}, padMenuPending_);
   slots_ = slots;
   chord_ = chord;
-  // The keyboard wins a frame both are held in: it is the one in the player's hands last.
+  // The keyboard wins a frame both are held in: it is the one in the player's hands last. Fingers
+  // say so as they come down (game_window.cpp).
   if (keyHeld) {
     lastDevice_ = HostDevice::Keyboard;
   } else if (padHeld) {

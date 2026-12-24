@@ -1,0 +1,28 @@
+---
+id: 0114
+title: The picture as wide as the screen
+status: planned
+created: 2026-12-24
+---
+
+# The picture as wide as the screen
+
+Asked for 2026-12-24 from the phone, whose 2728x1264 screen shows the games' 5:3 picture between black bars: the
+games fill a wide screen by showing more of the world at the sides, nothing stretched. It is for every wide
+screen, PC and handhelds too.
+
+## What it takes (a first list, nothing measured yet)
+
+1. The games' 3D cameras: a wider projection, and what they cull by it (actors, rooms, effects) wide enough
+   that nothing appears or vanishes inside the picture.
+2. The core: the top screen's picture is 400x240 to it. It must draw and present a wider one with the same
+   height, for the scene alone.
+3. What is laid over the scene: the fades and flashes over the whole width; the HUD to the new corners; menus,
+   the title and file select over a backdrop as wide.
+4. Scenes made for 5:3: cutscenes can show what was meant to be outside. Each game's are looked at, with the
+   old width where they need it.
+5. Frame interpolation, the free camera, aiming and touch places at the new width.
+6. An option, with the games' own 5:3 as the other choice.
+
+First step: one scene of OoT3D wide, with its cost on the phone counted, before the rest is planned in detail.
+The phone's speed (issue 0113) comes first: a wider picture draws more.

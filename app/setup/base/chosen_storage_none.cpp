@@ -19,11 +19,9 @@ std::vector<std::filesystem::path> chosenFiles(const std::filesystem::path &fold
   return {};
 }
 
-ChosenBytes::ChosenBytes(const std::filesystem::path &file) {
+ChosenBytes openChosenBytes(const std::filesystem::path &file) {
   (void)file;
   throw std::runtime_error("it cannot be opened");
 }
-
-ChosenBytes::~ChosenBytes() = default;
 
 } // namespace z3d::setup

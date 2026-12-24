@@ -82,4 +82,31 @@ tablet (arm64, Android 12, Maleoon 910: Vulkan 1.2, no BC textures, no logic op,
   and quitting. The core was `android-core` before its rebase onto `6f4890e81`.
 - 2026-12-22: on the tablet, a chosen folder's files open through the document provider with the grant of an earlier
   run: a read, a seek to 5 GiB, and two descriptors on one file with positions of their own.
-- To do: on the tablet, a folder chosen in the app, a set made from it there, and the game started from that set.
+
+- To do, part 2: on the tablet, a folder chosen in the app, a set made from it there, and the game started from that set.
+
+- 2026-12-22, part 3, first version (built on Linux; not yet run in a game): `HostDevice::Touch`,
+  contacts owned by Lucent's `touch::Router` (what `shared/touch-ui` itself composes; its own fixed
+  controls do not fit a HUD that is the buttons), a `touch` place for each button in both games'
+  `hud.toml`, taps in the menus, a `variants/touch` texture set, and fingers in the input test.
+
+- 2026-12-22, part 3, on the Ally: both games go from the title to play by touch, and MM3D puts an item
+  on a slot. Confirm, back and skip stay off file select and off a room's change; the input test's
+  `touch` scenarios press everything play has (written, not yet passed).
+
+- 2026-12-22, part 3: rebased onto the setup in C++; the touch variant's images are made by
+  `app/setup/imaging` (`Prompts::touch`), and OoT3D's BACK gets an arrow over its letter there.
+
+- 2026-12-22, part 3: on the Ally in a window, by touch: both games' whole `touch` scenario, both
+  ocarinas, both single-screen menus, the title picker and MM3D's naming pass. MM3D's item screen
+  lifted a tapped item instead of selecting it and OoT3D's ocarina did nothing with taps on the top
+  screen; both now take them, and MM3D's single-screen menus name no key or button on touch. MM3D's
+  ocarina notes carry the marks its songs are written in. OoT3D's still carry pad letters, as its song
+  list does, while its Songs tab shows the marks. Left: the tablet, and a phone.
+
+- 2026-12-23, part 3: a song tapped in OoT3D did not play, as The One Screen dropped touched notes; the
+  patch now passes them on (built, not yet run in a game). At a phone's density OoT3D's layout is good;
+  its `touch-phone` run stopped at the camera check, which looked before the camera was still and now
+  waits (not yet rerun). To run once the Ally is back, with the sets built anew: `touch-ocarina`,
+  `touch-ocarina-mm3d`, `touch-phone`, `touch-phone-mm3d`, `touch-picker`, `touch-name-mm3d`, `touch`,
+  `touch-mm3d`, and for pad and keyboard `slots`, `slots-mm3d`, `menus-keys`, `aim-stick`.

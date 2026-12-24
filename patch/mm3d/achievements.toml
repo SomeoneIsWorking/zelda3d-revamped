@@ -6,7 +6,7 @@
 playing = [
   { at = ["gCommonData", "CommonData.setup"], bytes = 4, equals = 0 },
   { at = ["PlayState.sceneNum"], through = "gPlayState", bytes = 2 },
-  { at = ["gUiScreenContext", "UiScreenContext.activeScreen"], bytes = 4, differs = ["gFileSelectUiScreen"] },
+  { at = ["gUiScreenContext", "UiScreenContext.activeScreen"], bytes = 4, except = ["gFileSelectUiScreen"] },
 ]
 
 [[achievement]]
@@ -137,7 +137,7 @@ kind = "bonus"
 when = [
   { at = ["PlayState.sceneNum"], through = "gPlayState", bytes = 2, equals = "SCENE_TERMINA_FIELD" },
   { at = ["gCommonData", "CommonData.sceneLayer"], bytes = 4, equals = "SCENE_LAYER_MOON_BROKEN" },
-  { at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_FIERCE_DEITY"], bytes = 1, differs = ["ITEM_MASK_FIERCE_DEITY"] },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_FIERCE_DEITY"], bytes = 1, except = ["ITEM_MASK_FIERCE_DEITY"] },
 ]
 
 [[achievement]]

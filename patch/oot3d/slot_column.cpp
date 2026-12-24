@@ -13,6 +13,7 @@
 #include "../common/guest.hpp"
 #include "game.hpp"
 #include "inventory_screen.hpp"
+#include "item_menu_nodes.hpp"
 #include "menu_layout.hpp"
 #include "romfs_file.hpp"
 #include "slot_link.hpp"
@@ -140,10 +141,11 @@ public:
       rings_.place(kPlates + node, ringed ? x : static_cast<int32_t>(kOffScreen), y, size, size);
       const int32_t icon = share(size, kIconPercent);
       const int32_t inset = (size - icon) / 2;
-      const uint8_t song = link.songs[node];
-      guest::function<SetIconFn>(kHudItemButtonsSetIcon)(
-          reinterpret_cast<void *>(items_.address()), static_cast<int32_t>(node),
-          song != 0 ? kItemSongMinuet + song - 1 : link.items[node]);
+      // A song's slot shows the ocarina that plays it: the HUD's icons have no songs.
+      const uint8_t held = link.songs[node] != 0 ? inventoryItem(kSlotOcarina)
+                                                 : static_cast<uint8_t>(link.items[node]);
+      guest::function<SetIconFn>(kHudItemButtonsSetIcon)(reinterpret_cast<void *>(items_.address()),
+                                                         static_cast<int32_t>(node), held);
       items_.place(node, x + inset, y + inset, icon, icon);
       items_.placeCount(node, static_cast<float>(x + inset + icon),
                         static_cast<float>(y + inset + icon), static_cast<float>(icon));

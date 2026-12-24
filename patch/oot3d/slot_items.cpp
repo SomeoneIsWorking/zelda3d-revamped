@@ -71,8 +71,10 @@ public:
       // The title screen and file select: the next file starts with the game's own buttons.
       lanes_ = {};
       waiting_ = 0;
+      link.slots_drawn = 0;
       link.screen_up = 0;
       link.text_up = 0;
+      link.stylus_up = 0;
       link.mode = static_cast<uint8_t>(mode);
       return;
     }
@@ -134,12 +136,16 @@ public:
       }
     }
     publish(table, first);
+    // The column (slot_column.cpp) has them at hud.toml's places. The single-screen menus take
+    // the clicks on their own themselves.
+    link.slots_drawn = mode == PadMode::Assign && !singleScreenMenus() ? 1 : 0;
     const bool screenUp = guest::read<int32_t>(kItemMenuState) != kMenuScreenClosed ||
                           guest::read<int32_t>(kGearMenuState) != kMenuScreenClosed ||
                           guest::read<int32_t>(kMapMenuState) != kMenuScreenClosed ||
                           guest::read<int32_t>(kOcarinaScreenState) == kOcarinaScreenSongList;
     link.screen_up = screenUp ? 1 : 0;
     link.text_up = textUp() ? 1 : 0;
+    link.stylus_up = guest::read<int32_t>(kOcarinaScreenState) != kOcarinaScreenClosed ? 1 : 0;
     link.mode = static_cast<uint8_t>(mode);
   }
 

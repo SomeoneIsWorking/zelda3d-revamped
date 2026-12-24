@@ -11,6 +11,9 @@
 #include <self_update/self_update.h>
 
 #include <SDL3/SDL.h>
+#ifdef SDL_PLATFORM_ANDROID
+#include <android/native_window.h>
+#endif
 
 #include <algorithm>
 #include <cmath>
@@ -64,21 +67,40 @@ Frontend::EmuWindow::WindowSystemInfo nativeSurface(SDL_Window *window, SDL_Meta
     info.render_surface =
         SDL_GetPointerProperty(props, SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr);
   } else if (driver == "android") {
-    // The activity's ANativeWindow alone, which another replaces when the app comes back.
+#ifdef SDL_PLATFORM_ANDROID
+    // The activity's ANativeWindow alone, which another replaces when the app comes back. Its
+    // thread lets go of it at any time, under the properties' lock: this holds one of its own.
     info.type = Frontend::WindowSystemType::Android;
+    SDL_LockProperties(props);
     info.render_surface =
         SDL_GetPointerProperty(props, SDL_PROP_WINDOW_ANDROID_WINDOW_POINTER, nullptr);
+    if (info.render_surface != nullptr) {
+      ANativeWindow_acquire(static_cast<ANativeWindow *>(info.render_surface));
+    }
+    SDL_UnlockProperties(props);
+#endif
   } else {
     throw std::runtime_error("no Vulkan surface for SDL video driver " + std::string(driver));
   }
   const bool needsDisplay = info.type == Frontend::WindowSystemType::Wayland ||
                             info.type == Frontend::WindowSystemType::X11;
-  if ((needsDisplay && info.display_connection == nullptr) || info.render_surface == nullptr) {
+  // Android's may be between two; whoever takes it sees to that.
+  const bool needsSurface = info.type != Frontend::WindowSystemType::Android;
+  if ((needsDisplay && info.display_connection == nullptr) ||
+      (needsSurface && info.render_surface == nullptr)) {
     throw std::runtime_error("SDL window has no native surface");
   }
   info.render_surface_scale = SDL_GetWindowPixelDensity(window);
   return info;
 }
+
+#ifdef SDL_PLATFORM_ANDROID
+// Only Android's window is ever without one.
+bool hasSurface(SDL_Window *window) {
+  return SDL_GetPointerProperty(SDL_GetWindowProperties(window),
+                                SDL_PROP_WINDOW_ANDROID_WINDOW_POINTER, nullptr) != nullptr;
+}
+#endif
 
 } // namespace
 
@@ -86,6 +108,11 @@ GameWindow::GameWindow(const AppConfig &config, PadInput &pad)
     : pad_(pad), hidden_(config.hidden),
       mode_(hidden_ ? std::filesystem::path() : config.userDir / "window.json", config.bigPicture) {
   SDL_SetHint(SDL_HINT_APP_ID, config.appId.c_str());
+  // A touch is a touch alone, and a mouse never one.
+  SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+  SDL_SetHint(SDL_HINT_MOUSE_TOUCH_EVENTS, "0");
+  // Android's Back is a key the app answers (kBackKey), not the end of the activity.
+  SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
   if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
     throw sdlError("SDL_Init");
   }
@@ -104,7 +131,13 @@ GameWindow::GameWindow(const AppConfig &config, PadInput &pad)
     fitToDisplay();
     SDL_SetWindowFullscreen(window_, mode_.fullscreen());
   }
-  window_info = nativeSurface(window_, metalView_);
+  SDL_AddEventWatch(&GameWindow::lifecycle, this);
+  awaitSurface();
+  takeSurface();
+#ifdef SDL_PLATFORM_ANDROID
+  // Until a pad or a key is pressed.
+  pad_.setDevice(HostDevice::Touch);
+#endif
   displayLoss_.watch(window_info.type == Frontend::WindowSystemType::Wayland
                          ? window_info.display_connection
                          : nullptr);
@@ -112,6 +145,8 @@ GameWindow::GameWindow(const AppConfig &config, PadInput &pad)
 }
 
 GameWindow::~GameWindow() {
+  SDL_RemoveEventWatch(&GameWindow::lifecycle, this);
+  dropSurface();
   if (metalView_ != nullptr) {
     SDL_Metal_DestroyView(metalView_);
   }
@@ -136,8 +171,10 @@ void GameWindow::OnDisplayLost() {
 std::vector<SDL_FPoint> GameWindow::pollMenu(const std::function<void(const SDL_Event &)> &each) {
   // Outside play the mouse is the menus' pointer; MouseAim takes it again in play.
   captureMouse(false);
+  touch_.release();
   clicks_.clear();
   pump(false, each);
+  tapTargets_.clear();
   return std::exchange(clicks_, {});
 }
 
@@ -146,6 +183,35 @@ std::pair<unsigned, unsigned> GameWindow::pixelSize() const {
   int height = 0;
   SDL_GetWindowSizeInPixels(window_, &width, &height);
   return {static_cast<unsigned>(std::max(width, 1)), static_cast<unsigned>(std::max(height, 1))};
+}
+
+SDL_FRect GameWindow::safeArea() const {
+  const auto [width, height] = pixelSize();
+  SDL_Rect safe{};
+  if (hidden_ || !SDL_GetWindowSafeArea(window_, &safe) || safe.w <= 0 || safe.h <= 0) {
+    return {0.0F, 0.0F, static_cast<float>(width), static_cast<float>(height)};
+  }
+  const float density = SDL_GetWindowPixelDensity(window_);
+  return {static_cast<float>(safe.x) * density, static_cast<float>(safe.y) * density,
+          static_cast<float>(safe.w) * density, static_cast<float>(safe.h) * density};
+}
+
+float GameWindow::point() const {
+  const float scale = SDL_GetWindowDisplayScale(window_);
+#ifdef SDL_PLATFORM_ANDROID
+  return scale > 0.0F ? scale : 1.0F;
+#else
+  // A desktop's scale says how large its user wants things, not how large its pixels are, and a
+  // handheld's is often 1: the window counts as at most kTallest points tall.
+  constexpr float kTallest = 540.0F;
+  const auto [width, height] = pixelSize();
+  return std::max(scale, static_cast<float>(std::min(width, height)) / kTallest);
+#endif
+}
+
+SDL_FPoint GameWindow::pixels(float x, float y) const {
+  const float density = SDL_GetWindowPixelDensity(window_);
+  return {x * density, y * density};
 }
 
 void GameWindow::showScreen(const ScreenMode &mode) {
@@ -185,10 +251,54 @@ void GameWindow::listKeys(std::ostream &out) {
 
 void GameWindow::setAway(bool away) {
   lucent::info("z3d", "window {}", away ? "away" : "back");
+  away_ = away;
   if (!away) {
-    window_info = nativeSurface(window_, metalView_);
+    takeSurface();
   }
-  presence_.set(away);
+  presence_.tell(away ? SurfaceChange::Away : SurfaceChange::Back);
+}
+
+bool GameWindow::lifecycle(void *self, SDL_Event *event) {
+  auto &window = *static_cast<GameWindow *>(self);
+  if (event->type == SDL_EVENT_WILL_ENTER_BACKGROUND) {
+    window.setAway(true);
+  } else if (event->type == SDL_EVENT_DID_ENTER_FOREGROUND) {
+    window.setAway(false);
+  }
+  return true;
+}
+
+void GameWindow::takeSurface() {
+  const WindowSystemInfo taken = nativeSurface(window_, metalView_);
+  if (taken.render_surface == nullptr) {
+    // Gone again already: the app is told so next, and keeps the dead one until it has another.
+    return;
+  }
+  // The one it had was held until here, so the new one never has its address.
+  dropSurface();
+  window_info = taken;
+}
+
+void GameWindow::dropSurface() {
+#ifdef SDL_PLATFORM_ANDROID
+  if (window_info.type == Frontend::WindowSystemType::Android &&
+      window_info.render_surface != nullptr) {
+    ANativeWindow_release(static_cast<ANativeWindow *>(window_info.render_surface));
+  }
+#endif
+  window_info.render_surface = nullptr;
+}
+
+void GameWindow::awaitSurface() {
+#ifdef SDL_PLATFORM_ANDROID
+  constexpr Uint32 kStepMs = 10;
+  // The pump waits while the app is away, and takes the new surface as it comes back.
+  SDL_PumpEvents();
+  while ((away_ || !hasSurface(window_)) && !SDL_HasEvent(SDL_EVENT_QUIT)) {
+    SDL_Delay(kStepMs);
+    SDL_PumpEvents();
+  }
+#endif
 }
 
 void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> &each) {
@@ -200,7 +310,8 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
     }
   }
   SDL_Event event;
-  while (SDL_PollEvent(&event)) {
+  // SDL gives the app one more turn before it waits for its return: nothing is drawn in it.
+  while (SDL_PollEvent(&event) || (away_ && !closeRequested_ && SDL_WaitEvent(&event))) {
     if (each) {
       each(event);
     }
@@ -209,11 +320,8 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
     case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
       closeRequested_ = true;
       break;
-    case SDL_EVENT_WILL_ENTER_BACKGROUND:
-      setAway(true);
-      break;
-    case SDL_EVENT_DID_ENTER_FOREGROUND:
-      setAway(false);
+    case SDL_EVENT_RENDER_DEVICE_RESET:
+      presence_.tell(SurfaceChange::RendererRemade);
       break;
     case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
       updateLayout();
@@ -230,7 +338,7 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
         menuRequested_ = true;
       } else if (event.key.scancode == kReportKey && inGame) {
         reportRequested_ = true;
-      } else if (event.key.scancode == kSettingsKey) {
+      } else if (event.key.scancode == kSettingsKey || event.key.scancode == kBackKey) {
         settingsRequested_ = true;
         settingsByKey_ = true;
       } else if (const auto *mod =
@@ -251,27 +359,40 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
       }
       break;
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
+      if (pad_.lastDevice() == HostDevice::Touch) {
+        pad_.setDevice(HostDevice::Keyboard);
+      }
       if (event.button.button == SDL_BUTTON_LEFT && !mouseCaptured_) {
         if (inGame) {
-          touch({event.button.x, event.button.y}, true);
+          touchingByFinger_ = false;
+          stylus(pixels(event.button.x, event.button.y));
         } else {
-          const float density = SDL_GetWindowPixelDensity(window_);
-          clicks_.push_back({event.button.x * density, event.button.y * density});
+          clicked(pixels(event.button.x, event.button.y));
         }
       }
       break;
     case SDL_EVENT_MOUSE_BUTTON_UP:
       if (event.button.button == SDL_BUTTON_LEFT && touching_) {
-        touch({event.button.x, event.button.y}, false);
+        stylus(std::nullopt);
       }
       break;
     case SDL_EVENT_MOUSE_MOTION:
       if (mouseCaptured_) {
         mouseMotion_.x += event.motion.xrel;
         mouseMotion_.y += event.motion.yrel;
-      } else if (touching_) {
-        touch({event.motion.x, event.motion.y}, true);
+      } else if (touching_ && !touchingByFinger_) {
+        stylus(pixels(event.motion.x, event.motion.y));
       }
+      break;
+    case SDL_EVENT_FINGER_DOWN:
+    case SDL_EVENT_FINGER_MOTION:
+    case SDL_EVENT_FINGER_UP:
+    case SDL_EVENT_FINGER_CANCELED:
+      finger(event.tfinger, inGame, each);
+      break;
+    case SDL_EVENT_WINDOW_FOCUS_LOST:
+    case SDL_EVENT_WINDOW_MINIMIZED:
+      liftFingers();
       break;
     default:
       pad_.handle(event);
@@ -279,7 +400,139 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
     }
   }
   if (!hidden_) {
+    pad_.setTouch(touch_.held());
     pad_.readHost();
+  }
+  if (pad_.lastDevice() != HostDevice::Touch) {
+    // A key or a pad took over: its hands are not on the screen.
+    touch_.release();
+    pad_.setTouch({});
+  }
+  if (touch_.takeOptions()) {
+    settingsRequested_ = true;
+    settingsByKey_ = false;
+  }
+  if (inGame) {
+    if (const std::optional<SDL_FPoint> at = touch_.stylus()) {
+      touchingByFinger_ = true;
+      stylus(at);
+    } else if (touchingByFinger_) {
+      touchingByFinger_ = false;
+      stylus(std::nullopt);
+    }
+  }
+}
+
+void GameWindow::liftFingers() {
+  touch_.release();
+  menuFinger_.reset();
+}
+
+void GameWindow::finger(const SDL_TouchFingerEvent &event, bool inGame,
+                        const std::function<void(const SDL_Event &)> &each) {
+  const auto [width, height] = pixelSize();
+  const SDL_FPoint at{event.x * static_cast<float>(width), event.y * static_cast<float>(height)};
+  if (event.type == SDL_EVENT_FINGER_DOWN) {
+    pad_.setDevice(HostDevice::Touch);
+  }
+  if (!inGame) {
+    if (each) {
+      fingerAsMouse(event, each);
+    }
+    menuFinger(event, at);
+    return;
+  }
+  menuFinger_.reset();
+  if (event.type == SDL_EVENT_FINGER_DOWN) {
+    touch_.began(event.fingerID, at);
+  } else if (event.type == SDL_EVENT_FINGER_MOTION) {
+    touch_.moved(event.fingerID, at);
+  } else {
+    touch_.ended(event.fingerID, at);
+  }
+}
+
+void GameWindow::menuFinger(const SDL_TouchFingerEvent &event, SDL_FPoint at) {
+  // Further than this from where it came down, in points, a finger drags.
+  constexpr float kTapSlop = 12.0F;
+  if (event.type == SDL_EVENT_FINGER_DOWN) {
+    if (!menuFinger_) {
+      menuFinger_ = {event.fingerID, at, at, false};
+    }
+    return;
+  }
+  if (!menuFinger_ || menuFinger_->id != event.fingerID) {
+    return;
+  }
+  MenuFinger &down = *menuFinger_;
+  down.strayed =
+      down.strayed || std::hypot(at.x - down.origin.x, at.y - down.origin.y) > kTapSlop * point();
+  if (down.strayed) {
+    menuDrag_ += at.y - down.at.y;
+  }
+  down.at = at;
+  if (event.type == SDL_EVENT_FINGER_MOTION) {
+    return;
+  }
+  const bool tapped = event.type == SDL_EVENT_FINGER_UP && !down.strayed;
+  const SDL_FPoint origin = down.origin;
+  menuFinger_.reset();
+  if (tapped) {
+    clicked(origin);
+  }
+}
+
+void GameWindow::fingerAsMouse(const SDL_TouchFingerEvent &event,
+                               const std::function<void(const SDL_Event &)> &each) const {
+  if (event.type != SDL_EVENT_FINGER_DOWN && (!menuFinger_ || menuFinger_->id != event.fingerID)) {
+    return;
+  }
+  if (event.type == SDL_EVENT_FINGER_DOWN && menuFinger_) {
+    return;
+  }
+  int width = 0;
+  int height = 0;
+  SDL_GetWindowSize(window_, &width, &height);
+  SDL_Event mouse{};
+  mouse.type = SDL_EVENT_MOUSE_MOTION;
+  mouse.motion.timestamp = event.timestamp;
+  mouse.motion.windowID = event.windowID;
+  mouse.motion.which = SDL_TOUCH_MOUSEID;
+  mouse.motion.x = event.x * static_cast<float>(width);
+  mouse.motion.y = event.y * static_cast<float>(height);
+  each(mouse);
+  if (event.type == SDL_EVENT_FINGER_MOTION) {
+    return;
+  }
+  const bool down = event.type == SDL_EVENT_FINGER_DOWN;
+  SDL_Event button{};
+  button.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+  button.button.timestamp = event.timestamp;
+  button.button.windowID = event.windowID;
+  button.button.which = SDL_TOUCH_MOUSEID;
+  button.button.button = SDL_BUTTON_LEFT;
+  button.button.down = down;
+  button.button.clicks = 1;
+  button.button.x = mouse.motion.x;
+  button.button.y = mouse.motion.y;
+  each(button);
+}
+
+void GameWindow::clicked(SDL_FPoint at) {
+  const auto target = std::ranges::find_if(tapTargets_, [&at](const TapTarget &each) {
+    return SDL_PointInRectFloat(&at, &each.box);
+  });
+  if (target == tapTargets_.end()) {
+    clicks_.push_back(at);
+  } else if (target->presses.pad == kMenuButton) {
+    menuRequested_ = true;
+  } else if (target->presses.pad) {
+    pad_.tapped(*target->presses.pad);
+  } else if (target->presses.key == kSettingsKey) {
+    settingsRequested_ = true;
+    settingsByKey_ = true;
+  } else if (target->presses.key) {
+    pad_.wentDown(*target->presses.key);
   }
 }
 
@@ -350,18 +603,13 @@ void GameWindow::captureMouse(bool captured) {
   }
 }
 
-void GameWindow::touch(SDL_FPoint at, bool pressed) {
-  if (!pressed) {
+void GameWindow::stylus(std::optional<SDL_FPoint> at) {
+  if (!at) {
     touchScreen(std::nullopt);
     return;
   }
-  const float density = SDL_GetWindowPixelDensity(window_);
-  int width = 0;
-  int height = 0;
-  SDL_GetWindowSizeInPixels(window_, &width, &height);
-  const std::optional<TouchPoint> point = screenTouch(static_cast<unsigned>(std::max(width, 1)),
-                                                      static_cast<unsigned>(std::max(height, 1)),
-                                                      screen_, at.x * density, at.y * density);
+  const auto [width, height] = pixelSize();
+  const std::optional<TouchPoint> point = screenTouch(width, height, screen_, at->x, at->y);
   if (point || touching_) {
     touchScreen(point);
   }

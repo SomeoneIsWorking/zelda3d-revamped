@@ -3,8 +3,8 @@
 // pause screen is up its viewport takes the whole top screen (Presentation_Target and glViewport,
 // overridden) and the touch screen's projection spans x -40 to 360 to match: everything
 // stays where it was, the backdrop is spread over the width, and what is moved past the touch
-// screen's edges shows: BACK, cornered by FileChoose_InitQuads, overridden here, and by the pause
-// screens (pause_screens.cpp; decomp docs/file_select.md, docs/pause.md).
+// screen's edges shows: BACK, cornered by FileChoose_InitQuads and Dialog_InitQuads, overridden
+// here, and by the pause screens (pause_screens.cpp; decomp docs/file_select.md, docs/pause.md).
 #include "../common/guest.hpp"
 #include "game.hpp"
 #include "menu_quads.hpp"
@@ -18,9 +18,11 @@ namespace z3dmods::oot3d {
 // The game's Camera2D_SetMatrices, from hooks.s.
 void setMatricesGame(void *camera, float *projection, const float *view);
 
-// The game's FileChoose_InitQuads, its fade primitive (FUN_003339e8) and glViewport, and The One
-// Screen's Presentation_Target, Presentation_DrawQueued and tos_common_backdrop, from hooks.s.
+// The game's FileChoose_InitQuads and Dialog_InitQuads, its fade primitive (FUN_003339e8) and
+// glViewport, and The One Screen's Presentation_Target, Presentation_DrawQueued and
+// tos_common_backdrop, from hooks.s.
 void fileChooseGame();
+void dialogGame();
 void fadePrimitiveGame(void *queue, uint32_t lane, const float *rgba, uint32_t order);
 void viewportGame(int x, int y, int width, int height);
 void presentationTargetGame(void *renderer, uint32_t command);
@@ -29,7 +31,7 @@ void backdropGame(void *model, void (*draw)(void *model));
 
 namespace {
 
-// File select's BACK's two quads and BACK lit's three.
+// File select's and a dialog's BACK's two quads and BACK lit's three.
 inline constexpr uint32_t kBackQuads = 2;
 inline constexpr uint32_t kBackLitQuads = 3;
 
@@ -208,6 +210,21 @@ void initFileChooseQuads() {
   const QuadTables tables{kFileChoose + kFileChooseQuadPositions, kFileChooseQuadSizes};
   shiftQuads(batch, tables, {kFileChooseQuadBack, kBackQuads}, kCorneredBack);
   shiftQuads(batch, tables, {kFileChooseQuadBackLit, kBackLitQuads}, kCorneredBack);
+}
+
+// Dialog_InitQuads, overridden (hooks.s dialog_init_quads): what is said over a screen ("Save
+// completed.") has a BACK of its own, built each time it opens, cornered where the screen under it
+// is widened.
+void initDialogQuads() {
+  dialogGame();
+  if (!widened()) {
+    return;
+  }
+  // The second batch; the first is one quad.
+  const auto batch = guest::read<uintptr_t>(kDialogBatches + sizeof(uint32_t));
+  const QuadTables tables{kDialogQuadPositions, kDialogQuadSizes};
+  shiftQuads(batch, tables, {kDialogQuadBack, kBackQuads}, kCorneredBack);
+  shiftQuads(batch, tables, {kDialogQuadBackLit, kBackLitQuads}, kCorneredBack);
 }
 
 } // namespace z3dmods::oot3d

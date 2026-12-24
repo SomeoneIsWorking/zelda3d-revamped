@@ -31,8 +31,16 @@ void NoteFinder::clear() {
   strays_.clear();
 }
 
+float NoteFinder::slide() const {
+  const auto ends = static_cast<std::ptrdiff_t>(std::max<size_t>(2, pitches_.size() / 4));
+  const float went = median({pitches_.end() - ends, pitches_.end()}) -
+                     median({pitches_.begin(), pitches_.begin() + ends});
+  return std::abs(went) / static_cast<float>(pitches_.size());
+}
+
 void NoteFinder::end() {
   if (sounding_) {
+    note_.slide = slide();
     notes_.push_back(note_);
   }
   sounding_ = false;

@@ -12,10 +12,15 @@
 #include <array>
 #include <bit>
 #include <chrono>
+#include <ctime>
+#include <filesystem>
+#include <format>
 #include <fstream>
 #include <functional>
 #include <memory>
 #include <span>
+#include <string>
+#include <system_error>
 
 namespace z3d::app {
 namespace {
@@ -23,6 +28,8 @@ namespace {
 // The sound taken at a time: 10 ms.
 constexpr size_t kBlock = PitchTracker::kRate / PitchTracker::kFramesPerSecond;
 constexpr std::chrono::milliseconds kBlockTime{10};
+// How many of the last notes the log tells of when listening ends.
+constexpr size_t kNotesTold = 40;
 constexpr uint32_t kRows = 32;
 
 using Block = std::array<float, kBlock>;
@@ -69,7 +76,8 @@ OcarinaListener::OcarinaListener(Emulator &emulator, const SlotLink &link,
                                  const GameOptions &options, const AppConfig &config,
                                  const std::filesystem::path &manifest)
     : emulator_(emulator), link_(link), options_(options), file_(config.microphone),
-      deaf_(config.silent && config.microphone.empty()), fields_(LinkFields::read(manifest)) {
+      keep_(config.userDir / "keep-microphone"), deaf_(config.silent && config.microphone.empty()),
+      fields_(LinkFields::read(manifest)) {
   if (!fields_ || !fields_->has("heard_song")) {
     return;
   }
@@ -119,9 +127,42 @@ std::vector<OcarinaSong> OcarinaListener::songsOf(uint32_t rows) const {
   return songs;
 }
 
+bool OcarinaListener::allowed(bool wanted) {
+#ifdef SDL_PLATFORM_ANDROID
+  if (!wanted) {
+    if (*leave_ == Leave::Refused) {
+      *leave_ = Leave::NotAsked;
+    }
+    return false;
+  }
+  if (*leave_ == Leave::NotAsked) {
+    *leave_ = Leave::Asked;
+    auto answer = std::make_unique<std::shared_ptr<std::atomic<Leave>>>(leave_);
+    const auto answered = [](void *given, const char * /*permission*/, bool granted) {
+      const std::unique_ptr<std::shared_ptr<std::atomic<Leave>>> state(
+          static_cast<std::shared_ptr<std::atomic<Leave>> *>(given));
+      lucent::info("ocarina", "the microphone is {}", granted ? "allowed" : "refused");
+      **state = granted ? Leave::Given : Leave::Refused;
+    };
+    if (SDL_RequestAndroidPermission("android.permission.RECORD_AUDIO", answered, answer.get())) {
+      (void)answer.release();
+    } else {
+      lucent::warn("ocarina", "the microphone cannot be asked for: {}", SDL_GetError());
+      *leave_ = Leave::Refused;
+    }
+  }
+  return *leave_ == Leave::Given;
+#else
+  return wanted;
+#endif
+}
+
 void OcarinaListener::update() {
+  if (!fields_) {
+    return;
+  }
   std::array<uint8_t, sizeof(uint32_t)> learned{};
-  const bool listens = options_.ocarinaMicrophone() && !deaf_ && link_.alive() &&
+  const bool listens = allowed(options_.ocarinaMicrophone() && !deaf_) && link_.alive() &&
                        emulator_.read(fields_->at("learned_songs"), learned);
   listenFor(listens ? SDL_Swap32LE(std::bit_cast<uint32_t>(learned)) : 0);
   if (const int heard = heard_.exchange(0); heard != 0 && rows_ != 0) {
@@ -188,12 +229,21 @@ void OcarinaListener::listen(const std::vector<OcarinaSong> &songs, uint32_t req
   lucent::info("ocarina", "listening for {} songs", songs.size());
   SongEar ear;
   ear.listenFor(songs);
+  std::ofstream kept;
+  if (std::error_code none; std::filesystem::exists(keep_, none)) {
+    kept.open(keep_.string() + "-" + std::to_string(std::time(nullptr)) + ".f32", std::ios::binary);
+    lucent::info("ocarina", "keeping what is heard");
+  }
   Block block{};
   while (request_ == request) {
     const size_t count = source(block);
     if (count == 0) {
       std::this_thread::sleep_for(kBlockTime / 2);
       continue;
+    }
+    if (kept.is_open()) {
+      kept.write(reinterpret_cast<const char *>(block.data()),
+                 static_cast<std::streamsize>(count * sizeof(float)));
     }
     if (const auto song = ear.hear(std::span<const float>(block).first(count))) {
       lucent::info("ocarina", "heard song {}", *song);
@@ -203,7 +253,13 @@ void OcarinaListener::listen(const std::vector<OcarinaSong> &songs, uint32_t req
       }
     }
   }
-  lucent::info("ocarina", "not listening");
+  std::string notes;
+  const std::span<const HeardNote> all(ear.notes());
+  for (const HeardNote &note : all.last(std::min(all.size(), kNotesTold))) {
+    notes += std::format(" {:.1f}/{}", note.pitch, note.end - note.start + 1);
+  }
+  lucent::info("ocarina", "not listening; notes since the last song (pitch/hundredths):{}",
+               notes.empty() ? " none" : notes);
 }
 
 } // namespace z3d::app

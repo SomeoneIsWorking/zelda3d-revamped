@@ -6,6 +6,7 @@
 #pragma once
 
 #include "core/section_replay.h"
+#include "emulator.hpp"
 #include "motion_blend.hpp"
 
 #include <cstdint>
@@ -50,13 +51,17 @@ public:
   explicit ActorTrack(const ActorAddresses &addresses) : addresses_(addresses) {
   }
 
-  // Takes the tick's live actors from the section's start; another play state pairs none.
-  void sample(Core::SectionReplay &replay);
+  // Takes the tick's live actors from the section's start; another play state pairs none. Where the
+  // draw ran the camera again (`cameraDrawn`) the player's focus is the one the draw left: his draw
+  // moves it to his head, that camera starts from it, and the view the replay blends is the one it
+  // made. His draw shows his whole body unless his focus is close before that view's eye.
+  void sample(Core::SectionReplay &replay, const Emulator &emulator, bool cameraDrawn);
   struct Counts {
     uint64_t paired = 0;
     uint64_t unpaired = 0;
   };
-  // The paired actors' positions, rotations and focus a fraction `t` of the way from the previous tick.
+  // The paired actors' positions, rotations and focus a fraction `t` of the way from the previous
+  // tick.
   Counts inputs(float t, std::vector<Core::SectionReplay::Input> &out) const;
   // The live actors of this tick with that id, paired with the previous tick's.
   [[nodiscard]] std::vector<uint32_t> pairedWithId(int16_t id) const;

@@ -334,8 +334,13 @@ void MouseAim::update() {
   if (active_ || looking_) {
     heldUntil_ = frame + kHandover;
   }
-  window_.captureMouse(frame < heldUntil_);
-  const SDL_FPoint moved = window_.takeMouseMotion();
+  // Fingers need no mouse, and it is free to take over with a click.
+  window_.captureMouse(frame < heldUntil_ && pad_.lastDevice() != HostDevice::Touch);
+  SDL_FPoint moved = window_.takeMouseMotion();
+  const SDL_FPoint dragged = window_.touch().takeLook();
+  const float counts = active_ ? kAimCountsPerPoint : kCountsPerPoint;
+  moved.x += dragged.x * counts;
+  moved.y += dragged.y * counts;
   if (!looking_) {
     lookCarry_ = {};
   }

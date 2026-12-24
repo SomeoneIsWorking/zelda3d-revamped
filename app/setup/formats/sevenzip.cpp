@@ -1,6 +1,5 @@
 #include "formats/sevenzip.hpp"
 
-#include "base/player_storage.hpp"
 #include "formats/unpacked_file.hpp"
 #include "formats/unreadable.hpp"
 #include "formats/xz.hpp"

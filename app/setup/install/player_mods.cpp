@@ -24,8 +24,8 @@ fs::path baseMod(const GameSet &set, const fs::path &mods, const Say &say, const
 
 } // namespace
 
-PlayerMods playerMods(const GameSet &set, const fs::path &mods, const fs::path &user,
-                      const Say &say) {
+PlayerMods playerMods(const GameSet &set, const fs::path &mods, const Say &say,
+                      const fs::path &user) {
   fs::path searched = mods;
   if (isChosen(mods)) {
     searched = user / "unpacked";

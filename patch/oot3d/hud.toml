@@ -477,3 +477,307 @@ rect = [358, 184, 20, 20]
 device = "keyboard"
 slot = 7
 rect = [358, 213, 20, 20]
+
+# Touch: two columns to tap, without labels.
+[[slot]]
+device = "touch"
+bare = true
+slot = 0
+rect = [341, 10, 26, 26]
+
+[[slot]]
+device = "touch"
+bare = true
+slot = 1
+rect = [369, 10, 26, 26]
+
+[[slot]]
+device = "touch"
+bare = true
+slot = 2
+rect = [341, 48, 26, 26]
+
+[[slot]]
+device = "touch"
+bare = true
+slot = 3
+rect = [369, 48, 26, 26]
+
+[[slot]]
+device = "touch"
+bare = true
+slot = 4
+rect = [341, 86, 26, 26]
+
+[[slot]]
+device = "touch"
+bare = true
+slot = 5
+rect = [369, 86, 26, 26]
+
+[[slot]]
+device = "touch"
+bare = true
+slot = 6
+rect = [341, 124, 26, 26]
+
+[[slot]]
+device = "touch"
+bare = true
+slot = 7
+rect = [369, 124, 26, 26]
+
+[[slot]]
+device = "touch"
+bare = true
+slot = 8
+rect = [341, 162, 26, 26]
+
+[[slot]]
+device = "touch"
+bare = true
+slot = 9
+rect = [369, 162, 26, 26]
+
+[[slot]]
+device = "touch"
+bare = true
+slot = 10
+rect = [341, 200, 26, 26]
+
+
+# Touch: the HUD is the buttons. `touch` places one for a thumb: its `middle` that many
+# density-independent points inward from the `side` of the window's safe area and down (up when
+# negative) from the top screen's `row`, `size` points wide. The right thumb's stand on the
+# minimap's top edge, the left side is the stick's, which has no place of its own, and what is free on
+# the right turns the camera. A slot is there while it holds something; `mark` is a button's
+# silhouette (port-assets touch-controls) while it shows no item and no word.
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+verb = "sword"
+mark = "sword"
+touch = { side = "right", row = 168, middle = [44, -44], size = 76 }
+value = { at = ["gSaveContext", "SaveContext.equips", "ItemEquips.buttonItems", 0], bytes = 1 }
+status = { at = ["gSaveContext", "SaveContext.buttonStatus", 0], bytes = 1 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+verb = "action"
+mark = "use"
+touch = { side = "right", row = 168, middle = [124, -38], size = 64 }
+label = { at = ["gTopHud", "TopHud.doAction"], bytes = 4 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+verb = "shield"
+mark = "shield"
+touch = { side = "right", row = 168, middle = [36, -122], size = 56 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+slot = 0
+touch = { side = "right", row = 168, middle = [96, -112], size = 54 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+slot = 1
+touch = { side = "right", row = 168, middle = [154, -100], size = 50 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+slot = 2
+touch = { side = "right", row = 168, middle = [188, -50], size = 50 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+slot = 3
+touch = { side = "right", row = 168, middle = [29, -176], size = 46 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+slot = 4
+touch = { side = "right", row = 168, middle = [81, -176], size = 46 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+slot = 5
+touch = { side = "right", row = 168, middle = [133, -176], size = 46 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+slot = 6
+touch = { side = "right", row = 168, middle = [185, -176], size = 46 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+slot = 7
+touch = { side = "right", row = 168, middle = [29, -228], size = 46 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+slot = 8
+touch = { side = "right", row = 168, middle = [81, -228], size = 46 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+slot = 9
+touch = { side = "right", row = 168, middle = [133, -228], size = 46 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+slot = 10
+touch = { side = "right", row = 168, middle = [185, -228], size = 46 }
+
+# The left hand's: the target above the stick, and under the hearts what is pressed seldom.
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+verb = "target"
+mark = "target"
+touch = { side = "left", row = 168, middle = [42, -96], size = 64 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+verb = "item_screen"
+mark = "bag"
+touch = { side = "left", row = 44, middle = [30, 24], size = 44 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+verb = "map"
+mark = "map"
+touch = { side = "left", row = 44, middle = [80, 24], size = 44 }
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+verb = "first_person"
+mark = "view"
+touch = { side = "left", row = 44, middle = [130, 24], size = 44 }
+dim = { at = ["gHud", "Hud.flags"], bytes = 4, mask = "HUD_FLAG_VIEW_DIM" }
+looks = [
+  { art = "navi", when = [{ at = ["PlayState.interfaceCtx", "InterfaceContext.naviCalling"], through = "gPlayState", bytes = 2, least = 1 }] },
+  { art = "view_back", when = [{ at = ["Player.viewMode"], of = "player", bytes = 1, equals = "PLAYER_VIEW_FIRST_PERSON" }] },
+  { art = "view_camera", when = [{ at = ["R_SCENE_CAM_TYPE_OFFSET"], through = "gGameInfo", bytes = 2, equals = "SCENE_CAM_TYPE_FIXED_TOGGLE_VIEWPOINT" }] },
+  { art = "view" },
+]
+
+[[element]]
+kind = "button"
+device = "touch"
+frame = "ring"
+options = true
+mark = "options"
+touch = { side = "left", row = 44, middle = [180, 24], size = 44 }
+
+# Outside play, for a while after a touch: what a tap on the picture cannot say. First the title and
+# the credits; file select takes every tap where it draws.
+
+[[element]]
+kind = "button"
+device = "touch"
+outside = true
+when = [{ at = ["gSaveContext", "SaveContext.gameMode"], bytes = 4, except = [0, 2] }]
+frame = "ring"
+button = "a"
+mark = "confirm"
+touch = { side = "right", row = 240, middle = [40, -40], size = 56 }
+
+[[element]]
+kind = "button"
+device = "touch"
+outside = true
+when = [{ at = ["gSaveContext", "SaveContext.gameMode"], bytes = 4, except = [0, 2] }]
+frame = "ring"
+button = "b"
+mark = "back"
+touch = { side = "right", row = 240, middle = [102, -36], size = 48 }
+
+[[element]]
+kind = "button"
+device = "touch"
+outside = true
+when = [{ at = ["gSaveContext", "SaveContext.gameMode"], bytes = 4, except = [0, 2] }]
+frame = "ring"
+button = "start"
+mark = "skip"
+touch = { side = "right", row = 0, middle = [36, 36], size = 48 }
+
+# A cutscene or a text of a loaded file, whose HUD the game leaves in its state of play: not a menu, nor
+# the seconds one takes to open.
+
+[[element]]
+kind = "button"
+device = "touch"
+outside = true
+when = [
+  { at = ["gSaveContext", "SaveContext.gameMode"], bytes = 4, equals = 0 },
+  { at = ["gHud", "Hud.state"], bytes = 4, equals = "HUD_STATE_GAMEPLAY" },
+]
+frame = "ring"
+button = "a"
+mark = "confirm"
+touch = { side = "right", row = 240, middle = [40, -40], size = 56 }
+
+[[element]]
+kind = "button"
+device = "touch"
+outside = true
+when = [
+  { at = ["gSaveContext", "SaveContext.gameMode"], bytes = 4, equals = 0 },
+  { at = ["gHud", "Hud.state"], bytes = 4, equals = "HUD_STATE_GAMEPLAY" },
+]
+frame = "ring"
+button = "b"
+mark = "back"
+touch = { side = "right", row = 240, middle = [102, -36], size = 48 }
+
+# Only while there is something to skip: Start is the save screen once Link can move.
+[[element]]
+kind = "button"
+device = "touch"
+outside = true
+when = [
+  { at = ["gSaveContext", "SaveContext.gameMode"], bytes = 4, equals = 0 },
+  { at = ["gHud", "Hud.state"], bytes = 4, equals = "HUD_STATE_GAMEPLAY" },
+  { at = ["PlayState.csCtx", "CutsceneContext.state"], through = "gPlayState", bytes = 1, least = 1, most = 255 },
+]
+frame = "ring"
+button = "start"
+mark = "skip"
+touch = { side = "right", row = 0, middle = [36, 36], size = 48 }

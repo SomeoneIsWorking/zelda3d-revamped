@@ -41,6 +41,8 @@ SET_UP_MEMORY = 1000
 TURNS = "agents/turn.py"
 LOCKS = Path("scratch") / "locks"
 MIRROR_LOCK = "mirror"
+# The compositor for an account with no desktop of its own.
+HEADLESS = ["/home/bazzite/.local/lib/opensu/current/libexec/opensu/gamescope", "--backend", "headless", "--"]
 # Libraries the host's system has: the ones ldd finds there are not copied.
 SYSTEM_LIBRARIES = ("/lib64/", "/usr/lib64/", "/lib/", "/usr/lib/")
 
@@ -209,10 +211,11 @@ class RemoteHost:
 
     def start(self, args: list[str], env: dict[str, str], log: IO[bytes]) -> subprocess.Popen:
         session = self._session_env()
-        variables = " ".join(shlex.quote(f"{key}={value}") for key, value in
-                             {**session, "LD_LIBRARY_PATH": str(self._root / "lib")}.items())
-        # The shell says its PID and becomes the app.
-        command = f"echo $$ && exec env {variables} {shlex.join(args)}"
+        shown = "DISPLAY" in session or "WAYLAND_DISPLAY" in session
+        app = ["env", f"LD_LIBRARY_PATH={self._root / 'lib'}", *args]
+        # The shell says its PID and becomes the app, or the headless compositor that ends with it.
+        command = "echo $$ && exec env " + shlex.join(
+            [*(f"{key}={value}" for key, value in session.items()), *([] if shown else HEADLESS), *app])
         process = subprocess.Popen(["ssh", "-T", "-o", "BatchMode=yes", self._name, command],
                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, text=True, bufsize=1)
         assert process.stdout
@@ -225,14 +228,7 @@ class RemoteHost:
     def _session_env(self) -> dict[str, str]:
         shown = self._ssh("systemctl --user show-environment")
         found = dict(line.split("=", 1) for line in shown.splitlines() if "=" in line)
-        session = {key: found[key] for key in config.SESSION_KEYS if key in found}
-        if "DISPLAY" in session or "WAYLAND_DISPLAY" in session:
-            return session
-        # A gamescope session tells systemd of no display: its first X server takes the hidden window.
-        sockets = self._ssh("ls /tmp/.X11-unix").split()
-        if not sockets:
-            raise RuntimeError(f"{self._name} has no display for the app's window")
-        return {**session, "DISPLAY": f":{min(int(name.removeprefix('X')) for name in sockets)}"}
+        return {key: found[key] for key in config.SESSION_KEYS if key in found}
 
     def makedirs(self, path: Path) -> None:
         self._ssh(f"mkdir -p {shlex.quote(str(self.place(path)))}")

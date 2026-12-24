@@ -1,6 +1,5 @@
 #include "formats/tar.hpp"
 
-#include "base/player_storage.hpp"
 #include "formats/unpacked_file.hpp"
 #include "formats/unreadable.hpp"
 #include "formats/xz.hpp"
@@ -239,13 +238,9 @@ private:
 
 } // namespace
 
-void extract(const std::filesystem::path &archive, const std::filesystem::path &target) {
-  const PlayerFile file = openPlayerFile(archive);
-  if (!file.stream) {
-    throw Unreadable("it cannot be opened");
-  }
+void extract(const PlayerFile &archive, const std::filesystem::path &target) {
   std::filesystem::create_directories(target);
-  Archive(opened(*file.stream, file.size)).extract(target);
+  Archive(opened(*archive.stream, archive.size)).extract(target);
 }
 
 } // namespace z3d::setup::tar

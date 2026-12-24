@@ -15,6 +15,7 @@
 #include <stdexcept>
 #include <string>
 #include <tuple>
+#include <utility>
 
 namespace z3d::app {
 namespace {
@@ -133,9 +134,14 @@ setup::Image greyed(setup::Image image) {
 
 } // namespace
 
-TitleItem::TitleItem(SDL_Renderer *renderer, std::string_view game,
+TitleItem::TitleItem(SDL_Renderer *renderer, WindowPresence &window, std::string_view game,
                      const std::filesystem::path &dump)
-    : renderer_(renderer) {
+    : renderer_(renderer), presence_(window.watch([this](SurfaceChange change) {
+        if (change == SurfaceChange::RendererRemade) {
+          dropTextures();
+          makeTextures();
+        }
+      })) {
   const auto *const source = std::ranges::find(kSources, game, &Source::game);
   if (source == kSources.end()) {
     throw std::runtime_error("no item stands for " + std::string(game));
@@ -143,7 +149,6 @@ TitleItem::TitleItem(SDL_Renderer *renderer, std::string_view game,
   front_ = source->front;
   const setup::cmb::Model model = readModel(*source, dump);
   // A mesh's textures are its material's first; the rest only shade it.
-  std::vector<setup::Image> images;
   for (const setup::cmb::Mesh &mesh : model.meshes) {
     const auto index = static_cast<size_t>(model.textureOf(mesh));
     const setup::Texture &texture = model.textures.at(index);
@@ -151,7 +156,7 @@ TitleItem::TitleItem(SDL_Renderer *renderer, std::string_view game,
     if (!pixels) {
       throw std::runtime_error("the item's textures are outside its model");
     }
-    images.push_back(
+    images_.push_back(
         solid(setup::pica::decode(*pixels, {texture.width, texture.height}, texture.format)));
 
     const setup::cmb::Shape &shape = model.shapes.at(mesh.shape);
@@ -161,7 +166,7 @@ TitleItem::TitleItem(SDL_Renderer *renderer, std::string_view game,
     const auto first = static_cast<uint32_t>(vertices_.size());
     for (const setup::cmb::Triangle &corners : model.triangles(shape)) {
       triangles_.push_back(
-          {{first + corners[0], first + corners[1], first + corners[2]}, images.size() - 1});
+          {{first + corners[0], first + corners[1], first + corners[2]}, images_.size() - 1});
     }
     // Half a turn about x sets an item stored head down upright.
     const double up = source->headDown ? -1.0 : 1.0;
@@ -213,24 +218,34 @@ TitleItem::TitleItem(SDL_Renderer *renderer, std::string_view game,
       part /= farthest;
     }
   }
-  halo_ = upload(renderer_, fading());
-  SDL_SetTextureBlendMode(halo_, SDL_BLENDMODE_ADD);
-  SDL_SetTextureColorModFloat(halo_, source->light.r, source->light.g, source->light.b);
-  skins_.reserve(images.size());
-  for (setup::Image &image : images) {
-    Skin &skin = skins_.emplace_back();
-    skin.color = upload(renderer_, image);
-    skin.grey = upload(renderer_, greyed(std::move(image)));
-  }
+  light_ = {source->light.r, source->light.g, source->light.b, 1.0F};
+  makeTextures();
 }
 
 TitleItem::~TitleItem() {
+  dropTextures();
+}
+
+void TitleItem::makeTextures() {
+  halo_ = upload(renderer_, fading());
+  SDL_SetTextureBlendMode(halo_, SDL_BLENDMODE_ADD);
+  SDL_SetTextureColorModFloat(halo_, light_.r, light_.g, light_.b);
+  skins_.reserve(images_.size());
+  for (const setup::Image &image : images_) {
+    Skin &skin = skins_.emplace_back();
+    skin.color = upload(renderer_, image);
+    skin.grey = upload(renderer_, greyed(image));
+  }
+}
+
+void TitleItem::dropTextures() {
   for (const Skin &skin : skins_) {
     SDL_DestroyTexture(skin.color);
     SDL_DestroyTexture(skin.grey);
   }
-  SDL_DestroyTexture(halo_);
-  SDL_DestroyTexture(drawn_);
+  skins_.clear();
+  SDL_DestroyTexture(std::exchange(halo_, nullptr));
+  SDL_DestroyTexture(std::exchange(drawn_, nullptr));
 }
 
 void TitleItem::glow(SDL_FPoint centre, const Light &light) const {

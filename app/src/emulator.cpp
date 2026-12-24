@@ -120,9 +120,12 @@ private:
 
 Emulator::Emulator(const std::filesystem::path &rom, GameWindow &window)
     : owned_(std::make_unique<Core::System>()), system_(*owned_), window_(window),
-      presence_(window.presence().watch([this](bool away) {
-        setAway(away);
+      presence_(window.presence().watch([this](SurfaceChange change) {
+        if (change != SurfaceChange::RendererRemade) {
+          setAway(change == SurfaceChange::Away);
+        }
       })) {
+  window_.awaitSurface();
   makeCurrent();
   Frontend::RegisterDefaultApplets(system_);
   system_.RegisterImageInterface(std::make_shared<Frontend::ImageInterface>());

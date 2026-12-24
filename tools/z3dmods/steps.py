@@ -19,7 +19,7 @@ keyup:<button> (hold across other steps), stick:<x>,<y>,<s> (circle pad, -32767.
 cstick:<x>,<y>,<s> (the New 3DS C-stick, the same way),
 gyro:<x>,<y>,<z>,<s> (the 3DS turning, degrees a second on the core's axes),
 mouse:<dx>,<dy> (the mouse moved by that many counts while the look follows the gyroscope: the aim),
-device:<pad|keyboard> (which device the input stands for: the HUD's prompts follow it),
+device:<pad|keyboard|touch> (which device the input stands for: the HUD's prompts follow it),
 slot:<n>[,<s>] (item slot n, 0 to 10, pressed), slotdown:<n>, slotup:<n>, chord:<on|off> (the chord held),
 record:<name> (every frame from here into <name>.mp4), stoprecord,
 option:<id>,<value> (a game option, docs/app.md "Options"),
@@ -350,7 +350,11 @@ def run(session: Session, steps: list[str], out: Path, layout: Layout) -> None:
             (out / f"{arg}.save.bin").write_bytes(data)
             scene = struct.unpack("<h", session.read(_play(session, layout) + layout.scene, 2))[0]
             log(f"save context {arg} (scene {scene}, cutscene {_cutscene(session, layout)})")
-        elif kind in ("savestate", "loadstate", "watch", "hits", "keydown", "keyup", "type", "stick", "cstick", "gyro", "mouse", "device", "slot", "slotdown", "slotup", "chord",
+        elif kind == "watch":
+            where, size = arg.split(",")
+            address = _address(session, layout, where)
+            log(f"watch 0x{address:08X} {session.watch(hex(address), size)}")
+        elif kind in ("savestate", "loadstate", "hits", "keydown", "keyup", "type", "stick", "cstick", "gyro", "mouse", "device", "slot", "slotdown", "slotup", "chord",
                       "record", "stoprecord", "option", "touch", "patch", "textures", "interp", "pace", "pacing", "debug"):
             extra = getattr(session, kind, None)
             if extra is None:

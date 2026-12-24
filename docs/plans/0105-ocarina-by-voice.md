@@ -57,3 +57,9 @@ guide only.
 
 - Scarecrow's Song and other free playing need single notes, not a known melody: left out at first.
 - Android and macOS ask for permission to use the microphone.
+
+## The microphone on Android
+
+The app asks for it itself (SDL does not): `OcarinaListener` asks as soon as the option is on, and
+again when the option is turned on after a refusal. The first phone version only opened the microphone,
+which Android refused without a word (2026-12-24, on the user's phone). Not yet seen asking there.

@@ -1,4 +1,4 @@
-// Whether the app's window has a surface to present to. Android takes it away with the app and
+// What becomes of the surface the app's window presents to. Android takes it away with the app and
 // gives another when the app comes back; between the two the event pump waits. A desktop's never
 // leaves.
 #pragma once
@@ -10,10 +10,18 @@
 
 namespace z3d::app {
 
+enum class SurfaceChange : uint8_t {
+  // It goes: nothing may present until there is another.
+  Away,
+  Back,
+  // An SDL renderer on the window was made again, and every texture it had is gone.
+  RendererRemade,
+};
+
 class WindowPresence {
 public:
-  // Told while its watch lives: true as the surface goes, false once there is another.
-  using Changed = std::function<void(bool away)>;
+  // Told while its watch lives.
+  using Changed = std::function<void(SurfaceChange change)>;
 
   class Watch {
   public:
@@ -37,9 +45,9 @@ public:
     return {*this, id};
   }
 
-  void set(bool away) const {
+  void tell(SurfaceChange change) const {
     for (const auto &[id, changed] : watches_) {
-      changed(away);
+      changed(change);
     }
   }
 

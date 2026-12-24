@@ -46,6 +46,8 @@ constexpr const char *kAgain = "Choose another folder";
 constexpr const char *kFooter = "A or Enter: choose the folder";
 constexpr const char *kFooterAgain =
     "A or Enter: choose the folder. B or Esc: keep the one you have.";
+// On touch the button says it.
+constexpr const char *kFooterAgainTouch = "Back: keep the folder you have.";
 constexpr std::array kAsks{
     Ask{"--roms", &setup::PlayerFiles::roms, &setup::PlayerFiles::takeRoms,
         "Where are your 3DS games?", "The folder with your game dumps (.3ds or .cci)",
@@ -74,14 +76,18 @@ std::string knownDumps(const setup::Kit &kit) {
 #ifdef __ANDROID__
 // Android opens the player's files to its own picker's choice alone.
 std::optional<std::filesystem::path> chooseFolder(const Ask &what, const MenuCanvas & /*canvas*/,
-                                                  GameWindow &window, const PadInput & /*pad*/) {
+                                                  GameWindow &window, const PadInput & /*pad*/,
+                                                  setup_ui::View &view) {
   constexpr Uint32 kAnswerStepMs = 20;
   const auto which = what.take == &setup::PlayerFiles::takeRoms ? ChosenFolders::Which::Dumps
                                                                 : ChosenFolders::Which::Mods;
   ChosenFolders::ask(which);
   std::optional<bool> chosen;
   while (!chosen && !window.closeRequested()) {
-    (void)window.pollMenu();
+    // The screen is told that its pictures went with the app; what is pressed meanwhile is dropped.
+    (void)window.pollMenu([&view](const SDL_Event &event) {
+      view.handle_event(event);
+    });
     SDL_Delay(kAnswerStepMs);
     chosen = ChosenFolders::takeAnswer();
   }
@@ -100,7 +106,8 @@ std::filesystem::path home() {
 }
 
 std::optional<std::filesystem::path> chooseFolder(const Ask &what, const MenuCanvas &canvas,
-                                                  GameWindow &window, const PadInput &pad) {
+                                                  GameWindow &window, const PadInput &pad,
+                                                  setup_ui::View & /*view*/) {
   return FolderBrowser(canvas, window, pad, what.browserHeading, home()).run();
 }
 #endif
@@ -119,7 +126,12 @@ bool ask(const Ask &what, FolderSetup::Asking asking, GameWindow &window, const 
     screen.hint += knownDumps(player.kit());
   }
   lucent::info("menu", "folders: {} is {}", what.flag, now.empty() ? "not set" : now);
-  screen.footer = asking == FolderSetup::Asking::Again ? kFooterAgain : kFooter;
+  const bool again = asking == FolderSetup::Asking::Again;
+  if (pad.lastDevice() == HostDevice::Touch) {
+    screen.footer = again ? kFooterAgainTouch : "";
+  } else {
+    screen.footer = again ? kFooterAgain : kFooter;
+  }
   screen.files = {setup_ui::FileSpec{what.flag, "", what.label}};
   screen.placement = setup_ui::Placement::Adopt;
   screen.browse_label = kBrowse;
@@ -154,7 +166,7 @@ bool ask(const Ask &what, FolderSetup::Asking asking, GameWindow &window, const 
       if (request.kind != setup_ui::RequestKind::Browse) {
         continue;
       }
-      if (const auto chosen = chooseFolder(what, canvas, window, pad)) {
+      if (const auto chosen = chooseFolder(what, canvas, window, pad, view)) {
         folder = *chosen;
         std::string refused;
         // The session adopts only what lies on the disk; ours stands in for one that does not.

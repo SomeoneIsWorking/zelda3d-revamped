@@ -1,12 +1,15 @@
 #include "test_pad.hpp"
 
 #include <SDL3/SDL_error.h>
+#include <SDL3/SDL_events.h>
 #include <SDL3/SDL_gamepad.h>
 #include <SDL3/SDL_joystick.h>
 #include <SDL3/SDL_stdinc.h>
 
 #include <lucent/log.h>
 
+#include <algorithm>
+#include <array>
 #include <charconv>
 #include <cstdint>
 #include <limits>
@@ -132,6 +135,35 @@ void TestPad::awaitRead() {
   }
 }
 
+Response TestPad::finger(const std::vector<lucent::http::FormField> &fields) {
+  static constexpr std::array kPhases{
+      std::pair{std::string_view("down"), SDL_EVENT_FINGER_DOWN},
+      std::pair{std::string_view("move"), SDL_EVENT_FINGER_MOTION},
+      std::pair{std::string_view("up"), SDL_EVENT_FINGER_UP},
+      std::pair{std::string_view("cancel"), SDL_EVENT_FINGER_CANCELED}};
+  constexpr float kWhole = 100000.0F;
+  const std::optional<int> id = integer(field(fields, "id"));
+  const std::optional<int> x = integer(field(fields, "x"));
+  const std::optional<int> y = integer(field(fields, "y"));
+  const std::string named = field(fields, "phase").value_or("");
+  const auto *phase = std::ranges::find(kPhases, std::string_view(named),
+                                        &std::pair<std::string_view, SDL_EventType>::first);
+  if (!id || *id <= 0 || !x || !y || phase == kPhases.end()) {
+    return refused("finger wants id=1.., phase=down|move|up|cancel, x and y");
+  }
+  SDL_Event event{};
+  event.type = phase->second;
+  event.tfinger.touchID = 1;
+  event.tfinger.fingerID = static_cast<SDL_FingerID>(*id);
+  event.tfinger.x = static_cast<float>(*x) / kWhole;
+  event.tfinger.y = static_cast<float>(*y) / kWhole;
+  event.tfinger.pressure = 1.0F;
+  if (!SDL_PushEvent(&event)) {
+    return Response::text(500, "Internal Server Error", std::string(SDL_GetError()) + "\n");
+  }
+  return Response::text(200, "OK", "ok\n");
+}
+
 Response TestPad::serve(const lucent::http::Request &request) {
   if (request.method != "POST") {
     return Response::text(405, "Method Not Allowed", "POST only\n");
@@ -145,6 +177,9 @@ Response TestPad::serve(const lucent::http::Request &request) {
   const std::string_view path = request.path();
   if (path == "/attach") {
     return attach(field(fields, "held").value_or(""));
+  }
+  if (path == "/finger") {
+    return finger(fields);
   }
   if (joystick_ == nullptr) {
     return Response::text(409, "Conflict", "not attached\n");

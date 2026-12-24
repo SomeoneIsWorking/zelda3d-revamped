@@ -54,7 +54,13 @@ void applyCoreSettings(const AppConfig &config) {
   values.async_custom_loading = !config.unpaced;
   values.output_type = config.silent ? AudioCore::SinkType::Null : AudioCore::SinkType::Auto;
   values.input_type = config.silent ? AudioCore::InputType::Null : AudioCore::InputType::Auto;
+#ifdef __ANDROID__
+  // A phone falls behind the game's time now and then (issue 0113), and a sound that is not
+  // stretched breaks off each time.
+  values.enable_audio_stretching = true;
+#else
   values.enable_audio_stretching = false;
+#endif
   values.current_input_profile = PadInput::profile();
   // Every system module is HLE; the core looks each one up by name.
   for (const auto &module : Service::service_module_map) {
