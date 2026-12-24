@@ -111,10 +111,13 @@ std::optional<TouchPoint> screenTouch(unsigned width, unsigned height, const Scr
   }
   const float tx = (ux - to.x) * static_cast<float>(Core::kScreenBottomWidth) / to.w;
   const float ty = (uy - to.y) * static_cast<float>(Core::kScreenBottomHeight) / to.h;
-  return TouchPoint{
-      static_cast<uint16_t>(std::clamp(tx, 0.0F, static_cast<float>(Core::kScreenBottomWidth - 1))),
-      static_cast<uint16_t>(
-          std::clamp(ty, 0.0F, static_cast<float>(Core::kScreenBottomHeight - 1)))};
+  // What a patch moves past the touch screen's edge (BACK, in the view's corner) is still pressed
+  // at that edge, and the games' own boxes begin some pixels inside it: 4 for BACK.
+  constexpr float kInset = 6.0F;
+  constexpr float kRight = static_cast<float>(Core::kScreenBottomWidth) - 1.0F - kInset;
+  constexpr float kFoot = static_cast<float>(Core::kScreenBottomHeight) - 1.0F - kInset;
+  return TouchPoint{static_cast<uint16_t>(std::clamp(tx, kInset, kRight)),
+                    static_cast<uint16_t>(std::clamp(ty, kInset, kFoot))};
 }
 
 GameScreens::GameScreens(GameWindow &window, Emulator &emulator,
