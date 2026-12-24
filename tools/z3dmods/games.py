@@ -185,18 +185,21 @@ def _achievements(repo: Path, game: str, d: symbols.Decomp) -> dict[str, object]
     """achievements.toml as the app reads it, each entry checked."""
     path = repo / "patch" / game / "achievements.toml"
     table = tomllib.loads(path.read_text())
-    seen: set[str] = set()
+    seen: set[str | int] = set()
     for entry in table["achievement"]:
         name = entry.get("id", "")
         if not re.fullmatch(rf"{game}\.[a-z0-9-]+", name) or name in seen:
             raise SystemExit(f"{path}: {name!r} is not an id of its own that begins with {game}.")
-        seen.add(name)
+        number = entry.get("number")
+        if not isinstance(number, int) or number in seen:
+            raise SystemExit(f"{path}: {name} wants a number of its own")
+        seen |= {name, number}
         if not entry.get("title") or not entry.get("text") or not entry.get("when"):
             raise SystemExit(f"{path}: {name} wants a title, a text and when")
         if not isinstance(entry.get("art"), (int, str)):
             raise SystemExit(f"{path}: {name} wants the game's art: an item, its number or an icon's name")
         entry["art"] = str(d.define(entry["art"]) if entry["art"] in d.defines else entry["art"])
-        if entry.get("points") not in ACHIEVEMENT_POINTS or entry.get("kind", "story") not in ACHIEVEMENT_KINDS:
+        if entry.get("points") not in ACHIEVEMENT_POINTS or entry.get("kind", "bonus") not in ACHIEVEMENT_KINDS:
             raise SystemExit(f"{path}: {name} has points {entry.get('points')}, kind {entry.get('kind')}")
     return {"game": game, "icons": HUD_ICONS, "playing": _resolved(d, table["playing"]), "list": _resolved(d, table["achievement"])}
 

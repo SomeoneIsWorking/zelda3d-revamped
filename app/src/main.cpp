@@ -28,6 +28,7 @@
 #include "package_files.hpp"
 #include "pad_input.hpp"
 #include "player.hpp"
+#include "recomp_launcher.hpp"
 #include "repl.hpp"
 #include "saves_copy.hpp"
 #include "game_screens.hpp"
@@ -354,6 +355,7 @@ int run(int argc, char **argv) {
     lucent::info("z3d", "version {}", AppUpdate::version());
     applyCoreSettings(config);
     const CoreLog log;
+    const RecompLauncher launcher(AppUpdate::version());
     PadInput pad(config.testPad);
     if (config.game) {
       return direct(config, *config.game, pad);

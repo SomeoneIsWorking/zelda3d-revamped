@@ -32,6 +32,9 @@ add_subdirectory("${BUG_REPORT_ROOT}" "${CMAKE_BINARY_DIR}/bug-report" EXCLUDE_F
 # The app's own new versions (src/app_update.hpp), on the same Lucent.
 set(SELF_UPDATE_ROOT "$ENV{HOME}/repo/shared/self-update" CACHE PATH "Shared self-update checkout")
 add_subdirectory("${SELF_UPDATE_ROOT}" "${CMAKE_BINARY_DIR}/self-update" EXCLUDE_FROM_ALL)
+# RecompLauncher's achievements (src/recomp_launcher.hpp).
+set(RECOMP_ACHIEVEMENTS_ROOT "$ENV{HOME}/repo/RecompAchievements" CACHE PATH "RecompAchievements checkout")
+add_subdirectory("${RECOMP_ACHIEVEMENTS_ROOT}/sdk" "${CMAKE_BINARY_DIR}/recomp-achievements" EXCLUDE_FROM_ALL)
 # pyproject.toml has the version, unless a test names one.
 set(Z3D_VERSION "" CACHE STRING "The version this build says it is; pyproject.toml's when empty")
 if(NOT Z3D_VERSION)
@@ -50,7 +53,9 @@ get_target_property(Z3D_RMLUI_SOURCE RmlUi::Core SOURCE_DIR)
 set(Z3D_RMLUI_BACKENDS "${Z3D_RMLUI_SOURCE}/../../Backends")
 
 add_executable(z3d
-  src/achievement_book.cpp src/achievements.cpp
+  src/achievement_book.cpp
+  src/achievements.cpp
+  src/recomp_launcher.cpp
   src/main.cpp
   src/app_config.cpp
   src/app_update.cpp
@@ -113,7 +118,7 @@ add_executable(z3d
   src/player.cpp)
 target_sources(z3d PRIVATE $<IF:$<BOOL:${WIN32}>,src/term_signal_windows.cpp,src/term_signal_posix.cpp>
     $<IF:$<BOOL:${WIN32}>,src/display_loss_windows.cpp,src/display_loss_posix.cpp>)
-target_link_libraries(z3d PRIVATE AzaharCore::azahar_core z3d_setup_install lucent SDL3::SDL3 SDL3_ttf::SDL3_ttf SDL3_image::SDL3_image setup_ui::setup_ui bug_report::bug_report self_update::self_update)
+target_link_libraries(z3d PRIVATE AzaharCore::azahar_core z3d_setup_install lucent SDL3::SDL3 SDL3_ttf::SDL3_ttf SDL3_image::SDL3_image setup_ui::setup_ui bug_report::bug_report self_update::self_update rl_achievements)
 target_include_directories(z3d PRIVATE "${Z3D_RMLUI_BACKENDS}")
 target_compile_definitions(z3d PRIVATE RMLUI_SDL_VERSION_MAJOR=3)
 list(TRANSFORM Z3D_UPDATE_KEYS REPLACE "(.+)" "\"\\1\"" OUTPUT_VARIABLE Z3D_KEY_WORDS)

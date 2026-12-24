@@ -69,3 +69,10 @@ for skill marked bonus, so they do not stand in the way of mastering. Master Que
 - **Step 2 done but for a run under openSU, 2026-12-24.** The app's own notice with the game's art, and openSU's file:
   the same test starts its second run as openSU would and checks the file at the start, after the load (all had
   earlier) and after one is earned, and that no notice is drawn then.
+- **Step 3 done but for its website, 2026-12-24.** The library is pinned and linked, and told of each one earned, had
+  earlier, a file loaded and casual play. The achievement test listens in RecompLauncher's place and heard each once
+  and nothing twice; RecompLauncher itself was not run. `z3dmods achievements` writes its list, 92 for both games.
+- **Step 4 done, 2026-12-24.** 45 for Ocarina of Time 3D (670 points), 47 for Majora's Mask 3D (680), every one seen
+  false, true, loaded and told. The endings' are earned by the game's own ending scene, started as the last boss
+  starts it. With every condition written true, the menus' pages show the items the conditions name.
+- None has been earned by playing to it.

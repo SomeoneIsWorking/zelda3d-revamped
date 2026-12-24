@@ -19,7 +19,8 @@ from z3dmods.config import Config
 # The shared checkouts app/CMakeLists.txt builds from, under the home folder.
 HOME_CHECKOUTS = {"lucent": "repo/lucent", "setup-ui": "repo/shared/setup-ui", "bug-report": "repo/shared/bug-report",
                   "self-update": "repo/shared/self-update",
-                  "RmlUi": "repo/RmlUi", "target-platform": "repo/shared/target-platform"}
+                  "RmlUi": "repo/RmlUi", "RecompAchievements": "repo/RecompAchievements",
+                  "target-platform": "repo/shared/target-platform"}
 # The AppImage runtime (github.com/AppImage/type2-runtime, MIT): the program a squashfs image of
 # the package folder is appended to.
 RUNTIME_RELEASE = "20251108"
@@ -51,13 +52,16 @@ SOURCES = (
     Source("azahar", "https://github.com/SomeoneIsWorking/azahar", app.AZAHAR_REVISION, _azahar, submodules=True),
     Source("lucent", "https://github.com/SomeoneIsWorking/lucent", "fb9066ce3d151653c7a25379f2f4ae5ba1eff403",
            _home("lucent")),
-    Source("setup-ui", "https://github.com/SomeoneIsWorking/setup-ui", "ec189df25a079e5887d2da45d7d7edf4889d8252",
+    Source("setup-ui", "https://github.com/SomeoneIsWorking/setup-ui", "8ffb7fbb6d5b1bbe0f347102eb6ecf9890164d19",
            _home("setup-ui")),
     Source("bug-report", "https://github.com/SomeoneIsWorking/bug-report", "4a591b099954f22098ab1a01f626e0d1133342bd",
            _home("bug-report")),
-    Source("self-update", "https://github.com/SomeoneIsWorking/self-update", "ff0dff1c8a5920cf9ae5394b9ba8f21d51a2a258",
+    Source("self-update", "https://github.com/SomeoneIsWorking/self-update", "c123203963a59c0ea7d209695cb5da73055fbefb",
            _home("self-update")),
     Source("RmlUi", "https://github.com/mikke89/RmlUi", "ba95ffe8bfb6370efb2cdcca927eaad4710c5413", _home("RmlUi")),
+    # RecompLauncher's achievements library, under its own licence: a game may use it, a launcher may not.
+    Source("RecompAchievements", "https://github.com/elripalda/RecompAchievements",
+           "493eca89f4951a6055008bcdba83e00ed39aeae5", _home("RecompAchievements")),
     Source("port-assets", "https://github.com/SomeoneIsWorking/port-assets",
            "959c875eb3a27cdfa531b67651666bd7936c2efc", lambda cfg: cfg.port_assets),
     # The Windows toolchain and libraries (package_windows.py).

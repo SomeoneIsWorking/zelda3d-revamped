@@ -1,7 +1,8 @@
 # Ocarina of Time 3D's achievements (app/src/achievements.hpp, docs/plans/0109-achievements.md). `when` is on
 # the save, in the decomp's names, as in hud.toml; one is earned when all of it turns true in play. An id
-# never changes. `art` is the game's
-# icon for it: an item, by name or number, or a file of the set's z3d-hud-icons. `points` is 5, 10, 25 or 50; `kind` is story, win, missable or bonus, or left out.
+# and a number never change, and a removed one's are not used again. `art` is the game's icon for it: an item,
+# by name or number, or a file of the set's z3d-hud-icons. `points` is 5, 10, 25 or 50. `kind` is story for a
+# step every ending needs, win for an ending, missable, bonus for one that mastering does not ask for, or left out.
 
 playing = [
   { at = ["gSaveContext", "SaveContext.gameMode"], bytes = 4, equals = 0 },
@@ -9,6 +10,7 @@ playing = [
 ]
 
 [[achievement]]
+number = 1
 id = "oot3d.kokiri-emerald"
 title = "A Tree's Last Gift"
 text = "Receive the Kokiri's Emerald."
@@ -18,10 +20,31 @@ kind = "story"
 when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_KOKIRI_EMERALD" }]
 
 [[achievement]]
+number = 2
+id = "oot3d.goron-ruby"
+title = "Breakfast Is Served"
+text = "Receive the Goron's Ruby."
+art = "ITEM_GORON_RUBY"
+points = 10
+kind = "story"
+when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_GORON_RUBY" }]
+
+[[achievement]]
+number = 3
+id = "oot3d.zora-sapphire"
+title = "Accidentally Engaged"
+text = "Receive the Zora's Sapphire."
+art = "ITEM_ZORA_SAPPHIRE"
+points = 10
+kind = "story"
+when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_ZORA_SAPPHIRE" }]
+
+[[achievement]]
+number = 4
 id = "oot3d.stones"
 title = "Three for the Door"
 text = "Hold the Kokiri's Emerald, the Goron's Ruby and the Zora's Sapphire."
-art = "ITEM_ZORA_SAPPHIRE"
+art = "ITEM_SONG_TIME"
 points = 25
 kind = "story"
 when = [
@@ -31,6 +54,111 @@ when = [
 ]
 
 [[achievement]]
+number = 5
+id = "oot3d.master-sword"
+title = "A Long Nap"
+text = "Draw the Master Sword."
+art = "ITEM_SWORD_MASTER"
+points = 10
+kind = "story"
+when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.equipment"], bytes = 2, mask = 2, shift = 1, equals = 1 }]
+
+[[achievement]]
+number = 6
+id = "oot3d.forest-medallion"
+title = "Out of the Picture"
+text = "Receive the Forest Medallion."
+art = "ITEM_MEDALLION_FOREST"
+points = 10
+kind = "story"
+when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_MEDALLION_FOREST" }]
+
+[[achievement]]
+number = 7
+id = "oot3d.fire-medallion"
+title = "Dragon Dentistry"
+text = "Receive the Fire Medallion."
+art = "ITEM_MEDALLION_FIRE"
+points = 10
+kind = "story"
+when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_MEDALLION_FIRE" }]
+
+[[achievement]]
+number = 8
+id = "oot3d.water-medallion"
+title = "High Tide, Low Tide"
+text = "Receive the Water Medallion."
+art = "ITEM_MEDALLION_WATER"
+points = 10
+kind = "story"
+when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_MEDALLION_WATER" }]
+
+[[achievement]]
+number = 9
+id = "oot3d.shadow-medallion"
+title = "Keep the Beat"
+text = "Receive the Shadow Medallion."
+art = "ITEM_MEDALLION_SHADOW"
+points = 10
+kind = "story"
+when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_MEDALLION_SHADOW" }]
+
+[[achievement]]
+number = 10
+id = "oot3d.spirit-medallion"
+title = "Two Trips to the Desert"
+text = "Receive the Spirit Medallion."
+art = "ITEM_MEDALLION_SPIRIT"
+points = 10
+kind = "story"
+when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_MEDALLION_SPIRIT" }]
+
+[[achievement]]
+number = 11
+id = "oot3d.medallions"
+title = "Full House of Sages"
+text = "Hold all six medallions."
+art = "ITEM_MEDALLION_LIGHT"
+points = 25
+kind = "story"
+when = [
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_MEDALLION_FOREST" },
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_MEDALLION_FIRE" },
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_MEDALLION_WATER" },
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_MEDALLION_SHADOW" },
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_MEDALLION_SPIRIT" },
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_MEDALLION_LIGHT" },
+]
+
+[[achievement]]
+number = 12
+id = "oot3d.ganon"
+title = "Lights On in Hyrule"
+text = "Defeat Ganon."
+art = "ITEM_ARROW_LIGHT"
+points = 50
+kind = "win"
+when = [
+  { at = ["PlayState.sceneNum"], through = "gPlayState", bytes = 2, equals = "SCENE_KENJYANOMA" },
+  { at = ["gSaveContext", "SaveContext.cutsceneIndex"], bytes = 4, equals = 65522 },
+]
+
+[[achievement]]
+number = 13
+id = "oot3d.ganon-three-hearts"
+title = "No Room for Error"
+text = "Defeat Ganon with no more than three hearts to your name."
+art = "heart_1"
+points = 50
+kind = "bonus"
+when = [
+  { at = ["PlayState.sceneNum"], through = "gPlayState", bytes = 2, equals = "SCENE_KENJYANOMA" },
+  { at = ["gSaveContext", "SaveContext.cutsceneIndex"], bytes = 4, equals = 65522 },
+  { at = ["gSaveContext", "SaveContext.healthCapacity"], bytes = 2, most = 48 },
+]
+
+[[achievement]]
+number = 14
 id = "oot3d.eponas-song"
 title = "Friend of the Ranch"
 text = "Learn Epona's Song."
@@ -39,17 +167,315 @@ points = 5
 when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_SONG_EPONA" }]
 
 [[achievement]]
+number = 15
+id = "oot3d.sarias-song"
+title = "Stuck in Your Head"
+text = "Learn Saria's Song."
+art = "ITEM_SONG_SARIA"
+points = 5
+when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_SONG_SARIA" }]
+
+[[achievement]]
+number = 16
+id = "oot3d.suns-song"
+title = "Ten Seconds to Midnight"
+text = "Learn the Sun's Song."
+art = "ITEM_SONG_SUN"
+points = 5
+when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_SONG_SUN" }]
+
+[[achievement]]
+number = 17
+id = "oot3d.song-of-storms"
+title = "Round and Round"
+text = "Learn the Song of Storms."
+art = "ITEM_SONG_STORMS"
+points = 5
+when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_SONG_STORMS" }]
+
+[[achievement]]
+number = 18
+id = "oot3d.songs"
+title = "Requests Taken"
+text = "Learn all twelve songs."
+art = "ITEM_OCARINA_TIME"
+points = 25
+when = [
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_SONG_LULLABY" },
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_SONG_EPONA" },
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_SONG_SARIA" },
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_SONG_SUN" },
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_SONG_TIME" },
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_SONG_STORMS" },
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_SONG_MINUET" },
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_SONG_BOLERO" },
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_SONG_SERENADE" },
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_SONG_REQUIEM" },
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_SONG_NOCTURNE" },
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_SONG_PRELUDE" },
+]
+
+[[achievement]]
+number = 19
 id = "oot3d.fourth-heart"
 title = "Room for One More"
 text = "Carry a fourth heart."
 art = "ITEM_HEART_CONTAINER"
 points = 5
-when = [{ at = ["gSaveContext", "SaveContext.healthCapacity"], bytes = 2, least = 0x40 }]
+when = [{ at = ["gSaveContext", "SaveContext.healthCapacity"], bytes = 2, least = 64 }]
 
 [[achievement]]
+number = 20
+id = "oot3d.ten-hearts"
+title = "Halfway to Safe"
+text = "Carry ten hearts."
+art = "ITEM_HEART_PIECE"
+points = 10
+when = [{ at = ["gSaveContext", "SaveContext.healthCapacity"], bytes = 2, least = 160 }]
+
+[[achievement]]
+number = 21
+id = "oot3d.twenty-hearts"
+title = "Two Full Rows"
+text = "Carry twenty hearts."
+art = "heart_4"
+points = 50
+when = [{ at = ["gSaveContext", "SaveContext.healthCapacity"], bytes = 2, least = 320 }]
+
+[[achievement]]
+number = 22
 id = "oot3d.skulltulas-10"
 title = "Eighty Legs Less"
 text = "Collect 10 Gold Skulltula tokens."
 art = "ITEM_SKULL_TOKEN"
 points = 10
 when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.gsTokens"], bytes = 2, least = 10 }]
+
+[[achievement]]
+number = 23
+id = "oot3d.skulltulas-50"
+title = "Half a Curse Lifted"
+text = "Collect 50 Gold Skulltula tokens."
+art = "ITEM_SKULL_TOKEN"
+points = 25
+when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.gsTokens"], bytes = 2, least = 50 }]
+
+[[achievement]]
+number = 24
+id = "oot3d.skulltulas-100"
+title = "The Richest Family in Kakariko"
+text = "Collect all 100 Gold Skulltula tokens."
+art = "ITEM_SKULL_TOKEN"
+points = 50
+when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.gsTokens"], bytes = 2, least = 100 }]
+
+[[achievement]]
+number = 25
+id = "oot3d.magic"
+title = "A Little Something Green"
+text = "Receive magic from a Great Fairy."
+art = "ITEM_MAGIC_SMALL"
+points = 5
+when = [{ at = ["gSaveContext", "SaveContext.magicAcquired"], bytes = 1, least = 1 }]
+
+[[achievement]]
+number = 26
+id = "oot3d.double-magic"
+title = "A Lot of Something Green"
+text = "Have the magic meter doubled."
+art = "ITEM_MAGIC_LARGE"
+points = 10
+when = [{ at = ["gSaveContext", "SaveContext.doubleMagic"], bytes = 1, least = 1 }]
+
+[[achievement]]
+number = 27
+id = "oot3d.double-defense"
+title = "Thicker Skin"
+text = "Have the damage you take halved."
+art = "heart_4"
+points = 10
+when = [{ at = ["gSaveContext", "SaveContext.doubleDefense"], bytes = 1, least = 1 }]
+
+[[achievement]]
+number = 28
+id = "oot3d.spells"
+title = "Thrice Blessed"
+text = "Hold Din's Fire, Farore's Wind and Nayru's Love."
+art = "ITEM_NAYRUS_LOVE"
+points = 10
+when = [
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.items", "SLOT_DINS_FIRE"], bytes = 1, equals = "ITEM_DINS_FIRE" },
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.items", "SLOT_FARORES_WIND"], bytes = 1, equals = "ITEM_FARORES_WIND" },
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.items", "SLOT_NAYRUS_LOVE"], bytes = 1, equals = "ITEM_NAYRUS_LOVE" },
+]
+
+[[achievement]]
+number = 29
+id = "oot3d.lens"
+title = "Seeing Through It"
+text = "Find the Lens of Truth."
+art = "ITEM_LENS"
+points = 5
+when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.items", "SLOT_LENS"], bytes = 1, equals = "ITEM_LENS" }]
+
+[[achievement]]
+number = 30
+id = "oot3d.hammer"
+title = "Subtle as Ever"
+text = "Find the Megaton Hammer."
+art = "ITEM_HAMMER"
+points = 5
+when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.items", "SLOT_HAMMER"], bytes = 1, equals = "ITEM_HAMMER" }]
+
+[[achievement]]
+number = 31
+id = "oot3d.longshot"
+title = "Twice the Reach"
+text = "Find the Longshot."
+art = "ITEM_LONGSHOT"
+points = 5
+when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.items", "SLOT_HOOKSHOT"], bytes = 1, equals = "ITEM_LONGSHOT" }]
+
+[[achievement]]
+number = 32
+id = "oot3d.arrows"
+title = "Hot, Cold and Holy"
+text = "Hold the Fire, Ice and Light Arrows."
+art = "ITEM_ARROW_ICE"
+points = 25
+when = [
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.items", "SLOT_ARROW_FIRE"], bytes = 1, equals = "ITEM_ARROW_FIRE" },
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.items", "SLOT_ARROW_ICE"], bytes = 1, equals = "ITEM_ARROW_ICE" },
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.items", "SLOT_ARROW_LIGHT"], bytes = 1, equals = "ITEM_ARROW_LIGHT" },
+]
+
+[[achievement]]
+number = 33
+id = "oot3d.boots"
+title = "Heavy Steps, Light Steps"
+text = "Own the Iron Boots and the Hover Boots."
+art = "ITEM_BOOTS_HOVER"
+points = 10
+when = [
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.equipment"], bytes = 2, mask = 8192, shift = 13, equals = 1 },
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.equipment"], bytes = 2, mask = 16384, shift = 14, equals = 1 },
+]
+
+[[achievement]]
+number = 34
+id = "oot3d.tunics"
+title = "Dressed for the Weather"
+text = "Own the Goron Tunic and the Zora Tunic."
+art = "ITEM_TUNIC_GORON"
+points = 10
+when = [
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.equipment"], bytes = 2, mask = 512, shift = 9, equals = 1 },
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.equipment"], bytes = 2, mask = 1024, shift = 10, equals = 1 },
+]
+
+[[achievement]]
+number = 35
+id = "oot3d.mirror-shield"
+title = "Right Back at You"
+text = "Find the Mirror Shield."
+art = "ITEM_SHIELD_MIRROR"
+points = 10
+when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.equipment"], bytes = 2, mask = 64, shift = 6, equals = 1 }]
+
+[[achievement]]
+number = 36
+id = "oot3d.claim-check"
+title = "Worth the Wait"
+text = "Reach the end of the trading sequence and hold the Claim Check."
+art = "ITEM_CLAIM_CHECK"
+points = 10
+when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.items", "SLOT_TRADE_ADULT"], bytes = 1, equals = "ITEM_CLAIM_CHECK" }]
+
+[[achievement]]
+number = 37
+id = "oot3d.biggoron-sword"
+title = "Handmade, Two-Handed"
+text = "Own Biggoron's Sword."
+art = "ITEM_SWORD_BGS"
+points = 25
+when = [{ at = ["gSaveContext", "SaveContext.bgsFlag"], bytes = 1, equals = 1 }]
+
+[[achievement]]
+number = 38
+id = "oot3d.golden-gauntlets"
+title = "Pillar of Strength"
+text = "Find the Golden Gauntlets."
+art = "ITEM_GAUNTLETS_GOLD"
+points = 10
+when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.upgrades"], bytes = 4, mask = 448, shift = 6, least = 3 }]
+
+[[achievement]]
+number = 39
+id = "oot3d.golden-scale"
+title = "One Deep Breath"
+text = "Win the Golden Scale."
+art = "ITEM_SCALE_GOLDEN"
+points = 10
+when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.upgrades"], bytes = 4, mask = 3584, shift = 9, least = 2 }]
+
+[[achievement]]
+number = 40
+id = "oot3d.giant-wallet"
+title = "Money to Burn"
+text = "Own the Giant's Wallet."
+art = "ITEM_WALLET_GIANT"
+points = 10
+when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.upgrades"], bytes = 4, mask = 12288, shift = 12, least = 2 }]
+
+[[achievement]]
+number = 41
+id = "oot3d.big-bags"
+title = "Packed for a Siege"
+text = "Own the largest quiver and the largest bomb bag."
+art = "ITEM_BOW"
+points = 10
+when = [
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.upgrades"], bytes = 4, mask = 7, shift = 0, least = 3 },
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.upgrades"], bytes = 4, mask = 56, shift = 3, least = 3 },
+]
+
+[[achievement]]
+number = 42
+id = "oot3d.bottles"
+title = "Message in Four Bottles"
+text = "Own four bottles."
+art = "ITEM_BOTTLE"
+points = 25
+when = [
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.items", "SLOT_BOTTLE_1"], bytes = 1, most = 254 },
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.items", "SLOT_BOTTLE_2"], bytes = 1, most = 254 },
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.items", "SLOT_BOTTLE_3"], bytes = 1, most = 254 },
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.items", "SLOT_BOTTLE_4"], bytes = 1, most = 254 },
+]
+
+[[achievement]]
+number = 43
+id = "oot3d.mask-of-truth"
+title = "Happiness Salesman"
+text = "Be lent the Mask of Truth."
+art = "ITEM_MASK_TRUTH"
+points = 10
+when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.items", "SLOT_TRADE_CHILD"], bytes = 1, equals = "ITEM_MASK_TRUTH" }]
+
+[[achievement]]
+number = 44
+id = "oot3d.gerudo-card"
+title = "Honorary Thief"
+text = "Become a member of the Gerudo."
+art = "ITEM_GERUDO_CARD"
+points = 10
+when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_GERUDO_CARD" }]
+
+[[achievement]]
+number = 45
+id = "oot3d.epona"
+title = "Over the Fence"
+text = "Ride away from Lon Lon Ranch with Epona."
+art = "carrot"
+points = 10
+when = [{ at = ["gSaveContext", "SaveContext.eventChkInf", 2], bytes = 2, mask = 256, shift = 8, equals = 1 }]

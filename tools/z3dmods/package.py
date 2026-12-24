@@ -48,7 +48,7 @@ SOURCE = """z3d links Azahar's core (GPL-2.0-or-later), so this build as a whole
 this build was made from:
   https://github.com/SomeoneIsWorking/zelda3d-revamped at {revision}
 {sources}
-azahar is the core, with its submodules; lucent, setup-ui, bug-report, self-update and RmlUi are built into the app;
+azahar is the core, with its submodules; lucent, setup-ui, bug-report, self-update, RmlUi and RecompAchievements are built into the app;
 port-assets is assets/ and what kit/prebuilt/glyphs/ is drawn from.
 lib/ holds SDL3, SDL3_ttf and SDL3_image built from the release tarballs that
 packaging/Containerfile names, and Ubuntu 24.04's own builds of the rest (apt source <package>).
@@ -59,6 +59,8 @@ azahar/             the core, lib/libazahar_core.so: license.txt (GPL-2.0), and 
                     the libraries its source tree carries, of which the core builds in a part
 lucent/, setup-ui/, bug-report/, self-update/, RmlUi/
                     built into the app; self-update/monocypher.md is its signature library's
+RecompAchievements/ built into the app: RecompLauncher's own licence, which lets an open-source game use it
+                    under the game's; rcheevos.txt and cjson.txt (MIT) are what it carries
 SDL3/, SDL3_ttf/, SDL3_image/
                     lib/libSDL3*.so
 ubuntu/<package>    the other libraries in lib/, each Ubuntu 24.04 package's copyright file
@@ -127,6 +129,9 @@ def _licenses(cfg: Config, out: Path) -> None:
             shutil.copyfile(file, out / source.name / file.name)
     shutil.copyfile(sources.folder(cfg, "self-update") / "third_party" / "monocypher" / "LICENCE.md",
                     out / "self-update" / "monocypher.md")
+    carried = sources.folder(cfg, "RecompAchievements") / "sdk" / "third_party"
+    for name in ("rcheevos", "cjson"):
+        shutil.copyfile(carried / name / "LICENSE", out / "RecompAchievements" / f"{name}.txt")
     externals = app.azahar_source(cfg) / "externals"
     for folder in sorted(p for pattern in ("*", "*/*") for p in externals.glob(pattern) if p.is_dir()):
         for file in license_files(folder):

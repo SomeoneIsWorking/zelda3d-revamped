@@ -27,7 +27,7 @@ std::optional<lucent::json::Value> documentAt(const std::filesystem::path &path)
   if (!document) {
     throw std::runtime_error(path.string() + " is not JSON " + error);
   }
-  return *std::move(document);
+  return document;
 }
 
 std::string required(const lucent::json::Value &table, std::string_view key) {
@@ -169,7 +169,7 @@ void AchievementBook::writeOpenSu() const {
       if (const auto earned = game.earned.find(one.id); earned != game.earned.end()) {
         text += ", \"unlocked\": " + std::to_string(earned->second.at);
       }
-      text += "}";
+      text += '}';
       between = ",\n";
     }
   }

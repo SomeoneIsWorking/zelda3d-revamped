@@ -373,9 +373,17 @@ resolves its conditions into the manifest's "achievements". `Achievements` reads
 - The HUD tells of one earned for five seconds: its title and the game's own art for it (`art`, an icon of the set).
 - openSU shows them itself: started with `OPENSU_ACHIEVEMENTS_FILE`, the app writes the whole list there at the start
   and at each one earned (`unlocked` 0 for one had earlier), with the set's icons as pictures, and draws no notice.
+- RecompLauncher is told by its own library, `RecompLauncher` around the pinned RecompAchievements: each one earned by
+  its id, each had earlier as such, a file loaded, casual play. Started by it, the app draws no notice either; started
+  without it, every call does nothing. `z3dmods achievements <out>` writes the list it takes, both games in one, since
+  its catalogue has one entry for the app. Its `number`s never change and are never used again.
+
+An ending's own are read from its scene and cutscene (`PlayState.sceneNum` with the save context's cutscene or scene
+layer), since neither game saves after it.
 
 `z3dmods achievementtest <game>` proves the list: in play it writes each one's conditions false, then true, has the
-game save, and loads that file in a second run with nothing earned.
+game save, and loads that file in a second run with nothing earned; then it starts the ending as the last boss does.
+Both runs talk to `stand_in_launcher.py`, which listens as RecompLauncher does.
 
 ## Started by a launcher
 RecompLauncher installs a release, asks for the player's dumps and starts the app; the tracked

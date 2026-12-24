@@ -24,6 +24,7 @@
 - `tools/z3dmods/system_config.py`: the 3DS system settings in a user folder's NAND (the language a run boots in).
 - `tools/z3dmods/update_test.py`: `z3dmods updatetest`: a package updated to a newer one from its options, Linux's or Windows' under Wine.
 - `tools/z3dmods/achievement_test.py`: `z3dmods achievementtest`: every achievement of a game turned true in the harness, then that file loaded.
+- `tools/z3dmods/stand_in_launcher.py`: RecompLauncher's side of its achievement channel, for the achievement test: what the app said, line by line.
 - `tools/z3dmods/input_test.py`: `z3dmods inputtest`: the windowed app in a headless Gamescope driven by XTest keys and mouse and the app's test pad; the picker scenario runs the installed shortcut.
 - `tools/z3dmods/app_keys.py`: the app's key and mouse bindings read from `z3d --keys`, as X keysyms for the input tests.
 - `tools/z3dmods/play.py`: `z3dmods play [game]`: the app in a window on the player's session, with its own saves: the title picker over the dumps, or one game.
@@ -36,8 +37,8 @@
 - `tools/z3dmods/desktop_container.py`: a container of the oldest distribution the package runs on (`packaging/Containerfile.desktop`), where the input test starts the AppImage.
 - `tools/z3dmods/host_install.py`: `z3dmods shortcut --host`: the package in another machine's `~/Games/z3d`, the player's data there kept and copied aside, with its shortcuts.
 - `tools/z3dmods/package.py`: `z3dmods package`: the Linux package folder (an AppDir): app, every library it links but the C and C++ runtimes, the kit, assets, the source's commits (`SOURCE.txt`) and the licences of what is not ours (`licenses/`); and the AppImage of that folder. Refuses a package that needs a newer glibc than the container's or names this machine's folders.
-- `tools/z3dmods/launcher_file.py`: `recomplauncher.json` (repository root, what RecompLauncher and Quiver Launcher read) into every package, refused when a setting of it no longer matches the games' options.
-- `tools/z3dmods/sources.py`: the checkouts the app is built from besides this one (the core, Lucent, setup-ui, bug-report, RmlUi, port-assets) and the AppImage runtime: where each lives, the revision `z3dmods sources` fetches where one is missing, and the commit a build names as its source.
+- `tools/z3dmods/launcher_file.py`: `recomplauncher.json` (repository root, what RecompLauncher and Quiver Launcher read) into every package, refused when a setting of it no longer matches the games' options; and the achievement list its website takes (`z3dmods achievements`).
+- `tools/z3dmods/sources.py`: the checkouts the app is built from besides this one (the core, Lucent, setup-ui, bug-report, self-update, RmlUi, port-assets, RecompAchievements) and the AppImage runtime: where each lives, the revision `z3dmods sources` fetches where one is missing, and the commit a build names as its source.
 - `.github/workflows/release.yml`: the hosted build of the package, by hand or from a release tag (plans/packed-app.md, "The release"); `packaging/Containerfile.glyphs` is its ImageMagick.
 - `docs/releases/<tag>.md`: a release's notes.
 - `tools/z3dmods/symbols.py`: reads each game's decomp (function maps, header offsets, globals) and generates a patch's guest constants.
@@ -92,6 +93,7 @@
   - `debug_tools`: the options' Debug category over a running game: the warp's places and times from the manifest asked of the patch through the link block, and one saved emulator state a game.
   - `achievements`: a running game watched for its achievements every frame: earned when their conditions turn true in play.
   - `achievement_book`: the games' lists (`patch/<game>/achievements.toml`), what the player has earned of them, and openSU's file.
+  - `recomp_launcher`: RecompLauncher told of each one earned, through its own library (RecompAchievements).
   - `guest_value`: values in the game's memory and conditions on them, as the manifest's tables name them; the HUD and the achievements read through it.
   - `title_picker`: the in-window title picker, an item for each game side by side (menu canvas), pad and click.
   - `title_item`: the picker's turning item, its model from the player's dump, drawn with the SDL renderer.

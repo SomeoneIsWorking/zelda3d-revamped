@@ -21,6 +21,7 @@ from z3dmods import (
     input_test,
     install,
     kit,
+    launcher_file,
     pack_check,
     package,
     package_mac,
@@ -90,6 +91,12 @@ def play_game(args: argparse.Namespace) -> None:
 
 def input_check(args: argparse.Namespace) -> None:
     print(input_test.run(config.load(), args.scenario))
+
+
+def achievement_list(args: argparse.Namespace) -> None:
+    text = json.dumps(launcher_file.achievements(config.REPO), indent=2, ensure_ascii=False) + "\n"
+    args.out.write_text(text, encoding="utf-8")
+    print(args.out)
 
 
 def achievement_check(args: argparse.Namespace) -> None:
@@ -210,6 +217,9 @@ def main() -> None:
     probe = commands.add_parser("inputtest", help="the windowed app in a headless Gamescope, driven by real key and mouse events and the app's test pad")
     probe.add_argument("scenario", choices=sorted(input_test.SCENARIOS))
     probe.set_defaults(run=input_check)
+    told = commands.add_parser("achievements", help="check both games' achievements and write them as RecompLauncher's website takes them")
+    told.add_argument("out", type=Path, help="the JSON file to write")
+    told.set_defaults(run=achievement_list)
     earned = commands.add_parser("achievementtest", help="every achievement of a game earned in the harness by its condition turning true, and none by loading that file")
     earned.add_argument("game", choices=sorted(games.TITLES))
     earned.set_defaults(run=achievement_check)

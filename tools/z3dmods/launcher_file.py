@@ -75,3 +75,28 @@ def place(cfg: Config, kit: Path, folder: Path) -> None:
     _check(described, kit)
     _check_dumps(described, (cfg.repo / README).read_text(), [GameSet.named(cfg.repo, name) for name in games.TITLES])
     shutil.copyfile(source, folder / NAME)
+
+
+# RecompLauncher's name for a kind of achievement; the bonus ones have a mark of their own.
+ACHIEVEMENT_TYPES = {"story": "progression", "win": "win", "missable": "missable"}
+
+
+def achievements(repo: Path) -> dict:
+    """The games' achievements as RecompLauncher's website takes them (RecompAchievements docs/SPEC.md): one list for
+    the one download, each unlocked by the event of its id (app/src/recomp_launcher.hpp). A number never changes."""
+    listed = [(games.TITLES[game], entry) for game in games.TITLES
+              for entry in games.layout(repo, game).achievements["list"]]
+    numbers = [entry["number"] for _, entry in listed]
+    if len(set(numbers)) != len(numbers):
+        raise SystemExit("two achievements of the games have one number")
+    out = []
+    for title, entry in listed:
+        one = {"id": entry["number"], "title": entry["title"], "description": f"{title}: {entry['text']}",
+               "points": entry["points"], "event": entry["id"]}
+        kind = entry.get("kind")
+        if kind == "bonus":
+            one["bonus"] = True
+        elif kind:
+            one["type"] = ACHIEVEMENT_TYPES[kind]
+        out.append(one)
+    return {"format": 1, "game": config.PRODUCT, "source": "events", "achievements": out}

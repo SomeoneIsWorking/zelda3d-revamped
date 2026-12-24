@@ -1,6 +1,7 @@
 #include "achievements.hpp"
 
 #include "debug_tools.hpp"
+#include "recomp_launcher.hpp"
 
 #include <chrono>
 
@@ -25,6 +26,7 @@ Achievements::Achievements(Emulator &emulator, const DebugTools &debug, Achievem
 }
 
 void Achievements::update() {
+  RecompLauncher::frame();
   const uint64_t frame = emulator_.framesRun();
   if (!untold_.empty() && frame - toldSince_ >= kNoticeFrames) {
     untold_.pop_front();
@@ -37,6 +39,14 @@ void Achievements::update() {
   // A file just loaded, or the Debug menu's doing (a loaded state too): what holds now was not
   // earned.
   const bool given = !inPlay_ || debug_.uses() != debugUses_;
+  if (!inPlay_) {
+    RecompLauncher::saveLoaded();
+    // Those that held in the file before this one are looked at again.
+    held_.assign(held_.size(), false);
+  }
+  if (debug_.uses() != debugUses_) {
+    RecompLauncher::casual();
+  }
   inPlay_ = true;
   debugUses_ = debug_.uses();
   for (size_t i = 0; i < held_.size(); ++i) {
@@ -49,7 +59,13 @@ void Achievements::update() {
         earned = {.at = std::chrono::duration_cast<std::chrono::seconds>(now).count(),
                   .casual = debugUses_ != 0};
       }
-      if (book_.keep(*game_, one, earned) && !book_.toldElsewhere()) {
+      if (given) {
+        RecompLauncher::hadEarlier(one.id);
+      } else {
+        RecompLauncher::earned(one.id);
+      }
+      if (book_.keep(*game_, one, earned) && !book_.toldElsewhere() &&
+          !RecompLauncher::tellsPlayer()) {
         if (untold_.empty()) {
           toldSince_ = frame;
         }

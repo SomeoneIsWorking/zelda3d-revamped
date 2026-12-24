@@ -10,6 +10,7 @@ playing = [
 ]
 
 [[achievement]]
+number = 101
 id = "mm3d.magic"
 title = "Whole Again, Mostly"
 text = "Receive magic from the Great Fairy."
@@ -18,6 +19,217 @@ points = 5
 when = [{ at = ["gCommonData", "CommonData.save", "SaveData.magicAcquired"], bytes = 1, least = 1 }]
 
 [[achievement]]
+number = 102
+id = "mm3d.ocarina"
+title = "The First of Many Resets"
+text = "Get the Ocarina of Time back."
+art = "ITEM_OCARINA"
+points = 5
+kind = "story"
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_OCARINA"], bytes = 1, equals = "ITEM_OCARINA" }]
+
+[[achievement]]
+number = 103
+id = "mm3d.deku-mask"
+title = "A Weight Off Your Face"
+text = "Be healed of the Skull Kid's curse."
+art = "ITEM_MASK_DEKU"
+points = 5
+kind = "story"
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_DEKU"], bytes = 1, equals = "ITEM_MASK_DEKU" }]
+
+[[achievement]]
+number = 104
+id = "mm3d.goron-mask"
+title = "Big Boots to Fill"
+text = "Receive the Goron Mask."
+art = "ITEM_MASK_GORON"
+points = 10
+kind = "story"
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_GORON"], bytes = 1, equals = "ITEM_MASK_GORON" }]
+
+[[achievement]]
+number = 105
+id = "mm3d.zora-mask"
+title = "The Band Plays On"
+text = "Receive the Zora Mask."
+art = "ITEM_MASK_ZORA"
+points = 10
+kind = "story"
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_ZORA"], bytes = 1, equals = "ITEM_MASK_ZORA" }]
+
+[[achievement]]
+number = 106
+id = "mm3d.odolwa"
+title = "Out of the Jungle"
+text = "Take Odolwa's Remains."
+art = 93
+points = 10
+kind = "story"
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.questItems"], bytes = 4, bit = "QUEST_REMAINS_ODOLWA" }]
+
+[[achievement]]
+number = 107
+id = "mm3d.goht"
+title = "Spring Comes Early"
+text = "Take Goht's Remains."
+art = 94
+points = 10
+kind = "story"
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.questItems"], bytes = 4, bit = "QUEST_REMAINS_GOHT" }]
+
+[[achievement]]
+number = 108
+id = "mm3d.gyorg"
+title = "The One That Didn't Get Away"
+text = "Take Gyorg's Remains."
+art = 95
+points = 10
+kind = "story"
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.questItems"], bytes = 4, bit = "QUEST_REMAINS_GYORG" }]
+
+[[achievement]]
+number = 109
+id = "mm3d.twinmold"
+title = "Double Trouble"
+text = "Take Twinmold's Remains."
+art = 96
+points = 10
+kind = "story"
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.questItems"], bytes = 4, bit = "QUEST_REMAINS_TWINMOLD" }]
+
+[[achievement]]
+number = 110
+id = "mm3d.remains"
+title = "Four Friends in High Places"
+text = "Hold the remains of all four masked monsters."
+art = 88
+points = 25
+kind = "story"
+when = [
+  { at = ["gCommonData", "CommonData.save", "SaveData.questItems"], bytes = 4, bit = "QUEST_REMAINS_ODOLWA" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.questItems"], bytes = 4, bit = "QUEST_REMAINS_GOHT" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.questItems"], bytes = 4, bit = "QUEST_REMAINS_GYORG" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.questItems"], bytes = 4, bit = "QUEST_REMAINS_TWINMOLD" },
+]
+
+[[achievement]]
+number = 111
+id = "mm3d.majora"
+title = "Dawn of a New Day"
+text = "Defeat Majora and stop the moon."
+art = "ITEM_MASK_FIERCE_DEITY"
+points = 50
+kind = "win"
+when = [
+  { at = ["PlayState.sceneNum"], through = "gPlayState", bytes = 2, equals = "SCENE_TERMINA_FIELD" },
+  { at = ["gCommonData", "CommonData.sceneLayer"], bytes = 4, equals = "SCENE_LAYER_MOON_BROKEN" },
+]
+
+[[achievement]]
+number = 112
+id = "mm3d.majora-no-deity"
+title = "No Favours from Gods"
+text = "Defeat Majora without owning the Fierce Deity's Mask."
+art = "ITEM_GREAT_FAIRY_SWORD"
+points = 50
+kind = "bonus"
+when = [
+  { at = ["PlayState.sceneNum"], through = "gPlayState", bytes = 2, equals = "SCENE_TERMINA_FIELD" },
+  { at = ["gCommonData", "CommonData.sceneLayer"], bytes = 4, equals = "SCENE_LAYER_MOON_BROKEN" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_FIERCE_DEITY"], bytes = 1, differs = ["ITEM_MASK_FIERCE_DEITY"] },
+]
+
+[[achievement]]
+number = 113
+id = "mm3d.majora-three-hearts"
+title = "Three Hearts, Three Days"
+text = "Defeat Majora with no more than three hearts to your name."
+art = "heart_1"
+points = 50
+kind = "bonus"
+when = [
+  { at = ["PlayState.sceneNum"], through = "gPlayState", bytes = 2, equals = "SCENE_TERMINA_FIELD" },
+  { at = ["gCommonData", "CommonData.sceneLayer"], bytes = 4, equals = "SCENE_LAYER_MOON_BROKEN" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.healthCapacity"], bytes = 2, most = 48 },
+]
+
+[[achievement]]
+number = 114
+id = "mm3d.fourth-heart"
+title = "Four Hearts, Three Days"
+text = "Carry a fourth heart."
+art = 111
+points = 5
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.healthCapacity"], bytes = 2, least = 64 }]
+
+[[achievement]]
+number = 115
+id = "mm3d.ten-hearts"
+title = "Healthy Enough to Worry"
+text = "Carry ten hearts."
+art = 112
+points = 10
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.healthCapacity"], bytes = 2, least = 160 }]
+
+[[achievement]]
+number = 116
+id = "mm3d.twenty-hearts"
+title = "No Heart Left Behind"
+text = "Carry twenty hearts."
+art = "heart_4"
+points = 50
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.healthCapacity"], bytes = 2, least = 320 }]
+
+[[achievement]]
+number = 117
+id = "mm3d.song-of-soaring"
+title = "Owl Express"
+text = "Learn the Song of Soaring."
+art = 70
+points = 5
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.questItems"], bytes = 4, bit = "QUEST_SONG_SOARING" }]
+
+[[achievement]]
+number = 118
+id = "mm3d.eponas-song"
+title = "An Old Friend"
+text = "Learn Epona's Song."
+art = 60
+points = 5
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.questItems"], bytes = 4, bit = "QUEST_SONG_EPONA" }]
+
+[[achievement]]
+number = 119
+id = "mm3d.song-of-storms"
+title = "Rain for the Dead"
+text = "Learn the Song of Storms."
+art = "ITEM_MASK_CAPTAIN"
+points = 5
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.questItems"], bytes = 4, bit = "QUEST_SONG_STORMS" }]
+
+[[achievement]]
+number = 120
+id = "mm3d.songs"
+title = "Three Days of Music"
+text = "Learn all ten songs."
+art = "ITEM_MASK_BREMEN"
+points = 25
+when = [
+  { at = ["gCommonData", "CommonData.save", "SaveData.questItems"], bytes = 4, bit = "QUEST_SONG_SONATA" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.questItems"], bytes = 4, bit = "QUEST_SONG_GORON_LULLABY" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.questItems"], bytes = 4, bit = "QUEST_SONG_NEW_WAVE" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.questItems"], bytes = 4, bit = "QUEST_SONG_ELEGY" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.questItems"], bytes = 4, bit = "QUEST_SONG_OATH" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.questItems"], bytes = 4, bit = "QUEST_SONG_TIME" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.questItems"], bytes = 4, bit = "QUEST_SONG_HEALING" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.questItems"], bytes = 4, bit = "QUEST_SONG_EPONA" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.questItems"], bytes = 4, bit = "QUEST_SONG_SOARING" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.questItems"], bytes = 4, bit = "QUEST_SONG_STORMS" },
+]
+
+[[achievement]]
+number = 121
 id = "mm3d.notebook"
 title = "Everyone's Business"
 text = "Join the Bombers and get their notebook."
@@ -26,14 +238,7 @@ points = 5
 when = [{ at = ["gCommonData", "CommonData.save", "SaveData.questItems"], bytes = 4, bit = "QUEST_BOMBERS_NOTEBOOK" }]
 
 [[achievement]]
-id = "mm3d.fourth-heart"
-title = "Four Hearts, Three Days"
-text = "Carry a fourth heart."
-art = 111
-points = 5
-when = [{ at = ["gCommonData", "CommonData.save", "SaveData.healthCapacity"], bytes = 2, least = 0x40 }]
-
-[[achievement]]
+number = 122
 id = "mm3d.bunny-hood"
 title = "March, Little Ones"
 text = "Get the Bunny Hood."
@@ -42,9 +247,262 @@ points = 10
 when = [{ at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_BUNNY"], bytes = 1, equals = "ITEM_MASK_BUNNY" }]
 
 [[achievement]]
+number = 123
+id = "mm3d.postmans-hat"
+title = "Off the Schedule"
+text = "Set the postman free and get his hat."
+art = "ITEM_MASK_POSTMAN"
+points = 10
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_POSTMAN"], bytes = 1, equals = "ITEM_MASK_POSTMAN" }]
+
+[[achievement]]
+number = 124
+id = "mm3d.all-night-mask"
+title = "The Whole Story"
+text = "Get the All-Night Mask."
+art = "ITEM_MASK_ALL_NIGHT"
+points = 10
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_ALL_NIGHT"], bytes = 1, equals = "ITEM_MASK_ALL_NIGHT" }]
+
+[[achievement]]
+number = 125
+id = "mm3d.blast-mask"
+title = "Handle Without Care"
+text = "Get the Blast Mask."
+art = "ITEM_MASK_BLAST"
+points = 5
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_BLAST"], bytes = 1, equals = "ITEM_MASK_BLAST" }]
+
+[[achievement]]
+number = 126
+id = "mm3d.romanis-mask"
+title = "Members Only"
+text = "Get Romani's Mask."
+art = "ITEM_MASK_ROMANI"
+points = 10
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_ROMANI"], bytes = 1, equals = "ITEM_MASK_ROMANI" }]
+
+[[achievement]]
+number = 127
+id = "mm3d.troupe-leaders-mask"
+title = "Tears for the Milk"
+text = "Get the Troupe Leader's Mask."
+art = "ITEM_MASK_CIRCUS_LEADER"
+points = 10
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_CIRCUS_LEADER"], bytes = 1, equals = "ITEM_MASK_CIRCUS_LEADER" }]
+
+[[achievement]]
+number = 128
+id = "mm3d.don-geros-mask"
+title = "Dinner, Then Choir"
+text = "Get Don Gero's Mask."
+art = "ITEM_MASK_DON_GERO"
+points = 10
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_DON_GERO"], bytes = 1, equals = "ITEM_MASK_DON_GERO" }]
+
+[[achievement]]
+number = 129
+id = "mm3d.kamaros-mask"
+title = "One Last Dance"
+text = "Get Kamaro's Mask."
+art = "ITEM_MASK_KAMARO"
+points = 5
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_KAMARO"], bytes = 1, equals = "ITEM_MASK_KAMARO" }]
+
+[[achievement]]
+number = 130
+id = "mm3d.gibdo-mask"
+title = "Unwrapped"
+text = "Get the Gibdo Mask."
+art = "ITEM_MASK_GIBDO"
+points = 10
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_GIBDO"], bytes = 1, equals = "ITEM_MASK_GIBDO" }]
+
+[[achievement]]
+number = 131
+id = "mm3d.couples-mask"
+title = "Until Morning"
+text = "Be there when Anju and Kafei meet again."
+art = "ITEM_MASK_COUPLE"
+points = 25
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_COUPLE"], bytes = 1, equals = "ITEM_MASK_COUPLE" }]
+
+[[achievement]]
+number = 132
+id = "mm3d.mask-of-truth"
+title = "Eight-Legged Honesty"
+text = "Lift the curse in the swamp and get the Mask of Truth."
+art = "ITEM_MASK_TRUTH"
+points = 10
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_TRUTH"], bytes = 1, equals = "ITEM_MASK_TRUTH" }]
+
+[[achievement]]
+number = 133
+id = "mm3d.giants-mask"
+title = "The Bigger Bug"
+text = "Get the Giant's Mask."
+art = "ITEM_MASK_GIANT"
+points = 10
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_GIANT"], bytes = 1, equals = "ITEM_MASK_GIANT" }]
+
+[[achievement]]
+number = 134
+id = "mm3d.masks"
+title = "A Face for Everyone"
+text = "Hold all twenty masks that do not change your form."
+art = 49
+points = 50
+when = [
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_POSTMAN"], bytes = 1, equals = "ITEM_MASK_POSTMAN" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_ALL_NIGHT"], bytes = 1, equals = "ITEM_MASK_ALL_NIGHT" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_BLAST"], bytes = 1, equals = "ITEM_MASK_BLAST" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_STONE"], bytes = 1, equals = "ITEM_MASK_STONE" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_GREAT_FAIRY"], bytes = 1, equals = "ITEM_MASK_GREAT_FAIRY" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_KEATON"], bytes = 1, equals = "ITEM_MASK_KEATON" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_BREMEN"], bytes = 1, equals = "ITEM_MASK_BREMEN" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_BUNNY"], bytes = 1, equals = "ITEM_MASK_BUNNY" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_DON_GERO"], bytes = 1, equals = "ITEM_MASK_DON_GERO" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_SCENTS"], bytes = 1, equals = "ITEM_MASK_SCENTS" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_ROMANI"], bytes = 1, equals = "ITEM_MASK_ROMANI" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_CIRCUS_LEADER"], bytes = 1, equals = "ITEM_MASK_CIRCUS_LEADER" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_KAFEI"], bytes = 1, equals = "ITEM_MASK_KAFEI" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_COUPLE"], bytes = 1, equals = "ITEM_MASK_COUPLE" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_TRUTH"], bytes = 1, equals = "ITEM_MASK_TRUTH" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_KAMARO"], bytes = 1, equals = "ITEM_MASK_KAMARO" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_GIBDO"], bytes = 1, equals = "ITEM_MASK_GIBDO" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_GARO"], bytes = 1, equals = "ITEM_MASK_GARO" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_CAPTAIN"], bytes = 1, equals = "ITEM_MASK_CAPTAIN" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_GIANT"], bytes = 1, equals = "ITEM_MASK_GIANT" },
+]
+
+[[achievement]]
+number = 135
+id = "mm3d.fierce-deity"
+title = "Bad Guy, Good Mask"
+text = "Receive the Fierce Deity's Mask."
+art = "ITEM_MASK_FIERCE_DEITY"
+points = 25
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_FIERCE_DEITY"], bytes = 1, equals = "ITEM_MASK_FIERCE_DEITY" }]
+
+[[achievement]]
+number = 136
 id = "mm3d.double-magic"
 title = "Twice the Trick"
 text = "Have the magic meter doubled."
 art = 21
 points = 10
 when = [{ at = ["gCommonData", "CommonData.save", "SaveData.doubleMagicAcquired"], bytes = 1, least = 1 }]
+
+[[achievement]]
+number = 137
+id = "mm3d.double-defense"
+title = "Fairy-Tough"
+text = "Have the damage you take halved."
+art = 22
+points = 10
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.doubleDefense"], bytes = 1, least = 1 }]
+
+[[achievement]]
+number = 138
+id = "mm3d.great-fairy-sword"
+title = "Roses and All"
+text = "Receive the Great Fairy's Sword."
+art = "ITEM_GREAT_FAIRY_SWORD"
+points = 10
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_GREAT_FAIRY_SWORD"], bytes = 1, equals = "ITEM_GREAT_FAIRY_SWORD" }]
+
+[[achievement]]
+number = 139
+id = "mm3d.gilded-sword"
+title = "Sharp Business"
+text = "Carry the Gilded Sword."
+art = 79
+points = 10
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.equipment", "EquipmentData.swordShield"], bytes = 2, mask = 15, shift = 0, equals = "EQUIPPED_SWORD_GILDED" }]
+
+[[achievement]]
+number = 140
+id = "mm3d.mirror-shield"
+title = "Smile Back"
+text = "Carry the Mirror Shield."
+art = 82
+points = 10
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.equipment", "EquipmentData.swordShield"], bytes = 2, mask = 240, shift = 4, equals = "EQUIPPED_SHIELD_MIRROR" }]
+
+[[achievement]]
+number = 141
+id = "mm3d.lens"
+title = "Mind the Gap"
+text = "Find the Lens of Truth."
+art = "ITEM_LENS"
+points = 5
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_LENS"], bytes = 1, equals = "ITEM_LENS" }]
+
+[[achievement]]
+number = 142
+id = "mm3d.hookshot"
+title = "Stolen Back"
+text = "Get the Hookshot."
+art = "ITEM_HOOKSHOT"
+points = 5
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_HOOKSHOT"], bytes = 1, equals = "ITEM_HOOKSHOT" }]
+
+[[achievement]]
+number = 143
+id = "mm3d.powder-keg"
+title = "Licensed to Blast"
+text = "Pass the powder keg test."
+art = "ITEM_POWDER_KEG"
+points = 5
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_POWDER_KEG"], bytes = 1, equals = "ITEM_POWDER_KEG" }]
+
+[[achievement]]
+number = 144
+id = "mm3d.arrows"
+title = "Fire, Ice and Daylight"
+text = "Hold the Fire, Ice and Light Arrows."
+art = "ITEM_ARROW_LIGHT"
+points = 10
+when = [
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_ARROW_FIRE"], bytes = 1, equals = "ITEM_ARROW_FIRE" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_ARROW_ICE"], bytes = 1, equals = "ITEM_ARROW_ICE" },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_ARROW_LIGHT"], bytes = 1, equals = "ITEM_ARROW_LIGHT" },
+]
+
+[[achievement]]
+number = 145
+id = "mm3d.giant-wallet"
+title = "Rainy Day Fund"
+text = "Own the Giant's Wallet."
+art = 91
+points = 10
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.upgrades"], bytes = 4, mask = 12288, shift = 12, least = 2 }]
+
+[[achievement]]
+number = 146
+id = "mm3d.big-bags"
+title = "More Than You Can Shoot"
+text = "Own the largest quiver and the largest bomb bag."
+art = 85
+points = 10
+when = [
+  { at = ["gCommonData", "CommonData.save", "SaveData.upgrades"], bytes = 4, mask = 7, shift = 0, least = 3 },
+  { at = ["gCommonData", "CommonData.save", "SaveData.upgrades"], bytes = 4, mask = 56, shift = 3, least = 3 },
+]
+
+[[achievement]]
+number = 147
+id = "mm3d.bottles"
+title = "Seven Little Bottles"
+text = "Own all seven bottles."
+art = "ITEM_BOTTLE"
+points = 25
+when = [
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "BOTTLE_SLOTS_FIRST", 0], bytes = 1, most = 254 },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "BOTTLE_SLOTS_FIRST", 1], bytes = 1, most = 254 },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "BOTTLE_SLOTS_FIRST", 2], bytes = 1, most = 254 },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "BOTTLE_SLOTS_FIRST", 3], bytes = 1, most = 254 },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "BOTTLE_SLOTS_FIRST", 4], bytes = 1, most = 254 },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "BOTTLE_SLOTS_FIRST", 5], bytes = 1, most = 254 },
+  { at = ["gCommonData", "CommonData.save", "SaveData.items", "BOTTLE_SLOTS_FIRST", 6], bytes = 1, most = 254 },
+]
