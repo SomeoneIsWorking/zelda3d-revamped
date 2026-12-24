@@ -1,12 +1,12 @@
 ---
 id: 0099
 title: "Aiming with a pad: the left stick jitters and the right stick does nothing"
-status: resolved
-symptom: "in first person or with an item aimed, the left stick turns the aim unevenly and the right stick not at all"
+status: investigating
+symptom: "in first person or with an item aimed, the left stick turns the aim unevenly and the right stick not at all; the arm holding the Slingshot flickers while the aim turns fast"
 state_items: S012
 tags: input,aim,interpolation
 created: 2026-12-22
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # Aiming with a pad: the left stick jitters and the right stick does nothing
@@ -64,3 +64,31 @@ at 0.48 of it): the log's `pacing` lines tell.
 
 Not run: a real pad (its noise was not measured; what rests under 0.12 is nothing), a real display's pacing, the
 hookshot, the boomerang and OoT3D's bow.
+
+## The arm flickers while the aim turns fast (reopened 2026-12-24)
+
+Reported again 2026-12-24 (Mac, v0.13.0, the Slingshot and a mouse in the Deku Tree); this record had been closed on a slow,
+steady stick with one present in ten allowed to differ, which could not show it. A film of the Mac at 60 a second
+has another arm, higher and with the sleeve and body, in every other frame of a fast turn.
+
+Reproduced on the harness (Ally, OoT3D, the Deku Tree, mouse moves of 60 to 500 counts a tick, all 204 presents looked at): every
+in-between of a tick in which the aim's pitch moves one way draws the other arm; turning only sideways none.
+
+**Cause.** `Player_Draw` (0x4BF618) draws the first-person arms only while the player's focus, his head, is close before the
+view's eye: its depth in the view's projection (play + 0x5BB4) under 5.5 for the child, 7.7 for the adult, against a steady 5.00 in every
+real frame. Otherwise it draws his whole body. His draw then moves the focus to his head
+(0x4C1CF8), and the draw's second camera update makes the view from that. The in-between took the view the draw had
+left and the focus it had started from, a tick older. The head moves up to 2 units a tick as
+the pitch turns, and turning up put the older one far enough before the eye to pass the limit.
+
+**Fix.** Where the draw ran the camera again, the actor track takes the player's focus as the draw left it
+(`app/src/actor_track.cpp`), so view and focus are of one moment.
+
+**Seen.** The same turns: 0 of 204 presents with another arm. `inputtest aim-turns` and `aim-turns-mm3d` turn an aimed item fast up, down, round
+and both at once in the window and compare every present with its two neighbours, no exceptions; on the
+recording from before the fix the comparison finds 48.
+
+Both pass in the window (218 presents or more each; the view rests between two ways, as the present it turns back at is unlike both
+its neighbours by itself).
+
+Not seen yet: the Mac with the fix; the hookshot, the boomerang and OoT3D's bow, which take the same way through the draw.

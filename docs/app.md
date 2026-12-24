@@ -231,7 +231,9 @@ second at 0.31 of the way, 37 at 0.61); the mouse sensitivity is not in it. How 
   OoT3D's target flicks are as they were.
 `z3dmods inputtest aim-stick` and `aim-stick-mm3d` turn the look and an aimed item by each stick with
 every present recorded, and fail when the view does not turn, turns unevenly or the item in hand
-shakes against it (`steps.txt` has each present's step).
+shakes against it (`steps.txt` has each present's step). `aim-turns` and `aim-turns-mm3d` turn an aimed
+item fast with the mouse, up, down and round, and fail on any present that shows the item or the arm
+otherwise than the presents beside it (`odd.txt`).
 
 Mouse camera (`mouse_aim`, plans/pc-controls-hud.md): in the rest of play (the pad table in
 `Play` mode, a patch whose link block has `look`) the mouse is held the same way and its motion,
