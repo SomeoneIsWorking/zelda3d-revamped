@@ -4,6 +4,7 @@
 
 #include <cmath>
 #include <filesystem>
+#include <string_view>
 #include <utility>
 
 namespace z3d::app {
@@ -60,6 +61,17 @@ std::string returnedLine(const Status &status) {
          " is back";
 }
 
+// The list the notes begin with, which is what is new; all of notes that begin otherwise.
+std::string news(const Status &status) {
+  std::string_view rest = status.notes;
+  while (rest.starts_with("- ")) {
+    const size_t end = rest.find('\n');
+    rest.remove_prefix(end == std::string_view::npos ? rest.size() : end + 1);
+  }
+  const size_t listed = status.notes.size() - rest.size();
+  return listed > 0 ? status.notes.substr(0, listed) : status.notes;
+}
+
 } // namespace
 
 const char *AppUpdate::version() {
@@ -113,18 +125,18 @@ AppUpdate::Shown AppUpdate::shown() const {
       return {outLine(status),
               {},
               "It cannot be installed from here: " + status.not_installable + ". It is at " +
-                  kReleases + "\n" + status.notes};
+                  kReleases + "\n" + news(status)};
     }
-    return {outLine(status), "Update", status.notes};
+    return {outLine(status), "Update", news(status)};
   case Step::Downloading:
     return {"Downloading " + status.newest + ": " +
                 std::to_string(std::lround(status.fraction * 100.0)) + "%",
             {},
-            status.notes};
+            news(status)};
   case Step::Preparing:
-    return {"Trying out " + status.newest, {}, status.notes};
+    return {"Trying out " + status.newest, {}, news(status)};
   case Step::Ready:
-    return {"Version " + status.newest + " is ready", "Restart", status.notes};
+    return {"Version " + status.newest + " is ready", "Restart", news(status)};
   case Step::Failed:
     return {status.newest.empty() ? "The check failed" : "The update failed",
             status.newest.empty() ? kLook : "Try again", status.error};
