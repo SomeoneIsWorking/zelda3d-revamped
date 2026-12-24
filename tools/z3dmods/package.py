@@ -274,7 +274,8 @@ def build(cfg: Config, out: Path) -> Path:
     glyphs.draw(cfg.repo / "app" / "icon" / "z3d.svg", out / ".DirIcon", 256)
     metainfo = out / "usr" / "share" / "metainfo"
     metainfo.mkdir(parents=True)
-    shutil.copy2(cfg.repo / METAINFO, metainfo)
+    # The AppImage catalog looks for the older of the file's two names.
+    shutil.copy2(cfg.repo / METAINFO, metainfo / f"{config.PRODUCT}.appdata.xml")
     (out / f"{play.DESKTOP_ID}.desktop").write_text(shortcut.desktop_entry(program.name))
     app_contents(cfg, out)
     _check_floor(out)
