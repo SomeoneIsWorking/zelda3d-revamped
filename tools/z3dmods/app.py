@@ -97,11 +97,11 @@ class Builder:
     release: bool = False
 
 
-def _run_here(_cfg: Config, command: list[str]) -> None:
+def run_here(_cfg: Config, command: list[str]) -> None:
     subprocess.run(command, check=True)
 
 
-HOST = Builder(TOOLCHAIN, lambda cfg: cfg.app_binary.parent, _run_here, binary=config.APP_FILE)
+HOST = Builder(TOOLCHAIN, lambda cfg: cfg.app_binary.parent, run_here, binary=config.APP_FILE)
 
 
 def _jobs(cfg: Config) -> list[str]:

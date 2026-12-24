@@ -2,6 +2,8 @@
 
 #include "game_window.hpp"
 
+#include "audio_core/dsp_interface.h"
+#include "audio_core/sink_details.h"
 #include "common/settings.h"
 #include "core/arm/arm_interface.h"
 #include "core/core.h"
@@ -117,7 +119,10 @@ private:
 };
 
 Emulator::Emulator(const std::filesystem::path &rom, GameWindow &window)
-    : owned_(std::make_unique<Core::System>()), system_(*owned_), window_(window) {
+    : owned_(std::make_unique<Core::System>()), system_(*owned_), window_(window),
+      presence_(window.presence().watch([this](bool away) {
+        setAway(away);
+      })) {
   makeCurrent();
   Frontend::RegisterDefaultApplets(system_);
   system_.RegisterImageInterface(std::make_shared<Frontend::ImageInterface>());
@@ -148,6 +153,21 @@ Emulator::~Emulator() {
 
 void Emulator::makeCurrent() {
   Core::System::MakeCurrent(&system_);
+}
+
+void Emulator::setAway(bool away) {
+  if (!system_.IsPoweredOn()) {
+    return;
+  }
+  VideoCore::RendererBase &renderer = system_.GPU().Renderer();
+  if (away) {
+    renderer.ReleaseWindow();
+    system_.DSP().SetSink(AudioCore::SinkType::Null, "");
+    return;
+  }
+  renderer.NotifySurfaceChanged(false);
+  system_.DSP().SetSink(Settings::values.output_type.GetValue(),
+                        Settings::values.output_device.GetValue());
 }
 
 void Emulator::step() {

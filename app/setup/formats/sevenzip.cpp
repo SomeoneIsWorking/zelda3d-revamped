@@ -1,5 +1,6 @@
 #include "formats/sevenzip.hpp"
 
+#include "base/player_storage.hpp"
 #include "formats/unpacked_file.hpp"
 #include "formats/unreadable.hpp"
 #include "formats/xz.hpp"
@@ -7,7 +8,6 @@
 #include <lucent/text.h>
 
 #include <algorithm>
-#include <fstream>
 #include <memory>
 #include <numeric>
 #include <string>
@@ -416,15 +416,15 @@ void extract(std::istream &archive, const std::filesystem::path &target) {
   Bytes piece(kPiece);
   eachFolder(archive, listing.streams, [&](const Folder &folder, FolderReader &from) {
     for (uint64_t left : folder.files) {
-      UnpackedFile file(target, *name++);
+      UnpackedFile unpacked(target, *name++);
       while (left != 0) {
         const auto part =
             std::span(piece).first(static_cast<size_t>(std::min<uint64_t>(left, piece.size())));
         from.fill(part);
-        file.write(part);
+        unpacked.write(part);
         left -= part.size();
       }
-      file.close();
+      unpacked.close();
     }
   });
 }

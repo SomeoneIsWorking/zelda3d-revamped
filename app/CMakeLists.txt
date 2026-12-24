@@ -20,6 +20,10 @@ else()
 endif()
 find_package(SDL3 REQUIRED CONFIG COMPONENTS ${Z3D_SDL3_LINKAGE})
 find_package(SDL3_ttf REQUIRED CONFIG)
+if(ANDROID)
+  # libwebp's own package, which names the libraries a static libwebp needs; SDL3_image's finder does not.
+  find_package(WebP REQUIRED CONFIG)
+endif()
 find_package(SDL3_image REQUIRED CONFIG)
 # The set's maker: the player's mods built from their own files, after SDL3_image.
 add_subdirectory(setup)
@@ -52,7 +56,14 @@ option(Z3D_RELEASE_BUILD "This is a package, which may replace itself" OFF)
 get_target_property(Z3D_RMLUI_SOURCE RmlUi::Core SOURCE_DIR)
 set(Z3D_RMLUI_BACKENDS "${Z3D_RMLUI_SOURCE}/../../Backends")
 
-add_executable(z3d
+# Android's activity loads the app as libmain.so (platform/android).
+if(ANDROID)
+  add_library(z3d SHARED)
+  set_target_properties(z3d PROPERTIES OUTPUT_NAME main)
+else()
+  add_executable(z3d)
+endif()
+target_sources(z3d PRIVATE
   src/achievement_book.cpp
   src/achievements.cpp
   src/recomp_launcher.cpp
@@ -119,6 +130,9 @@ add_executable(z3d
   src/player.cpp)
 target_sources(z3d PRIVATE $<IF:$<BOOL:${WIN32}>,src/term_signal_windows.cpp,src/term_signal_posix.cpp>
     $<IF:$<BOOL:${WIN32}>,src/display_loss_windows.cpp,src/display_loss_posix.cpp>)
+if(ANDROID)
+  target_sources(z3d PRIVATE src/chosen_folders_android.cpp)
+endif()
 target_link_libraries(z3d PRIVATE AzaharCore::azahar_core z3d_setup_install lucent SDL3::SDL3 SDL3_ttf::SDL3_ttf SDL3_image::SDL3_image setup_ui::setup_ui bug_report::bug_report self_update::self_update rl_achievements)
 target_include_directories(z3d PRIVATE "${Z3D_RMLUI_BACKENDS}")
 target_compile_definitions(z3d PRIVATE RMLUI_SDL_VERSION_MAJOR=3)

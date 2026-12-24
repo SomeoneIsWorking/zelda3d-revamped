@@ -1,0 +1,93 @@
+package io.github.someoneisworking.zelda3d_revamped;
+
+import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.os.Bundle;
+import android.view.InputDevice;
+import android.view.KeyEvent;
+
+import io.github.someoneisworking.android.AndroidActivity;
+
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.List;
+
+/** The app's one activity: starts z3d as the desktop's launcher does (AppFiles) and turns Back into Escape. */
+public final class GameActivity extends AndroidActivity {
+    /** A debug build's own command line: {@code am start ... --esa z3d.args --rom,<path>,...}. */
+    private static final String ARGUMENTS = "z3d.args";
+    /** A debug build's own environment, as the tools' runs set it: {@code --esa z3d.env Z3D_SILENT=1,...}. */
+    private static final String ENVIRONMENT = "z3d.env";
+    static final int FOLDER_REQUEST = 1;
+
+    private ChosenFolders folders;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        folders = new ChosenFolders(this);
+        super.onCreate(savedInstanceState);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == FOLDER_REQUEST) {
+            folders.onResult(resultCode, data);
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    // For native code (app/src/chosen_folders_android.cpp).
+
+    public void askFolder(String name) {
+        folders.ask(name);
+    }
+
+    public int takeFolderAnswer() {
+        return folders.takeAnswer();
+    }
+
+    @Override
+    protected String[] getArguments() {
+        // SDL asks on the thread the app runs on, so unpacking holds up no part of Android's own.
+        try {
+            AppFiles files = new AppFiles(this);
+            files.unpack();
+            List<String> arguments = files.arguments();
+            if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+                for (String variable : given(ENVIRONMENT)) {
+                    String[] parts = variable.split("=", 2);
+                    nativeSetenv(parts[0], parts.length == 2 ? parts[1] : "");
+                }
+                List<String> command = given(ARGUMENTS);
+                if (!command.isEmpty()) {
+                    arguments = files.directArguments(command);
+                }
+            }
+            return arguments.toArray(new String[0]);
+        } catch (IOException error) {
+            throw new IllegalStateException("the app's files cannot be unpacked", error);
+        }
+    }
+
+    private List<String> given(String extra) {
+        String[] words = getIntent().getStringArrayExtra(extra);
+        return words == null ? List.of() : Arrays.asList(words);
+    }
+
+    /** The manifest holds the orientation; SDL would free it for a window that can be resized. */
+    @Override
+    public void setOrientationBis(int width, int height, boolean resizable, String hint) {
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        // A pad's own Back is a button of the game's.
+        if (event.getKeyCode() == KeyEvent.KEYCODE_BACK && !event.isFromSource(InputDevice.SOURCE_GAMEPAD)) {
+            return super.dispatchKeyEvent(new KeyEvent(event.getDownTime(), event.getEventTime(), event.getAction(),
+                    KeyEvent.KEYCODE_ESCAPE, event.getRepeatCount(), event.getMetaState(), event.getDeviceId(), 0,
+                    event.getFlags(), InputDevice.SOURCE_KEYBOARD));
+        }
+        return super.dispatchKeyEvent(event);
+    }
+}

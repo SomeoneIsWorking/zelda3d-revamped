@@ -1,5 +1,6 @@
 #include "formats/archive.hpp"
 
+#include "base/player_storage.hpp"
 #include "formats/sevenzip.hpp"
 #include "formats/tar.hpp"
 #include "formats/unreadable.hpp"
@@ -23,11 +24,15 @@ void unzip(const std::filesystem::path &archive, const std::filesystem::path &ta
   constexpr auto any = std::numeric_limits<uint64_t>::max();
   std::vector<std::filesystem::path> files;
   std::string error;
-  if (!lucent::zip::extract_archive(archive, target, files, error,
-                                    {.max_archive_bytes = any,
-                                     .max_extracted_bytes = any,
-                                     .max_entry_bytes = any,
-                                     .max_entries = std::numeric_limits<size_t>::max()})) {
+  const lucent::zip::ExtractionLimits none{.max_archive_bytes = any,
+                                           .max_extracted_bytes = any,
+                                           .max_entry_bytes = any,
+                                           .max_entries = std::numeric_limits<size_t>::max()};
+  const bool whole =
+      isChosen(archive)
+          ? lucent::zip::extract_archive(ChosenBytes(archive).view(), target, files, error, none)
+          : lucent::zip::extract_archive(archive, target, files, error, none);
+  if (!whole) {
     throw Unreadable(error);
   }
 }
@@ -49,8 +54,11 @@ void unpackArchive(const std::filesystem::path &archive, const std::filesystem::
   if (name.ends_with(".zip")) {
     unzip(archive, target);
   } else if (name.ends_with(".7z")) {
-    std::ifstream stream(archive, std::ios::binary);
-    sevenzip::extract(stream, target);
+    const PlayerFile file = openPlayerFile(archive);
+    if (!file.stream) {
+      throw Unreadable("it cannot be opened");
+    }
+    sevenzip::extract(*file.stream, target);
   } else {
     tar::extract(archive, target);
   }

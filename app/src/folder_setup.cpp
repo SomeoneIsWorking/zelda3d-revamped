@@ -1,9 +1,13 @@
 #include "folder_setup.hpp"
 
 #include "folder_browser.hpp"
+#ifdef __ANDROID__
+#include "chosen_folders.hpp"
+#endif
 #include "game_window.hpp"
 #include "menu_canvas.hpp"
 
+#include "base/player_storage.hpp"
 #include "base/refused.hpp"
 
 #include <SDL3/SDL.h>
@@ -13,6 +17,7 @@
 
 #include <algorithm>
 #include <array>
+#include <optional>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -66,6 +71,23 @@ std::string knownDumps(const setup::Kit &kit) {
   return lines;
 }
 
+#ifdef __ANDROID__
+// Android opens the player's files to its own picker's choice alone.
+std::optional<std::filesystem::path> chooseFolder(const Ask &what, const MenuCanvas & /*canvas*/,
+                                                  GameWindow &window, const PadInput & /*pad*/) {
+  constexpr Uint32 kAnswerStepMs = 20;
+  const auto which = what.take == &setup::PlayerFiles::takeRoms ? ChosenFolders::Which::Dumps
+                                                                : ChosenFolders::Which::Mods;
+  ChosenFolders::ask(which);
+  std::optional<bool> chosen;
+  while (!chosen && !window.closeRequested()) {
+    (void)window.pollMenu();
+    SDL_Delay(kAnswerStepMs);
+    chosen = ChosenFolders::takeAnswer();
+  }
+  return chosen.value_or(false) ? std::optional(ChosenFolders::folder(which)) : std::nullopt;
+}
+#else
 // Where the browser opens.
 std::filesystem::path home() {
   const char *folder = SDL_GetUserFolder(SDL_FOLDER_HOME);
@@ -77,6 +99,12 @@ std::filesystem::path home() {
   return path.has_filename() ? path : path.parent_path();
 }
 
+std::optional<std::filesystem::path> chooseFolder(const Ask &what, const MenuCanvas &canvas,
+                                                  GameWindow &window, const PadInput &pad) {
+  return FolderBrowser(canvas, window, pad, what.browserHeading, home()).run();
+}
+#endif
+
 // False when the window closes before the question is answered.
 bool ask(const Ask &what, FolderSetup::Asking asking, GameWindow &window, const PadInput &pad,
          const AppConfig &config, setup::PlayerFiles &player) {
@@ -84,7 +112,8 @@ bool ask(const Ask &what, FolderSetup::Asking asking, GameWindow &window, const 
   setup_ui::Config screen;
   screen.title = kTitle;
   screen.message = what.message;
-  const std::string now = lucent::text::utf8((player.*what.kept)());
+  const std::filesystem::path &kept = (player.*what.kept)();
+  const std::string now = kept.empty() ? "" : setup::shownFolder(kept);
   screen.hint = now.empty() ? std::string(what.hint) : kNow + now + "\n" + what.hint;
   if (what.listsDumps) {
     screen.hint += knownDumps(player.kit());
@@ -95,10 +124,11 @@ bool ask(const Ask &what, FolderSetup::Asking asking, GameWindow &window, const 
   screen.placement = setup_ui::Placement::Adopt;
   screen.browse_label = kBrowse;
   screen.again_label = kAgain;
+  std::filesystem::path folder;
   setup_ui::Session session(screen, setup_ui::SessionOptions{},
-                            [&](const std::vector<setup_ui::StagedFile> &chosen) {
+                            [&](const std::vector<setup_ui::StagedFile> & /*adopted*/) {
                               try {
-                                (player.*what.take)(chosen.front().path);
+                                (player.*what.take)(folder);
                                 return std::string();
                               } catch (const setup::Refused &refused) {
                                 return std::string(refused.what());
@@ -124,10 +154,11 @@ bool ask(const Ask &what, FolderSetup::Asking asking, GameWindow &window, const 
       if (request.kind != setup_ui::RequestKind::Browse) {
         continue;
       }
-      const auto folder = FolderBrowser(canvas, window, pad, what.browserHeading, home()).run();
-      if (folder) {
+      if (const auto chosen = chooseFolder(what, canvas, window, pad)) {
+        folder = *chosen;
         std::string refused;
-        session.add_selected({*folder}, refused);
+        // The session adopts only what lies on the disk; ours stands in for one that does not.
+        session.add_selected({setup::isChosen(folder) ? config.userDir : folder}, refused);
       }
       // What was pressed in the browser is not for the screen.
       (void)view.poll();

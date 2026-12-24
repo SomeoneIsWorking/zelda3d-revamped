@@ -1,14 +1,16 @@
 #include "base/file.hpp"
 
+#include "base/player_storage.hpp"
+
 #include <fstream>
 
 namespace z3d::setup {
 
 Bytes readFile(const std::filesystem::path &path) {
-  std::ifstream file(path, std::ios::binary);
-  Bytes data(file ? std::filesystem::file_size(path) : 0);
-  if (!file || !file.read(reinterpret_cast<char *>(data.data()),
-                          static_cast<std::streamsize>(data.size()))) {
+  const PlayerFile file = openPlayerFile(path);
+  Bytes data(file.size);
+  if (!file.stream || !file.stream->read(reinterpret_cast<char *>(data.data()),
+                                         static_cast<std::streamsize>(data.size()))) {
     throw std::runtime_error("cannot read " + path.string());
   }
   return data;

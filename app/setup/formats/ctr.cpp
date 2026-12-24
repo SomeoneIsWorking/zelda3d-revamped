@@ -1,12 +1,12 @@
 #include "formats/ctr.hpp"
 
+#include "base/player_storage.hpp"
 #include "base/refused.hpp"
 
 #include <lucent/text.h>
 
 #include <algorithm>
 #include <cstdio>
-#include <fstream>
 #include <stdexcept>
 #include <vector>
 #include <cstring>
@@ -36,19 +36,17 @@ std::string trimmed(View name) {
 }
 
 Bytes readAt(const std::filesystem::path &image, uint64_t at, uint64_t size) {
-  std::ifstream stream(image, std::ios::binary);
-  if (!stream) {
+  const PlayerFile file = openPlayerFile(image);
+  if (!file.stream) {
     refuse(image, "It cannot be opened");
   }
-  stream.seekg(0, std::ios::end);
-  const auto end = static_cast<uint64_t>(stream.tellg());
-  if (at > end || size > end - at) {
+  if (at > file.size || size > file.size - at) {
     refuse(image, "It is cut short");
   }
   Bytes data(size);
-  stream.seekg(static_cast<std::streamoff>(at));
-  stream.read(reinterpret_cast<char *>(data.data()), static_cast<std::streamsize>(size));
-  if (!stream) {
+  file.stream->seekg(static_cast<std::streamoff>(at));
+  file.stream->read(reinterpret_cast<char *>(data.data()), static_cast<std::streamsize>(size));
+  if (!*file.stream) {
     refuse(image, "It cannot be read");
   }
   return data;

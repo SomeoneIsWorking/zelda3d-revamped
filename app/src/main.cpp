@@ -6,6 +6,9 @@
 #include "app_config.hpp"
 #include "app_update.hpp"
 #include "bug_report_screen.hpp"
+#ifdef __ANDROID__
+#include "chosen_folders.hpp"
+#endif
 #include "core_log.hpp"
 #include "core_settings.hpp"
 #include "debug_tools.hpp"
@@ -283,11 +286,13 @@ int picker(const AppConfig &config, PadInput &pad) {
   SetInstall install(kit, player, config.userDir);
   std::vector<GameOptions> options = loadAll(config, library, install);
   AchievementBook book = achievementBook(config, setupsOf(library));
-  // A launcher that started the app brings new versions itself.
+  // A launcher that started the app brings new versions itself; Android's package is not released.
   std::optional<AppUpdate> update;
+#ifndef __ANDROID__
   if (!config.launched) {
     update.emplace(config);
   }
+#endif
   while (true) {
     std::optional<TitlePicker::Picked> picked;
     {
@@ -345,6 +350,9 @@ int run(int argc, char **argv) {
         return kSavesNotCopied;
       }
     }
+#ifdef __ANDROID__
+    ChosenFolders::open();
+#endif
     if (!config.setUp.empty()) {
       return setUpAlone(config);
     }

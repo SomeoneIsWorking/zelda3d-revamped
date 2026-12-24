@@ -1,0 +1,37 @@
+plugins { id 'com.android.application' }
+
+// tools/z3dmods/package_android.py stages this project and names every input it hands over.
+def required = { String name ->
+    def value = project.findProperty(name)
+    if (!value) throw new GradleException("${name} is not set; build through `z3dmods package --android`")
+    value
+}
+
+android {
+    namespace = 'io.github.someoneisworking.zelda3d_revamped'
+    compileSdk = 35
+    ndkVersion = required('z3d.ndkVersion')
+    defaultConfig {
+        applicationId = 'io.github.someoneisworking.zelda3d_revamped'
+        minSdk = required('z3d.minSdk').toInteger()
+        targetSdk = 35
+        versionCode = required('z3d.versionCode').toInteger()
+        versionName = required('z3d.versionName')
+        ndk { abiFilters 'arm64-v8a' }
+    }
+    sourceSets {
+        main {
+            jniLibs.srcDirs = [required('z3d.jniLibs')]
+            assets.srcDirs = [required('z3d.assets')]
+            res.srcDirs += [required('z3d.icon')]
+        }
+    }
+    androidResources {
+        // Compressed by its own format already.
+        noCompress += ['zip']
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}

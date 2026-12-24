@@ -21,10 +21,22 @@ tablet (arm64, Android 12, Maleoon 910: Vulkan 1.2, no BC textures, no logic op,
 - The player's data lies in the app's own external files folder, laid out like the desktop's user folder.
 
 ### The setup
-- The setup is the app's own C++ ([setup in the app](setup-in-app.md)), run in-process on a worker
-  thread. The APK carries no Python and starts no other program. The patches come prebuilt, as in
-  every package.
-- The player picks the folder that holds their dumps through Android's own folder picker.
+- The setup is the app's own C++ library (`app/setup/`, [setup in the app](setup-in-app.md)), run in the
+  app on a worker thread. There is no Python in the APK. What the setup reads from us is the kit
+  (`z3dmods kit`), an asset unpacked into the app's own folder once per package.
+- Its downloads and archives need zlib (the NDK's), OpenSSL, liblzma and FreeType, all from
+  `android-port`'s prefix.
+
+### The player's folders
+- The player picks the folder of their dumps, and that of their mod downloads, in Android's own folder picker.
+  The grant is kept across runs. The picker refuses `Download` itself and takes a folder inside it.
+- A chosen folder's path is `content://chosen/<dumps|mods>`, the same in every run, and its files lie under it.
+  Nothing is copied. Each open asks the document provider for a descriptor of its own, since Android refuses to
+  open one a second time through `/proc/self/fd` (EACCES, seen on the tablet).
+- `app/src/chosen_folders.hpp` owns the question and the paths. The setup opens and lists such files through
+  `app/setup/base/player_storage.hpp` alone, and the core through its own Android storage code, which goes by
+  the path. `ChosenFolders::open()` comes before `PlayerFiles` is made.
+- In a chosen mods folder only archives count. The app unpacks them into its own folder.
 
 ### Touch
 - `HostDevice` gains Touch: the last device used decides what is drawn, as the pad and the keyboard
@@ -42,10 +54,32 @@ tablet (arm64, Android 12, Maleoon 910: Vulkan 1.2, no BC textures, no logic op,
 
 1. The app and the APK: the core and the app for arm64, the activity, `z3dmods package --android`, a boot
    to play on the tablet with a set copied there.
-2. The setup on Android: the C++ setup, the folder picker, a set made on the tablet
-   that matches the desktop's.
+2. The setup on Android: the kit in the APK, the setup's libraries for arm64, a set made on the tablet that
+   matches the desktop's.
 3. Touch: the device, the controls, the menus.
 4. Together on the tablet: from a fresh install to play in both games, by touch and with a pad; its
    pace measured; then the APK on a release.
 
 ## Progress
+
+- 2026-12-22: the Azahar fork's core builds for arm64 (its branch `android-core`).
+  It runs on native paths, and holds the window only while it presents, since Android lets a window have one
+  producer and the picker draws on the same one.
+- 2026-12-22: written: the app as `libmain.so`, its release of the window when Android puts
+  it away, the player's folders, and `z3dmods package --android`.
+- 2026-12-22: the APK carries the kit in place of the tools and `prebuilt/`; `android-port` builds liblzma beside
+  OpenSSL and FreeType (its `lzma` capability). The setup library and Lucent's archives and downloads compile for
+  arm64 with `-fexperimental-library`, which the NDK's libc++ needs for `std::jthread`.
+- 2026-12-22: `z3dmods package --android` builds the APK (65 MB, arm64 alone, 16 KB pages, debug-signed). It
+  runs on the tablet: the picker over OoT3D's live stage, the title with the set's textures, a file made with a
+  touch on the name keyboard's OK, the opening and the item screen, by the test pad. No crash. The set and the
+  dump were copied there from the PC.
+- 2026-12-22: the tablet's GPU takes 16 vertex inputs and the lawn and the ivy need 18, so it draws neither.
+- 2026-12-22: a debug build takes `am start --esa z3d.args <words>` in place of the picker's command line and
+  `--esa z3d.env <NAME=value>` as its environment (`Z3D_SILENT=1`, `Z3D_TEST_PAD=1`).
+- 2026-12-22: the fork's change holds on the desktop, in a hidden KWin on the Ally with OoT3D: three window sizes, full
+  screen on and off, the options over the game and back three times (a resize and a full screen switch under them),
+  and quitting. The core was `android-core` before its rebase onto `6f4890e81`.
+- 2026-12-22: on the tablet, a chosen folder's files open through the document provider with the grant of an earlier
+  run: a read, a seek to 5 GiB, and two descriptors on one file with positions of their own.
+- To do: on the tablet, a folder chosen in the app, a set made from it there, and the game started from that set.

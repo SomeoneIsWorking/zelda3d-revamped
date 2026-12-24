@@ -5,6 +5,7 @@
 
 #include "app_config.hpp"
 #include "frame.hpp"
+#include "window_presence.hpp"
 
 #include <chrono>
 #include <cstdint>
@@ -82,14 +83,16 @@ public:
   class Observation {
   public:
     Observation() = default;
-    Observation(Emulator &emulator, uint64_t id) : emulator_(&emulator), id_(id) {}
+    Observation(Emulator &emulator, uint64_t id) : emulator_(&emulator), id_(id) {
+    }
     ~Observation() {
       reset();
     }
     Observation(const Observation &) = delete;
     Observation &operator=(const Observation &) = delete;
     Observation(Observation &&other) noexcept
-        : emulator_(std::exchange(other.emulator_, nullptr)), id_(other.id_) {}
+        : emulator_(std::exchange(other.emulator_, nullptr)), id_(other.id_) {
+    }
     Observation &operator=(Observation &&other) noexcept {
       if (this != &other) {
         reset();
@@ -154,6 +157,8 @@ private:
   // The core reaches the system it works on through Core::System::GetInstance.
   void makeCurrent();
   void step();
+  // Gives up the window's surface and the sound while the app is away, and takes them again.
+  void setAway(bool away);
 
   std::chrono::steady_clock::time_point pacedSince_ = std::chrono::steady_clock::now();
   std::unique_ptr<Core::System> owned_;
@@ -165,6 +170,7 @@ private:
   // By the order they were added.
   std::map<uint64_t, std::function<void()>> frameObservers_;
   uint64_t nextObserver_ = 0;
+  WindowPresence::Watch presence_;
 };
 
 // The window lent to a screen drawn over a running game: until the loan ends the core neither

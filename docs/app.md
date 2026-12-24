@@ -76,6 +76,11 @@ Setup (`app/setup/`, [plans/setup-in-app.md](plans/setup-in-app.md)):
   and its code's SHA-256 (`setup/install/dump`), so a trimmed file plays too. The CRC32s are `dumps` in
   `sets/<game>.json`; the README and `recomplauncher.json` repeat them, and a package is refused when either
   differs (`tools/z3dmods/launcher_file.py`).
+- On Android the button opens the system's folder picker instead (`src/chosen_folders`), and the
+  folder is known by a `content://chosen/` path that only the setup's `player_storage` and the core
+  open. There a mod counts only as an archive file or one the app downloaded itself; a mod the
+  player has already unpacked into a folder need not work.
+- On Android the options' Auto resolution is 4x, the launch's `--resolution` (`AppFiles.java`).
 - The options' rows scroll to keep the selected one above the footer. Display ends with
   "Fullscreen" (`WindowMode`, `<user>/window.json`, on unless the player turned it off), the
   same switch F11 and Alt+Enter flip anywhere in the window.
@@ -637,6 +642,12 @@ games.
     compositor does not hand back within a second drops the frame, where some drivers wait for ever for
     one that is gone. The libraries on a dead connection end or hang the app by themselves:
     `app/src/display_loss.hpp` ends it quietly and successfully instead.
+
+11. `android`: the installed core on Android: it opens paths as they are, but a `content://` one through the
+   class the app gives `AndroidUtils::InitJNI`, a new descriptor each time (the player's dump). A
+   window's Vulkan surface exists only while the core presents on it. `ReleaseSwapchain` gives the
+   window back and the next present takes it again, since an Android window admits one producer and
+   the menus' SDL renderer is the other. A lost surface drops frames until `NotifySurfaceChanged`.
 
 The checkout is named in `env-assets/local.json` as `"azahar_source"`; `app.py` refuses one that is
 not at the pinned revision. `app.core` builds and installs the core once per revision and
