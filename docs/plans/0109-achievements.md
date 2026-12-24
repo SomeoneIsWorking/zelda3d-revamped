@@ -1,0 +1,58 @@
+---
+id: 0109
+title: "Achievements for both games"
+status: planned
+created: 2026-12-24
+---
+
+# Achievements for both games
+
+Asked 2026-12-24 on GitHub (issue 3): achievement sets for both games in RecompLauncher, as a reason to play them
+again. The maintainer likes the idea.
+
+## What was found
+
+- RecompLauncher's own system is [RecompAchievements](https://github.com/elripalda/RecompAchievements): a small C99
+  library the game links. The game sends named events, the launcher shows, keeps and syncs. Started without the launcher
+  it does nothing. It is young (list format 1), so it is pinned by revision.
+- Its licence is its own text. Section 2 lets an open-source game use the library under the game's own licence, which
+  this one is. Section 3 keeps launchers out without written permission: nothing of theirs (library, list format,
+  channel) may reach openSU. So the master list and its file are this project's own, and theirs is written from it.
+- RetroAchievements knows the 3DS as an inactive system and has no set for either game; its Nintendo 64 sets belong to
+  other ROMs and other memory. It is left out, and none of its texts or pictures are used.
+- openSU reads a list of the game's own: the path is in `OPENSU_ACHIEVEMENTS_FILE`, the file is
+  `{"achievements": [{id, title, text, secret, picture, lockedPicture, unlocked}]}`, written whole (a file beside it,
+  then renamed) at the start and at each unlock. `unlocked` is seconds since 1970, 0 when unknown, and left out while
+  locked. openSU tells one unlocked while it runs itself, so the app then shows no notice.
+
+## Design
+
+- **One list a game, as data:** `patch/<game>/achievements.toml`. Each has an id that never changes
+  (`oot3d.first-medallion`), title, text, points (5, 10, 25 or 50), kind (story, win, missable, bonus), `secret`, and a
+  condition on the game's own save and state in the decomp's names, as `hud.toml` names what the HUD reads. The kit
+  carries it as JSON.
+- **One watcher in the app** (`Achievements`): once a frame in play it reads the conditions. One is earned when it turns
+  from false to true in play. What is already true in a loaded save is marked as had earlier, with no time and no
+  notice. A loaded state starts the watch over.
+- **Kept by the app**, in `<user>/achievements/<game>.json`, for all save files together: id, time, and whether it was
+  casual. Casual is anything after the Debug menu was used or a state loaded, until the app is started again.
+- **Readers of the one list:** the RecompLauncher library (events by id, `rl_ach_event_earlier` for the ones had
+  earlier, `rl_ach_casual`, `rl_ach_save_loaded`), openSU's file, and the app's own notice when neither is there.
+- `z3dmods achievements` checks each condition's names, ids and points and writes RecompLauncher's list file.
+- Everything can be earned offline and alone. Every text is written new.
+
+## The sets
+
+About 40 a game, in these groups: the story's steps and its end; the collections (hearts, songs, masks, equipment,
+Gold Skulltulas, stray fairies); the side stories (the trading sequence, Anju and Kafei, the Bombers' Notebook); and a few
+for skill marked bonus, so they do not stand in the way of mastering. Master Quest shares Ocarina of Time 3D's.
+
+## Steps
+
+1. The list's format and its check, with five achievements a game; the watcher and the app's own file. Proof: each of
+   the five earned in the harness by doing it, none by loading a finished save.
+2. openSU's file and the app's own notice. Proof: earned in a game openSU started, told once.
+3. RecompLauncher's library, pinned in `sources.py`, and the list written for it. Proof: its own test launcher shows
+   the unlocks. Putting the list on its website needs the maintainer's account there.
+4. The full sets, each condition seen false and true.
+5. A page in the options that shows the list, in the menu's look.
