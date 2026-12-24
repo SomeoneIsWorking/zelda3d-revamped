@@ -63,10 +63,10 @@ SOURCES = (
     Source("RecompAchievements", "https://github.com/elripalda/RecompAchievements",
            "493eca89f4951a6055008bcdba83e00ed39aeae5", _home("RecompAchievements")),
     Source("port-assets", "https://github.com/SomeoneIsWorking/port-assets",
-           "959c875eb3a27cdfa531b67651666bd7936c2efc", lambda cfg: cfg.port_assets),
+           "9b6abbac1928bbc3cc01eeb88c4a11f5dff158f7", lambda cfg: cfg.port_assets),
     # The Windows toolchain and libraries (package_windows.py).
     Source("target-platform", "https://github.com/SomeoneIsWorking/target-platform",
-           "f1667779552ea241cac94459e1db34b5dc8e24bf", _home("target-platform")),
+           "b7384f1f36728293555201a7a0d241724e802a5d", _home("target-platform")),
 )
 
 
