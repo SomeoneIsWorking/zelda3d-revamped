@@ -55,14 +55,14 @@ SOURCES = (
            _home("setup-ui")),
     Source("bug-report", "https://github.com/SomeoneIsWorking/bug-report", "4a591b099954f22098ab1a01f626e0d1133342bd",
            _home("bug-report")),
-    Source("self-update", "https://github.com/SomeoneIsWorking/self-update", "5f0c5418986f730461cb555a1d8478aa95dfafed",
+    Source("self-update", "https://github.com/SomeoneIsWorking/self-update", "ff0dff1c8a5920cf9ae5394b9ba8f21d51a2a258",
            _home("self-update")),
     Source("RmlUi", "https://github.com/mikke89/RmlUi", "ba95ffe8bfb6370efb2cdcca927eaad4710c5413", _home("RmlUi")),
     Source("port-assets", "https://github.com/SomeoneIsWorking/port-assets",
-           "72c5f509da2776c02f7c3c5eb7006035ab4a1062", lambda cfg: cfg.port_assets),
+           "959c875eb3a27cdfa531b67651666bd7936c2efc", lambda cfg: cfg.port_assets),
     # The Windows toolchain and libraries (package_windows.py).
     Source("target-platform", "https://github.com/SomeoneIsWorking/target-platform",
-           "1d77f23c11866e5f50351be7603f64577687a118", _home("target-platform")),
+           "f1667779552ea241cac94459e1db34b5dc8e24bf", _home("target-platform")),
 )
 
 
