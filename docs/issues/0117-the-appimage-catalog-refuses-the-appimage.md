@@ -27,6 +27,7 @@ empty and with no error on it.
 **Seen 2026-12-25** with the catalog's own scripts in an Ubuntu 22.04 container, on the AppImage GitHub built from 19caa67: no
 fatal lint, a window named "Zelda3D: Revamped" after 1 second, 48 words of text on it. v0.13.0's in the same place: `.DirIcon`
 missing, and `GLIBC_2.38 not found`. The description file was there under a name the catalog does not look for, so the package now gives
-it the older one, `.appdata.xml`.
+it the older one, `<app id>.appdata.xml`, with a copy of the desktop entry in `usr/share/applications`: `appstreamcli validate-tree`,
+which the catalog runs once it finds the file and whose faults are fatal, passes on that.
 
 Left: the release, and the catalog's own test on it.

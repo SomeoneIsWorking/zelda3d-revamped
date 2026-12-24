@@ -44,7 +44,9 @@ from z3dmods.config import Config
 # what they need). Vulkan is not linked: the core opens the desktop's loader.
 DESKTOP_LIBRARIES = ("linux-vdso", "ld-linux", "libc.", "libm.", "libgcc_s", "libstdc++")
 # What software catalogs read of the app (AppStream).
-METAINFO = Path("packaging") / f"{config.PRODUCT}.metainfo.xml"
+# The AppStream file: named by the app's id, as its validator asks, and with the older of the two endings, the
+# one the AppImage catalog looks for.
+METAINFO = Path("packaging") / "io.github.someoneisworking.zelda3d_revamped.appdata.xml"
 APPIMAGE = f"{config.PRODUCT}-x86_64.AppImage"
 SOURCE = """z3d links Azahar's core (GPL-2.0-or-later), so this build as a whole is under the GPL
 (licenses/azahar/license.txt). The project's files are MIT (LICENSE). The build's source, each at the commit
@@ -274,9 +276,12 @@ def build(cfg: Config, out: Path) -> Path:
     glyphs.draw(cfg.repo / "app" / "icon" / "z3d.svg", out / ".DirIcon", 256)
     metainfo = out / "usr" / "share" / "metainfo"
     metainfo.mkdir(parents=True)
-    # The AppImage catalog looks for the older of the file's two names.
-    shutil.copy2(cfg.repo / METAINFO, metainfo / f"{config.PRODUCT}.appdata.xml")
-    (out / f"{play.DESKTOP_ID}.desktop").write_text(shortcut.desktop_entry(program.name))
+    shutil.copy2(cfg.repo / METAINFO, metainfo)
+    # An AppImage's entry lies at its top; the AppStream validator looks in the usual folder.
+    applications = out / "usr" / "share" / "applications"
+    applications.mkdir()
+    for folder in (out, applications):
+        (folder / f"{play.DESKTOP_ID}.desktop").write_text(shortcut.desktop_entry(program.name))
     app_contents(cfg, out)
     _check_floor(out)
     finish(cfg, out, [str(program)])
