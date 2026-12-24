@@ -121,6 +121,9 @@ public:
                       Rgb ink, const std::string &face) const;
   // One input's art `tall` pixels high at `at`; gives its width.
   float prompt(const Prompt &by, HostDevice device, SDL_FPoint at, float tall, bool draw) const;
+  // A picture file as tall as `box`, about its middle, at `share` of its strength; nothing when it
+  // cannot be read.
+  void picture(const std::filesystem::path &file, const SDL_FRect &box, float share) const;
 
 private:
   // Draws only when `draw`, and gives the width it takes.
@@ -137,8 +140,8 @@ private:
                                  int height) const;
 
   struct Art {
-    SDL_Texture *texture;
-    int height;
+    SDL_Texture *texture = nullptr;
+    int height = 0;
   };
   struct Sized {
     TTF_Font *font;
@@ -165,6 +168,8 @@ private:
   std::filesystem::path fontFolder_;
   mutable std::map<BoxStyle, SDL_Texture *> boxes_;
   mutable std::map<std::string, Art> art_;
+  // By file; the texture null for one that cannot be read.
+  mutable std::map<std::filesystem::path, Art> pictures_;
   mutable std::map<std::pair<std::string, float>, Sized> fonts_;
   mutable std::map<LabelKey, Label> labels_;
   mutable Work work_;

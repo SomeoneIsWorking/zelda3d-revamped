@@ -44,7 +44,7 @@ number = 4
 id = "oot3d.stones"
 title = "Three for the Door"
 text = "Hold the Kokiri's Emerald, the Goron's Ruby and the Zora's Sapphire."
-art = "ITEM_SONG_TIME"
+art = "key"
 points = 25
 kind = "story"
 when = [
@@ -162,7 +162,7 @@ number = 14
 id = "oot3d.eponas-song"
 title = "Friend of the Ranch"
 text = "Learn Epona's Song."
-art = "ITEM_SONG_EPONA"
+art = "ITEM_MILK_BOTTLE"
 points = 5
 when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_SONG_EPONA" }]
 
@@ -171,7 +171,7 @@ number = 15
 id = "oot3d.sarias-song"
 title = "Stuck in Your Head"
 text = "Learn Saria's Song."
-art = "ITEM_SONG_SARIA"
+art = "ITEM_OCARINA_FAIRY"
 points = 5
 when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_SONG_SARIA" }]
 
@@ -180,7 +180,7 @@ number = 16
 id = "oot3d.suns-song"
 title = "Ten Seconds to Midnight"
 text = "Learn the Sun's Song."
-art = "ITEM_SONG_SUN"
+art = "ITEM_POE"
 points = 5
 when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_SONG_SUN" }]
 
@@ -189,7 +189,7 @@ number = 17
 id = "oot3d.song-of-storms"
 title = "Round and Round"
 text = "Learn the Song of Storms."
-art = "ITEM_SONG_STORMS"
+art = "ITEM_BEAN"
 points = 5
 when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_SONG_STORMS" }]
 

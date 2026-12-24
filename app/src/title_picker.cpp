@@ -86,10 +86,10 @@ struct Held {
 
 TitlePicker::TitlePicker(const MenuCanvas &canvas, GameWindow &window, PadInput &pad,
                          const GameLibrary &library, std::vector<GameOptions> &options,
-                         SetInstall &install, AppUpdate *update)
+                         SetInstall &install, const Extra &extra)
     : canvas_(canvas), renderer_(canvas.renderer()), font_(canvas.font()), window_(window),
-      pad_(pad), library_(library), options_(options), install_(install), update_(update),
-      sides_(library.games().size()) {
+      pad_(pad), library_(library), options_(options), install_(install), update_(extra.update),
+      achievements_(extra.achievements), sides_(library.games().size()) {
   if (sides_.empty() || sides_.size() > 2) {
     throw std::runtime_error("the title picker shows one or two games, not " +
                              std::to_string(sides_.size()));
@@ -227,7 +227,12 @@ std::optional<TitlePicker::Picked> TitlePicker::run() {
       meter.reset();
       OptionsMenu menu(
           canvas_, window_, pad_, options_[selected_], library_.games()[selected_].title,
-          library_.games()[selected_].setup.menuFont, {.folders = true, .update = update_});
+          library_.games()[selected_].setup.menuFont,
+          {.folders = true,
+           .update = update_,
+           .achievements = achievements_ != nullptr
+                               ? achievements_->named(library_.games()[selected_].setup.name)
+                               : nullptr});
       const OptionsMenu::Left left = menu.run();
       if (left == OptionsMenu::Left::ForFolders) {
         return Picked{};

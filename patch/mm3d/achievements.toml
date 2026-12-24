@@ -350,7 +350,7 @@ number = 134
 id = "mm3d.masks"
 title = "A Face for Everyone"
 text = "Hold all twenty masks that do not change your form."
-art = 49
+art = "ITEM_MASK_KEATON"
 points = 50
 when = [
   { at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_POSTMAN"], bytes = 1, equals = "ITEM_MASK_POSTMAN" },

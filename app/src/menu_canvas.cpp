@@ -134,6 +134,9 @@ MenuCanvas::~MenuCanvas() {
   for (const auto &[name, made] : art_) {
     SDL_DestroyTexture(made.texture);
   }
+  for (const auto &[file, made] : pictures_) {
+    SDL_DestroyTexture(made.texture);
+  }
   for (const auto &[style, texture] : boxes_) {
     SDL_DestroyTexture(texture);
   }
@@ -335,6 +338,29 @@ SDL_Texture *MenuCanvas::art(std::string_view set, std::string_view name, int wi
   }
   art_[key] = {texture, height};
   return texture;
+}
+
+void MenuCanvas::picture(const std::filesystem::path &file, const SDL_FRect &box,
+                         float share) const {
+  const int height = std::max(static_cast<int>(std::lround(box.h)), 1);
+  auto &[texture, made] = pictures_[file];
+  if (made != height) {
+    SDL_DestroyTexture(texture);
+    SDL_Surface *surface = loadPicture(file, 0, height);
+    texture = surface != nullptr ? SDL_CreateTextureFromSurface(renderer_, surface) : nullptr;
+    made = height;
+    SDL_DestroySurface(surface);
+  }
+  if (texture == nullptr) {
+    return;
+  }
+  const auto wide = static_cast<float>(texture->w);
+  const auto high = static_cast<float>(texture->h);
+  const SDL_FRect at{std::round(box.x + (box.w - wide) / 2.0F),
+                     std::round(box.y + (box.h - high) / 2.0F), wide, high};
+  SDL_SetTextureAlphaModFloat(texture, share);
+  SDL_RenderTexture(renderer_, texture, nullptr, &at);
+  ++work_.draws;
 }
 
 float MenuCanvas::prompt(const Prompt &by, HostDevice device, SDL_FPoint at, float tall,

@@ -75,4 +75,7 @@ for skill marked bonus, so they do not stand in the way of mastering. Master Que
 - **Step 4 done, 2026-12-24.** 45 for Ocarina of Time 3D (670 points), 47 for Majora's Mask 3D (680), every one seen
   false, true, loaded and told. The endings' are earned by the game's own ending scene, started as the last boss
   starts it. With every condition written true, the menus' pages show the items the conditions name.
-- None has been earned by playing to it.
+- **Step 5 done, 2026-12-24.** The page is in the options' System category (`inputtest achievements` on the picker for
+  both games, `achievements-mm3d` over a game). It showed six whose icon the games keep wholly transparent (the songs'
+  among them): they have other art now, and the achievement test asks that a picture shows something.
+- Left: a run under openSU, a run under RecompLauncher, and its website's list. None has been earned by playing to it.

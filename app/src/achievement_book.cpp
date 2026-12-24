@@ -90,6 +90,15 @@ const AchievementBook::Game *AchievementBook::game(const std::filesystem::path &
   return found != games_.end() ? &found->second : nullptr;
 }
 
+const AchievementBook::Game *AchievementBook::named(const std::string &name) const {
+  for (const auto &[set, game] : games_) {
+    if (game.name == name) {
+      return &game;
+    }
+  }
+  return nullptr;
+}
+
 bool AchievementBook::keep(const Game &game, const Achievement &achievement, Earned earned) {
   Game *known = nullptr;
   for (auto &[set, one] : games_) {

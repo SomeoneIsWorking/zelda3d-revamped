@@ -8,12 +8,15 @@
 // and changes the row it is on already. Changes are saved as they are made. Display also holds a
 // Fullscreen row (game_window.hpp); with `folders`, System holds a row that leaves to change the
 // games and mods folders (folder_setup.hpp), and with `update` one that opens the app's own updates
-// (app_update.hpp): what is new, and A to install it. With `debug` (over a running game) a Debug
-// category follows: Warp opens a page of areas and each a page of its places, B going back a page;
-// a place, Refill, Time (left and right pick it, A sets it) and the state rows act with A and close
-// the menu, or say why the game refuses (debug_tools.hpp).
+// (app_update.hpp): what is new, and A to install it. With `achievements`, System opens their page:
+// each one's art and title, faded until it is earned, and what the selected one asks for. With
+// `debug` (over a running game) a Debug category follows: Warp opens a page of areas and each a
+// page of its places, B going back a page; a place, Refill, Time (left and right pick it, A sets
+// it) and the state rows act with A and close the menu, or say why the game refuses
+// (debug_tools.hpp).
 #pragma once
 
+#include "achievement_book.hpp"
 #include "menu_canvas.hpp"
 
 #include <cstddef>
@@ -36,6 +39,7 @@ public:
     bool folders = false;
     AppUpdate *update = nullptr;
     DebugTools *debug = nullptr;
+    const AchievementBook::Game *achievements = nullptr;
   };
   OptionsMenu(const MenuCanvas &canvas, GameWindow &window, const PadInput &pad,
               GameOptions &options, std::string title, std::string face, const Extra &extra);
@@ -56,6 +60,9 @@ private:
       Updates,
       Update,
       UpdateCheck,
+      // Opens the achievements' page, one of each to a row.
+      Achievements,
+      Achievement,
       Warp,
       Area,
       Place,
@@ -65,7 +72,8 @@ private:
       LoadState
     };
     Kind kind = Kind::Option;
-    // The option's index in GameOptions::items(); an area's in DebugTools::areas().
+    // The option's index in GameOptions::items(); an area's in DebugTools::areas(); an
+    // achievement's in its game's list.
     size_t option = 0;
     // A place's index in its area.
     size_t place = 0;
@@ -125,9 +133,12 @@ private:
   void draw();
   void drawTabs(const Screen &screen);
   void drawRows(const Screen &screen);
-  // The updates' page's text, from `top` down to `bottom`.
-  void drawUpdateText(const Screen &screen, float top, float bottom);
+  // Words over the paper's width, from `top` down to `bottom`.
+  void drawWords(const Screen &screen, const std::string &words, float top, float bottom);
   [[nodiscard]] bool onUpdates() const;
+  [[nodiscard]] bool onAchievements() const;
+  // What the player has of the row's one; null while it is locked.
+  [[nodiscard]] const Earned *earned(const Row &row) const;
   void drawRow(const Screen &screen, const Row &row, const SDL_FRect &box, bool selected);
   void drawFooter(const Screen &screen);
   enum class Align : uint8_t { Left, Middle, Right };
@@ -149,6 +160,7 @@ private:
   // The updates' row as it was logged last.
   std::string updateLine_;
   DebugTools *debug_;
+  const AchievementBook::Game *achievements_;
   std::vector<Page> pages_;
   // The Time row's choice in DebugTools::times().
   size_t time_ = 0;

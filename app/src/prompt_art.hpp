@@ -22,6 +22,9 @@ namespace z3d::app {
 [[nodiscard]] SDL_Surface *loadSetArt(const std::filesystem::path &assets, std::string_view set,
                                       std::string_view name, int width, int height);
 
+// A picture file (an item's icon) at a size; `width` 0 keeps its shape. Null as above.
+[[nodiscard]] SDL_Surface *loadPicture(const std::filesystem::path &file, int width, int height);
+
 // The sets (sets/<set>/<name>.svg): an Xbox pad's glyphs, and the key caps and mouse buttons.
 inline constexpr const char *kPadSet = "gamepad-xbox360";
 inline constexpr const char *kKeySet = "keyboard";

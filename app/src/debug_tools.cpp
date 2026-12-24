@@ -1,6 +1,7 @@
 #include "debug_tools.hpp"
 
 #include "emulator.hpp"
+#include "local_time.hpp"
 
 #include <lucent/json.h>
 #include <lucent/log.h>
@@ -56,16 +57,8 @@ std::filesystem::path sidecar(const std::filesystem::path &state) {
 }
 
 std::string now() {
-  const std::time_t time = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
-  std::tm local{};
-#ifdef _WIN32
-  localtime_s(&local, &time);
-#else
-  localtime_r(&time, &local);
-#endif
-  std::array<char, 32> out{};
-  const size_t written = std::strftime(out.data(), out.size(), "%m-%d %H:%M", &local);
-  return {out.data(), written};
+  return localTime(std::chrono::system_clock::to_time_t(std::chrono::system_clock::now()),
+                   "%m-%d %H:%M");
 }
 
 } // namespace

@@ -7,6 +7,7 @@
 // given (menu_canvas.hpp).
 #pragma once
 
+#include "achievement_book.hpp"
 #include "app_config.hpp"
 #include "game_library.hpp"
 #include "game_options.hpp"
@@ -32,11 +33,17 @@ class SetInstall;
 
 class TitlePicker {
 public:
-  // `update` is null when the app does not look for its new versions.
+  // What it shows beside the games, each where it is given.
+  struct Extra {
+    // None when the app does not look for its new versions.
+    AppUpdate *update = nullptr;
+    // What the games' options list.
+    const AchievementBook *achievements = nullptr;
+  };
   // `options` holds one entry per game of the library, in its order; the library has one or two.
   TitlePicker(const MenuCanvas &canvas, GameWindow &window, PadInput &pad,
               const GameLibrary &library, std::vector<GameOptions> &options, SetInstall &install,
-              AppUpdate *update = nullptr);
+              const Extra &extra);
   ~TitlePicker();
   TitlePicker(const TitlePicker &) = delete;
   TitlePicker &operator=(const TitlePicker &) = delete;
@@ -89,6 +96,7 @@ private:
   std::vector<GameOptions> &options_;
   SetInstall &install_;
   AppUpdate *update_;
+  const AchievementBook *achievements_;
   std::vector<Side> sides_;
   size_t selected_ = 0;
   uint64_t ticks_ = 0;

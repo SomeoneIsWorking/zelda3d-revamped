@@ -13,6 +13,8 @@ import json
 from dataclasses import replace
 from pathlib import Path
 
+from PIL import Image
+
 from z3dmods import games, input_test, steps, symbols
 from z3dmods.config import Config
 from z3dmods.game_set import GameSet
@@ -88,11 +90,17 @@ def _written(folder: Path) -> dict[str, bytes]:
     return {str(path.relative_to(folder)): path.read_bytes() for path in folder.rglob("*") if path.is_file()}
 
 
+def _shows(picture: Path) -> bool:
+    """Some of the game's icons are wholly transparent, a song's among them."""
+    with Image.open(picture) as image:
+        return image.convert("RGBA").getchannel("A").getbbox() is not None
+
+
 def _told(path: Path, table: dict) -> dict[str, int]:
     """openSU's file: when each one earned was, after checking that it lists every one as the list does."""
     listed = json.loads(path.read_text())["achievements"]
     _expect("openSU's file lists every one with its picture", [
-        (one["id"], one["title"], one["text"], one.get("secret", False), Path(one["picture"]).is_file()) for one in listed
+        (one["id"], one["title"], one["text"], one.get("secret", False), _shows(Path(one["picture"]))) for one in listed
     ] == [(one["id"], one["title"], one["text"], one.get("secret", False), True) for one in table["list"]])
     return {one["id"]: one["unlocked"] for one in listed if "unlocked" in one}
 

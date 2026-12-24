@@ -281,16 +281,7 @@ HudSprite HudAtlas::image(const std::filesystem::path &file, int width, int heig
   if (const auto found = sprites_.find(key); found != sprites_.end()) {
     return found->second;
   }
-  SDL_Surface *loaded = IMG_Load(lucent::text::utf8(file).c_str());
-  if (loaded != nullptr && width <= 0 && loaded->h > 0) {
-    width = std::max(
-        1, static_cast<int>(std::lround(static_cast<float>(loaded->w) * static_cast<float>(height) /
-                                        static_cast<float>(loaded->h))));
-  }
-  SDL_Surface *scaled =
-      loaded != nullptr ? SDL_ScaleSurface(loaded, width, height, SDL_SCALEMODE_LINEAR) : nullptr;
-  SDL_DestroySurface(loaded);
-  return place(key, scaled);
+  return place(key, loadPicture(file, width, height));
 }
 
 void HudAtlas::requireSvg(const std::string &set, const std::string &name) const {

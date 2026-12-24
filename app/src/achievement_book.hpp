@@ -61,6 +61,8 @@ public:
 
   // The game of that set; none when it has no achievements.
   [[nodiscard]] const Game *game(const std::filesystem::path &set) const;
+  // The game of that name (setup::kGames), as above.
+  [[nodiscard]] const Game *named(const std::string &name) const;
   // Keeps one earned; true when it was not earned in play before. One had earlier can still be
   // earned, and a casual one without the Debug menu.
   bool keep(const Game &game, const Achievement &achievement, Earned earned);

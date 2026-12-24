@@ -378,6 +378,9 @@ resolves its conditions into the manifest's "achievements". `Achievements` reads
   without it, every call does nothing. `z3dmods achievements <out>` writes the list it takes, both games in one, since
   its catalogue has one entry for the app. Its `number`s never change and are never used again.
 
+The options' System category holds their page, on the picker and over a game: each one's art and title, faded until it
+is earned, when it was earned, and what the selected one asks for. Left and right go six rows on.
+
 An ending's own are read from its scene and cutscene (`PlayState.sceneNum` with the save context's cutscene or scene
 layer), since neither game saves after it.
 

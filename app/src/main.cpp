@@ -167,7 +167,8 @@ void play(const AppConfig &config, GameWindow &window, PadInput &pad, Emulator &
         KeyboardScreen(canvas, window, pad, *keyboard).run();
       } else {
         const GameSetup before = options.setup();
-        (void)OptionsMenu(canvas, window, pad, options, title, game.menuFont, {.debug = &debug})
+        (void)OptionsMenu(canvas, window, pad, options, title, game.menuFont,
+                          {.debug = &debug, .achievements = book.game(manifest.parent_path())})
             .run();
         // After a loaded state too: a state carries the options block of the run that made it.
         options.apply(emulator, pad);
@@ -258,7 +259,7 @@ int straight(const AppConfig &config, PadInput &pad) {
   std::vector<GameOptions> options = loadAll(config, library, install);
   if (install.wanted(game->setup)) {
     const MenuCanvas canvas(window, config);
-    if (!TitlePicker(canvas, window, pad, library, options, install).setUp(index)) {
+    if (!TitlePicker(canvas, window, pad, library, options, install, {}).setUp(index)) {
       return 0;
     }
     options[index] = loadOptions(config, game->setup);
@@ -292,7 +293,7 @@ int picker(const AppConfig &config, PadInput &pad) {
     {
       const MenuCanvas canvas(window, config);
       TitlePicker picker(canvas, window, pad, library, options, install,
-                         update ? &*update : nullptr);
+                         {.update = update ? &*update : nullptr, .achievements = &book});
       picked = picker.run();
     }
     if (!picked) {

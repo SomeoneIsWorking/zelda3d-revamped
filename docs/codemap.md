@@ -93,6 +93,7 @@
   - `debug_tools`: the options' Debug category over a running game: the warp's places and times from the manifest asked of the patch through the link block, and one saved emulator state a game.
   - `achievements`: a running game watched for its achievements every frame: earned when their conditions turn true in play.
   - `achievement_book`: the games' lists (`patch/<game>/achievements.toml`), what the player has earned of them, and openSU's file.
+  - `local_time`: a moment in the player's time zone as the menus write it.
   - `recomp_launcher`: RecompLauncher told of each one earned, through its own library (RecompAchievements).
   - `guest_value`: values in the game's memory and conditions on them, as the manifest's tables name them; the HUD and the achievements read through it.
   - `title_picker`: the in-window title picker, an item for each game side by side (menu canvas), pad and click.

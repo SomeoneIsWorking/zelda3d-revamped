@@ -1679,6 +1679,72 @@ def _options_oot3d(session: Session, pad: Gamepad) -> None:
     session.expect("frame interpolation on")
 
 
+# What the achievement scenarios' player has of each game: earned on two days, with the Debug menu, had earlier.
+ACHIEVED = (1766500000, 1766600000, -1, 0)
+
+
+def _achieved(cfg: Config, user: Path, _out: Path) -> None:
+    """Each game's first achievements earned as ACHIEVED says, where the app keeps them
+    (app/src/achievement_book.hpp)."""
+    for game in ("oot3d", "mm3d"):
+        first = games.layout(cfg.repo, game).achievements["list"][:len(ACHIEVED)]
+        kept = user / "achievements" / f"{game}.json"
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        kept.write_text(json.dumps({"earned": [
+            {"id": one["id"], "at": abs(at), "casual": at < 0} for one, at in zip(first, ACHIEVED, strict=True)]}))
+
+
+def _achievement_page(session: Session, game: str) -> None:
+    """From the open options: the achievements' page, its first rows, one further down and the last."""
+    def menu(way: str) -> None:
+        session.wait(0.2)
+        session.key("menu", way)
+
+    ids = [one["id"] for one in games.layout(config.REPO, game).achievements["list"]]
+    option_category(session, "achievements", menu)
+    session.wait(0.3)
+    session.shot(f"{game}-row")
+    menu("a")
+    session.expect("options: page Achievements:", 5)
+    session.expect(f"options: row achievement:{ids[0]}", 5)
+    session.wait(0.3)
+    session.shot(f"{game}-first")
+    menu("right")
+    session.expect(f"options: row achievement:{ids[6]}", 5)
+    session.wait(0.3)
+    session.shot(f"{game}-further")
+    menu("left")
+    session.expect(f"options: row achievement:{ids[0]}", 5)
+    menu("up")
+    session.expect(f"options: row achievement:{ids[-1]}", 5)
+    session.wait(0.3)
+    session.shot(f"{game}-last")
+    menu("b")
+    session.expect("options: page closed", 5)
+    menu("b")
+
+
+def _achievements(session: Session, pad: Gamepad) -> None:
+    """The picker's options for each game: the achievements' page lists that game's."""
+    for _ in range(2):
+        game = "oot3d" if "Ocarina" in session.expect("picker: on ") else "mm3d"
+        session.wait(PICKER_LOADED)
+        session.key("menu", "x")
+        _achievement_page(session, game)
+        session.expect("picker: on ")
+        session.wait(0.3)
+        session.key("menu", "right" if game == "oot3d" else "left")
+
+
+def _achievements_mm3d(session: Session, pad: Gamepad) -> None:
+    """MM3D in play: Esc's options hold the achievements' page."""
+    _mm3d_file_1(session)
+    session.key("window", "settings")
+    session.expect("options: open for", 10)
+    _achievement_page(session, "mm3d")
+    session.expect("options: closed", 5)
+
+
 # Direct launches of one game, and the installed shortcut's picker.
 # The interpolation scenarios turn the camera through this many of the app's pacing reports
 # (app/src/player.hpp, kPacingReport), wholly in play.
@@ -2474,6 +2540,7 @@ DIRECT = {"display-gone": _display_gone, "display-gone-mm3d": _display_gone, "di
           "aim-stick-mm3d": lambda session, pad: _aim_stick(session, pad, "mm3d", _mm3d_file_1),
           "report": _report,
           "settings": _settings,
+          "achievements-mm3d": _achievements_mm3d,
           "file-fade": _file_fade,
           "pause-wide": _pause_wide,
           "menus-keys": _menus_keys,
@@ -2487,7 +2554,7 @@ DIRECT = {"display-gone": _display_gone, "display-gone-mm3d": _display_gone, "di
           "interp-scenes-mm3d": lambda session, pad: _interp_scenes(session, pad, _mm3d_file_1,
                                                                     "mm3d-clock-town.json")}
 # The game a direct scenario launches, when it is not the scenario's name.
-DIRECT_GAME = {"display-gone": "oot3d", "display-gone-mm3d": "mm3d", "display-gone-wayland": "oot3d", "hum": "oot3d", "hum-mm3d": "mm3d", "options-mm3d": "mm3d", "name-mm3d": "mm3d", "hotswap": "mm3d", "slots": "oot3d", "slots-small": "oot3d", "slots-mm3d": "mm3d", "slots-mm3d-small": "mm3d",
+DIRECT_GAME = {"achievements-mm3d": "mm3d", "display-gone": "oot3d", "display-gone-mm3d": "mm3d", "display-gone-wayland": "oot3d", "hum": "oot3d", "hum-mm3d": "mm3d", "options-mm3d": "mm3d", "name-mm3d": "mm3d", "hotswap": "mm3d", "slots": "oot3d", "slots-small": "oot3d", "slots-mm3d": "mm3d", "slots-mm3d-small": "mm3d",
                "aim": "oot3d", "view-hold": "oot3d", "shield-key": "oot3d", "aim-mm3d": "mm3d", "verbs-mm3d": "mm3d", "map-first-mm3d": "mm3d", "gaps": "oot3d", "notebook-mm3d": "mm3d", "map-zoom-mm3d": "mm3d", "masks-mm3d": "mm3d",
                "autosave-mm3d": "mm3d", "camera": "oot3d", "camera-mm3d": "mm3d", "aim-fast": "oot3d",
                "camera-fast": "oot3d", "camera-mq": "oot3d", "fire": "oot3d", "fire-mm3d": "mm3d", "bubble-mm3d": "mm3d", "fins-mm3d": "mm3d",
@@ -2497,7 +2564,7 @@ DIRECT_GAME = {"display-gone": "oot3d", "display-gone-mm3d": "mm3d", "display-go
 # The direct scenarios that record every present into presents/ (app --record).
 # Scenarios that judge states by log lines and shots alone, not by how far the game ran in a time:
 # the app runs them as fast as it can.
-UNPACED = ("report", "settings", "options", "options-oot3d", "menu-pad", "picker", "setup", "setup-archive",
+UNPACED = ("achievements", "achievements-mm3d", "report", "settings", "options", "options-oot3d", "menu-pad", "picker", "setup", "setup-archive",
            "setup-different-mod", "setup-missing-mod", "setup-wrong-dump", "first-run", "hotswap",
            "oot3d", "mm3d", "pause-wide", "menus-keys", "menus-mm3d", "menus-old-mm3d",
            "notebook-mm3d")
@@ -2511,7 +2578,9 @@ SIZES = {"slots-small": SMALL, "slots-mm3d-small": SMALL}
 OPTIONS = {"pause-wide": ("menu_layout=0",), "menus-old-mm3d": ("menu_layout=0",),
            "hum": ("ocarina_microphone=1",), "hum-mm3d": ("ocarina_microphone=1",)}
 # What a scenario puts in its user folder before the app starts.
-PREPARE = {"hum": _hummed(_oot3d_slots_file), "hum-mm3d": _hummed(_mm3d_slots_file), "slots": _oot3d_slots_file, "menus-keys": _oot3d_slots_file,
+PREPARE = {"achievements": _achieved,
+           "achievements-mm3d": lambda cfg, user, out: (_mm3d_slots_file(cfg, user, out), _achieved(cfg, user, out)),
+           "hum": _hummed(_oot3d_slots_file), "hum-mm3d": _hummed(_mm3d_slots_file), "slots": _oot3d_slots_file, "menus-keys": _oot3d_slots_file,
            "menus-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, notebook=True,
                                                                  maps=True),
            "menus-old-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, maps=True),
@@ -2541,7 +2610,7 @@ PREPARE = {"hum": _hummed(_oot3d_slots_file), "hum-mm3d": _hummed(_mm3d_slots_fi
            "setup-wrong-dump": _without_set, "setup-missing-mod": _without_set, "setup-different-mod": _without_set,
            "setup-archive": _without_archive_set}
 # Scenarios on the picker as `z3dmods play` starts it, on the test's own user folder.
-PICKER = {"menu-pad": _menu_pad, "stage": _stage, "held-pad": _held_pad, "setup": _setup, "setup-wrong-dump": _setup_refused, "setup-missing-mod": _setup_download,
+PICKER = {"achievements": _achievements, "menu-pad": _menu_pad, "stage": _stage, "held-pad": _held_pad, "setup": _setup, "setup-wrong-dump": _setup_refused, "setup-missing-mod": _setup_download,
           "setup-different-mod": _setup_download, "setup-archive": _setup_archive}
 # The player's files a picker scenario runs on, when they are not the config's.
 FILES = {"setup-wrong-dump": _wrong_dump, "setup-missing-mod": _missing_mod, "setup-different-mod": _different_mod,

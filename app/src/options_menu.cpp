@@ -4,6 +4,7 @@
 #include "debug_tools.hpp"
 #include "game_options.hpp"
 #include "game_window.hpp"
+#include "local_time.hpp"
 #include "pad_input.hpp"
 
 #include <SDL3/SDL.h>
@@ -30,6 +31,18 @@ constexpr const char *kUpdates = "Updates";
 constexpr const char *kUpdateWait = "Wait";
 // Between the updates' rows and the text under them.
 constexpr float kUpdateGap = 3.0F;
+constexpr const char *kAchievements = "Achievements";
+constexpr const char *kSecret = "Secret";
+constexpr const char *kSecretText = "It is told once you have earned it.";
+// What the selected one asks for, above the footer: two lines.
+constexpr float kAskHeight = 26.0F;
+constexpr float kIconSize = 13.0F;
+constexpr float kIconCell = 15.0F;
+constexpr float kIconRoom = 22.0F;
+// The art of one not earned yet.
+constexpr float kLockedShare = 0.3F;
+// Left and right move this many rows.
+constexpr size_t kAchievementStride = 6;
 constexpr const char *kFullscreen = "Fullscreen";
 constexpr const char *kFullscreenRow = "fullscreen";
 constexpr const char *kDisplay = "Display";
@@ -115,7 +128,8 @@ OptionsMenu::OptionsMenu(const MenuCanvas &canvas, GameWindow &window, const Pad
                          GameOptions &options, std::string title, std::string face,
                          const Extra &extra)
     : canvas_(canvas), renderer_(canvas.renderer()), window_(window), pad_(pad), options_(options),
-      title_(std::move(title)), face_(std::move(face)), update_(extra.update), debug_(extra.debug) {
+      title_(std::move(title)), face_(std::move(face)), update_(extra.update), debug_(extra.debug),
+      achievements_(extra.achievements) {
   const auto add = [this](std::string_view name, Row row, const std::string &group = {}) {
     auto found = std::ranges::find(categories_, name, &Category::name);
     if (found == categories_.end()) {
@@ -143,6 +157,9 @@ OptionsMenu::OptionsMenu(const MenuCanvas &canvas, GameWindow &window, const Pad
     }
   }
   add(kDisplay, {Row::Kind::Fullscreen, 0}, kPicture);
+  if (achievements_ != nullptr) {
+    add(kSystem, {Row::Kind::Achievements});
+  }
   if (extra.folders) {
     add(kSystem, {Row::Kind::Folders, 0});
   }
@@ -197,6 +214,10 @@ std::string OptionsMenu::rowId(const Row &row) const {
     return "update";
   case Row::Kind::UpdateCheck:
     return "update_check";
+  case Row::Kind::Achievements:
+    return "achievements";
+  case Row::Kind::Achievement:
+    return "achievement:" + achievements_->list[row.option].id;
   case Row::Kind::Warp:
     return "warp";
   case Row::Kind::Area:
@@ -237,6 +258,23 @@ std::pair<std::string, std::string> OptionsMenu::rowText(const Row &row) const {
   }
   case Row::Kind::UpdateCheck:
     return {"Look for new versions by itself", update_->automatic() ? "On" : "Off"};
+  case Row::Kind::Achievements: {
+    const auto have = std::ranges::count_if(achievements_->list, [this](const Achievement &one) {
+      return achievements_->earned.contains(one.id);
+    });
+    return {kAchievements,
+            std::to_string(have) + " of " + std::to_string(achievements_->list.size())};
+  }
+  case Row::Kind::Achievement: {
+    const Achievement &one = achievements_->list[row.option];
+    const Earned *const have = earned(row);
+    if (have == nullptr) {
+      return {one.secret ? kSecret : one.title, {}};
+    }
+    return {one.title, have->at == 0  ? "Had earlier"
+                       : have->casual ? "With the Debug menu"
+                                      : localTime(static_cast<std::time_t>(have->at), "%Y-%m-%d")};
+  }
   case Row::Kind::Warp:
     return {"Warp", {}};
   case Row::Kind::Area: {
@@ -261,9 +299,12 @@ std::string OptionsMenu::changeWord() const {
   switch (row().kind) {
   case Row::Kind::Group:
   case Row::Kind::Updates:
+  case Row::Kind::Achievements:
   case Row::Kind::Warp:
   case Row::Kind::Area:
     return kOpen;
+  case Row::Kind::Achievement:
+    return {};
   case Row::Kind::Update: {
     // Nothing to do while it works.
     const std::string action = update_->shown().action;
@@ -354,11 +395,21 @@ bool OptionsMenu::act() {
   case Row::Kind::Updates:
     openPage(kUpdates, {{Row::Kind::Update}, {Row::Kind::UpdateCheck}});
     return false;
+  case Row::Kind::Achievements: {
+    std::vector<Row> all;
+    all.reserve(achievements_->list.size());
+    for (size_t i = 0; i < achievements_->list.size(); ++i) {
+      all.push_back({Row::Kind::Achievement, i});
+    }
+    openPage(kAchievements, std::move(all));
+    return false;
+  }
   case Row::Kind::Option:
   case Row::Kind::Fullscreen:
   case Row::Kind::Folders:
   case Row::Kind::Update:
   case Row::Kind::UpdateCheck:
+  case Row::Kind::Achievement:
     return false;
   }
   status_ = done ? std::string() : "Not now: " + std::string(DebugTools::refusal(debug_->state()));
@@ -391,7 +442,8 @@ bool OptionsMenu::steps(const Row &row) const {
 
 bool OptionsMenu::opens(const Row &row) {
   return row.kind == Row::Kind::Group || row.kind == Row::Kind::Updates ||
-         row.kind == Row::Kind::Warp || row.kind == Row::Kind::Area;
+         row.kind == Row::Kind::Achievements || row.kind == Row::Kind::Warp ||
+         row.kind == Row::Kind::Area;
 }
 
 OptionsMenu::Did OptionsMenu::press() {
@@ -400,6 +452,9 @@ OptionsMenu::Did OptionsMenu::press() {
   }
   if (row().kind == Row::Kind::Update) {
     update_->act();
+    return Did::Stay;
+  }
+  if (row().kind == Row::Kind::Achievement) {
     return Did::Stay;
   }
   // Debug's rows act on A; the Time row's choice is stepped by left and right alone.
@@ -447,6 +502,10 @@ void OptionsMenu::step(int direction) {
   case Row::Kind::Fullscreen:
     window_.setFullscreen(!window_.fullscreen());
     return;
+  case Row::Kind::Achievement:
+    select(direction < 0 ? selected_ - std::min(selected_, kAchievementStride)
+                         : std::min(selected_ + kAchievementStride, rows().size() - 1));
+    return;
   case Row::Kind::Time: {
     const size_t count = debug_->times().size();
     time_ = (time_ + count + (direction < 0 ? count - 1 : 1)) % count;
@@ -455,6 +514,7 @@ void OptionsMenu::step(int direction) {
   }
   case Row::Kind::Group:
   case Row::Kind::Updates:
+  case Row::Kind::Achievements:
   case Row::Kind::Warp:
   case Row::Kind::Area:
     if (direction > 0) {
@@ -623,7 +683,23 @@ void OptionsMenu::drawRow(const Screen &screen, const Row &row, const SDL_FRect 
   canvas_.box(pixels, {kRowRadius * s, kCellFill, kCellEdge, selected ? 0.0F : std::max(s, 1.0F)});
   const auto [label, value] = rowText(row);
   const float middle = box.y + box.h / 2.0F;
-  text(screen, label, kRowText, {box.x + kRowPad, middle}, kInk, Align::Left);
+  float left = box.x + kRowPad;
+  const bool locked = row.kind == Row::Kind::Achievement && earned(row) == nullptr;
+  if (row.kind == Row::Kind::Achievement) {
+    const Achievement &one = achievements_->list[row.option];
+    // On the ink: some of the art is white.
+    const SDL_FRect cell{left * s, (middle - kIconCell / 2.0F) * s, kIconCell * s, kIconCell * s};
+    canvas_.box(cell, {kRowRadius * s, kInk, kInk, 0.0F});
+    if (!locked || !one.secret) {
+      const float inset = (kIconCell - kIconSize) / 2.0F * s;
+      canvas_.picture(
+          achievements_->icons / (one.art + ".png"),
+          {cell.x + inset, cell.y + inset, cell.w - 2.0F * inset, cell.h - 2.0F * inset},
+          locked ? kLockedShare : 1.0F);
+    }
+    left += kIconRoom;
+  }
+  text(screen, label, kRowText, {left, middle}, locked && !selected ? kDim : kInk, Align::Left);
   float right = box.x + box.w - kRowPad;
   // The arrows' room is kept on every row, so a choice stays put as the cursor comes.
   const bool stepped = steps(row);
@@ -670,6 +746,12 @@ void OptionsMenu::drawRows(const Screen &screen) {
       text(screen, line, kPageText, {kRowInset, bottom + kStatusHeight / 2.0F}, kDim, Align::Left);
     }
   }
+  if (onAchievements()) {
+    bottom -= kAskHeight;
+    const Achievement &one = achievements_->list[row().option];
+    drawWords(screen, one.secret && earned(row()) == nullptr ? kSecretText : one.text,
+              bottom + kUpdateGap, bottom + kAskHeight);
+  }
   // The rows that fit; the list scrolls to keep the selected one among them.
   const auto shown =
       std::max<size_t>(static_cast<size_t>((bottom - top + kRowPitch - kRowHeight) / kRowPitch), 1);
@@ -686,7 +768,7 @@ void OptionsMenu::drawRows(const Screen &screen) {
     y += kRowPitch;
   }
   if (onUpdates()) {
-    drawUpdateText(screen, y + kUpdateGap, bottom);
+    drawWords(screen, update_->shown().text, y + kUpdateGap, bottom);
   }
   if (last - first_ < rows.size()) {
     const float s = screen.scale;
@@ -706,8 +788,17 @@ bool OptionsMenu::onUpdates() const {
   return !pages_.empty() && rows().front().kind == Row::Kind::Update;
 }
 
-void OptionsMenu::drawUpdateText(const Screen &screen, float top, float bottom) {
-  const std::string words = update_->shown().text;
+bool OptionsMenu::onAchievements() const {
+  return row().kind == Row::Kind::Achievement;
+}
+
+const Earned *OptionsMenu::earned(const Row &row) const {
+  const auto found = achievements_->earned.find(achievements_->list[row.option].id);
+  return found != achievements_->earned.end() ? &found->second : nullptr;
+}
+
+void OptionsMenu::drawWords(const Screen &screen, const std::string &words, float top,
+                            float bottom) {
   if (words.empty()) {
     return;
   }
@@ -729,10 +820,12 @@ void OptionsMenu::drawFooter(const Screen &screen) {
   if (pages_.empty()) {
     back.key = kSettingsKey;
   }
-  const std::array hints{
-      Hint{{PadInput::menuPrompt(&MenuPad::up), PadInput::menuPrompt(&MenuPad::down)}, kSelect},
-      Hint{{PadInput::menuPrompt(&MenuPad::a)}, changeWord()},
-      Hint{{back}, pages_.empty() ? kClose : kBack}};
+  std::vector<Hint> hints{
+      {{PadInput::menuPrompt(&MenuPad::up), PadInput::menuPrompt(&MenuPad::down)}, kSelect}};
+  if (const std::string word = changeWord(); !word.empty()) {
+    hints.push_back({{PadInput::menuPrompt(&MenuPad::a)}, word});
+  }
+  hints.push_back({{back}, pages_.empty() ? kClose : kBack});
   const float size = std::round(kFooterText * screen.scale);
   const float tall = std::round(size * MenuCanvas::kHintArtShare);
   canvas_.hintsFromRight(hints, pad_.lastDevice(),
