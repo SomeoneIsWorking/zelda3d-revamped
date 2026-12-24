@@ -78,6 +78,18 @@ ActorTrack::Counts ActorTrack::inputs(float t, std::vector<Core::SectionReplay::
   return counts;
 }
 
+std::optional<Moved> ActorTrack::player() const {
+  if (!addresses_.limbs) {
+    return std::nullopt;
+  }
+  const std::vector<uint32_t> found = pairedWithId(addresses_.limbs->id);
+  if (found.empty()) {
+    return std::nullopt;
+  }
+  return Moved{.from = previous_.at(found.front()).position,
+               .to = current_.at(found.front()).position};
+}
+
 std::vector<uint32_t> ActorTrack::pairedWithId(int16_t id) const {
   std::vector<uint32_t> out;
   for (const auto &[actor, to] : current_) {

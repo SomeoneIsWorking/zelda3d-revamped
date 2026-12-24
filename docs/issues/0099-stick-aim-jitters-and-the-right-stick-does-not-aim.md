@@ -6,7 +6,7 @@ symptom: "in first person or with an item aimed, the left stick turns the aim un
 state_items: S012
 tags: input,aim,interpolation
 created: 2026-12-22
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Aiming with a pad: the left stick jitters and the right stick does nothing
@@ -92,3 +92,21 @@ Both pass in the window (218 presents or more each; the view rests between two w
 its neighbours by itself).
 
 Not seen yet: the Mac with the fix; the hookshot, the boomerang and OoT3D's bow, which take the same way through the draw.
+
+## A smaller jitter is left (2026-12-25)
+
+Reported from the Mac with the fix above in (f93e5e0): the arm still jitters a little; it should stand still before the camera.
+
+**Cause.** Read from the harness's record of the fast turns (99 ticks, up to 38 degrees each): in the game's own frames the arm
+does stand still, the head 10.999 units before the eye and 6.300 over it in every one. The in-betweens did not keep that.
+Head, eye and arm run on an arc about the body as the look turns; the replay's draw turned the arm along it while the
+blended eye took a straight way between the ticks. The arm so stood up to 0.4 units nearer in every other present (0.08 in a turn of 15
+degrees a tick, 0.02 in one of 6), with about 5.5 units between it and the eye.
+
+**Fix.** While the draw runs the camera again (first person, an aimed item) the in-between's eye rides on the
+player: it turns with the look's yaw about where he stands and with its pitch about the joint the two ticks' eyes give (`blendCarried`,
+app/src/motion_blend.hpp).
+
+**Seen.** The same 99 turns through the new code: 0.001 units at most. Both games take the same way.
+
+Not seen yet: in the window, and on the Mac.

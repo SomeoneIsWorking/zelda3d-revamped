@@ -107,8 +107,10 @@ public:
   // a cut: no previous tick, another play state or camera, or a play state started again (its
   // frame count not one on from the previous tick's: a scene change, warp or respawn), or, where
   // the table names them, the door camera's step to the door's far side, a new cutscene shot or a
-  // cutscene camera group read.
-  [[nodiscard]] std::optional<std::vector<Core::SectionReplay::Input>> inputs(float t) const;
+  // cutscene camera group read. `player` is where he stood at the two ticks; the camera the draw
+  // runs again rides on his head, and so does its blend.
+  [[nodiscard]] std::optional<std::vector<Core::SectionReplay::Input>>
+  inputs(float t, const std::optional<Moved> &player) const;
 
 private:
   struct Sample {

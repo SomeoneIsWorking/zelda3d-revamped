@@ -100,6 +100,71 @@ using Vec3s = std::array<int16_t, 3>;
   return out;
 }
 
+// An eye and what it looks at.
+struct Look {
+  Vec3 eye{};
+  Vec3 at{};
+};
+
+// Where an actor stood at two ticks.
+struct Moved {
+  Vec3 from{};
+  Vec3 to{};
+};
+
+// The look of a head on a turning `body`: the body goes straight and turns by the look's yaw about
+// its own upright axis, and its upper part tips by the look's pitch about a joint of its own, so
+// the eye runs on an arc that all the body draws runs on too. A straight or orbiting eye would
+// leave the arc between the ticks, and what the body holds before the eye would jump on every
+// in-between.
+[[nodiscard]] inline Look blendCarried(const Look &from, const Look &to, const Moved &body,
+                                       float t) {
+  struct Turn {
+    float yaw;
+    float pitch;
+    float reach;
+    // The eye before the body, not yet turned by the yaw.
+    Vec3 eye;
+  };
+  const auto turnOf = [](const Look &look, const Vec3 &stand) {
+    const Vec3 way{look.at[0] - look.eye[0], look.at[1] - look.eye[1], look.at[2] - look.eye[2]};
+    const Vec3 off{look.eye[0] - stand[0], look.eye[1] - stand[1], look.eye[2] - stand[2]};
+    const float yaw = std::atan2(way[0], way[2]);
+    const float cosYaw = std::cos(yaw);
+    const float sinYaw = std::sin(yaw);
+    return Turn{
+        .yaw = yaw,
+        .pitch = std::atan2(-way[1], std::hypot(way[0], way[2])),
+        .reach = std::hypot(way[0], way[1], way[2]),
+        .eye = {cosYaw * off[0] - sinYaw * off[2], off[1], sinYaw * off[0] + cosYaw * off[2]}};
+  };
+  constexpr float kTurn = 6.2831853F;
+  const Turn a = turnOf(from, body.from);
+  const Turn b = turnOf(to, body.to);
+  const float yaw = a.yaw + std::remainder(b.yaw - a.yaw, kTurn) * t;
+  const float tip = b.pitch - a.pitch;
+  const float pitch = a.pitch + tip * t;
+  // The way along the arc the pitch turns the eye on: the chord's own, shorter and turned back.
+  const float half = std::sin(tip / 2.0F);
+  const float share = std::fabs(half) < 1e-5F ? t : std::sin(tip * t / 2.0F) / half;
+  const float back = (t - 1.0F) * tip / 2.0F;
+  const float up = b.eye[1] - a.eye[1];
+  const float ahead = b.eye[2] - a.eye[2];
+  const Vec3 eye{lerp(a.eye[0], b.eye[0], t),
+                 a.eye[1] + share * (std::cos(back) * up - std::sin(back) * ahead),
+                 a.eye[2] + share * (std::sin(back) * up + std::cos(back) * ahead)};
+  const Vec3 stand = lerp(body.from, body.to, t);
+  const float cosYaw = std::cos(yaw);
+  const float sinYaw = std::sin(yaw);
+  const float reach = lerp(a.reach, b.reach, t);
+  Look out;
+  out.eye = {stand[0] + cosYaw * eye[0] + sinYaw * eye[2], stand[1] + eye[1],
+             stand[2] - sinYaw * eye[0] + cosYaw * eye[2]};
+  out.at = {out.eye[0] + reach * std::cos(pitch) * sinYaw, out.eye[1] - reach * std::sin(pitch),
+            out.eye[2] + reach * std::cos(pitch) * cosYaw};
+  return out;
+}
+
 // A 3x4 matrix, rows of rotation with the translation last: the game's MTX34.
 using Mtx34 = std::array<float, 12>;
 
