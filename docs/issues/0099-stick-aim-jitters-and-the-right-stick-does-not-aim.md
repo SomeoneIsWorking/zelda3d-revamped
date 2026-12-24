@@ -88,4 +88,7 @@ the pitch turns, and turning up put the older one far enough before the eye to p
 and both at once in the window and compare every present with its two neighbours, no exceptions; on the
 recording from before the fix the comparison finds 48.
 
+Both pass in the window (218 presents or more each; the view rests between two ways, as the present it turns back at is unlike both
+its neighbours by itself).
+
 Not seen yet: the Mac with the fix; the hookshot, the boomerang and OoT3D's bow, which take the same way through the draw.

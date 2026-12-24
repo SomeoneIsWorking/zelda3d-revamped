@@ -12,10 +12,12 @@
 #include <array>
 #include <bit>
 #include <chrono>
+#include <format>
 #include <fstream>
 #include <functional>
 #include <memory>
 #include <span>
+#include <string>
 
 namespace z3d::app {
 namespace {
@@ -23,6 +25,8 @@ namespace {
 // The sound taken at a time: 10 ms.
 constexpr size_t kBlock = PitchTracker::kRate / PitchTracker::kFramesPerSecond;
 constexpr std::chrono::milliseconds kBlockTime{10};
+// How many of the last notes the log tells of when listening ends.
+constexpr size_t kNotesTold = 40;
 constexpr uint32_t kRows = 32;
 
 using Block = std::array<float, kBlock>;
@@ -203,7 +207,13 @@ void OcarinaListener::listen(const std::vector<OcarinaSong> &songs, uint32_t req
       }
     }
   }
-  lucent::info("ocarina", "not listening");
+  std::string notes;
+  const std::span<const HeardNote> all(ear.notes());
+  for (const HeardNote &note : all.last(std::min(all.size(), kNotesTold))) {
+    notes += std::format(" {:.1f}/{}", note.pitch, note.end - note.start + 1);
+  }
+  lucent::info("ocarina", "not listening; notes since the last song (pitch/hundredths):{}",
+               notes.empty() ? " none" : notes);
 }
 
 } // namespace z3d::app

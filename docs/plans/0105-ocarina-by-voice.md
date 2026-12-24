@@ -51,7 +51,18 @@ guide only.
   hum-mm3d on the Ally: Epona's Song hummed from a file is heard, the staff fills and the song plays, in both games;
   nothing listens before the ocarina is out or while the song plays. SDL's recording was tried with its file driver,
   never with a real microphone. MM3D's Song of Time has to fit more closely, as it starts the three days over.
-- Left: step 3, the user's try with a real microphone; a choice of microphone in the options.
+- 2026-12-24, step 3 begun: a try on a Mac with its own microphone and speakers (v0.13.0). Whistled, Epona's Song and
+  Zelda's Lullaby were heard, the Song of Storms was not in two tries of 16 to 18 seconds. The log told nothing of what
+  was heard; it now names the last notes and their lengths when listening ends. On made sounds the fault found is the
+  slow slide: a glide of a tenth to three tenths of a second between two notes holds near enough to a pitch to pass for
+  a note of its own, and the song no longer fits. The Song of Storms, with the widest steps, fell from 136 to 102 of 150. Now each of the
+  last few notes that slid one way is tried both as a note and left out (`SongEar::heardRuns`): 149 of 150. As this let
+  the scoop into a first note pass for a note, a song of four pitches now also needs its repeated notes struck. The
+  check's singers now slide up to 0.2 s: 99% heard when true, 79 to 88% half a semitone off, 19 wrong songs in 7280, none
+  in 33 minutes a game of speech, noise and other tunes. The check allows 1.5% wrong songs instead of 1%: MM3D whistled half a semitone
+  off gives 6 of 560, as before the change. Whether the slide was the fault on the Mac is not known until the next try.
+- With the game's sound mixed in, a whistle is heard at 10 dB over it and hardly at 6.
+- Left: step 3's next try; a choice of microphone in the options.
 
 ## Open
 

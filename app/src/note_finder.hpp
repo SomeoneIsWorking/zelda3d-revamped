@@ -13,6 +13,9 @@ struct HeardNote {
   // In frames, from the first frame ever added.
   int start = 0;
   int end = 0;
+  // How fast its pitch went one way, in semitones a frame: a slow slide between notes does, a note
+  // does not.
+  float slide = 0;
 };
 
 class NoteFinder {
@@ -37,6 +40,7 @@ private:
   void end();
   void begin();
   void take(const PitchFrame &frame);
+  [[nodiscard]] float slide() const;
 
   std::vector<HeardNote> notes_;
   HeardNote note_;

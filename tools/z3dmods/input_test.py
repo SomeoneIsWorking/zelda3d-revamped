@@ -2340,6 +2340,8 @@ def _aim_stick(session: Session, pad: Gamepad, game: str, file_1: Callable[[Sess
 FAST_AIM = ((0, -60, 8), (0, 60, 16), (0, -60, 8), (300, 0, 12), (-300, 0, 12), (200, -80, 8), (-200, 80, 14),
             (200, -80, 8), (500, 0, 8), (-500, 60, 8))
 FAST_AIM_EVERY = 0.033
+# The view rests between two ways: the present it turned back at would be unlike both its neighbours.
+FAST_AIM_REST = 0.2
 # The item and the arm that holds it, and how much further a present may be from both its
 # neighbours there than they are from each other, in levels of 255: the turning view stays under 7,
 # another arm is above 20.
@@ -2360,6 +2362,7 @@ def _aim_turns_fast(session: Session, file_1: Callable[[Session], None]) -> None
         for _ in range(moves):
             session.mouse(x, y)
             time.sleep(FAST_AIM_EVERY)
+        time.sleep(FAST_AIM_REST)
     shown = _presents(session)[first:-IN_WRITING]
     odd = picture_shift.odd_ones(shown, HELD_PART)
     with (session.out / "odd.txt").open("w") as kept:

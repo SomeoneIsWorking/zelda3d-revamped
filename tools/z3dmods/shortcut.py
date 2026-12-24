@@ -10,7 +10,7 @@ import tempfile
 import tomllib
 from pathlib import Path
 
-from z3dmods import config, play
+from z3dmods import config, glyphs, play
 from z3dmods.config import Config
 
 # The product's name as the player sees it in menus and launchers.
@@ -51,18 +51,14 @@ MAC_BUNDLE_ID = "io.github.someoneisworking.z3d"
 
 
 def _mac_icon(svg: Path, icns: Path) -> None:
-    """The app icon from the SVG: Quick Look draws it, sips scales each size, iconutil packs them."""
+    """The app icon from the SVG: librsvg draws each size, iconutil packs them."""
     with tempfile.TemporaryDirectory() as scratch:
-        drawn = Path(scratch)
-        subprocess.run(["qlmanage", "-t", "-s", "1024", "-o", str(drawn), str(svg)], check=True, capture_output=True)
-        png = drawn / f"{svg.name}.png"
-        iconset = drawn / "z3d.iconset"
+        iconset = Path(scratch) / "z3d.iconset"
         iconset.mkdir()
         for size in (16, 32, 128, 256, 512):
             for scale in (1, 2):
                 name = f"icon_{size}x{size}{'@2x' if scale == 2 else ''}.png"
-                subprocess.run(["sips", "-z", str(size * scale), str(size * scale), str(png), "--out",
-                                str(iconset / name)], check=True, capture_output=True)
+                glyphs.draw(svg, iconset / name, size * scale)
         subprocess.run(["iconutil", "-c", "icns", str(iconset), "-o", str(icns)], check=True)
 
 

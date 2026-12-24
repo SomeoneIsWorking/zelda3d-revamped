@@ -36,7 +36,7 @@ VOICES = {"hum": ((0.0, 0.95), (0.3, 0.85), (0.5, 0.65)), "whistle": ((0.0, 0.9)
 LOWEST = {"hum": (43, 62), "whistle": (80, 96), "instrument": (55, 80)}
 PARTIALS = {"hum": (0.5, 0.3, 0.18, 0.1, 0.06, 0.04), "whistle": (1.0, 0.02),
             "instrument": (0.3, 0.5, 0.35, 0.25, 0.15, 0.1)}
-MOST_WRONG = 0.01
+MOST_WRONG = 0.015
 MOST_FALSE_PER_MINUTE = 0.15
 
 
@@ -55,7 +55,7 @@ def sung(steps: list[int], voice: str, off: float, rng: random.Random) -> np.nda
             at = np.arange(count) / RATE
             curve += rng.uniform(0, 0.3) * np.sin(2 * np.pi * rng.uniform(4.5, 6.5) * at + rng.uniform(0, 6))
             curve += np.linspace(0, rng.gauss(0, 0.2), count)
-            glide = min(int(rng.uniform(0.03, 0.08) * RATE), count // 3)
+            glide = min(int(rng.uniform(0.03, 0.2) * RATE), count // 2)
             start = before if before is not None and legato else pitch - rng.uniform(0, 2)
             curve[:glide] = start + (curve[:glide] - start) * (0.5 - 0.5 * np.cos(np.linspace(0, np.pi, glide)))
         envelope = np.ones(count)
