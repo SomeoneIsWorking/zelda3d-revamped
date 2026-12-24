@@ -1,7 +1,7 @@
 ---
 id: 0107
 title: "The app finds and installs its own new versions"
-status: in-progress
+status: done
 created: 2026-12-24
 ---
 
@@ -43,4 +43,8 @@ Progress:
   request, found those functions instead of its own OpenSSL's. The core's symbols now carry a version (fork `531531f09`,
   `src/core_package/azahar_core.map`), which libcurl's do not match. The local update test asks over plain HTTP and
   cannot show this; `inputtest first-run-appimage` asks GitHub itself.
-- Not shown: a real Windows PC, the Mac. Step 6 is open.
+- 2026-12-24, v0.12.1 is public and signed. A copy that says it is 0.11.9 and holds the real keys (`z3dmods package
+  --test-version 0.11.9`) updated itself to it from the public page, on Linux and under Wine (`updatetest --live`), with
+  the player's files unchanged. v0.11.1 and earlier have no updater, so their players download it once by hand.
+- GitHub answers 60 questions an hour for a whole network without an account; past that the page says to try later.
+- Not shown: a real Windows PC, the Mac.
