@@ -85,6 +85,10 @@ UPDATE_KEY_BYTES = re.compile(UPDATE_KEY.pattern.encode())
 LICENSE_NAMES = ("license", "licence", "copying", "copyright", "notice")
 
 
+# The package that owns each file: dpkg knows some of /usr/lib's by the /lib they were installed to.
+OWNERS = 'for file; do real=$(readlink -f "$file"); dpkg -S "$real" 2>/dev/null || dpkg -S "${real#/usr}" || exit 1; done'
+
+
 def _run(*command: str) -> str:
     return subprocess.run(command, check=True, capture_output=True, text=True).stdout
 
@@ -110,8 +114,7 @@ def _libraries(cfg: Config, binary: Path, core: Path, out: Path, licenses: Path)
     build_container.run(cfg, ["cp", "-L", *linked, str(out)])
     build_container.run(cfg, ["cp", "-r", "/usr/local/share/licenses/.", str(licenses)])
     packaged = [path for path in linked if not path.startswith("/usr/local/")]
-    owners = build_container.output(cfg, ["sh", "-c", 'for file; do dpkg -S "$(readlink -f "$file")"; done', "sh",
-                                          *packaged])
+    owners = build_container.output(cfg, ["sh", "-c", OWNERS, "sh", *packaged])
     for owner in sorted({line.split(":")[0] for line in owners.splitlines()}):
         build_container.run(cfg, ["cp", f"/usr/share/doc/{owner}/copyright", str(licenses / "ubuntu" / owner)])
 
