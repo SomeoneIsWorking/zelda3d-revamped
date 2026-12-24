@@ -1,0 +1,49 @@
+# Ocarina of Time 3D's achievements (app/src/achievements.hpp, docs/plans/0109-achievements.md). `when` is on
+# the save, in the decomp's names, as in hud.toml; one is earned when all of it turns true in play. An id
+# never changes. `points` is 5, 10, 25 or 50; `kind` is story, win, missable or bonus, or left out.
+
+playing = [
+  { at = ["gSaveContext", "SaveContext.gameMode"], bytes = 4, equals = 0 },
+  { at = ["PlayState.sceneNum"], through = "gPlayState", bytes = 2 },
+]
+
+[[achievement]]
+id = "oot3d.kokiri-emerald"
+title = "A Tree's Last Gift"
+text = "Receive the Kokiri's Emerald."
+points = 10
+kind = "story"
+when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_KOKIRI_EMERALD" }]
+
+[[achievement]]
+id = "oot3d.stones"
+title = "Three for the Door"
+text = "Hold the Kokiri's Emerald, the Goron's Ruby and the Zora's Sapphire."
+points = 25
+kind = "story"
+when = [
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_KOKIRI_EMERALD" },
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_GORON_RUBY" },
+  { at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_ZORA_SAPPHIRE" },
+]
+
+[[achievement]]
+id = "oot3d.eponas-song"
+title = "Friend of the Ranch"
+text = "Learn Epona's Song."
+points = 5
+when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.questItems"], bytes = 4, bit = "QUEST_SONG_EPONA" }]
+
+[[achievement]]
+id = "oot3d.fourth-heart"
+title = "Room for One More"
+text = "Carry a fourth heart."
+points = 5
+when = [{ at = ["gSaveContext", "SaveContext.healthCapacity"], bytes = 2, least = 0x40 }]
+
+[[achievement]]
+id = "oot3d.skulltulas-10"
+title = "Ten Legs Fewer, Eight Times"
+text = "Collect 10 Gold Skulltula tokens."
+points = 10
+when = [{ at = ["gSaveContext", "SaveContext.inventory", "Inventory.gsTokens"], bytes = 2, least = 10 }]

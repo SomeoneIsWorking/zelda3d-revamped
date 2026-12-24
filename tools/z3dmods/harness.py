@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
 from typing import Self
 
@@ -30,13 +31,16 @@ class HarnessSession:
     def __init__(self, cfg: Config, game: GameSet, name: str, log: Path,
                  textures: bool | None = None, dump_textures: bool = False,
                  resolution: int = RESOLUTION, options: list[str] | None = None,
-                 language: str | None = None, host: str | None = None) -> None:
+                 language: str | None = None, host: str | None = None,
+                 prepare: Callable[[Path], None] | None = None) -> None:
         self._cfg = cfg
         self._host = harness_host.host(cfg, host)
         # <id>=<value> choices the game boots with (docs/app.md "Options").
         self._options = options or []
         # The system language the game boots in (system_config.LANGUAGES), else the player's.
         self._language = language
+        # Given the run's fresh user folder before the app starts.
+        self._prepare = prepare
         self._resolution = resolution
         self._game = game
         self._textures = textures
@@ -55,6 +59,8 @@ class HarnessSession:
         app.seed_user(self._cfg, self._user, fresh=True)
         if self._language:
             system_config.set_language(self._user / "Azahar", self._language)
+        if self._prepare:
+            self._prepare(self._user)
         self._host.prepare(self._cfg, self._game, self._user, self._textures)
         args = app.launch_args(self._cfg, self._game, self._user, self._resolution, self._textures,
                                self._host.place) + ["--hidden"]

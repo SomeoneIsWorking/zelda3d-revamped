@@ -6,6 +6,7 @@
 
 #include "emulator.hpp"
 #include "game_options.hpp"
+#include "guest_value.hpp"
 #include "hud_atlas.hpp"
 #include "pad_input.hpp"
 #include "game_screens.hpp"
@@ -42,31 +43,10 @@ public:
   Hud &operator=(Hud &&) = delete;
 
 private:
-  // A little-endian unsigned value in guest memory; `bytes` 0 is no value. With `pointer`, the
-  // address is an offset from what that guest pointer holds, or with `hop` from the pointer kept
-  // that far into what it holds (the player actor in the play state). A bit field is masked, then
-  // shifted down.
-  struct GuestValue {
-    uint32_t address = 0;
-    uint8_t bytes = 0;
-    uint32_t pointer = 0;
-    uint8_t shift = 0;
-    uint32_t mask = UINT32_MAX;
-    std::optional<uint32_t> hop = std::nullopt;
-  };
-
-  // Holds while the value reads `least` to `most`, or one of `among` where it names any.
-  struct Condition {
-    GuestValue value;
-    uint32_t least = 0;
-    uint32_t most = 0;
-    std::vector<uint32_t> among;
-  };
-
   // What the game's own B button holds in a minigame while `when` holds: the item it lends (the
   // one on B without it) and the count it shows, which reads `over` more than are left.
   struct Lent {
-    std::vector<Condition> when;
+    std::vector<GuestCondition> when;
     std::optional<uint32_t> item;
     GuestValue count;
     uint32_t over = 0;
@@ -74,7 +54,7 @@ private:
 
   // The game's art a prompt stands on while `when` holds.
   struct Look {
-    std::vector<Condition> when;
+    std::vector<GuestCondition> when;
     std::string art;
   };
 
@@ -86,7 +66,7 @@ private:
     ViewRect rect;
     GuestValue value;
     // Drawn only while all of these hold.
-    std::vector<Condition> when;
+    std::vector<GuestCondition> when;
     // Hearts: the health all hearts hold. Meter: what a full bar holds. Both unless `full` says.
     GuestValue capacity;
     // Hearts: the health in one heart, hearts in a row, and what all hold where the game fixes it
@@ -121,10 +101,10 @@ private:
     // Button: the game's number of the action it does now, while `labelWhen` holds; its word is the
     // game's art. The status of the button whose item `value` reads.
     GuestValue label;
-    std::vector<Condition> labelWhen;
+    std::vector<GuestCondition> labelWhen;
     GuestValue status;
     // Button: when the item `value` reads is the button's to show.
-    std::vector<Condition> valueWhen;
+    std::vector<GuestCondition> valueWhen;
     // Prompt: the chord's own glyph (a pad's button or the keyboard's wide cap), on its own; or a
     // pad glyph by name; or a verb's glyph at the corner of the game's icon for it, the first of
     // `looks` that holds, dim while `dim` reads nonzero.
@@ -163,7 +143,7 @@ private:
   [[nodiscard]] Face face(const Element &element, std::optional<size_t> slot) const;
   // Moves the chord's flip on by the frames shown since the last update.
   void turn();
-  [[nodiscard]] bool hold(const std::vector<Condition> &conditions) const;
+  [[nodiscard]] bool hold(const std::vector<GuestCondition> &conditions) const;
   // The minigame item lent now, for an element that reads the game's B item.
   [[nodiscard]] const Lent *lent(const Element &element) const;
   // The item `element` shows from the game's memory, `lend`'s where it names one.
@@ -196,7 +176,7 @@ private:
   std::optional<HudAtlas> atlas_;
   std::vector<Element> elements_;
   // A game without a table of its screens (game_screens.hpp) is in play while all of these hold.
-  std::vector<Condition> show_;
+  std::vector<GuestCondition> show_;
   // The game's array of counts and the index in it of each item that has one; the game's array
   // of button statuses, by the game's button index, and the value that dims an item.
   GuestValue ammo_;

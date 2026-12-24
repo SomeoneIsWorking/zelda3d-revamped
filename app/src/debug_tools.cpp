@@ -70,16 +70,15 @@ std::string now() {
 
 } // namespace
 
-DebugTools::DebugTools(Emulator &emulator, const std::filesystem::path &manifest,
-                       std::filesystem::path stateFile)
-    : emulator_(emulator), stateFile_(std::move(stateFile)) {
-  const std::optional<lucent::json::Value> document = readJson(manifest);
+DebugTools::DebugTools(Emulator &emulator, Files files)
+    : emulator_(emulator), stateFile_(std::move(files.state)) {
+  const std::optional<lucent::json::Value> document = readJson(files.manifest);
   if (!document) {
     return;
   }
   inputs_ = text(*document, "inputs");
   const lucent::json::Value *debug = document->find("debug");
-  std::optional<LinkFields> link = LinkFields::read(manifest);
+  std::optional<LinkFields> link = LinkFields::read(files.manifest);
   if (debug == nullptr || !link || !link->has("debug_ask")) {
     return;
   }
@@ -125,14 +124,16 @@ std::string_view DebugTools::refusal(DebugState state) {
 
 bool DebugTools::ask(DebugAsk what, uint16_t first, uint16_t second) {
   const DebugState now = state();
-  if (now != DebugState::Ready) {
+  if (now != DebugState::Ready || !link_) {
     lucent::info("menu", "debug: refused: {}", refusal(now));
     return false;
   }
-  const std::array<uint8_t, 4> values{static_cast<uint8_t>(first), static_cast<uint8_t>(first >> 8),
-                                      static_cast<uint8_t>(second),
-                                      static_cast<uint8_t>(second >> 8)};
+  const uint32_t both = first | static_cast<uint32_t>(second) << 16U;
+  const std::array<uint8_t, 4> values{static_cast<uint8_t>(both), static_cast<uint8_t>(both >> 8U),
+                                      static_cast<uint8_t>(both >> 16U),
+                                      static_cast<uint8_t>(both >> 24U)};
   const std::array<uint8_t, 1> kind{static_cast<uint8_t>(what)};
+  ++uses_;
   // The values first: the patch reads them once it sees the ask.
   return emulator_.write(link_->at("debug_value"), values) &&
          emulator_.write(link_->at("debug_ask"), kind);
@@ -210,6 +211,7 @@ bool DebugTools::loadState() {
     lucent::warn("menu", "debug: the core refused the state");
     return false;
   }
+  ++uses_;
   lucent::info("menu", "debug: state loaded");
   return true;
 }

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
@@ -50,6 +51,8 @@ class Layout:
     screen_outside: str | None = None
     # hud.toml as the app reads it (app/src/hud.hpp): elements with their guest addresses.
     hud: dict[str, object] | None = None
+    # achievements.toml as the app reads it (app/src/achievements.hpp).
+    achievements: dict[str, object] | None = None
     # aim.toml as the app reads it (app/src/mouse_aim.hpp): guest addresses and offsets.
     aim: dict[str, int] | None = None
     # interpolation.toml as the app reads it (app/src/frame_interpolation.hpp): the draw section.
@@ -95,6 +98,7 @@ def _oot3d(repo: Path, d: symbols.Decomp) -> Layout:
         respawn_entrance=symbols.offset(d, "RespawnData.entranceIndex"),
         respawn_room=symbols.offset(d, "RespawnData.roomIndex"),
         hud=_hud(repo, "oot3d", d),
+        achievements=_achievements(repo, "oot3d", d),
         aim=_aim(repo, "oot3d", d),
         interpolation=_interpolation(repo, "oot3d", d),
     )
@@ -138,14 +142,19 @@ def _defined(d: symbols.Decomp, value: object) -> object:
 def _resolved(d: symbols.Decomp, value: object) -> object:
     """hud.toml's `{ at = [...], through = "global" }` as `{ address, pointer }`, wherever it sits
     (`of = "player"`: an offset in the player actor, `pointer` the play state's and `hop` the actor's in it);
-    a `mask`, `shift`, the `equals` of a condition (one value or a list), or an `item` and
+    `differs` is an address too, one the value is not; a `bit` (a define's: that one is set); a `mask`, `shift`, the `equals` of a condition (one value or a list), or an `item` and
     `upgrade` may be one of the decomp's defines."""
     if isinstance(value, list):
         return [_resolved(d, entry) for entry in value]
     if not isinstance(value, dict):
         return value
     out = {key: _defined(d, entry) if key in DEFINED else _resolved(d, entry)
-           for key, entry in value.items() if key not in ("at", "through", "of")}
+           for key, entry in value.items() if key not in ("at", "through", "of", "differs")}
+    if "bit" in out:
+        shift = d.define(out.pop("bit"))
+        out |= {"mask": 1 << shift, "shift": shift, "equals": 1}
+    if "differs" in value:
+        out["differs"] = _guest_address(d, value["differs"])
     if "at" in value:
         out["address"] = _guest_address(d, value["at"])
     if "through" in value:
@@ -170,6 +179,23 @@ def _hud(repo: Path, game: str, d: symbols.Decomp) -> dict[str, object] | None:
     words = [system_config.LANGUAGES[language] for language in table["words"]["languages"]] if "words" in table else []
     return {"icons": HUD_ICONS, "words": words, "show": _resolved(d, table.get("show", [])),
             "elements": _resolved(d, table["element"])} | shared
+
+
+def _achievements(repo: Path, game: str, d: symbols.Decomp) -> dict[str, object]:
+    """achievements.toml as the app reads it, each entry checked."""
+    path = repo / "patch" / game / "achievements.toml"
+    table = tomllib.loads(path.read_text())
+    seen: set[str] = set()
+    for entry in table["achievement"]:
+        name = entry.get("id", "")
+        if not re.fullmatch(rf"{game}\.[a-z0-9-]+", name) or name in seen:
+            raise SystemExit(f"{path}: {name!r} is not an id of its own that begins with {game}.")
+        seen.add(name)
+        if not entry.get("title") or not entry.get("text") or not entry.get("when"):
+            raise SystemExit(f"{path}: {name} wants a title, a text and when")
+        if entry.get("points") not in ACHIEVEMENT_POINTS or entry.get("kind", "story") not in ACHIEVEMENT_KINDS:
+            raise SystemExit(f"{path}: {name} has points {entry.get('points')}, kind {entry.get('kind')}")
+    return {"playing": _resolved(d, table["playing"]), "list": _resolved(d, table["achievement"])}
 
 
 def _aim(repo: Path, game: str, d: symbols.Decomp) -> dict[str, int]:
@@ -208,6 +234,9 @@ INTERPOLATION_SIZES = {
     "camera_setting_size": ("camera_setting", "CameraSetting"),
     "camera_mode_size": ("camera_setting", "CameraMode")}
 
+
+ACHIEVEMENT_POINTS = (5, 10, 25, 50)
+ACHIEVEMENT_KINDS = ("story", "win", "missable", "bonus")
 
 # hud.toml's tables every button shares: the counts and when each is full, the statuses, the
 # minigames' lent items and the songs' colours.
@@ -249,6 +278,7 @@ def _mm3d(repo: Path, d: symbols.Decomp) -> Layout:
         screens=symbols.global_(d, "gUiScreens"),
         **_screens(repo, "mm3d", d),
         hud=_hud(repo, "mm3d", d),
+        achievements=_achievements(repo, "mm3d", d),
         aim=_aim(repo, "mm3d", d),
         interpolation=_interpolation(repo, "mm3d", d),
         hud_visibility=symbols.global_(d, "gCommonData") + symbols.offset(d, "CommonData.hudVisibility"),

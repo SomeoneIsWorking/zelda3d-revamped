@@ -43,17 +43,6 @@ constexpr float kMeterAspect = 9.0F;
 constexpr const char *kWordArt = "word_";
 constexpr float kLabelShare = 0.5F;
 
-uint32_t integer(const lucent::json::Value &object, std::string_view key, uint32_t otherwise) {
-  const lucent::json::Value *value = object.find(key);
-  if (value == nullptr) {
-    return otherwise;
-  }
-  if (!value->integer()) {
-    throw std::runtime_error("hud: \"" + std::string(key) + "\" is a whole number");
-  }
-  return static_cast<uint32_t>(*value->integer());
-}
-
 std::string text(const lucent::json::Value &object, std::string_view key) {
   const lucent::json::Value *value = object.find(key);
   return value != nullptr && value->string() != nullptr ? *value->string() : std::string();
@@ -131,19 +120,8 @@ Hud::Hud(GameWindow &window, Emulator &emulator, const PadInput &pad, const Slot
   if (elements == nullptr || elements->array() == nullptr) {
     throw std::runtime_error(manifest.string() + ": \"hud\" wants elements");
   }
-  const auto valueOf = [](const lucent::json::Value &value) {
-    GuestValue found{
-        integer(value, "address", 0),       static_cast<uint8_t>(integer(value, "bytes", 0)),
-        integer(value, "pointer", 0),       static_cast<uint8_t>(integer(value, "shift", 0)),
-        integer(value, "mask", UINT32_MAX), std::nullopt};
-    if (value.find("hop") != nullptr) {
-      found.hop = integer(value, "hop", 0);
-    }
-    return found;
-  };
-  const auto guest = [&](const lucent::json::Value &object, std::string_view key) {
-    const lucent::json::Value *value = object.find(key);
-    return value != nullptr ? valueOf(*value) : GuestValue{};
+  const auto guest = [](const lucent::json::Value &object, std::string_view key) {
+    return GuestValue::parse(object, key);
   };
   const auto strings = [](const lucent::json::Value &object, std::string_view key) {
     std::vector<std::string> found;
@@ -155,35 +133,13 @@ Hud::Hud(GameWindow &window, Emulator &emulator, const PadInput &pad, const Slot
     }
     return found;
   };
-  // { address, bytes, equals } or { address, bytes, least, most }; `equals` may list values.
-  const auto conditions = [&](const lucent::json::Value &object, std::string_view key) {
-    std::vector<Condition> found;
-    const lucent::json::Value *list = object.find(key);
-    if (list == nullptr || list->array() == nullptr) {
-      return found;
-    }
-    for (const lucent::json::Value &entry : *list->array()) {
-      Condition condition{valueOf(entry), 0, UINT32_MAX, {}};
-      if (const lucent::json::Value *equals = entry.find("equals");
-          equals != nullptr && equals->array() != nullptr) {
-        for (const lucent::json::Value &value : *equals->array()) {
-          if (!value.integer()) {
-            throw std::runtime_error("hud: a condition's \"equals\" lists whole numbers");
-          }
-          condition.among.push_back(static_cast<uint32_t>(*value.integer()));
-        }
-      } else {
-        condition.least = integer(entry, "equals", integer(entry, "least", 0));
-        condition.most = integer(entry, "equals", integer(entry, "most", UINT32_MAX));
-      }
-      found.push_back(std::move(condition));
-    }
-    return found;
+  const auto conditions = [](const lucent::json::Value &object, std::string_view key) {
+    return GuestCondition::parse(object, key);
   };
   show_ = conditions(*hud, "show");
   ammo_ = guest(*hud, "ammo");
   status_ = guest(*hud, "status");
-  disabled_ = integer(*hud, "disabled", 0xFF);
+  disabled_ = tableInteger(*hud, "disabled", 0xFF);
   if (const lucent::json::Value *lanes = hud->find("status_lanes");
       lanes != nullptr && lanes->array() != nullptr) {
     for (const lucent::json::Value &lane : *lanes->array()) {
@@ -209,22 +165,22 @@ Hud::Hud(GameWindow &window, Emulator &emulator, const PadInput &pad, const Slot
     for (const lucent::json::Value &entry : *list->array()) {
       lent_.push_back({conditions(entry, "when"),
                        entry.find("item") != nullptr
-                           ? std::optional<uint32_t>(integer(entry, "item", 0))
+                           ? std::optional<uint32_t>(tableInteger(entry, "item", 0))
                            : std::nullopt,
-                       guest(entry, "count"), integer(entry, "over", 0)});
+                       guest(entry, "count"), tableInteger(entry, "over", 0)});
     }
   }
   upgrades_ = guest(*hud, "upgrades");
   upgradeMasks_ = guest(*hud, "upgrade_masks");
   upgradeShifts_ = guest(*hud, "upgrade_shifts");
   upgradeCapacities_ = guest(*hud, "upgrade_capacities");
-  upgradeLevels_ = integer(*hud, "upgrade_levels", 0);
+  upgradeLevels_ = tableInteger(*hud, "upgrade_levels", 0);
   if (const lucent::json::Value *list = hud->find("ammo_full");
       list != nullptr && list->array() != nullptr) {
     for (const lucent::json::Value &entry : *list->array()) {
-      FullAt at{integer(entry, "item", 0), std::nullopt, integer(entry, "most", 0)};
+      FullAt at{tableInteger(entry, "item", 0), std::nullopt, tableInteger(entry, "most", 0)};
       if (entry.find("upgrade") != nullptr) {
-        at.upgrade = integer(entry, "upgrade", 0);
+        at.upgrade = tableInteger(entry, "upgrade", 0);
       }
       if (entry.find("item") == nullptr || (at.upgrade.has_value() == (at.most != 0)) ||
           (at.upgrade && upgradeLevels_ == 0)) {
@@ -246,7 +202,7 @@ Hud::Hud(GameWindow &window, Emulator &emulator, const PadInput &pad, const Slot
     if (object.find(key) == nullptr) {
       return std::nullopt;
     }
-    const uint32_t slot = integer(object, key, 0);
+    const uint32_t slot = tableInteger(object, key, 0);
     if (slot >= kSlotCount) {
       throw std::runtime_error(manifest.string() + ": hud \"" + std::string(key) +
                                "\" is a slot below " + std::to_string(kSlotCount));
@@ -271,9 +227,9 @@ Hud::Hud(GameWindow &window, Emulator &emulator, const PadInput &pad, const Slot
     element.rect = parseViewRect(entry.find("rect"), "hud " + kind + ": \"rect\"");
     element.value = guest(entry, "value");
     element.capacity = guest(entry, "capacity");
-    element.unit = integer(entry, "unit", 1);
-    element.columns = integer(entry, "columns", 10);
-    element.full = integer(entry, "full", 0);
+    element.unit = tableInteger(entry, "unit", 1);
+    element.columns = tableInteger(entry, "columns", 10);
+    element.full = tableInteger(entry, "full", 0);
     element.icon = text(entry, "icon");
     element.frame = text(entry, "frame");
     element.slot = slotOf(entry, "slot");
@@ -316,7 +272,7 @@ Hud::Hud(GameWindow &window, Emulator &emulator, const PadInput &pad, const Slot
     element.tier = guest(entry, "tier");
     element.limit = guest(entry, "limit");
     if (entry.find("none") != nullptr) {
-      element.none = integer(entry, "none", 0);
+      element.none = tableInteger(entry, "none", 0);
     }
     if (element.kind == Kind::Hearts && element.art.size() < 2) {
       throw std::runtime_error(manifest.string() +
@@ -412,37 +368,11 @@ Hud::~Hud() {
 }
 
 std::optional<uint32_t> Hud::read(const GuestValue &value) const {
-  if (value.pointer != 0) {
-    std::optional<uint32_t> base = read({value.pointer, sizeof(uint32_t)});
-    if (value.hop && base && *base != 0) {
-      base = read({*base + *value.hop, sizeof(uint32_t)});
-    }
-    return base && *base != 0
-               ? read({*base + value.address, value.bytes, 0, value.shift, value.mask})
-               : std::nullopt;
-  }
-  std::array<uint8_t, sizeof(uint32_t)> bytes{};
-  if (value.bytes == 0 || value.bytes > bytes.size() ||
-      !emulator_.read(value.address, std::span(bytes).first(value.bytes))) {
-    return std::nullopt;
-  }
-  uint32_t result = 0;
-  for (size_t i = 0; i < value.bytes; ++i) {
-    result |= static_cast<uint32_t>(bytes[i]) << (8 * i);
-  }
-  return (result & value.mask) >> value.shift;
+  return value.read(emulator_);
 }
 
-bool Hud::hold(const std::vector<Condition> &conditions) const {
-  return std::ranges::all_of(conditions, [this](const Condition &condition) {
-    const std::optional<uint32_t> value = read(condition.value);
-    if (!value) {
-      return false;
-    }
-    return condition.among.empty()
-               ? *value >= condition.least && *value <= condition.most
-               : std::ranges::find(condition.among, *value) != condition.among.end();
-  });
+bool Hud::hold(const std::vector<GuestCondition> &conditions) const {
+  return allHold(conditions, emulator_);
 }
 
 bool Hud::laneDisabled(uint32_t lane) const {

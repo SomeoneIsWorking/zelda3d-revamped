@@ -142,6 +142,8 @@ def manifest(repo: Path, game: str, address: int, layers: set[str], link: int | 
                                "hud": layout.hud_visibility, "hud_hidden": layout.hud_hidden}
     if layout.hud is not None:
         document["hud"] = layout.hud
+    if layout.achievements is not None:
+        document["achievements"] = layout.achievements
     if layout.aim is not None:
         document["aim"] = layout.aim
     if layout.interpolation is not None:

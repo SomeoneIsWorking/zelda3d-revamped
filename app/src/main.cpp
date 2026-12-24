@@ -1,6 +1,7 @@
 // z3d: plays 3DS games on Azahar's core in a window, from its title picker or a direct launch,
 // or, with --hidden, runs one frame by frame from stdin lines for the tools (repl.hpp).
 // Flags: app_config.hpp.
+#include "achievements.hpp"
 #include "app_config.hpp"
 #include "app_update.hpp"
 #include "bug_report_screen.hpp"
@@ -95,6 +96,11 @@ std::filesystem::path debugState(const AppConfig &config, const GameSetup &game)
   return config.userDir / "states" / game.rom.stem().concat(".state");
 }
 
+// What the player has earned in a game.
+std::filesystem::path earnedFile(const AppConfig &config, const GameSetup &game) {
+  return config.userDir / "achievements" / game.rom.stem().concat(".json");
+}
+
 // Plays a running game until the window closes or the menu is asked for. The game's options and
 // a bug report, and a text the game asks for, hold it for their screen on the menu canvas, then the
 // same game plays on; options that change its screens make them again around it.
@@ -104,7 +110,8 @@ void play(const AppConfig &config, GameWindow &window, PadInput &pad, Emulator &
   ModSwap mods(emulator, manifest.parent_path(), options.blockAddress());
   const LawnHost lawn(emulator, manifest);
   const VineHost vines(emulator, manifest);
-  DebugTools debug(emulator, manifest, debugState(config, game));
+  DebugTools debug(emulator, {.manifest = manifest, .state = debugState(config, game)});
+  const Achievements achievements(emulator, debug, manifest, earnedFile(config, game));
   const auto keyboard = std::make_shared<KeyboardApplet>();
   if (!config.font.empty()) {
     emulator.setKeyboard(keyboard);
@@ -185,7 +192,10 @@ int direct(const AppConfig &config, const GameSetup &game, PadInput &pad) {
   FrameInterpolation interpolation(emulator, config.userDir / game.options);
   const LawnHost lawn(emulator, config.userDir / game.options);
   const VineHost vines(emulator, config.userDir / game.options);
-  DebugTools debug(emulator, config.userDir / game.options, debugState(config, game));
+  DebugTools debug(emulator,
+                   {.manifest = config.userDir / game.options, .state = debugState(config, game)});
+  const Achievements achievements(emulator, debug, config.userDir / game.options,
+                                  earnedFile(config, game));
   Repl repl(emulator, window, pad, options, mods, aim, interpolation, debug);
   std::cout << "ready\n" << std::flush;
   repl.serve(std::cin, std::cout);

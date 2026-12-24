@@ -234,7 +234,7 @@ maintainer's:
 - `v0.12.1` (commit 9eeff92), the first with the updater, signed: `compare` found all three packages on GitHub as signed. Before it was
   published: both games from the Windows zip under Wine, `first-run-appimage` on the Ally with the draft's AppImage.
   Then the update from the public page (0107). The player's copy on the Ally is that AppImage's content, saves unchanged.
-  The macOS app was not started.
+  The macOS app started on a Mac the same day, to the picker, and its Updates page found itself the newest (by its log).
 - `v0.12.0` is a tag without a release: its AppImage crashed on the Ally at the first question to GitHub (0107).
 - `v0.11.1` (commit a813e01), the first in the order above: the workflow's token saw the draft and attached the
   AppImage and the macOS zip to it (run 51442481491), the Windows zip is from here; all three match their

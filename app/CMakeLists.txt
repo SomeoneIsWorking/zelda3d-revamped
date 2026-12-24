@@ -50,6 +50,7 @@ get_target_property(Z3D_RMLUI_SOURCE RmlUi::Core SOURCE_DIR)
 set(Z3D_RMLUI_BACKENDS "${Z3D_RMLUI_SOURCE}/../../Backends")
 
 add_executable(z3d
+  src/achievements.cpp
   src/main.cpp
   src/app_config.cpp
   src/app_update.cpp
@@ -105,6 +106,7 @@ add_executable(z3d
   src/frame.cpp
   src/repl.cpp
   src/game_screens.cpp
+  src/guest_value.cpp
   src/hud.cpp
   src/hud_atlas.cpp
   src/mod_swap.cpp

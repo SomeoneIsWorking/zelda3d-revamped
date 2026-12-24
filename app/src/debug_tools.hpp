@@ -43,10 +43,14 @@ struct DebugTime {
 
 class DebugTools {
 public:
-  // `stateFile` is where the saved state is kept; `manifest` may lack "debug" or "link" (a patch
-  // without them), and the warp, refill and time are then not offered.
-  DebugTools(Emulator &emulator, const std::filesystem::path &manifest,
-             std::filesystem::path stateFile);
+  struct Files {
+    // May lack "debug" or "link" (a patch without them): the warp, refill and time are then not
+    // offered.
+    std::filesystem::path manifest;
+    // Where the saved state is kept.
+    std::filesystem::path state;
+  };
+  DebugTools(Emulator &emulator, Files files);
 
   [[nodiscard]] bool asks() const {
     return link_.has_value();
@@ -74,6 +78,10 @@ public:
   bool saveState();
   // False when none is saved, it was made by another set, or the core refuses it.
   bool loadState();
+  // How many asks and loaded states there were: the game is no longer only the player's doing.
+  [[nodiscard]] uint32_t uses() const {
+    return uses_;
+  }
 
 private:
   bool ask(DebugAsk what, uint16_t first, uint16_t second);
@@ -85,6 +93,7 @@ private:
   std::filesystem::path stateFile_;
   // The set's inputs digest (set_inputs.py): a state from another set is not loaded.
   std::string inputs_;
+  uint32_t uses_ = 0;
 };
 
 } // namespace z3d::app

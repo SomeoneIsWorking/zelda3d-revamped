@@ -1,7 +1,7 @@
 ---
 id: 0109
 title: "Achievements for both games"
-status: planned
+status: in-progress
 created: 2026-12-24
 ---
 
@@ -56,3 +56,13 @@ for skill marked bonus, so they do not stand in the way of mastering. Master Que
    the unlocks. Putting the list on its website needs the maintainer's account there.
 4. The full sets, each condition seen false and true.
 5. A page in the options that shows the list, in the menu's look.
+
+## Progress
+
+- **Step 1 done, 2026-12-24.** Five a game, `Achievements` and `z3dmods achievementtest <game>`, which passed in both:
+  each earned when its condition was written true in play and not while false; the game's own save of that file loaded
+  in a second run with nothing earned gave every one as had earlier; one after Refill was casual. The conditions are
+  written into the game's memory, not earned by playing to them. A loaded state is counted by the same counter as
+  Refill, and was not run.
+- MM3D's file select has the play state and the game mode of play, and loads the file a frame before its screen goes:
+  every achievement in the file would have been earned by loading it. `playing` asks for another screen too.

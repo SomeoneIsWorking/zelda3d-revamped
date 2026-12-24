@@ -1,0 +1,45 @@
+# Majora's Mask 3D's achievements, as patch/oot3d/achievements.toml. What a new cycle takes away can be
+# had again, and is earned once.
+#
+# The file select has a play state and no title mark, and loads the file while its screen is still up.
+
+playing = [
+  { at = ["gCommonData", "CommonData.setup"], bytes = 4, equals = 0 },
+  { at = ["PlayState.sceneNum"], through = "gPlayState", bytes = 2 },
+  { at = ["gUiScreenContext", "UiScreenContext.activeScreen"], bytes = 4, differs = ["gFileSelectUiScreen"] },
+]
+
+[[achievement]]
+id = "mm3d.magic"
+title = "Whole Again, Mostly"
+text = "Receive magic from the Great Fairy."
+points = 5
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.magicAcquired"], bytes = 1, least = 1 }]
+
+[[achievement]]
+id = "mm3d.notebook"
+title = "Everyone's Business"
+text = "Join the Bombers and get their notebook."
+points = 5
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.questItems"], bytes = 4, bit = "QUEST_BOMBERS_NOTEBOOK" }]
+
+[[achievement]]
+id = "mm3d.fourth-heart"
+title = "Four Hearts, Three Days"
+text = "Carry a fourth heart."
+points = 5
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.healthCapacity"], bytes = 2, least = 0x40 }]
+
+[[achievement]]
+id = "mm3d.bunny-hood"
+title = "March, Little Ones"
+text = "Get the Bunny Hood."
+points = 10
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_BUNNY"], bytes = 1, equals = "ITEM_MASK_BUNNY" }]
+
+[[achievement]]
+id = "mm3d.double-magic"
+title = "Twice the Trick"
+text = "Have the magic meter doubled."
+points = 10
+when = [{ at = ["gCommonData", "CommonData.save", "SaveData.doubleMagicAcquired"], bytes = 1, least = 1 }]

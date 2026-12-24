@@ -409,11 +409,16 @@ def _harness_file(cfg: Config, name: str, script: list[str], out: Path) -> Path:
     run_name = f"input-test-{name}"
     with harness.HarnessSession(cfg, game, run_name, out / "file-harness.log") as session:
         steps.run(session, script, out, games.layout(cfg.repo, name))
+    return save_folder(cfg, game, run_name)
+
+
+def save_folder(cfg: Config, game: GameSet, run_name: str) -> Path:
+    """The game's save folder in a harness run's user folder."""
     low = game.title_id[8:].lower()
     return next((cfg.repo / "scratch" / "harness" / run_name).rglob(f"title/*/{low}/data/00000001"))
 
 
-def _copy_file(made: Path, user: Path) -> None:
+def copy_file(made: Path, user: Path) -> None:
     """Puts a save folder made on the harness, with the metadata beside it, into a test's user
     folder, whether or not the game has saved there before."""
     data = made.parent
@@ -452,7 +457,7 @@ def _oot3d_slots_file(cfg: Config, user: Path, out: Path, aimed_on_y: bool = Fal
     if master_quest:
         script.append(f"poke:{symbols.global_(d, 'gSaveContext') + symbols.offset(d, 'SaveContext.masterQuestFlag'):#x},01")
     script += ["wait:1", "option:autosave,1", f"warp:{OOT3D_DEKU_TREE:#x}", "wait:12"]
-    _copy_file(_harness_file(cfg, "oot3d", script, out), user)
+    copy_file(_harness_file(cfg, "oot3d", script, out), user)
 
 
 # A new file, out of the opening to South Clock Town's owl statue, past its first-visit cutscene.
@@ -511,7 +516,7 @@ def _mm3d_slots_file(cfg: Config, user: Path, out: Path, notebook: bool = False,
         script[-1:-1] = [f"poke:{equipment + symbols.offset(d, 'EquipmentData.buttonItems') + y:#x},{d.define('ITEM_BOW'):02x}",
                          f"poke:{button_slots + y:#x},{d.define('SLOT_BOW'):02x}",
                          f"poke:{button_slots + row + y:#x},00"]
-    _copy_file(_harness_file(cfg, "mm3d", script + MM3D_SAVE, out), user)
+    copy_file(_harness_file(cfg, "mm3d", script + MM3D_SAVE, out), user)
 
 
 # Termina Field from South Clock Town's owl statue: a scene change autosave writes the file at.
@@ -528,7 +533,7 @@ def _mm3d_autosave_file(cfg: Config, user: Path, out: Path) -> None:
     script = list(MM3D_BOOT) + [f"poke:{save + symbols.offset(d, 'SaveData.healthCapacity'):#x},{hearts}",
                                 f"poke:{save + symbols.offset(d, 'SaveData.health'):#x},{hearts}",
                                 "option:autosave,1", f"warp:{MM3D_FIELD:#x}", "wait:12"]
-    _copy_file(_harness_file(cfg, "mm3d", script, out), user)
+    copy_file(_harness_file(cfg, "mm3d", script, out), user)
 
 
 def _mm3d_reload(session: Session, pad: Gamepad) -> None:

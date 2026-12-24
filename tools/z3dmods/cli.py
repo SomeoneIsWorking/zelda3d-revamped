@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from z3dmods import (
+    achievement_test,
     app,
     azahar,
     config,
@@ -89,6 +90,10 @@ def play_game(args: argparse.Namespace) -> None:
 
 def input_check(args: argparse.Namespace) -> None:
     print(input_test.run(config.load(), args.scenario))
+
+
+def achievement_check(args: argparse.Namespace) -> None:
+    print(achievement_test.run(config.load(), args.game))
 
 
 def try_app(args: argparse.Namespace) -> None:
@@ -205,6 +210,9 @@ def main() -> None:
     probe = commands.add_parser("inputtest", help="the windowed app in a headless Gamescope, driven by real key and mouse events and the app's test pad")
     probe.add_argument("scenario", choices=sorted(input_test.SCENARIOS))
     probe.set_defaults(run=input_check)
+    earned = commands.add_parser("achievementtest", help="every achievement of a game earned in the harness by its condition turning true, and none by loading that file")
+    earned.add_argument("game", choices=sorted(games.TITLES))
+    earned.set_defaults(run=achievement_check)
     tried = commands.add_parser("trial", help="a packaged or installed app for a while in a headless Gamescope, silent, on a copy of its data")
     tried.add_argument("program", type=Path, help="the app's own program, such as <package>/zelda3d-revamped")
     tried.add_argument("words", nargs="*", help="its arguments, after --: -- --play oot3d")

@@ -359,6 +359,20 @@ The options' last category, Debug, is in every build (`debug_tools`, `options_me
 - The tools reach the same through the REPL: `debug state`, `debug warp <entrance>`,
   `debug refill`, `debug time <clock> <day>` (hex; the harness's `debug(...)`).
 
+## Achievements
+
+`patch/<game>/achievements.toml` is a game's one list (docs/plans/0109-achievements.md); `games.py` checks it and
+resolves its conditions into the manifest's "achievements". `Achievements` reads them once a frame:
+
+- Nothing is watched outside play (`playing`): the title, the file select, the attract scenes.
+- One is earned when all of its `when` turns true in play. What already holds when play starts, or right after
+  the Debug menu gave something or loaded a state, is kept as had earlier (`at` 0); it can still be earned later.
+- One earned after the Debug menu was used is casual, until the app starts again. Earning it without replaces that.
+- Kept in `<user>/achievements/<dump's name>.json`, for all of the game's files together.
+
+`z3dmods achievementtest <game>` proves the list: in play it writes each one's conditions false, then true, has the
+game save, and loads that file in a second run with nothing earned.
+
 ## Started by a launcher
 RecompLauncher installs a release, asks for the player's dumps and starts the app; the tracked
 `recomplauncher.json` tells it how, and lies at the top of every download and in the AppImage
@@ -456,7 +470,7 @@ kind, its rectangle on the top screen's 400x240 and the guest memory it reads, w
 of the decomp's names (`at = ["gCommonData", "CommonData.save", ...]`); the install resolves the
 sums and writes them into `z3d-options.json` as `"hud"`. A value can sit behind a guest pointer
 (`through`) or be a bit field (`mask`, then `shift`), and an element is drawn only while its
-`when` conditions hold (a value in `least` to `most`, or `equals` one value or any of a list).
+`when` conditions hold (a value in `least` to `most`, or `equals` one value or any of a list, or not `differs`).
 Elements with `assign = true` are drawn while a screen that assigns slots is up, unless the patch
 draws the slots itself there (`slots_drawn` in the slot link: MM3D's single-screen tabs and the
 song list a slot opens).
