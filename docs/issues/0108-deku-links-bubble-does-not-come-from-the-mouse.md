@@ -29,4 +29,4 @@ slot was pressed, and with X; Zora Link's fins are aimed and thrown (`fins-mm3d`
 before (`fire-mm3d`, `fire`).
 
 The bubble needs magic, which the Great Fairy of North Clock Town gives in the first three days; without it the
-button does nothing in the original too.
+original game blows none either.
