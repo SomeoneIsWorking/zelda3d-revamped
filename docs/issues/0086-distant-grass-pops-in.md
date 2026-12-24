@@ -51,7 +51,20 @@ the machine). Counts repeat exactly, or nearly so:
 | whole graphics time a vblank | 2.91, 3.09 ms | 2.86, 3.22 ms | none found | 6 %, 12 % |
 
 The longer grass costs no noticeable part of the frame: the lawn is 12 to 16 % of the graphics time in both, and the
-walk ran at more than four times real time. With interpolation the lawn is drawn for each in-between too, in both.
+walk ran at more than four times real time.
+
+The same walk with frame interpolation on, 2026-12-24 (the lawn is then drawn for each in-between too, so twice as often):
+
+| | before | after | change | spread between runs |
+|---|---|---|---|---|
+| lawn vertex shader runs | 439.0 M | 468.8 M | +6.8 % | 0 |
+| lawn pixel shader runs | 4039.5 M | 3358.2 M | -16.9 % | 0 |
+| Vulkan worker, instructions a vblank | 686.4 k | 748.3 k | +9.0 % | 0.2 % |
+| game thread, instructions a vblank | 29.22 M | 29.22 M | none found | 0.05 % |
+| lawn's time on the graphics processor | 1021, 977 ms | 819, 759 ms | -21 % | 4 %, 8 % |
+| whole graphics time a vblank | 6.68, 6.59 ms | 6.33, 6.79 ms | none found | 1 %, 7 % |
+
+So interpolation does not make the longer grass dearer: the lawn itself is cheaper, since fewer pixels are shaded.
 
 The meter was checked: the lawn drawn twice on purpose reads as exactly twice the vertex and pixel runs, 999 ms of
 the lawn's time and 3.65 ms a vblank.
