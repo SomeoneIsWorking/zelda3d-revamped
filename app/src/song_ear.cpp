@@ -40,6 +40,13 @@ constexpr float kSlide = 0.05F;
 constexpr size_t kSlidesTried = 6;
 constexpr size_t kLookBack = 14;
 
+// A note this short, in frames, on the way from one pitch to another beyond it is hurried past:
+// where between the two it lies says little. It counts as this far off, if it is at least so far
+// from both.
+constexpr int kHurried = 15;
+constexpr float kHurriedOff = 0.5F;
+constexpr float kBetween = 1.5F;
+
 constexpr float kFar = std::numeric_limits<float>::infinity();
 
 } // namespace
@@ -116,39 +123,64 @@ std::vector<std::vector<SongEar::Run>> SongEar::heardRuns(bool withSounding) con
   return ways;
 }
 
+// Whether the note at `at` was hurried past, where the melody too goes one way through it.
+bool SongEar::hurried(std::span<const Run> heard, const Melody &melody, size_t at) {
+  if (at == 0 || at + 1 == heard.size() || heard[at].frames > kHurried) {
+    return false;
+  }
+  const float way = melody.runs[at + 1].pitch > melody.runs[at - 1].pitch ? 1.0F : -1.0F;
+  const auto through = [&](std::span<const Run> runs, float least) {
+    return (runs[at].pitch - runs[at - 1].pitch) * way > least &&
+           (runs[at + 1].pitch - runs[at].pitch) * way > least;
+  };
+  return through(melody.runs, 0.0F) && through(heard, kBetween);
+}
+
 // The notes' root mean square distance from the melody's in the key and width of steps that fit
-// best; kFar when any one is too far.
+// best, by the notes that were not hurried past; kFar when any one is too far.
 float SongEar::distance(std::span<const Run> heard, const Melody &melody) {
-  const auto count = static_cast<float>(heard.size());
   if (heard.size() < kFewPitches && !std::equal(heard.begin(), heard.end(), melody.runs.begin(),
                                                 [](const Run &one, const Run &two) {
                                                   return one.strikes == two.strikes;
                                                 })) {
     return kFar;
   }
+  std::vector<bool> loose(heard.size());
+  float count = 0;
   float heardMean = 0;
   float songMean = 0;
   for (size_t at = 0; at < heard.size(); ++at) {
-    heardMean += heard[at].pitch / count;
-    songMean += melody.runs[at].pitch / count;
+    loose[at] = hurried(heard, melody, at);
+    if (!loose[at]) {
+      count += 1;
+      heardMean += heard[at].pitch;
+      songMean += melody.runs[at].pitch;
+    }
   }
+  heardMean /= count;
+  songMean /= count;
   float both = 0;
   float own = 0;
   for (size_t at = 0; at < heard.size(); ++at) {
-    const float step = melody.runs[at].pitch - songMean;
-    both += step * (heard[at].pitch - heardMean);
-    own += step * step;
+    if (!loose[at]) {
+      const float step = melody.runs[at].pitch - songMean;
+      both += step * (heard[at].pitch - heardMean);
+      own += step * step;
+    }
   }
   const float width = std::clamp(both / own, kNarrower, kWider);
   float sum = 0;
   for (size_t at = 0; at < heard.size(); ++at) {
-    const float off = heard[at].pitch - heardMean - width * (melody.runs[at].pitch - songMean);
-    if (std::abs(off) > kNearEach) {
+    float off = std::abs(heard[at].pitch - heardMean - width * (melody.runs[at].pitch - songMean));
+    if (loose[at]) {
+      off = std::min(off, kHurriedOff);
+    }
+    if (off > kNearEach) {
       return kFar;
     }
     sum += off * off;
   }
-  return std::sqrt(sum / count);
+  return std::sqrt(sum / static_cast<float>(heard.size()));
 }
 
 // The melody the last of the runs heard are, if one is clearly the nearest.

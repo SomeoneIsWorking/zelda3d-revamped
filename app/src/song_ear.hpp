@@ -54,6 +54,7 @@ private:
 
   static void join(std::vector<Run> &runs, const Run &next);
   [[nodiscard]] std::vector<std::vector<Run>> heardRuns(bool withSounding) const;
+  [[nodiscard]] static bool hurried(std::span<const Run> heard, const Melody &melody, size_t at);
   [[nodiscard]] static float distance(std::span<const Run> heard, const Melody &melody);
   [[nodiscard]] const Melody *match(const std::vector<std::vector<Run>> &ways) const;
   std::optional<int> judge();
