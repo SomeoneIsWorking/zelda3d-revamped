@@ -78,4 +78,10 @@ for skill marked bonus, so they do not stand in the way of mastering. Master Que
 - **Step 5 done, 2026-12-24.** The page is in the options' System category (`inputtest achievements` on the picker for
   both games, `achievements-mm3d` over a game). It showed six whose icon the games keep wholly transparent (the songs'
   among them): they have other art now, and the achievement test asks that a picture shows something.
-- Left: a run under openSU, a run under RecompLauncher, and its website's list. None has been earned by playing to it.
+- **openSU reads the file, 2026-12-24.** Its session ran a hidden openSU with both games' files, written by the achievement
+  test, as one list of 92: every picture on the first screen showed, and one unlocked while its stand-in for the game ran
+  was told over it. This app itself was not the game it started.
+- RecompLauncher itself is untested, by the maintainer's decision of 2026-12-24: it is not downloaded or run. The test
+  against its channel stays.
+- Left: this app started by openSU, with one earned, and the list on RecompLauncher's website. None has been earned by
+  playing to it.
