@@ -208,7 +208,7 @@ void initFileChooseQuads() {
   fileChooseGame();
   const auto batch = guest::read<uintptr_t>(kFileChoose + kFileChooseQuads);
   const QuadTables tables{kFileChoose + kFileChooseQuadPositions, kFileChooseQuadSizes};
-  trimJoins(batch, tables, {kFileChooseQuadUvs, kFileChooseQuadUvSizes}, kFileChooseQuadCount);
+  trimCells(batch, tables, {kFileChooseQuadUvs, kFileChooseQuadUvSizes}, kFileChooseQuadCount);
   shiftQuads(batch, tables, {kFileChooseQuadBack, kBackQuads}, kCorneredBack);
   shiftQuads(batch, tables, {kFileChooseQuadBackLit, kBackLitQuads}, kCorneredBack);
 }
@@ -221,7 +221,7 @@ void initDialogQuads() {
   // The second batch; the first is one quad.
   const auto batch = guest::read<uintptr_t>(kDialogBatches + sizeof(uint32_t));
   const QuadTables tables{kDialogQuadPositions, kDialogQuadSizes};
-  trimJoins(batch, tables, {kDialogQuadUvs, kDialogQuadUvSizes}, kDialogQuadCount);
+  trimCells(batch, tables, {kDialogQuadUvs, kDialogQuadUvSizes}, kDialogQuadCount);
   if (!widened()) {
     return;
   }

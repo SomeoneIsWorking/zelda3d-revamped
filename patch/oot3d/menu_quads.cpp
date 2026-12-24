@@ -22,28 +22,66 @@ bool follows(const QuadTables &tables, uint32_t next, uint32_t quad) {
          value(tables.sizes, next, 1) == value(tables.sizes, quad, 1);
 }
 
+// No such quad.
+constexpr uint32_t kNone = ~0U;
+constexpr float kHalfTexel = 0.5F;
+// Cells at least this wide are words and buttons drawn whole.
+constexpr float kPicture = 80.0F;
+
+// Where a cell that would end `edge` texels across the sheet is to end beside the quad `beside`: at
+// the nearest texel that one is drawn from, so that the join shows one colour. A panel's end may
+// hold a darker texel or two past what its middle repeats; a middle taken from further off is left.
+float joinedEdge(const QuadTables &uvs, uint32_t beside, float edge) {
+  constexpr float kNear = 2.0F;
+  const float from = value(uvs.positions, beside, 0);
+  const float to = from + value(uvs.sizes, beside, 0);
+  const float low = (from < to ? from : to) + kHalfTexel;
+  const float high = (from < to ? to : from) - kHalfTexel;
+  if (edge < low && low - edge < kNear) {
+    return low;
+  }
+  return edge > high && edge - high < kNear ? high : edge;
+}
+
 } // namespace
 
-void trimJoins(uintptr_t batch, const QuadTables &tables, const QuadTables &uvs, uint32_t count) {
+void trimCells(uintptr_t batch, const QuadTables &tables, const QuadTables &uvs, uint32_t count) {
   for (uint32_t quad = 0; quad < count; ++quad) {
-    bool left = false;
-    bool right = false;
+    uint32_t before = kNone;
+    uint32_t after = kNone;
     for (uint32_t other = 0; other < count; ++other) {
-      if (other != quad) {
-        left = left || follows(tables, quad, other);
-        right = right || follows(tables, other, quad);
+      if (other != quad && follows(tables, quad, other)) {
+        before = other;
+      }
+      if (other != quad && follows(tables, other, quad)) {
+        after = other;
       }
     }
-    if (!left && !right) {
+    const float width = value(uvs.sizes, quad, 0);
+    const bool picture = width >= kPicture;
+    if (before == kNone && after == kNone && !picture) {
       continue;
     }
-    const float width = value(uvs.sizes, quad, 0);
+    float left = value(uvs.positions, quad, 0);
+    float right = left + width;
+    float top = value(uvs.positions, quad, 1);
+    float bottom = top + value(uvs.sizes, quad, 1);
     // A mirrored cell runs the other way.
-    const float half = width < 0.0F ? -0.5F : 0.5F;
-    const float corner[] = {value(uvs.positions, quad, 0) + (left ? half : 0.0F),
-                            value(uvs.positions, quad, 1)};
-    const float size[] = {width - (left ? half : 0.0F) - (right ? half : 0.0F),
-                          value(uvs.sizes, quad, 1)};
+    const float half = width < 0.0F ? -kHalfTexel : kHalfTexel;
+    if (width == 1.0F) {
+      left += half;
+      right = left;
+    } else if (picture) {
+      left += half;
+      right -= half;
+      top += half;
+      bottom -= half;
+    } else {
+      left = before == kNone ? left : joinedEdge(uvs, before, left + half);
+      right = after == kNone ? right : joinedEdge(uvs, after, right - half);
+    }
+    const float corner[] = {left, top};
+    const float size[] = {right - left, bottom - top};
     guest::function<SetUvsFn>(kQuadBatchSetUvs)(reinterpret_cast<void *>(batch), corner, size, 1,
                                                 static_cast<int32_t>(quad));
   }

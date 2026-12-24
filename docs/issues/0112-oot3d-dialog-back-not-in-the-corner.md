@@ -29,5 +29,7 @@ BACK at the corners of its picture.
 
 The dialog's box shows a thin light line where its slices meet, and so do file select's panels (reported again 2026-12-25 from the
 Mac, about 2000x1200). As in issue 0060: a panel is an end, a one-texel middle stretched and the end again, and the ends' cells
-are read up to their edge, where filtering takes in the art beside them. `trimJoins` (patch/oot3d/menu_quads.cpp) takes half a texel
-off each cell where it meets another, in all of both screens' quads.
+are read up to their edge, where filtering takes in the art beside them. The navy box's ends also hold a darker texel past the one
+the middle repeats, so half a texel off left a dark line there (seen without a texture pack only). The buttons' words picked up
+a line at their outer edge the same way, beside Start and across Copy. `trimCells` (patch/oot3d/menu_quads.cpp) ends each
+piece at the nearest texel its neighbour is drawn from and takes half a texel off the words all round, in both screens' quads.
