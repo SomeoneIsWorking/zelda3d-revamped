@@ -1,7 +1,7 @@
 ---
 id: 64
 title: The AppImage build is not on the shared Ubuntu 22.04 build image
-status: open
+status: investigating
 created: 2026-12-19
 ---
 
@@ -10,9 +10,9 @@ created: 2026-12-19
 The release skill wants every Ubuntu AppImage build in `SomeoneIsWorking/ubuntu-build-image` (22.04).
 This project still builds on its own 24.04 images (`packaging/Containerfile`, `Containerfile.desktop`).
 
-## Blocker
+## Fix
 
-The Azahar core and the app build against GCC 14's libstdc++, which 22.04 lacks. Moving means porting the
-core to libc++ (the shared image's library), moving clang-22 and CMake 4.3 onto the shared image,
-building SDL3, SDL3_ttf and SDL3_image into a project prefix, and lowering the glibc floor from 2.39 to
-2.35, including the 24.04 desktop test container.
+`packaging/Containerfile` builds on the shared image and adds only what this project alone needs (SDL3 and its font and
+image libraries). The core and the app compile with libc++, as they already did for macOS and Windows, so GCC 14's
+libstdc++ is not needed; the package carries libc++. The floor is glibc 2.35, and the test container
+(`Containerfile.desktop`) is 22.04 too. Found needed when the AppImage catalog tried the app on 22.04 (issue 0117).

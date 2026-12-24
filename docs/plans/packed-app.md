@@ -179,23 +179,22 @@ The two forms are the same files:
 The app and the core in it are built in a container (`packaging/Containerfile`,
 `tools/z3dmods/build_container.py`; podman), so the package runs on desktops older than the
 maintainer's:
-- The image is Ubuntu 24.04 with Clang 22 (apt.llvm.org), CMake 4.3 and SDL3, SDL3_ttf and
-  SDL3_image built from their release tarballs, each pinned by SHA-256. It is tagged by the
-  recipe's hash and built once.
+- The image is the shared Ubuntu 22.04 one (`ubuntu-build-image`: Clang 20, libc++ 20, CMake 3.31) with SDL3,
+  SDL3_ttf and SDL3_image on it, built from tarballs pinned by SHA-256. It is tagged by the hash of both
+  recipes and built once.
 - The checkout, the core's source and the shared checkouts (Lucent, setup-ui, RmlUi) are
   mounted at their own paths; the core's prefix is `<dependencies>/azahar-core/<revision>-
-  clang-ubuntu24.04`, the app's tree `build/package-app`. The checkout's own build
+  clang-ubuntu22.04`, the app's tree `build/package-app`. The checkout's own build
   (`build/app`) is not what a package holds.
 - The libraries in `lib/` are the ones the app links there, copied out of the container.
 - The build names no folder of the maintainer's machine: source files are compiled under
   their checkout's name (`-ffile-prefix-map`), and the app's run path is `$ORIGIN/lib` alone. The build
   refuses a package in which any file holds the home folder's path, the dump folder's or the
   downloads' (`package.check_private`).
-- What a desktop must have: glibc 2.39 and GCC 13's libstdc++ (Ubuntu 24.04, Debian 13,
-  Fedora 40 or newer), a Vulkan driver, and the X11 or Wayland libraries SDL3 opens. The
-  build refuses a package in which any program or library needs a newer glibc.
-- 24.04 is the floor because Lucent's log uses `<format>`, which GCC 12's libstdc++ (Debian
-  12, Ubuntu 22.04) lacks.
+- What a desktop must have: glibc 2.35 (Ubuntu 22.04, Debian 12 or newer), a Vulkan driver, and the X11 or
+  Wayland libraries SDL3 opens. The build refuses a package in which any program or library needs a newer glibc.
+- The C++ library is libc++, in `lib/`: 22.04's libstdc++ lacks `<format>`, and a newer libstdc++ in the
+  package would stand in for the one the desktop's graphics driver needs.
 
 ### The release
 - Before the tag, the full static check, whose slow checks run nowhere else: `tidy_cache.py release <repo> -p <build tree>`
@@ -314,7 +313,7 @@ maintainer's:
   are the same bytes, the glyphs the same pixels; the core's library and the picker's font
   (Ubuntu's Noto Sans) differ, and it opens the picker on the Ally. The tag's run found the release's AppImage and built nothing.
 - The older desktop, `z3dmods inputtest appimage-older-desktop`: the AppImage started in a
-  container of Ubuntu 24.04 that holds only a desktop's libraries
+  container of Ubuntu 22.04 that holds only a desktop's libraries
   (`packaging/Containerfile.desktop`, `tools/z3dmods/desktop_container.py`; no network, the
   test's Gamescope as its display), told the dump folder: it unpacks itself and opens the
   picker with both games' tiles.

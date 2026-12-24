@@ -1,15 +1,17 @@
-"""The container the package's app and core are built in (packaging/Containerfile), so the
-package runs on desktops older than this machine: the image's glibc and libstdc++ are the
-oldest it needs. The checkout and the shared checkouts the app builds from are mounted at their
-own paths, and commands run in it as this user.
+"""The container the package's app and core are built in (packaging/Containerfile, on the shared
+ubuntu-build-image), so the package runs on desktops older than this machine: the image's glibc is
+the oldest it needs, and libc++ comes along in the package. The checkout and the shared checkouts the
+app builds from are mounted at their own paths, and commands run in it as this user.
 """
 
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import shutil
 import subprocess
 from pathlib import Path
+from types import ModuleType
 
 from z3dmods import app, core_store, sources
 from z3dmods.config import Config
@@ -17,21 +19,32 @@ from z3dmods.config import Config
 IMAGE = "localhost/z3d-package-build"
 CONTAINERFILE = "packaging/Containerfile"
 # The image's distribution, in the name of the core's prefix.
-TOOLCHAIN = "clang-ubuntu24.04"
-# The container's own compiler cache, under the home folder: its clang is not the host's.
-CCACHE = ".cache/zelda3d-revamped/ccache"
+TOOLCHAIN = "clang-ubuntu22.04"
 # The newest glibc the image links against: what a desktop must have (package.py checks it).
-GLIBC_FLOOR = (2, 39)
+GLIBC_FLOOR = (2, 35)
+
+
+def _shared(cfg: Config) -> ModuleType:
+    """ubuntu-build-image's own module: the shared image and how it is run."""
+    file = sources.folder(cfg, "ubuntu-build-image") / "ubuntu_build_image.py"
+    spec = importlib.util.spec_from_file_location(file.stem, file)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"{file} is no Python module")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def image(cfg: Config) -> str:
-    """The build image, built from the Containerfile unless one of its content exists."""
+    """The build image, built from the Containerfile on the shared one unless one of both exists."""
     if shutil.which("podman") is None:
         raise RuntimeError("podman is missing: sudo dnf install podman (Fedora), sudo apt install podman (Debian/Ubuntu)")
     recipe = cfg.repo / CONTAINERFILE
-    tag = f"{IMAGE}:{hashlib.sha256(recipe.read_bytes()).hexdigest()[:12]}"
+    shared = _shared(cfg)
+    tag = f"{IMAGE}:{hashlib.sha256(shared.tag().encode() + recipe.read_bytes()).hexdigest()[:12]}"
     if subprocess.run(["podman", "image", "exists", tag], check=False).returncode != 0:
-        subprocess.run(["podman", "build", "-t", tag, "-f", str(recipe), str(recipe.parent)], check=True)
+        subprocess.run(["podman", "build", "-t", tag, "--build-arg", f"BASE={shared.ensure('podman')}",
+                        "-f", str(recipe), str(recipe.parent)], check=True)
     return tag
 
 
@@ -39,13 +52,9 @@ def _command(cfg: Config, command: list[str]) -> list[str]:
     home = Path.home()
     cores = cfg.dependencies / core_store.STORE
     cores.mkdir(parents=True, exist_ok=True)
-    cache = home / CCACHE
-    cache.mkdir(parents=True, exist_ok=True)
-    mounts = [f"{cfg.repo}:{cfg.repo}", f"{cores}:{cores}", f"{cache}:{cache}", f"{app.azahar_source(cfg)}:{app.azahar_source(cfg)}:ro",
+    mounts = [f"{cfg.repo}:{cfg.repo}", f"{cores}:{cores}", f"{app.azahar_source(cfg)}:{app.azahar_source(cfg)}:ro",
               *(f"{home / checkout}:{home / checkout}:ro" for checkout in sources.HOME_CHECKOUTS.values())]
-    words = ["podman", "run", "--rm", "--userns=keep-id", "--security-opt", "label=disable", "-e", f"HOME={home}",
-             "-e", f"CCACHE_DIR={cache}", "-e", f"CCACHE_BASEDIR={home}", "-e", "CCACHE_NOHASHDIR=1",
-             "-e", "CCACHE_MAXSIZE=5G"]
+    words = ["podman", "run", "--rm", *_shared(cfg).run_options("podman"), "-e", f"HOME={home}"]
     for mount in mounts:
         words += ["-v", mount]
     return [*words, image(cfg), *command]
@@ -61,7 +70,7 @@ def output(cfg: Config, command: list[str]) -> str:
 
 def _flags(cfg: Config) -> list[str]:
     # The package's lib/ beside the app, for its libraries' own libraries too: that takes the older DT_RPATH.
-    return [*sources.package_flags(cfg, "$ORIGIN/lib"), "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--disable-new-dtags"]
+    return [*sources.package_flags(cfg, "$ORIGIN/lib", cxx="-stdlib=libc++"), "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--disable-new-dtags"]
 
 
 BUILDER = app.Builder(TOOLCHAIN, lambda cfg: cfg.repo / "build" / "package-app", run, _flags, release=True)

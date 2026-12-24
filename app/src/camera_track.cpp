@@ -101,7 +101,8 @@ void CameraTrack::sample(Core::SectionReplay &replay, const Emulator &emulator) 
   current_ = sample;
 }
 
-std::optional<std::vector<Core::SectionReplay::Input>> CameraTrack::inputs(float t) const {
+std::optional<std::vector<Core::SectionReplay::Input>>
+CameraTrack::inputs(float t, const std::optional<Moved> &player) const {
   if (!previous_ || !current_) {
     return std::nullopt;
   }
@@ -111,8 +112,11 @@ std::optional<std::vector<Core::SectionReplay::Input>> CameraTrack::inputs(float
       to.camera == 0 || passedDoor(from, to) || newShot(from, to) || readGroup(from, to)) {
     return std::nullopt;
   }
-  const Vec3 eye = blendOrbit(from.cameraAt, from.cameraEye, to.cameraAt, to.cameraEye, t);
-  const Vec3 at = lerp(from.cameraAt, to.cameraAt, t);
+  const auto [eye, at] =
+      from.drawn && to.drawn && player
+          ? blendCarried({from.cameraEye, from.cameraAt}, {to.cameraEye, to.cameraAt}, *player, t)
+          : Look{.eye = blendOrbit(from.cameraAt, from.cameraEye, to.cameraAt, to.cameraEye, t),
+                 .at = lerp(from.cameraAt, to.cameraAt, t)};
   // The unshaken points between the ticks, shaken by the newer tick's quake offset.
   Vec3 viewEye = eye;
   Vec3 viewAt = at;

@@ -37,6 +37,13 @@ LOWEST = {"hum": (43, 62), "whistle": (80, 96), "instrument": (55, 80)}
 PARTIALS = {"hum": (0.5, 0.3, 0.18, 0.1, 0.06, 0.04), "whistle": (1.0, 0.02),
             "instrument": (0.3, 0.5, 0.35, 0.25, 0.15, 0.1)}
 MOST_WRONG = 0.015
+# The Song of Storms as a player whistled it on a Mac, phrase by phrase, by the app's log: each note's pitch and
+# length in hundredths of a second. The middle note is hurried past, half way up instead of three semitones up.
+STORMS = "014014"
+WHISTLED = (((79.8, 5), (86.5, 5), (90.4, 29)), ((80.2, 5), (84.8, 9), (90.4, 29)),
+            ((79.0, 5), (85.8, 6), (89.4, 19), (90.5, 19)), ((80.3, 8), (85.8, 8), (90.7, 36)),
+            ((79.9, 9), (86.3, 8), (90.3, 39)), ((80.2, 11), (86.0, 8), (90.8, 44)), ((80.4, 9), (86.0, 10), (91.2, 45)))
+LEAST_WHISTLED = 0.65
 MOST_FALSE_PER_MINUTE = 0.15
 
 
@@ -73,6 +80,23 @@ def sung(steps: list[int], voice: str, off: float, rng: random.Random) -> np.nda
     phase = 2 * np.pi * np.cumsum(440 * 2 ** ((np.concatenate(pitches) - 69) / 12)) / RATE
     tone = sum(share * np.sin((number + 1) * phase + number) for number, share in enumerate(PARTIALS[voice]))
     return in_room(tone * np.concatenate(loudness) * 0.15, rng)
+
+
+def whistled(phrases: tuple[tuple[tuple[float, int], ...], ...], slide: float, rest: float) -> np.ndarray:
+    """Phrases of notes made sound again, `slide` seconds from note to note and `rest` after a phrase."""
+    pitches, loudness = [], []
+    for phrase in phrases:
+        before = phrase[0][0]
+        for pitch, hundredths in phrase:
+            glide = np.linspace(before, pitch, int(slide * RATE) if pitch != before else 0)
+            pitches += [glide, np.full(hundredths * RATE // 100, pitch)]
+            before = pitch
+        sounding = sum(map(len, pitches)) - sum(map(len, loudness))
+        pitches.append(np.full(int(rest * RATE), before))
+        loudness += [np.ones(sounding), np.zeros(int(rest * RATE))]
+    phase = 2 * np.pi * np.cumsum(440 * 2 ** ((np.concatenate(pitches) - 69) / 12)) / RATE
+    soft = np.convolve(np.concatenate(loudness), np.ones(RATE // 100) / (RATE // 100), "same")
+    return in_room(np.sin(phase) * soft * 0.15, random.Random(len(phase)))
 
 
 def in_room(sound: np.ndarray, rng: random.Random) -> np.ndarray:
@@ -138,6 +162,13 @@ def main() -> int:
                     failed |= bad
                     print(f"{game} {voice}, {off} off: {counts['right']} of {len(tries)} heard, {counts['wrong']} "
                           f"wrong{'  FAIL' if bad else ''}", flush=True)
+        tries = [whistled(WHISTLED[first:first + 2], slide, rest) for first in range(len(WHISTLED) - 1)
+                 for slide in (0.02, 0.04, 0.07) for rest in (0.06, 0.12, 0.25)]
+        songs = list(pool.map(lambda sound: heard(sound, "oot3d"), tries))
+        right = songs.count([STORMS])
+        bad = right < LEAST_WHISTLED * len(tries) or any(one not in ([], [STORMS]) for one in songs)
+        failed |= bad
+        print(f"oot3d, Storms as whistled on a Mac: {right} of {len(tries)} heard{'  FAIL' if bad else ''}", flush=True)
         for kind, sounds in others(random.Random(5)).items():
             for game in SONGS:
                 minutes = sum(map(len, sounds)) / RATE / 60

@@ -33,7 +33,7 @@
 - `tools/z3dmods/glyphs.py`: port-assets' pad glyphs, key caps and HUD frames and our stone, drawn large by ImageMagick into the kit.
 - `tools/z3dmods/package_android.py`: the APK: the core and the app built with the NDK, what the app reads and the kit as one asset, Gradle on `platform/android`, and the checks of the result. `android_icon.py`: its launcher icon's layers, drawn from the app's icon.
 - `platform/android/`: the Gradle project: the manifest, `GameActivity` (z3d's command line, Back as Escape, the folder picker), `AppFiles` (the user folder, the unpacked asset), `ChosenFolders` (the picked folders' grants and files).
-- `tools/z3dmods/build_container.py`: the podman image the package's app and core are built in (`packaging/Containerfile`), which sets the oldest glibc and libstdc++ a desktop needs.
+- `tools/z3dmods/build_container.py`: the podman image the package's app and core are built in (`packaging/Containerfile`), which sets the oldest glibc a desktop needs.
 - `tools/z3dmods/silent_run.py`: the environment and Azahar settings of every run a tool makes: no sound, microphone or real gamepad.
 - `tools/z3dmods/trial.py`: `z3dmods trial`: a packaged or installed app for a while on a copy of its data, in an input test's session.
 - `tools/z3dmods/desktop_container.py`: a container of the oldest distribution the package runs on (`packaging/Containerfile.desktop`), where the input test starts the AppImage.

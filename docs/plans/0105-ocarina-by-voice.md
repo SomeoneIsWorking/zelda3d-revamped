@@ -61,6 +61,12 @@ guide only.
   check's singers now slide up to 0.2 s: 99% heard when true, 79 to 88% half a semitone off, 19 wrong songs in 7280, none
   in 33 minutes a game of speech, noise and other tunes. The check allows 1.5% wrong songs instead of 1%: MM3D whistled half a semitone
   off gives 6 of 560, as before the change. Whether the slide was the fault on the Mac is not known until the next try.
+- 2026-12-25, the next try on the Mac: the Song of Storms was missed again in 20 seconds of whistling, and the log had the notes.
+  Seven phrases, each about 80, 86, 90.5: the outer step 10.5 of the song's 12, the middle note 0.05 to 0.1 s long and half
+  way up where the song's lies a quarter up. A note so short on the way past is no pitch to judge: it now has only to
+  lie between its neighbours, where the melody goes one way through it too, and counts as half a semitone off
+  (`SongEar::hurried`). Of 54 pairs of those phrases made sound again the ear heard none before, 39 now; the wrong songs of the made
+  singers stay as many. The check holds these phrases. Not tried by the user yet.
 - With the game's sound mixed in, a whistle is heard at 10 dB over it and hardly at 6.
 - Left: step 3's next try; a choice of microphone in the options.
 

@@ -351,6 +351,6 @@
   },
   "system": {
     "windows": {"version": "10", "graphics": {"vulkan": "1.1"}},
-    "linux": {"glibc": "2.39", "graphics": {"vulkan": "1.1"}}
+    "linux": {"glibc": "2.35", "graphics": {"vulkan": "1.1"}}
   }
 }

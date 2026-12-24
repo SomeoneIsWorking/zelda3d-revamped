@@ -203,8 +203,8 @@ SetRooms setRooms(const Kit &kit, const GameSet &set, const GameFiles &files,
     const Files climbing = with(rooms, {vegetation::patchRooms(rooms, *vines, scenes)});
     ivy = vegetation::ivyFiles(climbing, *vines, ids);
     made.files.merge(ivy.files);
-    if (pack != nullptr && !ivy.ivy.empty()) {
-      made.hiddenVines = vegetation::hiddenCards(climbing, *vines, *pack);
+    if (!ivy.ivy.empty()) {
+      made.hiddenVines = vegetation::hiddenCards(climbing, *vines, pack);
     }
   }
   if (!lawns.scenes.empty() || !ivy.ivy.empty() || !ivy.hanging.empty()) {

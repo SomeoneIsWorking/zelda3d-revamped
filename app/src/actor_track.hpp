@@ -63,6 +63,8 @@ public:
   // The paired actors' positions, rotations and focus a fraction `t` of the way from the previous
   // tick.
   Counts inputs(float t, std::vector<Core::SectionReplay::Input> &out) const;
+  // Where the player stood at the previous tick and at this one; nothing where he is not in both.
+  [[nodiscard]] std::optional<Moved> player() const;
   // The live actors of this tick with that id, paired with the previous tick's.
   [[nodiscard]] std::vector<uint32_t> pairedWithId(int16_t id) const;
 

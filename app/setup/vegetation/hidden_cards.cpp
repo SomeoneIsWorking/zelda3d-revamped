@@ -1,5 +1,6 @@
 #include "vegetation/hidden_cards.hpp"
 
+#include "formats/pica_texture.hpp"
 #include "imaging/channels.hpp"
 #include "imaging/draw.hpp"
 #include "imaging/png.hpp"
@@ -112,7 +113,19 @@ Image cleared(Image image, const Worn &worn) {
   return image;
 }
 
-Files clearedCards(const Files &rooms, const VineNames &names, const TexturePack &pack) {
+// The name the core asks for the texture's replacement by: by its pixels without a pack.
+std::string replacementName(const Painting &painting, const TexturePack *pack) {
+  return pica::packName(painting.image, painting.data, painting.texture.format,
+                        pack != nullptr && pack->newHash());
+}
+
+// The pack's painting of the texture, or the game's.
+Image paintedBy(const Painting &painting, const TexturePack *pack) {
+  auto theirs = pack != nullptr ? painting.replacement(*pack) : std::nullopt;
+  return theirs ? *std::move(theirs) : painting.image;
+}
+
+Files clearedCards(const Files &rooms, const VineNames &names, const TexturePack *pack) {
   struct Found {
     Image image;
     Worn worn;
@@ -125,7 +138,7 @@ Files clearedCards(const Files &rooms, const VineNames &names, const TexturePack
       },
       [&](const cmb::Model &model, size_t mesh, const Texture &texture) {
         Painting painting(model, texture);
-        const std::string name = pack.name(painting.image, painting.data, texture.format);
+        const std::string name = replacementName(painting, pack);
         const Worn worn = wornBy(Card(model, mesh), painting.size());
         found.try_emplace(name, Found{std::move(painting.image), {}}).first->second.worn.take(worn);
       });
@@ -236,7 +249,7 @@ std::optional<Painting> paintingNamed(const Files &rooms, const std::string &nam
 
 } // namespace
 
-Files hiddenCards(const Files &rooms, const VineNames &names, const TexturePack &pack) {
+Files hiddenCards(const Files &rooms, const VineNames &names, const TexturePack *pack) {
   Files out = clearedCards(rooms, names, pack);
   struct Patch {
     Painting painting;
@@ -258,8 +271,7 @@ Files hiddenCards(const Files &rooms, const VineNames &names, const TexturePack 
         }
       });
   for (const auto &[name, patch] : patches) {
-    const auto painting = patch.painting.replacement(pack);
-    if (!painting || patch.boxes.empty()) {
+    if (patch.boxes.empty()) {
       continue;
     }
     const auto named = names.walls.find(name);
@@ -271,13 +283,12 @@ Files hiddenCards(const Files &rooms, const VineNames &names, const TexturePack 
       throw std::runtime_error(name + ": its plain wall " + named->second.texture +
                                " is in none of its rooms");
     }
-    Image plain = wall->replacement(pack).value_or(wall->image);
+    Image plain = paintedBy(*wall, pack);
     if (!named->second.boxes.empty()) {
       plain = stacked(plain, wall->size(), named->second.boxes);
     }
-    const Painting &game = patch.painting;
-    out[pack.name(game.image, game.data, game.texture.format)] =
-        writePng(walledPatch(*painting, game.size(), patch.boxes, plain));
+    out[replacementName(patch.painting, pack)] = writePng(
+        walledPatch(paintedBy(patch.painting, pack), patch.painting.size(), patch.boxes, plain));
   }
   return out;
 }

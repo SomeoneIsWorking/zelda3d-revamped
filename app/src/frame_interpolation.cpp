@@ -403,7 +403,8 @@ void FrameInterpolation::interpolate(Core::SectionReplay &replay, Section &secti
   }
   std::vector<Core::SectionReplay::Input> inputs;
   if (section.camera) {
-    auto camera = section.camera->inputs(kHalfway);
+    auto camera =
+        section.camera->inputs(kHalfway, section.actors ? section.actors->player() : std::nullopt);
     if (!camera) {
       ++totals_.cuts;
       return;

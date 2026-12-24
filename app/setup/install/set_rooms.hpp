@@ -17,7 +17,7 @@ namespace z3d::setup {
 struct SetRooms {
   // The changed files by romfs path, the lawn's and the ivy's among them.
   Files files;
-  // The texture pack's images that hide the painted vines under the ivy, by file name.
+  // The images that hide the painted vines under the ivy, by file name.
   Files hiddenVines;
   // Each choice of stairs' files by romfs path, by its folder; what the player's choice has lies
   // over `files`.
