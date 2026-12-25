@@ -56,8 +56,10 @@ public:
   };
   // What the player picked, or nothing when the window closes.
   [[nodiscard]] std::optional<Picked> run();
-  // Sets the game up on a screen of its own; false when the set is still missing afterwards.
-  [[nodiscard]] bool setUp(size_t index);
+  // Sets the game up on a screen of its own; false when the set is still missing afterwards. A
+  // failure is shown until the player leaves it, unless nobody is there to.
+  enum class Failure : uint8_t { Shown, Left };
+  [[nodiscard]] bool setUp(size_t index, Failure failure = Failure::Shown);
 
 private:
   struct Side {

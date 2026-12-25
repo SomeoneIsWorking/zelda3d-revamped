@@ -82,8 +82,10 @@ Setup (`app/setup/`, [plans/setup-in-app.md](plans/setup-in-app.md)):
   open. There a mod counts only as an archive file or one the app downloaded itself; a mod the
   player has already unpacked into a folder need not work.
 - A computer can hand an Android device its dumps with nothing to tap (plan 0130): `android_port.py set-up --serial <s>
-  --package <id> --apk <apk> --file <name>.3ds=<dump>` for each. With no dump known the app moves them into `<user>/dumps`
-  at its start (`src/handed_dumps_android`), or says on the setup screen why it did not.
+  --package <id> --apk <apk> --file <name>.3ds=<dump>` for each, with `--start --seconds 600`. At its start the app
+  moves the dumps of games it has none of into `<user>/dumps` (`src/handed_dumps_android`), sets those games up by itself, and
+  only then removes `handed/`, on which the tool closes it. What went wrong is told to the tool, and shown on the setup screen
+  when no dump is known. A dump folder the player chose is left alone.
 - On Android the options' Auto resolution is 4x, the launch's `--resolution` (`AppFiles.java`).
 - The options' rows scroll to keep the selected one above the footer. Display ends with
   "Fullscreen" (`WindowMode`, `<user>/window.json`, on unless the player turned it off), the

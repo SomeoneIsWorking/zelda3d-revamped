@@ -281,6 +281,33 @@ int straight(const AppConfig &config, PadInput &pad) {
   return 0;
 }
 
+#ifdef __ANDROID__
+// Sets up the games whose dumps a computer handed over, with nobody at the screen, and tells it.
+void setUpHanded(const AppConfig &config, GameWindow &window, PadInput &pad,
+                 const GameLibrary &library, std::vector<GameOptions> &options, SetInstall &install,
+                 HandedDumps &handed) {
+  std::string failure;
+  {
+    const MenuCanvas canvas(window, config);
+    TitlePicker picker(canvas, window, pad, library, options, install, {});
+    for (size_t i = 0; i < library.games().size() && failure.empty(); ++i) {
+      if (install.wanted(library.games()[i].setup) &&
+          !picker.setUp(i, TitlePicker::Failure::Left)) {
+        if (window.closeRequested()) {
+          // Gone on with at the next start.
+          return;
+        }
+        failure = library.games()[i].title + " could not be set up: " + install.failure();
+      }
+    }
+  }
+  if (install.takeFresh()) {
+    options = loadAll(config, library, install);
+  }
+  handed.answer(failure);
+}
+#endif
+
 int picker(const AppConfig &config, PadInput &pad) {
   GameWindow window(config, pad);
   const std::unique_ptr<TestPad> test = testPad(config);
@@ -288,8 +315,8 @@ int picker(const AppConfig &config, PadInput &pad) {
   setup::PlayerFiles player(kit, config.userDir);
   takeFolders(player, config);
 #ifdef __ANDROID__
-  const std::string refused =
-      player.dumps().empty() ? takeHandedDumps(player, config.userDir) : std::string();
+  HandedDumps handed(player, config.userDir);
+  const std::string refused = handed.take();
 #else
   const std::string refused;
 #endif
@@ -300,6 +327,11 @@ int picker(const AppConfig &config, PadInput &pad) {
   GameLibrary library = GameLibrary::load(kit, player);
   SetInstall install(kit, player, config.userDir);
   std::vector<GameOptions> options = loadAll(config, library, install);
+#ifdef __ANDROID__
+  if (handed.waiting()) {
+    setUpHanded(config, window, pad, library, options, install, handed);
+  }
+#endif
   AchievementBook book = achievementBook(config, setupsOf(library));
   // A launcher that started the app brings new versions itself; Android's package is not released.
   std::optional<AppUpdate> update;

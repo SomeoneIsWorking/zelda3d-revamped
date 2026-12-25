@@ -313,7 +313,7 @@ void TitlePicker::drawName(size_t index, SDL_FPoint window) const {
   canvas_.draw(name, middleOf(index, window).x - textSize(name).x / 2.0F, window.y * kNameTop);
 }
 
-bool TitlePicker::setUp(size_t index) {
+bool TitlePicker::setUp(size_t index, Failure failure) {
   const Game &game = library_.games()[index];
   const std::string heading = kSetUpHeading + game.title;
   lucent::info("menu", "picker: setting up {}", game.title);
@@ -329,6 +329,9 @@ bool TitlePicker::setUp(size_t index) {
     return true;
   }
   lucent::error("menu", "picker: setting up {} failed", game.title);
+  if (failure == Failure::Left) {
+    return false;
+  }
   Held before = Held::from(pad_.menu());
   const std::array back{Hint{{PadInput::menuPrompt(&MenuPad::a)}, kBack}};
   while (!window_.closeRequested()) {
