@@ -2646,6 +2646,64 @@ def _debug(session: Session, pad: Gamepad, game: str, file_1: Callable[[Session]
     session.shot("state-loaded")
 
 
+# The Market's shooting gallery as a child: its door, a place at the owner's counter, the shots of a round
+# that are fired, and the seconds a round then goes on.
+OOT3D_GALLERY = 0x16D
+GALLERY_COUNTER = "100,0,255"
+GALLERY_SHOTS = 14
+GALLERY_REST = 40
+GALLERY_RUPEES = 200
+
+
+def _gallery_file(cfg: Config, user: Path, out: Path) -> None:
+    """The slots file, and as the Debug menu's state the gallery's question after a round: the owner paid, shots fired
+    at nothing, the round over, two messages read."""
+    _oot3d_slots_file(cfg, user, out, aimed_on_y=True)
+    d = symbols.load(cfg.repo, "oot3d")
+    rupees = symbols.global_(d, "gSaveContext") + symbols.offset(d, "SaveContext.rupees")
+    script = [*OOT3D_BOOT, f"poke:{rupees:#x},{GALLERY_RUPEES.to_bytes(2, 'little').hex()}", f"warp:{OOT3D_GALLERY:#x}", "wait:4",
+              f"teleport:{GALLERY_COUNTER}", "wait:0.5", "stick:32000,0,0.5", "wait:0.5", "a", "wait:1.5",
+              *["a", "wait:1"] * 4, "wait:3", *["hold:b,0.15", "wait:0.6"] * GALLERY_SHOTS, f"wait:{GALLERY_REST}",
+              "shot:gallery-round-over", "a", "wait:1.5", "a", "wait:1.5", "shot:gallery-question", "savestate:gallery"]
+    _harness_file(cfg, "oot3d", script, out)
+    made = cfg.repo / "scratch" / "harness" / "states" / "input-test-oot3d" / "gallery.state"
+    game = GameSet.named(cfg.repo, "oot3d")
+    kept = user / "states" / f"{cfg.rom(game.title_id).stem}.state"
+    kept.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(made, kept)
+    # The set it was made with is the one the test plays (app/src/debug_tools.cpp).
+    manifest = json.loads((user / app.options_manifest(game)).read_text())
+    kept.with_name(kept.name + ".json").write_text(json.dumps({"inputs": manifest["inputs"], "saved": "test"}))
+
+
+def _gallery(session: Session, pad: Gamepad) -> None:
+    """OoT3D: the shooting gallery's question after a round is asked in the first-person view, and the movement keys, then the
+    pad's left stick, take it to Nope: Link leaves, and the mouse is the camera's again (0121)."""
+    _oot3d_file_1(session)
+
+    def leave(name: str, down: Callable[[], None], confirm: Callable[[], None]) -> None:
+        _debug_open(session, "load_state")
+        session.key("menu", "a")
+        session.expect("debug: state loaded", 30)
+        session.expect("mouse aim:", 10)
+        session.wait(1.5)
+        session.shot(f"{name}-asked")
+        down()
+        session.wait(0.5)
+        session.shot(f"{name}-nope")
+        confirm()
+        session.wait(1.5)
+        session.shot(f"{name}-answered")
+        confirm()
+        session.expect("mouse camera:", 10)
+        session.wait(1)
+        session.shot(f"{name}-left")
+
+    leave("keys", lambda: session.key("stick", "down", 0.3), lambda: session.key("play", "action"))
+    pad.attach()
+    leave("pad", lambda: pad.stick(0, 32767, 0.3), lambda: pad.button("a"))
+
+
 # File select by touch: File 1 in the list, then its Start.
 TOUCH_FILE_1 = (200, 71)
 TOUCH_START = {"oot3d": (198, 132), "mm3d": (131, 222)}
@@ -3092,7 +3150,7 @@ DIRECT = {"touch-ocarina": lambda session, pad: _touch_ocarina(session, pad, "oo
           "report": _report,
           "settings": _settings,
           "achievements-mm3d": _achievements_mm3d,
-          "file-fade": _file_fade,
+          "file-fade": _file_fade, "gallery": _gallery,
           "pause-wide": _pause_wide,
           "menus-keys": _menus_keys,
           "menus-mm3d": _menus_mm3d,
@@ -3113,7 +3171,7 @@ DIRECT_GAME = {"touch-ocarina": "oot3d", "touch-ocarina-mm3d": "mm3d", "touch-ta
                "camera-fast": "oot3d", "camera-mq": "oot3d", "fire": "oot3d", "fire-mm3d": "mm3d", "bubble-mm3d": "mm3d", "fins-mm3d": "mm3d",
                "interp": "oot3d", "interp-off": "oot3d", "interp-mm3d": "mm3d", "interp-textures": "oot3d",
                "interp-textures-mm3d": "mm3d", "interp-turn": "oot3d", "interp-turn-mm3d": "mm3d", "aim-smooth": "oot3d", "aim-turns": "oot3d",
-               "aim-turns-mm3d": "mm3d", "aim-stick": "oot3d", "aim-stick-mm3d": "mm3d", "report": "oot3d", "settings": "oot3d", "file-fade": "oot3d", "pause-wide": "oot3d", "files-mm3d": "mm3d",
+               "aim-turns-mm3d": "mm3d", "aim-stick": "oot3d", "aim-stick-mm3d": "mm3d", "report": "oot3d", "settings": "oot3d", "file-fade": "oot3d", "gallery": "oot3d", "pause-wide": "oot3d", "files-mm3d": "mm3d",
                "menus-keys": "oot3d", "menus-mm3d": "mm3d", "menus-old-mm3d": "mm3d", "interp-scenes": "oot3d", "interp-scenes-mm3d": "mm3d", "debug": "oot3d", "debug-mm3d": "mm3d"}
 # The direct scenarios that record every present into presents/ (app --record).
 # Scenarios that judge states by log lines and shots alone, not by how far the game ran in a time:
@@ -3141,7 +3199,7 @@ def _oot3d_sword_file(cfg: Config, user: Path, out: Path) -> None:
 
 
 # What a scenario puts in its user folder before the app starts.
-PREPARE = {"touch-skip": _oot3d_slots_file, "touch-skip-mm3d": _mm3d_slots_file,
+PREPARE = {"gallery": _gallery_file, "touch-skip": _oot3d_slots_file, "touch-skip-mm3d": _mm3d_slots_file,
            "touch-ocarina": _oot3d_slots_file, "touch-ocarina-mm3d": _mm3d_slots_file,
            "touch-tabs": _oot3d_slots_file, "touch-tabs-mm3d": _mm3d_slots_file,
            "touch": _oot3d_sword_file, "touch-mm3d": _mm3d_slots_file,

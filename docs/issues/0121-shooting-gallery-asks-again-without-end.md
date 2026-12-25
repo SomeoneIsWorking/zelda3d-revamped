@@ -4,7 +4,7 @@ title: "The shooting gallery cannot be left: its question after a round takes no
 status: resolved
 symptom: "after a round, 'Do you want to play a game?' stays on Yes whatever the left stick or W and S do"
 state_items: []
-tags: oot3d,mm3d,aim,input,minigame
+tags: oot3d,aim,input,minigame
 created: 2026-12-25
 updated: 2026-12-25
 ---
@@ -22,10 +22,14 @@ rupees. Only the D-pad chose. The question before a round comes in the ordinary 
 
 ## Fix
 
-While a text box is up (`SlotLink::textUp`) the circle pad is the game's again. The same code serves MM3D's galleries, not run there.
+While a text box is up (`SlotLink::textUp`) the circle pad is the game's again. MM3D's town gallery asks once the view has
+left first person and never had this; its swamp gallery was not run.
 
 ## Seen
 
 On the harness, OoT3D, entrance 0x16D with rupees: 14 shots fired, the round over, two messages, then the stick down: "Yes" before the
 fix, "Nope" after it, A twice, and Link walks off. A round without a shot, and a round's own end, were never stuck. In a round the
 game writes "Return" by A and does nothing with it, without the patch too.
+
+Input test `gallery`, in a window: the movement key S, then the pad's stick, take the question to Nope and Link leaves. MM3D's town
+gallery on the harness: a round, then "No thanks" by the stick.
