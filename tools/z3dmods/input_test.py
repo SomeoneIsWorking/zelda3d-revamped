@@ -2232,6 +2232,37 @@ def option_category(session: Session, row: str, press: Callable[[str], object],
     to_row(row)
 
 
+KEPT_OPTIONS = {"quick_text": 0, "ocarina_microphone": 1}
+
+
+def _options_kept_files(cfg: Config, user: Path, out: Path) -> None:
+    """OoT3D as an update leaves it, its set to be made again, with the player's choices for the patch."""
+    _without_set(cfg, user, out, "oot3d")
+    _store_options(cfg, user, "oot3d", KEPT_OPTIONS)
+
+
+def _options_kept(session: Session, pad: Gamepad) -> None:
+    """A choice in the picker for a game whose set is to be made again leaves the patch's options in the
+    player's file, which the picker cannot show before the set is there."""
+    game = session.expect("picker: on ")
+    session.wait(PICKER_LOADED)
+    while "Ocarina" not in game:
+        session.key("menu", "right")
+        game = session.expect("picker: on ")
+    session.key("menu", "x")
+    def menu(way: str) -> None:
+        session.wait(0.2)
+        session.key("menu", way)
+
+    option_category(session, "resolution", menu, "options")
+    session.key("menu", "a")
+    session.expect("options: resolution = ")
+    files = list((session.out / "user" / "options").glob("*.json"))
+    kept = json.loads(files[0].read_text()) if len(files) == 1 else {}
+    if "resolution" not in kept or any(kept.get(name) != value for name, value in KEPT_OPTIONS.items()):
+        raise RuntimeError(f"the player's options are now {kept} in {files}")
+
+
 def _option_tabs(session: Session) -> None:
     """The options' next tab, for a row of another category than the last one looked for."""
     session.wait(0.2)
@@ -3176,7 +3207,7 @@ DIRECT_GAME = {"touch-ocarina": "oot3d", "touch-ocarina-mm3d": "mm3d", "touch-ta
 # The direct scenarios that record every present into presents/ (app --record).
 # Scenarios that judge states by log lines and shots alone, not by how far the game ran in a time:
 # the app runs them as fast as it can.
-UNPACED = ("achievements", "achievements-mm3d", "report", "settings", "options", "options-oot3d", "menu-pad", "picker", "setup", "setup-archive",
+UNPACED = ("achievements", "achievements-mm3d", "report", "settings", "options", "options-oot3d", "options-kept", "menu-pad", "picker", "setup", "setup-archive",
            "setup-different-mod", "setup-missing-mod", "setup-wrong-dump", "first-run", "hotswap",
            "oot3d", "mm3d", "pause-wide", "menus-keys", "menus-mm3d", "menus-old-mm3d",
            "notebook-mm3d")
@@ -3234,11 +3265,12 @@ PREPARE = {"gallery": _gallery_file, "touch-skip": _oot3d_slots_file, "touch-ski
                                             _store_options(cfg, user, "oot3d", {"autosave": 1})),
            "debug-mm3d": lambda cfg, user, out: (_mm3d_slots_file(cfg, user, out),
                                                  _store_options(cfg, user, "mm3d", {"autosave": 1})),
+           "options-kept": _options_kept_files,
            "setup": _without_set,
            "setup-wrong-dump": _without_set, "setup-missing-mod": _without_set, "setup-different-mod": _without_set,
            "setup-archive": _without_archive_set}
 # Scenarios on the picker as `z3dmods play` starts it, on the test's own user folder.
-PICKER = {"touch-picker": _touch_picker, "achievements": _achievements, "menu-pad": _menu_pad, "stage": _stage, "held-pad": _held_pad, "setup": _setup, "setup-wrong-dump": _setup_refused, "setup-missing-mod": _setup_download,
+PICKER = {"options-kept": _options_kept, "touch-picker": _touch_picker, "achievements": _achievements, "menu-pad": _menu_pad, "stage": _stage, "held-pad": _held_pad, "setup": _setup, "setup-wrong-dump": _setup_refused, "setup-missing-mod": _setup_download,
           "setup-different-mod": _setup_download, "setup-archive": _setup_archive}
 # The player's files a picker scenario runs on, when they are not the config's.
 FILES = {"setup-wrong-dump": _wrong_dump, "setup-missing-mod": _missing_mod, "setup-different-mod": _different_mod,

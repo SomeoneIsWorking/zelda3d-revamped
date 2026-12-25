@@ -7,6 +7,7 @@
 
 #include <lucent/json.h>
 #include <lucent/log.h>
+#include <lucent/text.h>
 
 #include <algorithm>
 #include <array>
@@ -16,6 +17,8 @@
 #include <optional>
 #include <stdexcept>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 namespace z3d::app {
 namespace {
@@ -306,6 +309,17 @@ void GameOptions::save() const {
   if (stored_.empty()) {
     return;
   }
+  // What the file holds beside these stays: until the game's set is made again after an update, its
+  // patch's options are not known here.
+  std::vector<std::pair<std::string, int64_t>> others;
+  if (const auto document = readJson(stored_); document && document->object() != nullptr) {
+    for (const auto &[id, value] : *document->object()) {
+      if (const auto choice = value.integer();
+          choice && std::ranges::find(items_, id, &Option::id) == items_.end()) {
+        others.emplace_back(id, *choice);
+      }
+    }
+  }
   std::filesystem::create_directories(stored_.parent_path());
   std::ofstream file(stored_);
   file << "{";
@@ -315,6 +329,10 @@ void GameOptions::save() const {
       file << between << "  \"" << item.id << "\": " << static_cast<int>(item.value);
       between = ",\n";
     }
+  }
+  for (const auto &[id, value] : others) {
+    file << between << "  " << lucent::text::json_quote(id) << ": " << value;
+    between = ",\n";
   }
   file << "\n}\n";
   if (!file) {
