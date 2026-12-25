@@ -778,6 +778,8 @@ program sees the test's presses.
   (`build/package-test/`), serves the newer one on this machine, and updates the older one to it from the
   options; `--live <version> --old <package>` updates a downloaded release from the public page instead. It
   refuses a changed file of the player's. `Z3D_UPDATE_API` (`AppConfig::updateApi`) is the server's address.
+- `z3dmods updatetest macos`, on a Mac, makes and serves the two packages and says how to start the older one; whoever is there
+  presses Update.
 
 ## Checking it
 `uv run --frozen z3dmods play` opens the picker (`play mm3d` one game); `z3dmods shortcut` adds the

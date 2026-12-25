@@ -82,6 +82,8 @@ kit/sets/fonts/*-OFL.txt
 """
 # A public minisign key: 42 bytes in base64, beginning with the algorithm's "Ed".
 UPDATE_KEY = re.compile(r"RW[A-Za-z0-9+/]{54}")
+# What only a package's app says it is (AppUpdate::build).
+RELEASE_BUILD = b"z3d release package"
 UPDATE_KEY_BYTES = re.compile(UPDATE_KEY.pattern.encode())
 # How a licence file is named in a source tree.
 LICENSE_NAMES = ("license", "licence", "copying", "copyright", "notice")
@@ -223,8 +225,10 @@ def folder(cfg: Config) -> Path:
 
 
 def check_updates(cfg: Config, program: Path) -> None:
-    """Refuses a package's program that takes updates signed with other keys than it is to: the public
-    ones app/CMakeLists.txt names, or a test's own alone."""
+    """Refuses a package's program that was built as a developer's, which installs no update, or takes updates
+    signed with other keys than it is to: the public ones app/CMakeLists.txt names, or a test's own alone."""
+    if RELEASE_BUILD not in program.read_bytes():
+        raise RuntimeError(f"{program} is a developer build, which cannot update itself")
     kept = UPDATE_KEY.findall((cfg.repo / "app" / "CMakeLists.txt").read_text())
     test = cfg.test_release
     wanted = [test.key] if test and test.key else kept

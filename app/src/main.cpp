@@ -367,7 +367,7 @@ int run(int argc, char **argv) {
     }
     PackageFiles::offerVulkan();
     const TermSignal signals;
-    lucent::info("z3d", "version {}", AppUpdate::version());
+    lucent::info("z3d", "version {}, {}", AppUpdate::version(), AppUpdate::build());
     applyCoreSettings(config);
     const CoreLog log;
     const RecompLauncher launcher(AppUpdate::version());

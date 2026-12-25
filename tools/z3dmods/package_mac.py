@@ -46,7 +46,8 @@ def _flags(cfg: Config) -> list[str]:
 
 # The package's own core and app, built with sources.package_flags apart from the development build (app.HOST).
 BUILDER = app.Builder(f"{app.TOOLCHAIN}-package", lambda cfg: cfg.repo / "build" / "package-app",
-                      lambda _cfg, command: subprocess.run(command, check=True), _flags)
+                      lambda _cfg, command: subprocess.run(command, check=True), _flags,
+                      release=True)
 
 
 def _run(*command: str) -> str:

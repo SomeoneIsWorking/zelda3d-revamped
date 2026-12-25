@@ -586,9 +586,12 @@ OptionsMenu::Left OptionsMenu::run() {
   bool restart = false;
   while (!window_.closeRequested() && did == Did::Stay) {
     if (onUpdates()) {
-      if (const std::string line = update_->shown().line; line != updateLine_) {
-        updateLine_ = line;
-        lucent::info("menu", "options: update: {}", line);
+      if (const AppUpdate::Shown shown = update_->shown(); shown.line != updateLine_) {
+        updateLine_ = shown.line;
+        lucent::info("menu", "options: update: {}", shown.line);
+        if (!shown.refusal.empty()) {
+          lucent::info("menu", "options: update: not from here: {}", shown.refusal);
+        }
       }
       if (update_->restarts()) {
         restart = true;

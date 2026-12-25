@@ -4,7 +4,8 @@
 would (self-update's tools/local_release.py), starts the older one in a headless Gamescope and presses
 Update; `live` starts a downloaded earlier release and takes the one that is public now. Both wait for the
 newer version to run in the older one's place, and refuse a file of the player's that changed. The
-Windows package runs under Wine, with the player's data in the folder the update replaces files of.
+Windows package runs under Wine, with the player's data in the folder the update replaces files of. On a Mac
+`by_hand` makes and serves the two packages, and whoever is there presses Update.
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from z3dmods import config, input_test, package, package_windows, sources
+from z3dmods import config, input_test, package, package_mac, package_windows, sources
 from z3dmods.app_keys import AppKeys
 from z3dmods.config import Config
 
@@ -30,7 +31,8 @@ OLD, NEW = "1.0.0", "1.1.0"
 PRODUCT = config.PRODUCT
 REPOSITORY = f"SomeoneIsWorking/{PRODUCT}"
 # What the signed list calls each system, and its package.
-PACKAGES = {"linux": ("linux-x86_64", package.APPIMAGE), "windows": ("windows-x86_64", package_windows.ZIP)}
+PACKAGES = {"linux": ("linux-x86_64", package.APPIMAGE), "windows": ("windows-x86_64", package_windows.ZIP),
+            "macos": ("macos-arm64", package_mac.ZIP)}
 KEY = "working"
 NOTES = """**A version to try the updater with.**
 
@@ -58,13 +60,16 @@ def _tool(cfg: Config) -> list[str]:
 
 def _built(cfg: Config, system: str, version: str, key: str, keep: bool) -> Path:
     test = dataclasses.replace(cfg, test_release=config.TestRelease(version, key))
-    windows = system == "windows"
-    folder = package_windows.folder(test) if windows else package.folder(test)
+    windows, mac = system == "windows", system == "macos"
+    folder = (package_windows if windows else package_mac if mac else package).folder(test)
     made = folder.with_name(PACKAGES[system][1])
     if keep and made.exists():
         return made
     if windows:
         return package_windows.build(test, folder)
+    if mac:
+        folder.parent.mkdir(parents=True, exist_ok=True)
+        return package_mac.build(test, folder)
     return package.appimage(test, package.build(test, folder))
 
 
@@ -208,11 +213,45 @@ def _refuse_other(system: str, program: Path, made: Path) -> None:
         raise RuntimeError(f"{program} is not {made}'s")
 
 
-def local(cfg: Config, system: str, keep: bool) -> Path:
+def _pair(cfg: Config, system: str, keep: bool) -> tuple[Path, Path]:
+    """The older and the newer package, both taking the test key alone."""
     if shutil.which(os.environ.get("MINISIGN") or "minisign") is None:
         raise RuntimeError("minisign is missing: sudo dnf install minisign (Fedora), sudo apt install minisign (Debian/Ubuntu)")
     key = subprocess.run([*_tool(cfg), "key", str(_root(cfg) / "keys"), KEY], check=True, capture_output=True, text=True).stdout.strip()
-    old, new = (_built(cfg, system, version, key, keep) for version in (OLD, NEW))
+    return _built(cfg, system, OLD, key, keep), _built(cfg, system, NEW, key, keep)
+
+
+def by_hand(cfg: Config, system: str, keep: bool) -> Path:
+    """Unpacks the older package beside a user folder of its own and serves the newer one until Enter; the app."""
+    old, new = _pair(cfg, system, keep)
+    out = cfg.repo / "scratch" / "input-test" / f"update-{system}"
+    if out.exists():
+        shutil.rmtree(out)
+    place = out / FOLDER
+    place.mkdir(parents=True)
+    # ditto, as Finder unpacks: zipfile keeps neither links nor modes.
+    subprocess.run(["ditto", "-x", "-k", str(old), str(place)], check=True)
+    program = place / package_mac.folder(cfg).name
+    user = out / "user"
+    before = _player_files(cfg, user)
+    with _served(cfg, system, new) as api:
+        print(f"start env {config.APP_DATA_ENV}={shlex.quote(str(user))} {config.UPDATE_API_ENV}={api} "
+              f"{shlex.quote(str(program / 'Contents' / 'MacOS' / PRODUCT))}, "
+              f"update {OLD} to {NEW} from Options, System, Updates, close it, then press Enter here", flush=True)
+        sys.stdin.readline()
+    after = _hashes(user, [user / name for name in before])
+    if after != before:
+        raise RuntimeError(f"the update changed the player's {[str(n) for n in before if after[n] != before[n]]}")
+    if (program / "Contents" / "MacOS" / PRODUCT).read_bytes() != (
+            new.with_name(program.name) / "Contents" / "MacOS" / PRODUCT).read_bytes():
+        raise RuntimeError(f"{program} is not version {NEW}")
+    return program
+
+
+def local(cfg: Config, system: str, keep: bool) -> Path:
+    if system == "macos":
+        return by_hand(cfg, system, keep)
+    old, new = _pair(cfg, system, keep)
     with _served(cfg, system, new) as api:
         program = _update(cfg, system, old, (OLD, NEW), api)
     _refuse_other(system, program, new)
@@ -221,4 +260,6 @@ def local(cfg: Config, system: str, keep: bool) -> Path:
 
 def live(cfg: Config, system: str, old: Path, version: str) -> Path:
     """Updates the downloaded package `old` to the public release `version`."""
+    if system == "macos":
+        raise SystemExit("on a Mac the update to the public release is tried by hand")
     return _update(cfg, system, old, ("", version), "")

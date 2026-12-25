@@ -78,6 +78,14 @@ const char *AppUpdate::version() {
   return Z3D_VERSION;
 }
 
+const char *AppUpdate::build() {
+#ifdef Z3D_RELEASE_BUILD
+  return "z3d release package";
+#else
+  return "developer build";
+#endif
+}
+
 AppUpdate::AppUpdate(const AppConfig &config)
     : automatic_(config.userDir / "updates.json", {.name = "automatic"}),
       updater_(optionsFrom(config)) {
@@ -125,7 +133,8 @@ AppUpdate::Shown AppUpdate::shown() const {
       return {outLine(status),
               {},
               "It cannot be installed from here: " + status.not_installable + ". It is at " +
-                  kReleases + "\n" + news(status)};
+                  kReleases + "\n" + news(status),
+              status.not_installable};
     }
     return {outLine(status), "Update", news(status)};
   case Step::Downloading:

@@ -17,6 +17,9 @@ class AppUpdate {
 public:
   // This build's version, "1.2.3".
   static const char *version();
+  // What this build is: a package, which may replace itself, or a developer's
+  // (tools/z3dmods/package.py looks for the package's words in the program).
+  static const char *build();
 
   // Looks for a new version now when the player leaves that on, at most once a day.
   explicit AppUpdate(const AppConfig &config);
@@ -36,6 +39,8 @@ public:
     std::string line;
     std::string action;
     std::string text;
+    // Why the version that is out cannot be installed from here.
+    std::string refusal = {};
   };
   [[nodiscard]] Shown shown() const;
 
