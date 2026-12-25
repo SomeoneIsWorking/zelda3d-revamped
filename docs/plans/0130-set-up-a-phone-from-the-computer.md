@@ -1,7 +1,7 @@
 ---
 id: 0130
 title: An Android device is set up from the computer, dumps included
-status: in-progress
+status: done
 created: 2026-12-25
 ---
 
@@ -20,4 +20,7 @@ android-port's `set-up` (its `docs/remote-setup.md`; re-harness plan 0014).
 
 ## State
 
-- Written. Left: tried on the tablet from a fresh install: refused, taken, and a game set up from the dump and started.
+- Tried on the tablet from a fresh install, 2026-12-25: a file that is no dump refused, with the reason on the computer and on the
+  setup screen; OoT3D's dump (512 MB) taken by a rename, then the game set up from it and started.
+- The game's own set is still made on the device, by the first press on "Set up from your game" (under half a minute for OoT3D on the
+  tablet, with a download).
