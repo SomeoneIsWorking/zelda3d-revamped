@@ -1,7 +1,7 @@
 ---
 id: 119
 title: "macOS: Debug, Load state closes the app"
-status: investigating
+status: resolved
 symptom: "Unhandled EXC_BAD_ACCESS right after 'debug: state loaded'"
 state_items: []
 tags: macos,debug-menu,savestate
@@ -34,8 +34,9 @@ the menu's renderer calls into an unloaded library.
 
 ## Fix
 
-`holdVulkanLibrary` (`app/src/menu_canvas.cpp`) opens the library SDL found once more and never closes it. Not yet run on the Mac.
+`holdVulkanLibrary` (`app/src/menu_canvas.cpp`) opens the library SDL found once more and never closes it.
 
-## Left
+Seen 2026-12-25 on the Mac at 631e3c6: the case that crashed (menu open soon after boot, at the title) loaded 8 times of 8, and twice in
+one process from play; no "not held" line, no crash report. The picture after such a load was not looked at.
 
-In hidden runs only: the Deku Tree's vines are drawn after the first load and missing after later ones in the same process.
+The vines missing after a second load are 0122.
