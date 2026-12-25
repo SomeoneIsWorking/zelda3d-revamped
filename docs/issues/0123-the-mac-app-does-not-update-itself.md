@@ -1,7 +1,7 @@
 ---
 id: 123
 title: The macOS app does not update itself
-status: investigating
+status: resolved
 symptom: "on a Mac, Options, System, Updates says a version is out, and A on it does nothing"
 state_items: [S016]
 tags: [package, macos, update]
@@ -43,4 +43,6 @@ With the flag in place, version 1.0.0 to 1.1.0 by `updatetest macos`:
 With both worked around, the rest was seen to work: the page looks by itself, downloads, restarts into 1.1.0, and nothing is
 left beside the app.
 
-Left: the same try unaltered, with both fixes.
+**Seen 2026-12-25 on the Mac** at 78f570c, unaltered, in a folder named "Gry ż": 1.0.0 took itself to 1.1.0, which kept running;
+nothing is left beside the app and its seal verifies. One Vulkan loader and one driver are loaded, both the package's; both the
+picker and a game run, and Load state does not crash (0119).

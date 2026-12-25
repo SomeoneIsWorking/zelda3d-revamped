@@ -48,5 +48,5 @@ Progress:
   the player's files unchanged. v0.11.1 and earlier have no updater, so their players download it once by hand.
 - GitHub answers 60 questions an hour for a whole network without an account; past that the page says to try later.
 - 2026-12-25: the macOS apps up to v0.14.0 cannot update themselves, being built as a developer's (0123, fixed for the next
-  release); `updatetest macos` is the try on a Mac.
-- Not shown: a real Windows PC, the Mac.
+  release); `updatetest macos`, the try on a Mac, passes since.
+- Not shown: a real Windows PC; a Mac from the public page.
