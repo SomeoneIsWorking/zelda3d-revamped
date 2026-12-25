@@ -97,7 +97,8 @@ std::vector<std::vector<SongEar::Run>> SongEar::heardRuns(bool withSounding) con
     notes.push_back(*note);
   }
   std::vector<size_t> slides;
-  for (size_t at = notes.size(); at-- > 0 && notes.size() - at <= kLookBack;) {
+  for (size_t back = 1; back <= std::min(notes.size(), kLookBack); ++back) {
+    const size_t at = notes.size() - back;
     if (notes[at].slide > kSlide && slides.size() < kSlidesTried) {
       slides.push_back(at);
     }
@@ -108,7 +109,8 @@ std::vector<std::vector<SongEar::Run>> SongEar::heardRuns(bool withSounding) con
     int end = 0;
     for (size_t at = 0; at < notes.size(); ++at) {
       const auto slide = std::ranges::find(slides, at);
-      if (slide != slides.end() && ((without >> (slide - slides.begin())) & 1U) != 0) {
+      const auto bit = static_cast<uint32_t>(slide - slides.begin());
+      if (slide != slides.end() && ((without >> bit) & 1U) != 0) {
         continue;
       }
       const HeardNote &note = notes[at];

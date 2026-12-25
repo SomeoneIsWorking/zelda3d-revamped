@@ -43,8 +43,8 @@ private:
   // After each frame: what to listen for now, and what was heard.
   void update();
   // The songs of the table's `rows`, by their row.
-  [[nodiscard]] std::vector<OcarinaSong> songsOf(uint32_t rows) const;
-  void listenFor(uint32_t rows);
+  [[nodiscard]] std::vector<OcarinaSong> songsOf(const LinkFields &fields, uint32_t rows) const;
+  void listenFor(const LinkFields &fields, uint32_t rows);
   void work();
   // Until `request` is no longer the last.
   void listen(const std::vector<OcarinaSong> &songs, uint32_t request);

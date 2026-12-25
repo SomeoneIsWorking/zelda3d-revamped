@@ -98,16 +98,16 @@ OcarinaListener::~OcarinaListener() {
   }
 }
 
-std::vector<OcarinaSong> OcarinaListener::songsOf(uint32_t rows) const {
+std::vector<OcarinaSong> OcarinaListener::songsOf(const LinkFields &fields, uint32_t rows) const {
   std::vector<OcarinaSong> songs;
   std::array<uint8_t, sizeof(uint32_t)> word{};
   const auto number = [&](std::string_view field) {
-    return emulator_.read(fields_->at(field), word) ? SDL_Swap32LE(std::bit_cast<uint32_t>(word))
-                                                    : 0U;
+    return emulator_.read(fields.at(field), word) ? SDL_Swap32LE(std::bit_cast<uint32_t>(word))
+                                                  : 0U;
   };
   const uint32_t table = number("song_table");
   const uint32_t grave = number("grave_songs");
-  std::vector<uint8_t> row(fields_->at("song_row"));
+  std::vector<uint8_t> row(fields.at("song_row"));
   for (uint32_t index = 0; index < kRows; ++index) {
     if (((rows >> index) & 1U) == 0 ||
         !emulator_.read(table + index * static_cast<uint32_t>(row.size()), row) ||
@@ -161,22 +161,23 @@ void OcarinaListener::update() {
   if (!fields_) {
     return;
   }
+  const LinkFields &fields = *fields_;
   std::array<uint8_t, sizeof(uint32_t)> learned{};
   const bool listens = allowed(options_.ocarinaMicrophone() && !deaf_) && link_.alive() &&
-                       emulator_.read(fields_->at("learned_songs"), learned);
-  listenFor(listens ? SDL_Swap32LE(std::bit_cast<uint32_t>(learned)) : 0);
+                       emulator_.read(fields.at("learned_songs"), learned);
+  listenFor(fields, listens ? SDL_Swap32LE(std::bit_cast<uint32_t>(learned)) : 0);
   if (const int heard = heard_.exchange(0); heard != 0 && rows_ != 0) {
     const std::array<uint8_t, 1> row{static_cast<uint8_t>(heard)};
-    (void)emulator_.write(fields_->at("heard_song"), row);
+    (void)emulator_.write(fields.at("heard_song"), row);
   }
 }
 
-void OcarinaListener::listenFor(uint32_t rows) {
+void OcarinaListener::listenFor(const LinkFields &fields, uint32_t rows) {
   if (rows == rows_) {
     return;
   }
   rows_ = rows;
-  std::vector<OcarinaSong> songs = songsOf(rows);
+  std::vector<OcarinaSong> songs = songsOf(fields, rows);
   if (!thread_.joinable()) {
     if (songs.empty()) {
       return;

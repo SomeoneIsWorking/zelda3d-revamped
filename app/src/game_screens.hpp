@@ -4,7 +4,9 @@
 #pragma once
 
 #include "emulator.hpp"
+#include "frame.hpp"
 
+#include <SDL3/SDL_rect.h>
 #include <cstdint>
 #include <filesystem>
 #include <optional>
@@ -60,8 +62,8 @@ void placeScreens(unsigned width, unsigned height, const ScreenMode &mode);
 
 // The touch screen's pixel under a window pixel: inside the touch rectangle, or beside it on the
 // top screen at its nearest column.
-[[nodiscard]] std::optional<TouchPoint> screenTouch(unsigned width, unsigned height,
-                                                    const ScreenMode &mode, float x, float y);
+[[nodiscard]] std::optional<TouchPoint> screenTouch(FrameSize window, const ScreenMode &mode,
+                                                    SDL_FPoint point);
 
 class GameScreens {
 public:

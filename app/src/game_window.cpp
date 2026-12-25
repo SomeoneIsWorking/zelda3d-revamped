@@ -609,7 +609,7 @@ void GameWindow::stylus(std::optional<SDL_FPoint> at) {
     return;
   }
   const auto [width, height] = pixelSize();
-  const std::optional<TouchPoint> point = screenTouch(width, height, screen_, at->x, at->y);
+  const std::optional<TouchPoint> point = screenTouch({width, height}, screen_, *at);
   if (point || touching_) {
     touchScreen(point);
   }

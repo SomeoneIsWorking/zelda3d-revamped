@@ -49,9 +49,9 @@ struct Fit {
   float top;
 };
 
-Fit fit(unsigned width, unsigned height) {
-  const auto w = static_cast<float>(width);
-  const auto h = static_cast<float>(height);
+Fit fit(FrameSize window) {
+  const auto w = static_cast<float>(window.width);
+  const auto h = static_cast<float>(window.height);
   const float unit = std::min(h / kViewHeight, w / kViewWidth);
   return {unit, (w - kViewWidth * unit) / 2.0F, (h - kViewHeight * unit) / 2.0F};
 }
@@ -74,7 +74,7 @@ ViewRect parseViewRect(const lucent::json::Value *value, const std::string &wher
 }
 
 ViewRect viewWindowRect(unsigned width, unsigned height, const ViewRect &rect) {
-  const Fit at = fit(width, height);
+  const Fit at = fit({width, height});
   return {at.left + rect.x * at.unit, at.top + rect.y * at.unit, rect.w * at.unit,
           rect.h * at.unit};
 }
@@ -97,14 +97,13 @@ void placeScreens(unsigned width, unsigned height, const ScreenMode &mode) {
   values.custom_bottom_pieces.clear();
 }
 
-std::optional<TouchPoint> screenTouch(unsigned width, unsigned height, const ScreenMode &mode,
-                                      float x, float y) {
+std::optional<TouchPoint> screenTouch(FrameSize window, const ScreenMode &mode, SDL_FPoint point) {
   if (!mode.touch) {
     return std::nullopt;
   }
-  const Fit at = fit(width, height);
-  const float ux = (x - at.left) / at.unit;
-  const float uy = (y - at.top) / at.unit;
+  const Fit at = fit(window);
+  const float ux = (point.x - at.left) / at.unit;
+  const float uy = (point.y - at.top) / at.unit;
   const ViewRect &to = *mode.touch;
   if (ux < 0.0F || ux >= kViewWidth || uy < to.y || uy >= to.y + to.h) {
     return std::nullopt;
