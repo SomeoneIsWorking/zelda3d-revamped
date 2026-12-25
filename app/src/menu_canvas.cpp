@@ -13,6 +13,7 @@
 #ifdef __APPLE__
 #define VK_USE_PLATFORM_METAL_EXT
 #include <SDL3/SDL_vulkan.h>
+#include <dlfcn.h>
 #include <vulkan/vulkan.h>
 #endif
 
@@ -43,10 +44,31 @@ template <typename F> F vkFunction(VkInstance instance, const char *name) {
   return found;
 }
 
+// Keeps the Vulkan library loaded for the life of the process. SDL takes the one the core has
+// loaded without a hold on it, and the core lets go of it when it remakes its renderer, as a
+// loaded state has it do while the menu is open.
+void holdVulkanLibrary() {
+  static void *held = nullptr;
+  if (held != nullptr) {
+    return;
+  }
+  Dl_info info{};
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+  const auto *entry = reinterpret_cast<const void *>(SDL_Vulkan_GetVkGetInstanceProcAddr());
+  if (dladdr(entry, &info) != 0) {
+    held = dlopen(info.dli_fname, RTLD_NOW | RTLD_LOCAL);
+  }
+  if (held == nullptr) {
+    const char *error = dlerror();
+    lucent::warn("menu", "the Vulkan library is not held: {}", error != nullptr ? error : "");
+  }
+}
+
 VkInstance portableInstance() {
   if (!SDL_Vulkan_LoadLibrary(nullptr)) {
     throw sdlError("SDL_Vulkan_LoadLibrary");
   }
+  holdVulkanLibrary();
   Uint32 count = 0;
   const char *const *sdlNames = SDL_Vulkan_GetInstanceExtensions(&count);
   std::vector<const char *> names(sdlNames, sdlNames + count);

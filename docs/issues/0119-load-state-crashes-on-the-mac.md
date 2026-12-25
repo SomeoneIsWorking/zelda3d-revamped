@@ -1,7 +1,7 @@
 ---
 id: 119
 title: "macOS: Debug, Load state closes the app"
-status: open
+status: investigating
 symptom: "Unhandled EXC_BAD_ACCESS right after 'debug: state loaded'"
 state_items: []
 tags: macos,debug-menu,savestate
@@ -24,10 +24,18 @@ times over. Not known: whether a state saved from the menu falls too.
 - Watches: `Emulator::loadState` clears them.
 - The app's writes after the load go through the running process's page table, not through kept pointers.
 
+## Cause
+
+Found on the Mac at 34ac6af: four crashes with the menu open soon after boot, all in `SDL_DestroyTexture` called by
+`MenuCanvas::dropTextures`, jumping to an address that `vmmap` had shown inside `libvulkan.1.dylib` just before the load and that is in
+no region afterwards. SDL's `Cocoa_Vulkan_LoadLibrary` first looks for `vkGetInstanceProcAddr` in what is loaded already, and
+takes the core's library then without a hold on it. A load destroys the core's renderer, whose library handle is the only one, and
+the menu's renderer calls into an unloaded library.
+
+## Fix
+
+`holdVulkanLibrary` (`app/src/menu_canvas.cpp`) opens the library SDL found once more and never closes it. Not yet run on the Mac.
+
 ## Left
 
-A load destroys the renderer and makes another while the options menu has the window on loan (`WindowLoan`). That happens only
-with a window. The input test of the Debug menu does it on Linux.
-
-Also seen there, in hidden runs only: the Deku Tree's vines are drawn after the first load and missing after later ones in the
-same process.
+In hidden runs only: the Deku Tree's vines are drawn after the first load and missing after later ones in the same process.
