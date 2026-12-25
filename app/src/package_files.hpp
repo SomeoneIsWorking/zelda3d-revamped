@@ -23,8 +23,24 @@ struct PackageFiles {
   [[nodiscard]] std::filesystem::path user() const;
   // Both of those that exist, the one the app takes first.
   [[nodiscard]] std::vector<std::filesystem::path> usersThere() const;
-  // macOS: hands the Vulkan loader the package's own driver, before anything opens it.
-  static void offerVulkan();
+  // macOS: hands the Vulkan loader the package's own driver, and SDL the loader the core opens, for
+  // as long as it lives: made before anything opens Vulkan. A new version that takes this one's
+  // place is started without it, as `open` garbles a path with letters past ASCII in the
+  // environment.
+  class OwnVulkan {
+  public:
+    OwnVulkan();
+    ~OwnVulkan();
+    OwnVulkan(const OwnVulkan &) = delete;
+    OwnVulkan &operator=(const OwnVulkan &) = delete;
+    OwnVulkan(OwnVulkan &&) = delete;
+    OwnVulkan &operator=(OwnVulkan &&) = delete;
+
+  private:
+#ifdef __APPLE__
+    bool offered_ = false;
+#endif
+  };
 };
 
 } // namespace z3d::app

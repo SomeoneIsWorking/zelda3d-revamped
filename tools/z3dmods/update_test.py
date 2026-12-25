@@ -223,6 +223,7 @@ def _pair(cfg: Config, system: str, keep: bool) -> tuple[Path, Path]:
 
 def by_hand(cfg: Config, system: str, keep: bool) -> Path:
     """Unpacks the older package beside a user folder of its own and serves the newer one until Enter; the app."""
+    cfg.rom_folder()  # Asked before the builds: without the dumps' folder there is nothing to start.
     old, new = _pair(cfg, system, keep)
     out = cfg.repo / "scratch" / "input-test" / f"update-{system}"
     if out.exists():

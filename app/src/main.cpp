@@ -365,7 +365,7 @@ int run(int argc, char **argv) {
     if (config.prepare) {
       return prepareAlone(config);
     }
-    PackageFiles::offerVulkan();
+    const PackageFiles::OwnVulkan vulkan;
     const TermSignal signals;
     lucent::info("z3d", "version {}, {}", AppUpdate::version(), AppUpdate::build());
     applyCoreSettings(config);

@@ -29,4 +29,18 @@ which were right. v0.12.1's macOS app was built the same way.
 
 Players on a Mac download the next version once by hand; its notes say so.
 
-Left: the download, the exchange and the restart on a Mac, with `z3dmods updatetest macos`.
+## Two more, found by the first try on a Mac (2026-12-25)
+
+With the flag in place, version 1.0.0 to 1.1.0 by `updatetest macos`:
+
+- "macOS refuses the new version's own signature": the package held a link (`lib/libvulkan.dylib`), which the updater's
+  unzip writes as a small text file, so the app's seal was broken. The package now has the Vulkan loader under that one
+  name, which SDL is told, and `package_mac` refuses a bundle with a link in it.
+- In a folder with letters past ASCII the new version did not start, and neither did the old one put back: the app hands the
+  Vulkan loader its driver's path in `VK_DRIVER_FILES`, the updater's `open` passed that on garbled, and the new app kept
+  it. The app now takes it back before it makes way (`PackageFiles::OwnVulkan`).
+
+With both worked around, the rest was seen to work: the page looks by itself, downloads, restarts into 1.1.0, and nothing is
+left beside the app.
+
+Left: the same try unaltered, with both fixes.

@@ -15,6 +15,10 @@ namespace fs = std::filesystem;
 
 // The players' data folder keeps the name the first releases gave it, so their saves stay.
 constexpr const char *kPlayerData = "z3d";
+#ifdef __APPLE__
+// The driver files the Vulkan loader takes, alone.
+constexpr const char *kVulkanDriver = "VK_DRIVER_FILES";
+#endif
 
 // Where the program is; in a macOS bundle, its Resources.
 fs::path programFolder() {
@@ -88,11 +92,24 @@ std::vector<fs::path> PackageFiles::usersThere() const {
   return there;
 }
 
-void PackageFiles::offerVulkan() {
+PackageFiles::OwnVulkan::OwnVulkan() {
 #ifdef __APPLE__
   const fs::path driver = programFolder() / "vulkan" / "icd.d" / "MoltenVK_icd.json";
-  if (fs::exists(driver)) {
-    setenv("VK_DRIVER_FILES", driver.c_str(), 0);
+  if (fs::exists(driver) && std::getenv(kVulkanDriver) == nullptr) {
+    offered_ = setenv(kVulkanDriver, driver.c_str(), 0) == 0;
+  }
+  // By default SDL looks for the loader by its other name first, which may be another one's.
+  const fs::path loader = programFolder() / "lib" / "libvulkan.dylib";
+  if (fs::exists(loader)) {
+    SDL_SetHint(SDL_HINT_VULKAN_LIBRARY, loader.c_str());
+  }
+#endif
+}
+
+PackageFiles::OwnVulkan::~OwnVulkan() {
+#ifdef __APPLE__
+  if (offered_) {
+    unsetenv(kVulkanDriver);
   }
 #endif
 }

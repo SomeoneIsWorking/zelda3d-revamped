@@ -17,6 +17,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import tomllib
 from pathlib import Path
 
 from z3dmods import app, config, launcher_file, package, shortcut, sources
@@ -84,8 +85,9 @@ def _bundle_libraries(binary: Path, core: Path, out: Path, licenses: Path) -> No
     out.mkdir()
     moltenvk = Path(HOMEBREW) / "opt" / "molten-vk" / "lib" / "libMoltenVK.dylib"
     # The loader, not MoltenVK alone: the picker and the core ask for VK_KHR_portability_enumeration,
-    # which only the loader has. The core and SDL open it as libvulkan.dylib.
-    loader = Path(HOMEBREW) / "opt" / "vulkan-loader" / "lib" / "libvulkan.1.dylib"
+    # which only the loader has. The core and SDL (PackageFiles::OwnVulkan) open it as libvulkan.dylib, the one name it
+    # has here: the updater unpacks no links.
+    loader = Path(HOMEBREW) / "opt" / "vulkan-loader" / "lib" / "libvulkan.dylib"
     seeds = [core, moltenvk, loader]
     # Each library as the files that link it name it, and its copy in `out`.
     copied: dict[str, Path] = {}
@@ -112,13 +114,13 @@ def _bundle_libraries(binary: Path, core: Path, out: Path, licenses: Path) -> No
         if path != binary:
             _run("install_name_tool", "-id", f"@rpath/{path.name}", str(path))
         for name, source in _linked(path, origins[path]):
-            if name != f"@rpath/{source.name}":
-                _run("install_name_tool", "-change", name, f"@rpath/{source.name}", str(path))
+            named = f"@rpath/{copied[str(source.resolve())].name}"
+            if name != named:
+                _run("install_name_tool", "-change", name, named, str(path))
     for name in _run("otool", "-L", str(binary)).splitlines()[1:]:
         old = name.strip().split(" (")[0]
         if old.endswith(core.name) and not old.startswith("@rpath"):
             _run("install_name_tool", "-change", old, f"@rpath/{core.name}", str(binary))
-    (out / "libvulkan.dylib").symlink_to(loader.name)
     drivers = out.parent / "vulkan" / "icd.d"
     drivers.mkdir(parents=True)
     (drivers / "MoltenVK_icd.json").write_text(DRIVER)
@@ -183,13 +185,20 @@ def _sign(bundle: Path) -> None:
     _run("codesign", "--force", "--sign", "-", str(bundle))
 
 
+def _version(cfg: Config) -> str:
+    """The version the app says it is, which its Info.plist says too."""
+    if cfg.test_release:
+        return cfg.test_release.version
+    return tomllib.loads((cfg.repo / "pyproject.toml").read_text())["project"]["version"]
+
+
 def folder(cfg: Config) -> Path:
     return package.made_in(cfg) / f"{config.PRODUCT}.app"
 
 
 def build(cfg: Config, bundle: Path) -> Path:
     """Builds `bundle` (the .app) from this checkout, replacing an earlier one, and the zip beside it."""
-    resources = shortcut.mac_bundle(bundle, cfg.repo / "app" / "icon" / "z3d.svg")
+    resources = shortcut.mac_bundle(bundle, cfg.repo / "app" / "icon" / "z3d.svg", _version(cfg))
     program = bundle / "Contents" / "MacOS" / config.PRODUCT
     shutil.copy2(app.current_binary(cfg, BUILDER), program)
     package.check_updates(cfg, program)
@@ -202,6 +211,9 @@ def build(cfg: Config, bundle: Path) -> Path:
     print("package: the kit", flush=True)
     package.finish(cfg, resources, [str(program)])
     _state_system(bundle, resources / "lib", (cfg.repo / launcher_file.README).read_text())
+    links = [str(path.relative_to(bundle)) for path in bundle.rglob("*") if path.is_symlink()]
+    if links:
+        raise RuntimeError(f"the updater unpacks no links, which would break the app's signature: {links}")
     print("package: signing", flush=True)
     _sign(bundle)
     archive = bundle.with_name(ZIP)

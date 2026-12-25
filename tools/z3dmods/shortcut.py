@@ -7,7 +7,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import tomllib
 from pathlib import Path
 
 from z3dmods import config, glyphs, play
@@ -62,7 +61,7 @@ def _mac_icon(svg: Path, icns: Path) -> None:
         subprocess.run(["iconutil", "-c", "icns", str(iconset), "-o", str(icns)], check=True)
 
 
-def mac_bundle(bundle: Path, svg: Path) -> Path:
+def mac_bundle(bundle: Path, svg: Path, version: str) -> Path:
     """A macOS app at `bundle` whose executable the caller puts at Contents/MacOS/<PRODUCT>; returns its
     Contents/Resources, which the caller fills."""
     contents = bundle / "Contents"
@@ -70,7 +69,6 @@ def mac_bundle(bundle: Path, svg: Path) -> Path:
         shutil.rmtree(bundle)
     (contents / "MacOS").mkdir(parents=True)
     (contents / "Resources").mkdir()
-    version = tomllib.loads((config.REPO / "pyproject.toml").read_text())["project"]["version"]
     _mac_icon(svg, contents / "Resources" / f"{config.PRODUCT}.icns")
     (contents / "Info.plist").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
