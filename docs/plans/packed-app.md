@@ -230,6 +230,10 @@ maintainer's:
   Those stay on the maintainer's machines.
 
 ### Seen (2026-12-25)
+- `v0.14.1` (commit 4b2fcad), signed, `compare` 0, for the macOS updater (0123) and the options kept after an update (0124).
+  Before it was published: both games in play from the Windows zip under Wine, `first-run-appimage` on the Ally with the
+  draft's AppImage, and on the Mac two test versions of 78f570c, whose app code it has. The player's copy on the Ally is that
+  AppImage's content, saves unchanged. The first Windows build was thrown away: it had taken moved shared checkouts (0125).
 - `v0.14.0` (commit 6bab2e6), signed, `compare` 0. Before it was published: both games from the Windows zip under Wine and,
   with the draft's AppImage, `first-run-appimage` on the Ally and the AppImage catalog's own scripts on Ubuntu 22.04.
   Afterwards the public v0.13.0 updated itself to it from the public page, on Linux and under Wine (`updatetest --live`),
