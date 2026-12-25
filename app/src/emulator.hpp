@@ -134,6 +134,11 @@ public:
   [[nodiscard]] bool settle();
   [[nodiscard]] std::optional<std::vector<uint8_t>> serializeState();
   [[nodiscard]] bool loadState(std::vector<uint8_t> state);
+  // How many states were loaded, or tried: each leaves a new renderer, without what the old one was
+  // given to draw.
+  [[nodiscard]] uint32_t loads() const {
+    return loads_;
+  }
 
   [[nodiscard]] const Frame &frame() const {
     return frame_;
@@ -170,6 +175,7 @@ private:
   // By the order they were added.
   std::map<uint64_t, std::function<void()>> frameObservers_;
   uint64_t nextObserver_ = 0;
+  uint32_t loads_ = 0;
   WindowPresence::Watch presence_;
 };
 

@@ -59,6 +59,8 @@ private:
   std::filesystem::path ivyFolder_;
   Layout layout_;
   bool linked_ = false;
+  // The emulator's loads() that what is below was shown after.
+  uint32_t loads_ = 0;
   uint16_t scene_ = 0;
   uint32_t marker_ = 0;
   uint32_t ivy_ = 0;

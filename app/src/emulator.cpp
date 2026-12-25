@@ -303,6 +303,7 @@ bool Emulator::loadState(std::vector<uint8_t> state) {
     return false;
   }
   watches_->clear();
+  ++loads_;
   try {
     return system_.LoadStateBuffer(std::move(state));
   } catch (const std::exception &error) {

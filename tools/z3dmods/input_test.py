@@ -2673,6 +2673,9 @@ def _debug(session: Session, pad: Gamepad, game: str, file_1: Callable[[Session]
     if "state loaded" not in loaded:
         session.key("window", "settings")
     session.expect("options: closed", 5)
+    if game == "oot3d":
+        # The loaded state's new renderer is given the place's grass again.
+        session.expect(" tufts in ", 5)
     session.wait(2)
     session.shot("state-loaded")
 

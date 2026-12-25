@@ -138,6 +138,14 @@ void LawnHost::update() {
   std::memcpy(&marker, markerBytes.data(), sizeof(marker));
   std::memcpy(&ivy, ivyBytes.data(), sizeof(ivy));
   const auto table = static_cast<IvyTable>(tableBytes[0]);
+  if (loads_ != emulator_.loads()) {
+    // The renderer is new and has none of it.
+    loads_ = emulator_.loads();
+    scene_ = 0;
+    marker_ = 0;
+    ivy_ = 0;
+    ivyTable_ = IvyTable::None;
+  }
   if (scene == scene_ && marker == marker_ && ivy == ivy_ && table == ivyTable_) {
     return;
   }
