@@ -65,8 +65,8 @@ Setup (`app/setup/`, [plans/setup-in-app.md](plans/setup-in-app.md)):
   (`z3dmods install`).
 - With no dump known the picker opens `FolderSetup` (`src/folder_setup`) first: the
   shared setup screen (`shared/setup-ui`, drawn with the picker's renderer and fed the window's
-  events) asks for the dump folder (the mods folder only from the options: a setup downloads the
-  base mods it has no copy of, docs/plans/packed-app.md). Its button opens the system's own folder
+  events) asks for the player's one folder, of dumps, texture packs and mods
+  alike (plan 0131; a setup downloads the base mods it has no copy of, docs/plans/packed-app.md). Its button opens the system's own folder
   window, whatever pressed it (setup-ui's `View::choose`; plan 0129). Where the system has none, setup-ui's list opens on
   the screen instead: the folders of one place as rows with its files listed under them; Up
   and Down pick a row, A or Enter opens it, B or Backspace goes to the parent, X, Start or Space takes the folder shown, a
@@ -90,8 +90,8 @@ Setup (`app/setup/`, [plans/setup-in-app.md](plans/setup-in-app.md)):
 - The options' rows scroll to keep the selected one above the footer. Display ends with
   "Fullscreen" (`WindowMode`, `<user>/window.json`, on unless the player turned it off), the
   same switch F11 and Alt+Enter flip anywhere in the window.
-- The options' System category, "Games and mods folders", runs `FolderSetup` again: B or Escape on a
-  question keeps that folder, and the picker reopens on the library the tools wrote. Each
+- The options' System category, "Games folder", runs `FolderSetup` again: B or Escape
+  keeps the folder, another choice makes the sets again, and the picker reopens on the library. The
   question shows the folder set now ("Now: ..."), which `<tools> folders --user <user> --kept
   roms|mods` prints.
 - The options' System category, "Updates", opened from the picker alone (`AppUpdate`, `src/app_update`, on
@@ -422,8 +422,8 @@ RecompLauncher installs a release, asks for the player's dumps and starts the ap
   lines, `wrong-input <game> <why>` for a wrong dump, `progress 1 Already built` when there is
   nothing to do. Another `--mods` folder than the last makes the sets again.
 - `RECOMPLAUNCHER_DATA` is the user folder of a package's app, before `user/` beside it and the player's
-  data folder, and nothing is written outside it; the core's shaders go in its `cache/`. (A mods folder the
-  player names is still unpacked in place, as always.) The options are kept as `options/<game>.json` there, not under the
+  data folder, and nothing is written outside it; the core's shaders go in its `cache/`. Mods are
+  unpacked in its `unpacked/`. The options are kept as `options/<game>.json` there, not under the
   dump's name, since the launcher writes the same file.
 - A game with no save in that folder starts from a copy of the one in the app's ordinary user
   folder, `user/` beside the program first (`src/saves_copy`). It is done before anything else runs, `--set-up` and

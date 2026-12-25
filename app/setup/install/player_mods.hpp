@@ -3,6 +3,7 @@
 
 #include "formats/source_check.hpp"
 #include "install/game_set.hpp"
+#include "install/player_files.hpp"
 
 #include <filesystem>
 #include <optional>
@@ -16,10 +17,15 @@ struct PlayerMods {
   std::optional<std::filesystem::path> textures;
 };
 
-// Unpacks what lies in `mods`, the player's folder of downloads (it may be empty or not exist), and
-// finds the set's in it. A base mod the player has no copy of is downloaded into `user`. Refused
-// when one is another version or cannot be had.
-[[nodiscard]] PlayerMods playerMods(const GameSet &set, const std::filesystem::path &mods,
-                                    const Say &say, const std::filesystem::path &user);
+// Unpacks into `user` what the player's folders hold of any of our games' mods, still in its
+// archive, and finds the set's. A base mod the player has no copy of is downloaded into `user`.
+// Refused when it cannot be had.
+[[nodiscard]] PlayerMods playerMods(const GameSet &set, const PlayerFiles &player, const Say &say,
+                                    const std::filesystem::path &user);
+// The texture pack of `set` in them, once they are unpacked.
+[[nodiscard]] std::optional<std::filesystem::path> playerPack(const GameSet &set,
+                                                              const PlayerFiles &player,
+                                                              const Say &say,
+                                                              const std::filesystem::path &user);
 
 } // namespace z3d::setup

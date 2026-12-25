@@ -1,7 +1,7 @@
-// The folder questions: the folder of the player's dumps on the first run, and from the picker's
-// options that and then the folder of their mod downloads, each asked on the shared setup screen
-// (setup-ui) in the game window, chosen in the system's folder window and kept with the player's
-// files (setup::PlayerFiles). Asked again, a question the player dismisses keeps its folder.
+// The question for the player's one folder, of their dumps, texture packs and mods, on the first
+// run and from the picker's options: on the shared setup screen (setup-ui) in the game window,
+// chosen in the system's folder window and kept with the player's files (setup::PlayerFiles).
+// Asked again, dismissing it keeps the folder; a folder with mods alone is kept beside it.
 #pragma once
 
 #include "app_config.hpp"
@@ -23,8 +23,8 @@ public:
   }
 
   enum class Asking { First, Again };
-  // False when the window closes before both questions are answered.
-  // `refused` is shown on the first of them: why something already tried would not do.
+  // False when the window closes before the question is answered.
+  // `refused` is shown with it: why something already tried would not do.
   [[nodiscard]] bool run(Asking asking, const std::string &refused = {});
 
 private:

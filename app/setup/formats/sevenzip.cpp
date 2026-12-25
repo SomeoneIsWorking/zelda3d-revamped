@@ -394,6 +394,10 @@ Listing listingOf(std::istream &archive) {
 
 } // namespace
 
+std::vector<std::string> names(std::istream &archive) {
+  return listingOf(archive).names;
+}
+
 void extract(std::istream &archive, const std::filesystem::path &target) {
   const Listing listing = listingOf(archive);
   std::vector<std::string> names;

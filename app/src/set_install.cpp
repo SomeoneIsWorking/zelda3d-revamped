@@ -128,6 +128,12 @@ void takeFolders(setup::PlayerFiles &player, const AppConfig &config) {
   }
 }
 
+void forgetSets(const setup::Kit &kit, const std::filesystem::path &userDir) {
+  for (const setup::GameName &game : setup::kGames) {
+    std::filesystem::remove(userDir / setup::manifestOf(setup::GameSet::load(kit, game).titleId));
+  }
+}
+
 void takeHanded(const setup::Kit &kit, setup::PlayerFiles &player, const AppConfig &config) {
   for (const auto &[game, dump] : config.dumps) {
     player.takeDump(setup::gameNamed(game), dump);
@@ -136,10 +142,7 @@ void takeHanded(const setup::Kit &kit, setup::PlayerFiles &player, const AppConf
     return;
   }
   // Before the folder is kept: ended in between, the sets are still made from it.
-  for (const setup::GameName &game : setup::kGames) {
-    std::filesystem::remove(config.userDir /
-                            setup::manifestOf(setup::GameSet::load(kit, game).titleId));
-  }
+  forgetSets(kit, config.userDir);
   player.takeMods(config.mods);
 }
 

@@ -5,8 +5,13 @@
 
 #include <filesystem>
 #include <istream>
+#include <string>
+#include <vector>
 
 namespace z3d::setup::sevenzip {
+
+// The names of its files and folders; throws Unreadable.
+[[nodiscard]] std::vector<std::string> names(std::istream &archive);
 
 // The files of an archive opened as binary, written under `target`; throws Unreadable.
 void extract(std::istream &archive, const std::filesystem::path &target);

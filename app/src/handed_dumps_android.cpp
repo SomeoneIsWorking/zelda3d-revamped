@@ -23,7 +23,7 @@ std::string HandedDumps::take() {
   if (!handed_.waiting() || (!player_.dumps().empty() && player_.roms() != dumps_)) {
     return {};
   }
-  const auto found = setup::dumpsIn(player_.kit(), handed_.folder());
+  const auto found = setup::dumpsIn(player_.kit(), handed_.folder(), {});
   std::error_code unread;
   // An empty folder is one whose files an earlier start has taken.
   std::string reason =

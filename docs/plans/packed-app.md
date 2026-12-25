@@ -65,8 +65,7 @@ them. Since 2026-12-22 the app makes the sets itself, in C++, and no package hol
 3. Built: our patch ships prebuilt, so the player's machine needs no ARM compiler.
 4. Built: the package folder (`z3dmods package`), installed on the Ally by
    `z3dmods shortcut --host ally`.
-5. Built: the first run asks for the dump folder in the window; the mods folder only from the
-   options.
+5. Built: the first run asks for the player's folder in the window (one for dumps and mods, 0131).
 6. Built: the menu textures' glyphs ship drawn, so a setup needs no ImageMagick.
 7. Built: a set made by another package is made again.
 8. Built: the AppImage of the package folder.
@@ -96,26 +95,27 @@ diffs could, if the user allows it). What was done instead, 2026-12-15:
 ### The first run
 - The app lists the dumps in the folder `<user>/folders.json` names. With none
   (no file yet, an empty or unplugged folder) the picker
-  opens the folder question instead of its tiles (`app/src/folder_setup`): the dump folder. The
-  mods folder is the player's to add things to and is asked only from the options.
+  opens the folder question instead of its tiles (`app/src/folder_setup`): one folder for dumps and
+  mods (0131).
 - Each is the shared setup screen (`shared/setup-ui`, one requirement, the player's own
   location adopted) drawn with the picker's renderer; its button opens the system's folder
   window, or where there is none a list on the same screen, which a pad, the keyboard or the mouse walks
   (0129). No terminal.
 - `setup::PlayerFiles` takes the answer: a folder without a dump of either game is refused, any other
-  kept in `folders.json`; the mods folder is kept as it is.
+  kept in `folders.json`; one with mods alone is kept beside it (0131).
 - `zelda3d-revamped --roms <folder> --mods <folder>` still sets them from a terminal, for a maintainer.
-- The picker's options end in "Games and mods folders", which asks both again, each showing
-  the folder set now; a question dismissed keeps its folder.
+- The picker's options have "Games folder", which asks again and shows
+  the folder set now; dismissed, it keeps it.
 
 ### The player's mod downloads
 - A set names each third-party source by what it is, where to get it and its SHA-256 (`"from"`
   and `"sha256"` under `base` and `textures`), never by a path. The setup looks through
-  one folder for them: the base mod is the folder holding the set's code patch whose every
+  the player's folders for them: the base mod is the folder holding the set's code patch whose every
   entry has the set's digest, the texture pack the folder named after the title ID with the
-  set's digest. A `.zip` or `.tar` left in the folder is unpacked beside itself first.
-- The folder is `env-assets/downloads` in a checkout, and in a package the one the options
-  took (`"mods"` in `folders.json`), `<user>/mods` without one.
+  set's digest. Of the archives there the ones that hold a source are unpacked into
+  `<user>/unpacked` first (0131).
+- The folder is `env-assets/downloads` in a checkout, and in a package the one the player
+  chose (`"roms"` in `folders.json`, and `"mods"` for a second one).
 - Nothing in it is needed. A base mod the folder has no right copy of is downloaded from where
   its authors publish it (`app/setup/formats/mod_download`, `base.download` in the set: The One Screen's files
   from its repository at the set's commit, Project Restoration's release `.7z`) into `<user>/downloads/<title id>` and checked by the

@@ -20,6 +20,8 @@ constexpr size_t kBlock = 512;
 constexpr size_t kPiece = size_t{1} << 18U;
 // A long name or a member's extended header past this is damage.
 constexpr uint64_t kLargestHeader = uint64_t{1} << 20U;
+// How far holds() looks.
+constexpr uint64_t kLookedThrough = uint64_t{1} << 28U;
 
 // Fills `out` as far as the archive goes, and says how far that was.
 using Source = std::function<size_t(std::span<uint8_t> out)>;
@@ -157,6 +159,35 @@ public:
   }
 
   void extract(const std::filesystem::path &target) {
+    eachFile([&](const std::string &name, uint64_t size) {
+      UnpackedFile file(target, name);
+      eachPiece(size, [&](View piece) {
+        file.write(piece);
+      });
+      file.close();
+      return true;
+    });
+  }
+
+  bool holds(const std::function<bool(std::string_view name)> &wanted) {
+    bool found = false;
+    uint64_t past = 0;
+    eachFile([&](const std::string &name, uint64_t size) {
+      found = wanted(name);
+      past += size;
+      if (found || past > kLookedThrough) {
+        return false;
+      }
+      eachPiece(size, [](View) {
+      });
+      return true;
+    });
+    return found;
+  }
+
+private:
+  // Calls work(name, size) at each file's bytes, which it reads, until it gives false.
+  template <typename Work> void eachFile(const Work &work) {
     Extended extended;
     std::array<uint8_t, kBlock> header{};
     while (source_(header) == kBlock && header[0] != 0) {
@@ -180,11 +211,9 @@ public:
         continue;
       }
       if (kind == '0' || kind == '\0' || kind == '7') {
-        UnpackedFile file(target, extended.path.value_or(nameOf(header)));
-        eachPiece(size, [&](View piece) {
-          file.write(piece);
-        });
-        file.close();
+        if (!work(extended.path.value_or(nameOf(header)), size)) {
+          return;
+        }
       } else {
         eachPiece(size, [](View) {
         });
@@ -193,7 +222,6 @@ public:
     }
   }
 
-private:
   static std::string nameOf(View header) {
     std::string name = text(header.first(100));
     // POSIX's magic; GNU's ("ustar  ") keeps other things where the prefix is.
@@ -237,6 +265,10 @@ private:
 };
 
 } // namespace
+
+bool holds(const PlayerFile &archive, const std::function<bool(std::string_view name)> &wanted) {
+  return Archive(opened(*archive.stream, archive.size)).holds(wanted);
+}
 
 void extract(const PlayerFile &archive, const std::filesystem::path &target) {
   std::filesystem::create_directories(target);

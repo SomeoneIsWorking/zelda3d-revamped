@@ -86,7 +86,7 @@ struct Chests {
 // The treasure chests from the other game, where the player has that game too; and, for a set with
 // a texture pack, that game's pack: a chest without its image is coarser than the one it replaces.
 Chests chests(const Kit &kit, const GameSet &set, const PlayerFiles &player, const GameFiles &files,
-              const TexturePack *pack, const Say &say) {
+              const TexturePack *pack, const fs::path &user, const Say &say) {
   if (!set.chests) {
     return {};
   }
@@ -103,11 +103,7 @@ Chests chests(const Kit &kit, const GameSet &set, const PlayerFiles &player, con
   const cmb::Model chest = vegetation::majoraChest(archive);
   Chests made;
   if (pack != nullptr) {
-    const auto theirs = unlessRefused([&] {
-      return other.textures ? source_check::findPack(other.textures->folder, player.mods(),
-                                                     other.textures->source, other.textures->digest)
-                            : std::nullopt;
-    });
+    const auto theirs = playerPack(other, player, say, user);
     auto image = theirs ? vegetation::chestImage(chest, TexturePack(*theirs), pack->newHash())
                         : std::nullopt;
     if (!image) {
@@ -169,7 +165,7 @@ void setUp(const Kit &kit, const GameName &game, const PlayerFiles &player, cons
   say("Reading your game");
   const GameSet set = GameSet::load(kit, game);
   const Dump dump = dumpOf(set, player);
-  const PlayerMods sources = playerMods(set, player.mods(), say, user);
+  const PlayerMods sources = playerMods(set, player, say, user);
   const std::string prebuilt = "prebuilt/" + std::string(game.name) + "/";
   const GameFiles files(dump.game.romfs(), set.base.romfs
                                                ? std::optional(sources.base / *set.base.romfs)
@@ -202,7 +198,7 @@ void setUp(const Kit &kit, const GameName &game, const PlayerFiles &player, cons
     others.emplace(archive, vegetation::linkedChain(files.read(archive), model));
   }
   SetImages images;
-  Chests boxes = chests(kit, set, player, files, pack, say);
+  Chests boxes = chests(kit, set, player, files, pack, user, say);
   add(others, std::move(boxes.archives));
   images.fixed = std::move(boxes.images);
 

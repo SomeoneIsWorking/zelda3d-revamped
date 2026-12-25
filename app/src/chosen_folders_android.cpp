@@ -14,11 +14,6 @@
 namespace z3d::app {
 namespace {
 
-// The Java methods' own names for the folders.
-const char *name(ChosenFolders::Which which) {
-  return which == ChosenFolders::Which::Dumps ? "dumps" : "mods";
-}
-
 // SDL attaches the calling thread to Java and lets it go when the thread ends.
 JNIEnv *environment() {
   return static_cast<JNIEnv *>(SDL_GetAndroidJNIEnv());
@@ -118,12 +113,12 @@ void ChosenFolders::open() {
   AndroidUtils::InitJNI(env, type);
 }
 
-void ChosenFolders::ask(Which which) {
+void ChosenFolders::ask(const std::string &name) {
   JNIEnv *const env = environment();
   const References references(env);
   const ActivityMethod method(env, "askFolder", "(Ljava/lang/String;)V");
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg)
-  env->CallVoidMethod(method.activity, method.id, env->NewStringUTF(name(which)));
+  env->CallVoidMethod(method.activity, method.id, env->NewStringUTF(name.c_str()));
 }
 
 std::optional<bool> ChosenFolders::takeAnswer() {
@@ -139,8 +134,8 @@ std::optional<bool> ChosenFolders::takeAnswer() {
   return answer == 1;
 }
 
-std::filesystem::path ChosenFolders::folder(Which which) {
-  return std::string(setup::kChosen) + "chosen/" + name(which);
+std::filesystem::path ChosenFolders::folder(const std::string &name) {
+  return std::string(setup::kChosen) + "chosen/" + name;
 }
 
 } // namespace z3d::app

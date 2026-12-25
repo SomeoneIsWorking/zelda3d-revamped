@@ -4,10 +4,12 @@
 #include "formats/sevenzip.hpp"
 #include "formats/tar.hpp"
 #include "formats/unreadable.hpp"
+#include "formats/zip_names.hpp"
 
 #include <lucent/text.h>
 #include <lucent/zip.h>
 
+#include <algorithm>
 #include <array>
 #include <limits>
 #include <vector>
@@ -17,6 +19,18 @@ namespace {
 
 constexpr std::array<std::string_view, 6> kSuffixes{".zip",    ".7z",  ".tar",
                                                     ".tar.gz", ".tgz", ".tar.xz"};
+
+std::string lowerName(const std::filesystem::path &archive) {
+  return lucent::text::ascii_lower(lucent::text::utf8(archive.filename()));
+}
+
+PlayerFile opened(const std::filesystem::path &archive) {
+  PlayerFile file = openPlayerFile(archive);
+  if (!file.stream) {
+    throw Unreadable("it cannot be opened");
+  }
+  return file;
+}
 
 void unzip(const std::filesystem::path &archive, const std::filesystem::path &target) {
   // The player chose the archive, and a texture pack is gigabytes.
@@ -48,16 +62,26 @@ std::optional<std::string> archiveStem(std::string_view file) {
   return std::nullopt;
 }
 
+bool archiveHolds(const std::filesystem::path &archive,
+                  const std::function<bool(std::string_view name)> &wanted) {
+  const std::string name = lowerName(archive);
+  const PlayerFile file = opened(archive);
+  if (name.ends_with(".zip")) {
+    return std::ranges::any_of(zipNames(file), wanted);
+  }
+  if (name.ends_with(".7z")) {
+    return std::ranges::any_of(sevenzip::names(*file.stream), wanted);
+  }
+  return tar::holds(file, wanted);
+}
+
 void unpackArchive(const std::filesystem::path &archive, const std::filesystem::path &target) {
-  const std::string name = lucent::text::ascii_lower(lucent::text::utf8(archive.filename()));
+  const std::string name = lowerName(archive);
   if (name.ends_with(".zip")) {
     unzip(archive, target);
     return;
   }
-  const PlayerFile file = openPlayerFile(archive);
-  if (!file.stream) {
-    throw Unreadable("it cannot be opened");
-  }
+  const PlayerFile file = opened(archive);
   if (name.ends_with(".7z")) {
     sevenzip::extract(*file.stream, target);
   } else {

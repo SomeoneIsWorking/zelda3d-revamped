@@ -1487,11 +1487,11 @@ FIRST_RUN_FOLDERS = ("Empty", "Mods", "ROM")
 
 
 def _first_run_home(cfg: Config, out: Path) -> Path:
-    """A home folder for the first run: an empty folder, the mod downloads and ROM/3DS with the
+    """A home folder for the first run: an empty folder, one with a mod's file and ROM/3DS with the
     player's dumps beside a file that is none."""
     home = out / "home"
     (home / "Empty").mkdir(parents=True)
-    (home / "Mods").symlink_to(cfg.mod_sources, target_is_directory=True)
+    shutil.copytree(_base_mod(cfg), home / "Mods" / "base")
     dumps = home / "ROM" / "3DS"
     dumps.mkdir(parents=True)
     for rom in cfg.roms.values():
@@ -1518,10 +1518,11 @@ def _browse_to(session: Session, pad: Gamepad, *names: str, opened: bool = True)
 
 
 def _first_run(session: Session, pad: Gamepad) -> None:
-    """A package started with nothing known: the window asks for the dump folder alone, chosen in
-    the screen's own list, and the picker opens over the dumps found. A folder without a dump is
-    refused on the screen. The options then ask for it and the mods folder."""
-    session.expect("folders: asking --roms")
+    """A package started with nothing known: the window asks for one folder, chosen in the screen's
+    own list, and the picker opens over the dumps found in a folder inside it. A folder without a
+    dump is refused on the screen. The options then ask again: the folder is kept, and one with
+    mods alone is taken beside it."""
+    session.expect("folders: asking")
     session.wait(2)
     session.shot("ask-roms")
     pad.button("a")
@@ -1530,7 +1531,7 @@ def _first_run(session: Session, pad: Gamepad) -> None:
     session.shot("browser-home")
     _browse_to(session, pad, "Empty")
     pad.button("x")
-    session.expect("folders: refused --roms")
+    session.expect("folders: refused")
     session.wait(1)
     session.shot("roms-refused")
     pad.button("a")
@@ -1538,11 +1539,12 @@ def _first_run(session: Session, pad: Gamepad) -> None:
     session.expect("Empty (")
     pad.button("b")
     session.expect("folders: row Empty")
-    _browse_to(session, pad, "ROM", "3DS", opened=False)
+    _browse_to(session, pad, "ROM", opened=False)
     session.wait(1)
     session.shot("browser-dumps")
     pad.button("a")
-    session.expect("folders: took --roms")
+    session.expect("folders: looking through")
+    session.expect("folders: took")
     session.expect("picker: on")
     session.wait(2)
     session.shot("picker")
@@ -1550,7 +1552,7 @@ def _first_run(session: Session, pad: Gamepad) -> None:
     session.expect("picker: on Majora")
     session.wait(1)
     session.shot("picker-second")
-    # The options' System row asks again: the dump folder is kept, the mods folder chosen.
+    # The options' System row asks again, twice.
     pad.button("x")
     def stick(way: str) -> None:
         pad.stick(*_STICK_WAYS[way], 0.12)
@@ -1560,14 +1562,19 @@ def _first_run(session: Session, pad: Gamepad) -> None:
     session.wait(1)
     session.shot("options-folders")
     pad.button("a")
-    session.expect("folders: asking --roms")
+    session.expect("folders: asking")
     session.wait(2)
-    session.shot("ask-roms-again")
+    session.shot("ask-again")
     pad.button("b")
-    session.expect("folders: kept --roms")
-    session.expect("folders: asking --mods")
+    session.expect("folders: kept")
+    session.expect("picker: on")
     session.wait(1)
-    session.shot("ask-mods")
+    pad.button("x")
+    option_category(session, "folders", stick)
+    session.wait(1)
+    pad.button("a")
+    session.expect("folders: asking")
+    session.wait(1)
     session.press([SETUP_UI_CONFIRM])
     session.expect("folders: in")
     _browse_to(session, pad, "Mods")
@@ -1575,7 +1582,7 @@ def _first_run(session: Session, pad: Gamepad) -> None:
     session.shot("browser-mods")
     # The first row, "Use this folder", with the mouse.
     session.click(0.5, 0.139)
-    session.expect("folders: took --mods")
+    session.expect("folders: took")
     session.expect("picker: on")
     session.wait(2)
     session.shot("picker-after-folders")

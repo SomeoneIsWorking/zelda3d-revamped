@@ -17,7 +17,7 @@ Your computer needs a graphics card with Vulkan (on a Mac, Apple silicon is enou
    - **macOS 26 or later**, Apple silicon: `zelda3d-revamped-macos-arm64.zip`. Unzip it and open
      `zelda3d-revamped.app`. Apple has not checked the app (it is not notarized), so macOS refuses it the first
      time: then open System Settings, Privacy & Security, scroll down to Security and choose Open Anyway.
-2. Choose the folder that holds your dumps. To check a dump first, compare its CRC32, taken of the whole
+2. Choose the folder that holds your dumps; folders inside it are looked through too. To check a dump first, compare its CRC32, taken of the whole
    decrypted `.3ds` or `.cci` file:
    - Ocarina of Time 3D (USA): `2AC8AA30`
    - Majora's Mask 3D (USA) (Rev 1): `391E9FBE`
@@ -32,8 +32,9 @@ Your computer needs a graphics card with Vulkan (on a Mac, Apple silicon is enou
 A newer version of the app is announced on its title screen; Options, System, Updates installs it. The check can be
 turned off there.
 
-The download holds no game data and no one else's mods. A texture pack is optional: put your own in a
-mods folder and choose that folder in the options. There is no Android version yet, and no touch controls.
+The download holds no game data and no one else's mods. A texture pack is optional: put your own in
+the same folder as your dumps, or a folder inside it, as downloaded or unpacked. If you add it later, choose the folder
+again in the options. There is no Android version yet, and no touch controls.
 
 ## Showcase
 

@@ -85,6 +85,8 @@ private:
 [[nodiscard]] int prepareAlone(const AppConfig &config);
 // The player's folders as they are kept, with those `config` was given.
 void takeFolders(setup::PlayerFiles &player, const AppConfig &config);
+// The sets are missing until each is made again from what the player's folders hold then.
+void forgetSets(const setup::Kit &kit, const std::filesystem::path &userDir);
 // The dumps and mods folder `config` was handed for --play. A dump that is not its game's is
 // Refused; with another mods folder than the last, the sets are missing until made again from it.
 void takeHanded(const setup::Kit &kit, setup::PlayerFiles &player, const AppConfig &config);

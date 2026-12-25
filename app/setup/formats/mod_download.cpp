@@ -109,7 +109,7 @@ fs::path fetched(const fs::path &target, const source_check::Source &source,
                  std::string_view anchor, const std::map<std::string, std::string> &expected,
                  const Download &download, const Say &say) {
   try {
-    return source_check::findFiles(target, source, anchor, expected);
+    return source_check::findFiles({.folders = {target}, .except = {}}, source, anchor, expected);
   } catch (const Refused &) {
     say("Downloading " + source.name.substr(0, source.name.find(" (")));
   }
@@ -121,10 +121,10 @@ fs::path fetched(const fs::path &target, const source_check::Source &source,
     mod = fetchInto(work.path(), download);
   } catch (const Failed &error) {
     throw Refused(source.name + " could not be downloaded\n" + error.what() + "\nGet it from " +
-                  source.origin + "\nand unpack it into your mods folder");
+                  source.origin + "\nand leave it in your games folder");
   }
   try {
-    (void)source_check::findFiles(mod, source, anchor, expected);
+    (void)source_check::findFiles({.folders = {mod}, .except = {}}, source, anchor, expected);
   } catch (const Refused &) {
     refuseOther(source.name);
   }
