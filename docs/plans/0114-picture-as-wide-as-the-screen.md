@@ -9,7 +9,8 @@ created: 2026-12-24
 
 Asked for 2026-12-24 from the phone, whose 2728x1264 screen shows the games' 5:3 picture between black bars: the
 games fill a wide screen by showing more of the world at the sides, nothing stretched. It is for every wide
-screen, PC and handhelds too.
+screen, PC and handhelds too. Asked for again 2026-12-25 on GitHub (issue 5, Windows). Today every screen wider than 5:3 has bars at the
+sides, 16:9 narrow ones and an ultrawide one broad ones.
 
 ## What it takes (a first list, nothing measured yet)
 

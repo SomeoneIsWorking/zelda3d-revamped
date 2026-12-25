@@ -12,6 +12,7 @@ updated: 2026-12-25
 # The shooting gallery cannot be left
 
 Reported 2026-12-25 by a player of v0.11.1 on Windows (RecompLauncher report 230629): the Market's shooting gallery cannot be quit.
+Reported the same day on GitHub too (issue 4), as a question after a round that cannot be answered with No.
 
 ## Cause
 
