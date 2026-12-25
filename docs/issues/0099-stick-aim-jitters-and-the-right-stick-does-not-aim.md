@@ -117,6 +117,6 @@ turns, 204 presents 800 wide) the Slingshot's red tip against the middle of its 
 |---|---|---|---|
 | Before | 0.98 px | 1.85 px | 7.48 px |
 | Eye on the arc | 0.11 px | 0.47 px | 1.01 px |
-| Up turned too | TBD | TBD | TBD |
+| Up turned too | 0.06 px | 0.22 px | 0.89 px |
 
 Both games take the same way. Not seen yet: the Mac; the hookshot, the boomerang and OoT3D's bow.

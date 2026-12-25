@@ -1,7 +1,7 @@
 ---
 id: 120
 title: "Without a texture pack the painted vines show behind the ivy"
-status: investigating
+status: resolved
 symptom: "The game's brown vines show between the ivy's leaves when no texture pack is installed"
 state_items: []
 tags: oot3d,vegetation,setup
@@ -27,3 +27,7 @@ game's own textures; of the pack they need only how it names them.
 game's own painting stands in where the pack has none. The set must be made again, which an update of the app does by itself.
 
 The Display option "Texture pack: Off" turns off every image the core loads, these among them, so the vines still show with it.
+
+## Seen
+
+2026-12-25, harness, the two walls of the Deku Tree's first room without a pack: brown vines between the leaves before, none after.

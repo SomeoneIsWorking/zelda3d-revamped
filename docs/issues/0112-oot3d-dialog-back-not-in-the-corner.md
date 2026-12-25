@@ -33,3 +33,6 @@ are read up to their edge, where filtering takes in the art beside them. The nav
 the middle repeats, so half a texel off left a dark line there (seen without a texture pack only). The buttons' words picked up
 a line at their outer edge the same way, beside Start and across Copy. `trimCells` (patch/oot3d/menu_quads.cpp) ends each
 piece at the nearest texel its neighbour is drawn from and takes half a texel off the words all round, in both screens' quads.
+
+Seen 2026-12-25 without a texture pack at 1200x720: no line in the navy box, the files' panels, or by Start, Copy and Erase, at doubled
+brightness too. A dialog over a screen, and its BACK, have not been looked at since.
