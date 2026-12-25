@@ -316,9 +316,10 @@ void MouseAim::update() {
                                             ? read<uint32_t>(*player + layout_->stateFlags)
                                             : std::nullopt;
   pad_.aimItem(state && layout_ && (*state & layout_->itemAimed) != 0);
-  // The sticks are the menus' while one is up over the look.
+  // The sticks are the menus' while one is up over the look, and a text box's: they choose its
+  // answer, and the shooting galleries ask for another round without leaving the look.
   const bool play = link_.mode() == PadMode::Play;
-  const bool sticks = active_ && play;
+  const bool sticks = active_ && play && !link_.textUp();
   if (sticks) {
     pad_.useCirclePad(CirclePadUse::Aimed);
   } else {
