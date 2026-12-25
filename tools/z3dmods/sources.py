@@ -67,7 +67,7 @@ SOURCES = (
            "9b6abbac1928bbc3cc01eeb88c4a11f5dff158f7", lambda cfg: cfg.port_assets),
     # The Windows toolchain and libraries (package_windows.py).
     Source("target-platform", "https://github.com/SomeoneIsWorking/target-platform",
-           "b7384f1f36728293555201a7a0d241724e802a5d", _home("target-platform")),
+           "4f5a65c0bd78b0846dc37175d3af1296de3e4d55", _home("target-platform")),
     # The Android activity, libraries and packaging (package_android.py).
     Source("android-port", "https://github.com/SomeoneIsWorking/android-port",
            "179b6732f9aa95f20dc11191075bf069ad9dda29", _home("android-port")),

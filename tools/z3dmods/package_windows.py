@@ -35,7 +35,8 @@ def _platform(cfg: Config, *words: str) -> str:
 def _flags(cfg: Config) -> list[str]:
     """The toolchain and the libraries' prefix, with the core's prefix in both search lists."""
     library_words = [word for name in LIBRARIES for word in ("--library", name)]
-    definitions = _platform(cfg, "provision", "windows", *library_words).split()
+    # One a line: a value may hold spaces.
+    definitions = _platform(cfg, "provision", "windows", *library_words).splitlines()
     core = app.core_prefix(cfg, BUILDER)
     joined = []
     for definition in definitions:
