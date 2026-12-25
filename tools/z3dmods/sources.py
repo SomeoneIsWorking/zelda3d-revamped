@@ -70,7 +70,7 @@ SOURCES = (
            "b7384f1f36728293555201a7a0d241724e802a5d", _home("target-platform")),
     # The Android activity, libraries and packaging (package_android.py).
     Source("android-port", "https://github.com/SomeoneIsWorking/android-port",
-           "50cc71a6acca52b1ac23ce928e42135b0b8be806", _home("android-port")),
+           "179b6732f9aa95f20dc11191075bf069ad9dda29", _home("android-port")),
     # The image the Linux package is built in (build_container.py).
     Source("ubuntu-build-image", "https://github.com/SomeoneIsWorking/ubuntu-build-image",
            "ea54262d501ed2e288f982123933346afa7ce71e", _home("ubuntu-build-image")),

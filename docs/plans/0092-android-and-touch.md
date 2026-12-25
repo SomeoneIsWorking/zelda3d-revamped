@@ -110,3 +110,7 @@ tablet (arm64, Android 12, Maleoon 910: Vulkan 1.2, no BC textures, no logic op,
   waits (not yet rerun). To run once the Ally is back, with the sets built anew: `touch-ocarina`,
   `touch-ocarina-mm3d`, `touch-phone`, `touch-phone-mm3d`, `touch-picker`, `touch-name-mm3d`, `touch`,
   `touch-mm3d`, and for pad and keyboard `slots`, `slots-mm3d`, `menus-keys`, `aim-stick`.
+- 2026-12-25: built with android-port's toolchain file and its shared prefix (179b673): function names and lines only as debug
+  information, and Gradle gets stripped libraries. `build/android` 3.2 GB -> 0.55 GB, the core's build 4.9 GB -> 1.5 GB; 935 s from
+  nothing, core included. `zelda3d-revamped-arm64-libmain.so` beside the APK reads that APK's crashes (`ndk-stack`): keep it with
+  each one given out. Not started on a device yet.

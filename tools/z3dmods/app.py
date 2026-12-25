@@ -89,6 +89,8 @@ class Builder:
     run: Callable[[Config, list[str]], None]
     # What it adds to the core's and the app's CMake configure.
     flags: Callable[[Config], list[str]] = lambda _cfg: []
+    # What it adds to the core's alone, which is installed away from its build tree.
+    core_flags: tuple[str, ...] = ()
     # The compilers it names; a cross toolchain file names its own.
     compilers: tuple[str, ...] = tuple(COMPILERS)
     # The app's file in its tree.
@@ -122,7 +124,7 @@ def core(cfg: Config, builder: Builder = HOST) -> Path:
         flags = [f"-D{key}={value}" for key, value in AZAHAR_OPTIONS.items()]
         builder.run(cfg, ["cmake", "-S", str(azahar_source(cfg)), "-B", str(tree), "-G", "Ninja",
                           "-DCMAKE_BUILD_TYPE=Release", *builder.compilers, f"-DCMAKE_INSTALL_PREFIX={prefix}", *flags,
-                          *builder.flags(cfg)])
+                          *builder.flags(cfg), *builder.core_flags])
         # -k 0: a failed build names every unit that fails, not only the first.
         builder.run(cfg, ["ninja", "-k", "0", *_jobs(cfg), "-C", str(tree), "install"])
         core_store.drop_superseded(cfg)

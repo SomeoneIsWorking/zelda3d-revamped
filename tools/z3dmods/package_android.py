@@ -6,6 +6,8 @@ libraries and assembled by Gradle from platform/android.
     assets/package.zip  what the app reads (package.py app_contents) and the setup's kit/ (kit.py), which the
                         app unpacks once per package (AppFiles.java); package.stamp names its contents
 
+The APK's libraries are stripped; libmain.so with its function names and lines stands beside it, for reading a crash.
+
 Signed with the SDK's debug key: a release key is the maintainer's, and no build makes one.
 """
 
@@ -25,12 +27,14 @@ from z3dmods.app_keys import AppKeys
 from z3dmods.config import Config
 
 APK = f"{config.PRODUCT}-arm64.apk"
+# The app's library as built, with what reads a crash of that APK (ndk-stack).
+SYMBOLS = f"{config.PRODUCT}-arm64-libmain.so"
+PROFILE = Path("platform") / "android" / "android-port-profile.json"
+# android-port-profile.json names the same.
 NDK = "28.2.13676358"
 ABI = "arm64-v8a"
 # What Azahar's own Android frontend asks for.
 MIN_API = 29
-# The API android-port's libraries are built for (android-port-profile.json).
-LIBRARIES_API = 21
 BUILD_TOOLS = "36.1.0"
 # What a cross find_package searches: the core's prefix and the libraries'.
 SEARCHED = ("CMAKE_PREFIX_PATH", "CMAKE_FIND_ROOT_PATH")
@@ -53,8 +57,9 @@ def _work(cfg: Config) -> Path:
 
 
 def _libraries(cfg: Config) -> Path:
-    """android-port's prefix, shared by every project that builds with this NDK."""
-    return Path.home() / ".local/share/android-port-deps" / f"ndk-{NDK}" / f"android-{LIBRARIES_API}" / ABI
+    """android-port's prefix, shared by every project that builds the same libraries with this NDK."""
+    return Path(_port_python(cfg, "print(android_port.load_android_port_profile(Path(sys.argv[1])).prefix)",
+                             str(cfg.repo / PROFILE)))
 
 
 def _port(cfg: Config, *words: str) -> None:
@@ -75,14 +80,14 @@ def _flags(cfg: Config) -> list[str]:
     core = app.core_prefix(cfg, BUILDER)
     cached = [f"-DCMAKE_{language}_COMPILER_LAUNCHER=ccache" for language in ("C", "CXX")] if shutil.which("ccache") else []
     searched = f"{core};{_libraries(cfg)}"
-    return [f"-DCMAKE_TOOLCHAIN_FILE={_ndk(cfg) / 'build/cmake/android.toolchain.cmake'}",
-            f"-DANDROID_ABI={ABI}", f"-DANDROID_PLATFORM=android-{MIN_API}", "-DANDROID_STL=c++_shared",
-            "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON", "-DAZAHAR_CORE_STATIC=ON", "-DENABLE_LTO=OFF",
+    toolchain = _port_python(cfg, "print('\\n'.join(android_port.toolchain_arguments(Path(sys.argv[1]), sys.argv[2], "
+                             "int(sys.argv[3]))))", str(_ndk(cfg)), ABI, str(MIN_API)).splitlines()
+    return [*toolchain, "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON", "-DAZAHAR_CORE_STATIC=ON", "-DENABLE_LTO=OFF",
             *(f"-D{key}={searched}" for key in SEARCHED), *cached, *sources.package_flags(cfg, cxx=CXX_FLAGS)]
 
 
-BUILDER = app.Builder(f"ndk-{NDK}", lambda cfg: _work(cfg) / "app", app.run_here, _flags, compilers=(),
-                      binary="libmain.so")
+BUILDER = app.Builder(f"ndk-{NDK}-lines", lambda cfg: _work(cfg) / "app", app.run_here, _flags,
+                      core_flags=("-DANDROID_PORT_THIN_ARCHIVES=OFF",), compilers=(), binary="libmain.so")
 
 
 def _version(cfg: Config) -> tuple[str, int]:
@@ -144,12 +149,7 @@ def build(cfg: Config, out: Path) -> Path:
     """Builds the APK in `out` from this checkout, replacing an earlier one."""
     work = _work(cfg)
     work.mkdir(parents=True, exist_ok=True)
-    profile = cfg.repo / "platform" / "android" / "android-port-profile.json"
-    libraries = _libraries(cfg)
-    libraries.mkdir(parents=True, exist_ok=True)
-    # The profile names its prefix beside itself; the prefix is the machine's.
-    (work / "deps").unlink(missing_ok=True)
-    (work / "deps").symlink_to(libraries, target_is_directory=True)
+    profile = cfg.repo / PROFILE
     _port(cfg, "build-profile-native-deps", "--profile", str(profile), "--ndk", str(_ndk(cfg)))
     built = app.current_binary(cfg, BUILDER)
     _port_python(cfg, "android_port.verify_native_entry(Path(sys.argv[1]), Path(sys.argv[2]), 'SDL_main')",
@@ -181,5 +181,6 @@ def build(cfg: Config, out: Path) -> Path:
     out.mkdir(parents=True, exist_ok=True)
     apk = out / APK
     shutil.copyfile(project / "app/build/outputs/apk/debug/app-debug.apk", apk)
+    shutil.copyfile(built, out / SYMBOLS)
     _inspect(cfg, apk)
     return apk
