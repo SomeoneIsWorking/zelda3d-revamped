@@ -229,6 +229,13 @@ maintainer's:
 - Not run on a runner: anything that needs a dump (the setup, the input tests, the harness).
   Those stay on the maintainer's machines.
 
+### Seen (2026-12-25)
+- `v0.14.0` (commit 6bab2e6), signed, `compare` 0. Before it was published: both games from the Windows zip under Wine and,
+  with the draft's AppImage, `first-run-appimage` on the Ally and the AppImage catalog's own scripts on Ubuntu 22.04.
+  Afterwards the public v0.13.0 updated itself to it from the public page, on Linux and under Wine (`updatetest --live`),
+  and the catalog's test passed on it (0117). The player's copy on the Ally is that AppImage's content, saves unchanged.
+  On the Mac a build of 631e3c6 was started (0119), not yet the published zip.
+
 ### Seen (2026-12-24)
 - `v0.13.0` (commit 0538180), signed, `compare` 0. Before it was published: both games from the Windows zip under Wine and
   `first-run-appimage` on the Ally with the draft's AppImage. Afterwards the public v0.12.1 updated itself to it from the

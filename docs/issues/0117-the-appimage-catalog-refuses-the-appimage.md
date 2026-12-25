@@ -1,7 +1,7 @@
 ---
 id: 117
 title: The AppImage catalog refuses the AppImage
-status: investigating
+status: resolved
 symptom: the catalog's test of v0.13.0 stops at ".DirIcon is missing"
 state_items: []
 tags: [package, linux]
@@ -30,4 +30,4 @@ missing, and `GLIBC_2.38 not found`. The description file was there under a name
 it the older one, `<app id>.appdata.xml`, with a copy of the desktop entry in `usr/share/applications`: `appstreamcli validate-tree`,
 which the catalog runs once it finds the file and whose faults are fatal, passes on that.
 
-Left: the release, and the catalog's own test on it.
+**Resolved 2026-12-25:** the catalog's own test, run again on v0.14.0, passes. Its maintainers decide on merging the entry.

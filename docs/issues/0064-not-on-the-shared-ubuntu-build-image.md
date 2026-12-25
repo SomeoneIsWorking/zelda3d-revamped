@@ -1,14 +1,14 @@
 ---
 id: 64
 title: The AppImage build is not on the shared Ubuntu 22.04 build image
-status: investigating
+status: resolved
 created: 2026-12-19
 ---
 
 # The AppImage build is not on the shared Ubuntu 22.04 build image
 
 The release skill wants every Ubuntu AppImage build in `SomeoneIsWorking/ubuntu-build-image` (22.04).
-This project still builds on its own 24.04 images (`packaging/Containerfile`, `Containerfile.desktop`).
+This project built on its own 24.04 images (`packaging/Containerfile`, `Containerfile.desktop`).
 
 ## Fix
 
