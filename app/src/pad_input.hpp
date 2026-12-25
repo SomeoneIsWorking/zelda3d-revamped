@@ -187,9 +187,10 @@ public:
   }
   // The play layout of the game with this title ID from here on; a game without one is by name.
   void bindGame(std::string_view titleId);
-  // The table from the next readHost on.
-  void setMode(PadMode mode) {
+  // The table from the next readHost on, and whether the ocarina's screen is up.
+  void setMode(PadMode mode, bool ocarinaUp = false) {
     mode_ = mode;
+    ocarinaUp_ = ocarinaUp;
   }
   [[nodiscard]] PadMode mode() const {
     return mode_;
@@ -277,6 +278,8 @@ private:
     std::array<uint32_t, kVerbCount> buttons;
     // What leaves a screen that assigns slots.
     uint32_t leave;
+    // The ocarina's page that plays takes the pad's A as its B, which puts it away, and B as its A.
+    bool ocarinaSwaps;
   };
   static const std::array<GameVerbs, 2> kGames;
 
@@ -301,6 +304,7 @@ private:
   bool testPads_;
   const GameVerbs *game_ = nullptr;
   PadMode mode_ = PadMode::ByName;
+  bool ocarinaUp_ = false;
   // How long pressBack holds B, in milliseconds: three of the game's 30 Hz updates.
   static constexpr uint64_t kBackPress = 100;
   uint64_t backUntil_ = 0;

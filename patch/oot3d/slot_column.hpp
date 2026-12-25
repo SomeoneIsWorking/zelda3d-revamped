@@ -10,6 +10,8 @@ void buildSlotColumn();
 void updateItemButtons(void *buttons);
 // Under the item screen's layout at +0x40 (pause_screens.cpp drawItemMenu).
 void drawSlotColumn();
+// Over the ocarina's song list on the top screen, in its pixels (ocarina_pages.cpp).
+void drawSongListSlots();
 // The top screen's width left of the column, which the ocarina's song list is centred in (hooks.s
 // song_list_width).
 float songListWidth();

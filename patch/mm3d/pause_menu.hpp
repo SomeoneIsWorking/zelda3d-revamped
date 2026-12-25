@@ -64,6 +64,11 @@ MenuCanvas &beginChoice(void *manager, int32_t title, const MenuPrompt *prompts,
 // screen.
 void drawPictureFrame(void *manager, const MenuPrompt *prompts, size_t count);
 
+// One prompt over the game's own picture on a dark ground, from x with its middle on `middle`,
+// after the order `after` of the top queue; its right edge.
+float drawLonePrompt(void *manager, uint32_t after, const MenuPrompt &prompt, float x,
+                     float middle);
+
 // A cell `size` across with its top left at (left, top), the cursor around it where `selected`.
 void drawMenuCell(MenuCanvas &canvas, float left, float top, float size, bool filled,
                   bool selected);

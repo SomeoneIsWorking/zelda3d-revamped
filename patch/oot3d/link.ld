@@ -59,12 +59,16 @@ SECTIONS {
      the touch screen's backdrop; Presentation_Target and Presentation_DrawQueued, the viewports of
      its passes on the top screen. */
   tosAfter = 0x615618;
+  tosBefore = 0x615538;
+  tosOcarinaDrawn = 0x61174C;
   tosNote = 0x615744;
   tosOcarinaDraw = 0x610D88;
   tosBackdrop = 0x6156CC;
   tosPresentationTarget = 0x616154;
   tosDrawQueued = 0x616C10;
   .patch.base_camera tosAfter : { KEEP(*(.patch.base_camera)) }
+  .patch.base_quit 0x611514 : { KEEP(*(.patch.base_quit)) }
+  .patch.base_before tosBefore : { KEEP(*(.patch.base_before)) }
   .patch.base_note tosNote : { KEEP(*(.patch.base_note)) }
   .patch.base_ocarina_draw tosOcarinaDraw : { KEEP(*(.patch.base_ocarina_draw)) }
   .patch.base_backdrop tosBackdrop : { KEEP(*(.patch.base_backdrop)) }

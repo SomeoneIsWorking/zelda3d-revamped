@@ -267,26 +267,46 @@ std::string_view kindOf(const json::Value &edit) {
   throw std::runtime_error("an edit of a menu texture names nothing to do");
 }
 
-// Draws a prompt cell of the edit table for one device.
-using DrawPrompt = std::function<Image(const Prompts &prompts, Size size, const json::Value &cell)>;
+// What the edit table's cells show for one device.
+struct DeviceCells {
+  // Draws a prompt cell.
+  std::function<Image(const Prompts &prompts, Size size, const json::Value &cell)> prompt;
+  // The letters of a cell that letters the game's own art, given the pad's.
+  std::function<std::string(const json::Value &cell, const std::string &pad)> letters;
+};
+
+// A table whose cells are the ocarina's notes: a finger plays them on the game's own page, where
+// they are told apart by the keys' digits.
+constexpr std::string_view kNoteTable = "note ";
+
+const std::string &firstKey(const json::Value &cell) {
+  return json::string(json::array(json::at(cell, "key")).at(0));
+}
+
+bool isNote(const json::Value &cell) {
+  return cell.find("key") != nullptr && firstKey(cell).starts_with(kNoteTable);
+}
 
 // Whether a texture's prompt cells name their keys; some but not all is a table's error.
 bool keyed(const json::Array &cells) {
   size_t prompts = 0;
   size_t named = 0;
   size_t padOnly = 0;
+  bool lettered = false;
   for (const json::Value &cell : cells) {
     if (cell.find("glyph") != nullptr) {
       ++prompts;
       named += cell.find("key") != nullptr ? 1 : 0;
       padOnly += json::boolean(cell, "pad_only", false) ? 1 : 0;
+    } else if (cell.find("label") != nullptr || cell.find("relabel") != nullptr) {
+      lettered = lettered || cell.find("key") != nullptr;
     }
   }
   if (named != 0 && named + padOnly != prompts) {
     throw std::runtime_error(
         "some of its prompt cells name a key and some are neither keyed nor pad_only");
   }
-  return named != 0;
+  return named != 0 || lettered;
 }
 
 // Whether a texture shows something else on touch.
@@ -330,10 +350,9 @@ public:
     return edits_;
   }
   [[nodiscard]] Texture texture(const std::string &path) const;
-  // The pack's vanilla copy with the edits made at its scale, its prompt cells as `prompt`
-  // draws them.
+  // The pack's vanilla copy with the edits made at its scale, its cells as `device` has them.
   [[nodiscard]] Image composed(const Texture &texture, const json::Array &edits,
-                               const DrawPrompt &prompt) const;
+                               const DeviceCells &device) const;
 
 private:
   [[nodiscard]] std::optional<Image> packCopy(const ctxb::Contents &vanilla) const {
@@ -341,7 +360,7 @@ private:
     return file ? std::optional(readPng(*file)) : std::nullopt;
   }
   void make(Image &out, const Texture &texture, const json::Value &edit, std::string_view kind,
-            Box place, const DrawPrompt &prompt) const;
+            Box place, const DeviceCells &device) const;
   [[nodiscard]] Image shell(const json::Value &from, Size cell, Size size, int scale) const;
 
   Prompts prompts_;
@@ -425,7 +444,7 @@ Image Menus::shell(const json::Value &from, Size cell, Size size, int scale) con
 }
 
 void Menus::make(Image &out, const Texture &texture, const json::Value &edit, std::string_view kind,
-                 Box place, const DrawPrompt &prompt) const {
+                 Box place, const DeviceCells &device) const {
   const int scale = texture.scale();
   const Size size = place.size();
   const Place corner{place.left, place.top};
@@ -453,20 +472,21 @@ void Menus::make(Image &out, const Texture &texture, const json::Value &edit, st
   } else if (kind == "clear") {
     fill(out, place, {});
   } else if (kind == "label") {
-    draw(prompts_.lettering(size, characters(json::string(json::at(edit, "label"))),
+    draw(prompts_.lettering(size,
+                            characters(device.letters(edit, json::string(json::at(edit, "label")))),
                             styleOf(json::string(json::at(edit, "style"))), scale));
   } else if (kind == "row") {
     draw(prompts_.row(size, characters(json::string(json::at(edit, "row"))),
                       styleOf(json::string(json::at(edit, "style"))), scale));
   } else if (kind == "relabel") {
+    const std::string letters = device.letters(edit, json::string(json::at(edit, "relabel")));
     const Image region = crop(texture.hires, place);
     const Image letter = letterMask(region);
     Image blank = filledIn(region, grown(letter, scale / 4));
     // The new lettering is as tall as the old letter and fits the box's width.
     const Box old = inkBox(letter).value_or(Box{0, 0, 0, size.height});
     lay(blank,
-        prompts_.lettering({size.width - scale, old.size().height},
-                           characters(json::string(json::at(edit, "relabel"))),
+        prompts_.lettering({size.width - scale, old.size().height}, characters(letters),
                            darkest(region, letter.pixels), 0),
         {scale / 2, old.top});
     paste(out, blank, corner);
@@ -480,9 +500,9 @@ void Menus::make(Image &out, const Texture &texture, const json::Value &edit, st
     } else if (!json::boolean(edit, "badge", false)) {
       fill(out, place, {});
     }
-    lay(out, prompt(prompts_, size, edit), corner);
+    lay(out, device.prompt(prompts_, size, edit), corner);
   } else if (kind == "touch") {
-    lay(out, prompt(prompts_, size, edit), corner);
+    lay(out, device.prompt(prompts_, size, edit), corner);
   } else if (kind == "art") {
     draw(prompts_.glyph(size, "hud", json::string(json::at(edit, "art"))));
   } else if (kind == "ui") {
@@ -494,7 +514,7 @@ void Menus::make(Image &out, const Texture &texture, const json::Value &edit, st
 }
 
 Image Menus::composed(const Texture &texture, const json::Array &edits,
-                      const DrawPrompt &prompt) const {
+                      const DeviceCells &device) const {
   Image out = texture.hires;
   Image uncovered = edited(texture);
   for (const json::Value &edit : edits) {
@@ -504,7 +524,7 @@ Image Menus::composed(const Texture &texture, const json::Array &edits,
     const std::vector<double> edges = numbers(box);
     drawRectangle(uncovered, {edges.at(0), edges.at(1), edges.at(2) - 1, edges.at(3) - 1},
                   {.fill = Colour{}, .outline = {}});
-    make(out, texture, edit, kind, scaledBox(box, texture.scale()), prompt);
+    make(out, texture, edit, kind, scaledBox(box, texture.scale()), device);
   }
   if (const auto stray = inkBox(uncovered)) {
     throw std::runtime_error("the base mod edited " + std::to_string(stray->left) + ", " +
@@ -520,15 +540,30 @@ Image Menus::composed(const Texture &texture, const json::Array &edits,
 void menuImages(const Kit &kit, std::string_view table, const ReadGame &read,
                 const std::optional<std::filesystem::path> &baseRomfs, const TexturePack *pack,
                 const AppKeys &keys, const PutMenus &put, size_t atOnce) {
-  const DrawPrompt pad = [](const Prompts &prompts, Size size, const json::Value &cell) {
-    return prompts.pad(size, cell);
+  const auto keyLetters = [&keys](const json::Value &cell, const std::string &letters) {
+    return cell.find("key") != nullptr ? keys.key(firstKey(cell)) : letters;
   };
-  const DrawPrompt keyboard = [&keys](const Prompts &prompts, Size size, const json::Value &cell) {
-    return cell.find("key") != nullptr ? prompts.key(size, cell, keys) : prompts.pad(size, cell);
-  };
-  const DrawPrompt touch = [](const Prompts &prompts, Size size, const json::Value &cell) {
-    return prompts.touch(size, cell);
-  };
+  const DeviceCells pad{.prompt =
+                            [](const Prompts &prompts, Size size, const json::Value &cell) {
+                              return prompts.pad(size, cell);
+                            },
+                        .letters =
+                            [](const json::Value &, const std::string &letters) {
+                              return letters;
+                            }};
+  const DeviceCells keyboard{
+      .prompt =
+          [&keys](const Prompts &prompts, Size size, const json::Value &cell) {
+            return cell.find("key") != nullptr ? prompts.key(size, cell, keys)
+                                               : prompts.pad(size, cell);
+          },
+      .letters = keyLetters};
+  const DeviceCells touch{.prompt =
+                              [&keys](const Prompts &prompts, Size size, const json::Value &cell) {
+                                return isNote(cell) ? prompts.key(size, cell, keys)
+                                                    : prompts.touch(size, cell);
+                              },
+                          .letters = keyLetters};
   const Menus menus(kit, table, read, baseRomfs, pack);
   const auto make = [&](const std::string &path, const json::Array &edits) {
     try {

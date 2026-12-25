@@ -26,7 +26,13 @@ Clicks and taps on it work (`inputtest ocarina-mouse`, `touch-ocarina`), but it 
 ## Fix
 
 - `ocarina_pages.cpp` draws Quit and the song list button's prompt from the slots' sheet, whose ring, words and prompts are vector
-  art; The One Screen's are left out.
-- The app lists the notes' keys (`z3d --keys`, table `note`) and the edit tables name them, on the notes' letters too.
+  art; The One Screen's are left out. The song list's staff draws its notes as the prompts of the device in use.
+- The app lists the notes' keys (`z3d --keys`, table `note`) and the edit tables name them, on the ocarina's letters too.
 - `PadInput` gives OoT3D's ocarina the keys' A and B exchanged, so 5 and E play the highest note and Backspace puts it away. The pad
   stays as the base mod has it.
+
+## Left
+
+- MM3D's staff, on the song list and as a song is played, still names the keys of play (E, the left mouse button, 1) for the notes that
+  are 5, 4 and 3: its notes are cells of the text's prompt sheet, which messages use too, where OoT3D has a row for the staff alone. The
+  staff's code has to draw from cells of its own; where it sets them is not found (no table of the cells or their numbers in the code).

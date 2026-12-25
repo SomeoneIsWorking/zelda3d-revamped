@@ -15,6 +15,7 @@
 #include "inventory_screen.hpp"
 #include "item_menu_nodes.hpp"
 #include "menu_layout.hpp"
+#include "ocarina_pages.hpp"
 #include "romfs_file.hpp"
 #include "slot_link.hpp"
 #include "slot_places.hpp"
@@ -24,9 +25,8 @@
 
 namespace z3dmods::oot3d {
 
-// The game's HudItemButtons_UpdateAmmo and The One Screen's Ocarina_Draw, from hooks.s.
+// The game's HudItemButtons_UpdateAmmo, from hooks.s.
 void itemButtonsGame(void *buttons);
-void topOcarinaGame();
 
 namespace {
 
@@ -98,6 +98,7 @@ public:
     void *slotSheet = loadRomTexture(kSlotSheet);
     rings_.sheet(slotSheet, kSlotSheetSize[0], kSlotSheetSize[1]);
     labels_.sheet(slotSheet, kSlotSheetSize[0], kSlotSheetSize[1]);
+    buildOcarinaButtons(slotSheet);
     const float cell[2] = {kSlotSheetCell, kSlotSheetCell};
     for (uint32_t slot = 0; slot < kSlotCount; ++slot) {
       rings_.cell(kPlates + slot, {kSlotRingCell[0], kSlotRingCell[1]}, cell);
@@ -235,14 +236,9 @@ void drawSlotColumn() {
   slotColumn.draw();
 }
 
-// The One Screen's Ocarina_Draw, overridden: its copy of the ocarina's screen on the top screen,
-// and on the song list the column over it, in the top screen's pixels.
-void drawTopOcarina() {
-  topOcarinaGame();
-  if (guest::read<int32_t>(kOcarinaScreenState) == kOcarinaScreenSongList) {
-    slotColumn.update(1.0F, 0.0F);
-    slotColumn.draw();
-  }
+void drawSongListSlots() {
+  slotColumn.update(1.0F, 0.0F);
+  slotColumn.draw();
 }
 
 // The One Screen's song list transform (hooks.s base_song_list_width): the list centres in the

@@ -107,7 +107,7 @@ void SlotLink::update(const Layout &layout) {
                    lanes[i], static_cast<float>(charge[i]) / kCharged};
     }
   }
-  pad_.setMode(mode_);
+  pad_.setMode(mode_, stylusUp_);
   const Turn turn = std::exchange(look_, {});
   std::array<uint8_t, sizeof(int16_t) * 2> bytes{};
   if ((turn.right == 0 && turn.down == 0) || !alive_ || !emulator_.read(layout.look, bytes)) {

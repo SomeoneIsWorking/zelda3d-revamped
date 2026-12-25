@@ -85,6 +85,8 @@ struct ShownPrompts {
   size_t count = 0;
 };
 constinit ShownPrompts shown;
+// The lone prompt's ground, as wide as its words last came out.
+constinit float loneWidth = 0.0F;
 
 // Where the slots were last drawn: their label's top left, while the frame drawn shows them.
 struct ShownSlots {
@@ -550,6 +552,19 @@ MenuCanvas &beginChoice(void *manager, int32_t title, const MenuPrompt *prompts,
   drawTitle(title);
   drawFooter(prompts, count);
   return canvas;
+}
+
+float drawLonePrompt(void *manager, uint32_t after, const MenuPrompt &prompt, float x,
+                     float middle) {
+  constexpr float kPad = 4.0F;
+  canvas.begin(manager, after);
+  const float words = x + kPad + kPromptIconSize + kPromptWordsGap;
+  canvas.piece(kAtlasTabOn, x, middle - kAtlasTabOn.height / 2.0F, loneWidth, kAtlasTabOn.height);
+  drawButton(texts.promptIcons[0], prompt.icon, x + kPad, middle, Align::Left, kPromptIconSize);
+  const float width = canvas.text(texts.prompts[0], prompt.message, words, middle, Align::Left,
+                                  kFooterTextSize, Ink::Paper);
+  loneWidth = words + width + kPad - x;
+  return x + loneWidth;
 }
 
 void drawPictureFrame(void *manager, const MenuPrompt *prompts, size_t count) {

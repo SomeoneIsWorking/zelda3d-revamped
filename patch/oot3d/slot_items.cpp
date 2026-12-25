@@ -9,6 +9,7 @@
 #include "game.hpp"
 #include "item_grid.hpp"
 #include "item_menu_nodes.hpp"
+#include "ocarina_pages.hpp"
 #include "play_update.hpp"
 #include "pause_menu.hpp"
 #include "song_player.hpp"
@@ -107,7 +108,9 @@ public:
       }
     } else if (guest::read<int32_t>(kOcarinaScreenState) == kOcarinaScreenSongList) {
       mode = PadMode::Assign;
-      table.assign(first, kSlotCount, pressed, songOnShow());
+      const int32_t song = songOnShow();
+      table.assign(first, kSlotCount, pressed,
+                   song >= 0 ? static_cast<uint8_t>(kFirstSong + song) : kNoValue);
     } else if (const int32_t song = menuSongShown(); song >= 0) {
       // The single-screen menus' Songs tab (pause_menu.cpp): A takes the song, as on Items.
       const int32_t taken = menuSongTaken();
@@ -197,24 +200,6 @@ private:
     const uint8_t inventorySlot = itemMenuNodes(child)[node];
     return inventorySlot < kFirstSong && inventoryItem(inventorySlot) != kItemNone ? inventorySlot
                                                                                    : kNoValue;
-  }
-
-  // The ocarina's song list: the slot value of the song on show; none on one not learned.
-  static uint8_t songOnShow() {
-    const int32_t entry = guest::read<int32_t>(kOcarinaSongListShown);
-    if (entry < 0 || entry >= kSongCount) {
-      return kNoValue;
-    }
-    const uint32_t item = guest::read<uint32_t>(kOcarinaSongListItems +
-                                                static_cast<uint32_t>(entry) * sizeof(uint32_t));
-    if (item < kItemSongMinuet || item > kItemSongStorms) {
-      return kNoValue;
-    }
-    const uint32_t song = item - kItemSongMinuet;
-    const uint32_t learned =
-        guest::read<uint32_t>(kSaveContext + kSaveInventory + kInventoryQuestItems);
-    return (learned >> (kQuestSongMinuet + song)) & 1U ? static_cast<uint8_t>(kFirstSong + song)
-                                                       : kNoValue;
   }
 
   // Plain play: each held slot's item on a lane, and the lane's button in the play input.

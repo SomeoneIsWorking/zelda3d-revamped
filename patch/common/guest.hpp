@@ -17,6 +17,10 @@ template <typename T> T read(uintptr_t address) {
   return *reinterpret_cast<const volatile T *>(address);
 }
 
+template <typename T> void write(uintptr_t address, T value) {
+  *reinterpret_cast<volatile T *>(address) = value;
+}
+
 template <typename Fn> Fn function(uintptr_t address) {
   return reinterpret_cast<Fn>(address);
 }

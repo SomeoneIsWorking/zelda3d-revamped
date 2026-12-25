@@ -1,7 +1,7 @@
 ---
 id: 0126
 title: Songs played straight from the ocarina's song list
-status: in-progress
+status: done
 created: 2026-12-25
 ---
 
@@ -20,14 +20,9 @@ instead of only being looked up or put on a slot. Both games.
   right after it, on the list alone.
 - A song not learned plays nothing.
 
-## State (2026-12-25, before a restart of the PC)
+## Done (2026-12-25)
 
-Everything of 0126, 0127 and the data folder choice (0128) is written and not committed: the main checkout's tree, both decomp
-submodules' trees and `~/repo/shared/setup-ui`'s tree.
-
-- MM3D: `inputtest ocarina-list-mm3d` and `ocarina-keys-mm3d` pass; their pictures are not looked at yet.
-- OoT3D: every ocarina test ended in a crash. The hook at `base_quit` branched to a bare number, which the assembler takes relative to
-  the hook; it names a symbol of `link.ld` now (`tosOcarinaDrawn`), and the patch builds. Not installed or tested since.
-
-Next: `z3dmods install oot3d mm3d`; `inputtest` `ocarina-list`, `ocarina-keys`, `ocarina-mouse`, `touch-ocarina`, `slots` and `hum`,
-each also with `-mm3d`; look at the pictures; the static check; push both decomps, then this repo; the APK for the phone.
+OoT3D `ocarina_pages.cpp`, MM3D `ocarina_screen.cpp`. `inputtest ocarina-list` and `ocarina-list-mm3d` play a song by a second press on
+it, by Play and by the key, and fail unless play goes on after each; their pictures show the song played. By touch the same buttons
+stand on the list (`touch-ocarina`). Found on the way: OoT3D's page turns only when the stylus is lifted from the page's own button
+(state 7 written alone goes back to the list), so a song asked for has that test answered (`songListTurns`).

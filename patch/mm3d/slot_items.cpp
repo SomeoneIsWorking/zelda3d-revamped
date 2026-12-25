@@ -11,6 +11,7 @@
 #include "choice_menu.hpp"
 #include "game.hpp"
 #include "item_menu.hpp"
+#include "ocarina_screen.hpp"
 #include "ocarina_songs.hpp"
 #include "pause_menu.hpp"
 #include "song_menu.hpp"
@@ -138,9 +139,14 @@ public:
         dropItem();
       }
     } else if (screen == screens::at(kUiScreenOcarina)) {
-      if (guest::read<int32_t>(screen, kOcarinaScreenPlayPage) == 0) {
+      if (ocarinaSongList(screen)) {
         mode = PadMode::Assign;
         table.assign(0, kSlotCount, pressed, songUnderCursor(screen, save));
+      }
+      const uint32_t row = songs::learnedRow(
+          save, static_cast<uint32_t>(guest::read<int32_t>(screen, kOcarinaScreenSongCursor)));
+      if (songListPlayed(play, const_cast<uint8_t *>(screen), row != songs::kNoRow)) {
+        song_.play(songs::buttons(row));
       }
     } else if (songMenuUp()) {
       drawn = true;
@@ -438,8 +444,7 @@ private:
   void playNotes(const uint8_t *screen, const uint8_t *save) {
     const auto *message = guest::read<const uint8_t *>(kMessageObject);
     const bool ready =
-        screen == screens::at(kUiScreenOcarina) &&
-        guest::read<int32_t>(screen, kOcarinaScreenPlayPage) != 0 && message != nullptr &&
+        screen == screens::at(kUiScreenOcarina) && ocarinaPlays(screen) && message != nullptr &&
         guest::read<uint32_t>(message, kMessageOcarinaMode) == kMessageOcarinaModeFreePlay;
     // The Song of Time ends the three days without a question.
     playHeardSong(song_, ready,

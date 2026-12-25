@@ -87,6 +87,18 @@
     bl song_list_width
 .section .expect.base_song_list_width, "", %progbits
     .word 0xED9F3A27 @ vldr s6, [pc, #156] (400.0)
+@ The One Screen's Ocarina_Draw: on the play page too it goes past its own Quit and its letters over the
+@ song list's button; ours are in ocarina_pages.cpp.
+.section .patch.base_quit, "ax", %progbits
+    b tosOcarinaDrawn
+.section .expect.base_quit, "", %progbits
+    .word 0x1A00008C @ bne 0x61174C
+@ The One Screen's Tos_Before, which gives the game the pad's buttons: the song list's follow
+@ (ocarina_pages.cpp).
+.section .patch.base_before, "ax", %progbits
+    b _ZN7z3dmods5oot3d11bridgeInputEPv
+.section .expect.base_before, "", %progbits
+    .word 0xE92D4830 @ push {r4, r5, fp, lr}
 @ The One Screen's Hud_Submit: its HUD is never visible; ours is drawn by the app (hud.toml).
 .section .patch.base_hud, "ax", %progbits
     mov r0, #0
@@ -458,6 +470,10 @@ _ZN7z3dmods5oot3d11rotateYGameEPvfi:
 _ZN7z3dmods5oot3d17fadePrimitiveGameEPvjPKfj:
     push {lr}
     b kFadePrimitive + 4
+.global _ZN7z3dmods5oot3d15bridgeInputGameEPv
+_ZN7z3dmods5oot3d15bridgeInputGameEPv:
+    push {r4, r5, fp, lr}
+    b tosBefore + 4
 .global _ZN7z3dmods5oot3d14topOcarinaGameEv
 _ZN7z3dmods5oot3d14topOcarinaGameEv:
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}

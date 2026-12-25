@@ -94,8 +94,8 @@ struct KeyBinding {
   Button button;
 };
 
-// Outside play a key is a 3DS button: confirm, back, the menus' own buttons, the ocarina's five
-// notes on 1 to 5 from the lowest, and R, which brings the ocarina out in play, its song list (ZR).
+// Outside play a key is a 3DS button: confirm, back, the menus' own buttons, and R, which brings
+// the ocarina out in play, its song list (ZR).
 constexpr std::array kNameKeys{
     KeyBinding{SDL_SCANCODE_R, Settings::NativeButton::ZR},
     KeyBinding{SDL_SCANCODE_E, Settings::NativeButton::A},
@@ -109,6 +109,10 @@ constexpr std::array kNameKeys{
     KeyBinding{SDL_SCANCODE_DOWN, Settings::NativeButton::Down},
     KeyBinding{SDL_SCANCODE_LEFT, Settings::NativeButton::Left},
     KeyBinding{SDL_SCANCODE_RIGHT, Settings::NativeButton::Right},
+};
+
+// And the ocarina's five notes, 1 to 5 from the lowest, by the 3DS button that plays each.
+constexpr std::array kNoteKeys{
     KeyBinding{SDL_SCANCODE_1, Settings::NativeButton::L},
     KeyBinding{SDL_SCANCODE_2, Settings::NativeButton::R},
     KeyBinding{SDL_SCANCODE_3, Settings::NativeButton::Y},
@@ -508,12 +512,31 @@ void PadInput::readHost() {
       }
     }
   } else {
-    for (const KeyBinding &binding :
-         pause ? std::span<const KeyBinding>(kPauseKeys) : std::span<const KeyBinding>(kNameKeys)) {
-      if (keyDown(binding.key) && !windowChord) {
-        keyHeld = true;
-        held |= bit(binding.button);
+    // A game whose ocarina takes the pad's A and B the other way round gets the keys' that way, so
+    // that they mean what they do elsewhere: B puts the ocarina away, A is its highest note.
+    const auto given = [&](Button button) {
+      const bool swapped = ocarinaUp_ && game_ != nullptr && game_->ocarinaSwaps;
+      if (swapped && button == Settings::NativeButton::A) {
+        return bit(Settings::NativeButton::B);
       }
+      if (swapped && button == Settings::NativeButton::B) {
+        return bit(Settings::NativeButton::A);
+      }
+      return bit(button);
+    };
+    const auto pressKeys = [&](std::span<const KeyBinding> bindings) {
+      for (const KeyBinding &binding : bindings) {
+        if (keyDown(binding.key) && !windowChord) {
+          keyHeld = true;
+          held |= given(binding.button);
+        }
+      }
+    };
+    if (pause) {
+      pressKeys(kPauseKeys);
+    } else {
+      pressKeys(kNameKeys);
+      pressKeys(kNoteKeys);
     }
     const SDL_MouseButtonFlags mouse = pause ? 0 : SDL_GetMouseState(nullptr, nullptr);
     for (const MouseBinding &binding : kNameMouse) {
@@ -763,6 +786,14 @@ void PadInput::listKeys(std::ostream &out) {
              .substr(kButtonPrefix.size()),
          SDL_GetScancodeName(binding.key));
   }
+  for (const KeyBinding &binding : kNoteKeys) {
+    line("note",
+         std::string_view(Settings::NativeButton::mapping[binding.button])
+             .substr(kButtonPrefix.size()),
+         SDL_GetScancodeName(binding.key));
+  }
+  const auto *back = std::ranges::find(kNameKeys, Settings::NativeButton::B, &KeyBinding::button);
+  line("note", "away", SDL_GetScancodeName(back->key));
   for (const KeyBinding &binding : kPauseKeys) {
     line("pause",
          std::string_view(Settings::NativeButton::mapping[binding.button])
@@ -803,7 +834,8 @@ constexpr std::array<PadInput::GameVerbs, 2> PadInput::kGames{
                bit(Settings::NativeButton::Left), bit(Settings::NativeButton::Start),
                bit(Settings::NativeButton::Select), bit(Settings::NativeButton::Up),
                bit(Settings::NativeButton::Right)},
-              bit(Settings::NativeButton::Start)},
+              bit(Settings::NativeButton::Start),
+              true},
     // Majora's Mask 3D, Project Restoration: ZL is View, Select the Items screen, and ZR with
     // Start the Gear screen, with Select the map, with A the ocarina.
     GameVerbs{"0004000000125500",
@@ -814,7 +846,8 @@ constexpr std::array<PadInput::GameVerbs, 2> PadInput::kGames{
                bit(Settings::NativeButton::ZR) | bit(Settings::NativeButton::Select),
                bit(Settings::NativeButton::Select),
                bit(Settings::NativeButton::ZR) | bit(Settings::NativeButton::A)},
-              bit(Settings::NativeButton::Select)},
+              bit(Settings::NativeButton::Select),
+              false},
 };
 
 void PadInput::bindGame(std::string_view titleId) {

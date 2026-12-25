@@ -6,6 +6,7 @@
 
 #include "../common/guest.hpp"
 #include "game.hpp"
+#include "ocarina_pages.hpp"
 #include "slot_column.hpp"
 #include "symbols.hpp"
 
@@ -81,6 +82,9 @@ StylusPoint onPlayPage(float topX, float topY) {
 }
 
 StylusPoint onSongList(float topX, float topY) {
+  if (StylusPoint page{}; songListButton(topX, topY, page)) {
+    return page;
+  }
   const PageCopy copy{(songListWidth() - kSongListScale * kTouchWidth) / 2.0F, kSongListTop,
                       kSongListScale};
   return {pixel(copy.pageX(topX)), pixel(copy.pageY(topY))};

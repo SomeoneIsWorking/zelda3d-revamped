@@ -93,7 +93,8 @@ class Session:
     def __enter__(self) -> Session:
         args = self._args
         # LUCENT_DEBUG: where the touch buttons lie, which Fingers presses by name.
-        env = silent_run.environment({"LUCENT_DEBUG": ZONES_CHANNEL,
+        # No folder window of the system's: it would open on the desktop, not in here. The setup screen lists the folders then.
+        env = silent_run.environment({"LUCENT_DEBUG": ZONES_CHANNEL, "SDL_FILE_DIALOG_DRIVER": "none",
                                       **({config.UNPACED_ENV: "1"} if self._unpaced else {}), **self._extra_env})
         self.out.mkdir(parents=True, exist_ok=True)
         log = (self.out / "gamescope.log").open("wb")
@@ -223,6 +224,23 @@ class Session:
         data = (self.out / "gamescope.log").read_bytes()[self._log_read:].decode(errors="replace")
         if text in data:
             raise RuntimeError(f"the app logged {text!r}; see {self.out / 'gamescope.log'}")
+
+    def settles(self, text: str, end: str, seconds: float) -> None:
+        """Waits for the last line of the log that holds `text` to end in `end`, and to stay the last for two
+        seconds."""
+        log = self.out / "gamescope.log"
+        deadline = time.monotonic() + seconds
+        since: float | None = None
+        while time.monotonic() < deadline:
+            self.wait(0.2)
+            lines = [line for line in log.read_text(errors="replace").splitlines() if text in line]
+            if not lines or not lines[-1].endswith(end):
+                since = None
+            elif since is None:
+                since = time.monotonic()
+            elif time.monotonic() - since > 2:
+                return
+        raise RuntimeError(f"{text!r} did not come to {end!r} within {seconds}s; see {log}")
 
     def shot(self, label: str) -> Path:
         self._shots += 1
@@ -1482,11 +1500,12 @@ def _first_run_home(cfg: Config, out: Path) -> Path:
     return home
 
 
-def _browse_to(session: Session, pad: Gamepad, *names: str) -> None:
-    """Walks the folder browser, just opened, down into each of `names` with the pad: the stick
-    down to its row, then A."""
-    for name in names:
-        session.expect("folders: row Use this folder")
+def _browse_to(session: Session, pad: Gamepad, *names: str, opened: bool = True) -> None:
+    """Walks the setup screen's list of folders, just opened, down into each of `names` with the pad: the stick
+    down to its row, then A. Without `opened` the list is on a row above it, already logged."""
+    for i, name in enumerate(names):
+        if opened or i > 0:
+            session.expect("folders: row Use this folder")
         for _ in range(64):
             pad.stick(0, 32767, 0.12)
             # Long enough centred for the app to see the stick let go.
@@ -1500,7 +1519,7 @@ def _browse_to(session: Session, pad: Gamepad, *names: str) -> None:
 
 def _first_run(session: Session, pad: Gamepad) -> None:
     """A package started with nothing known: the window asks for the dump folder alone, chosen in
-    its folder browser, and the picker opens over the dumps found. A folder without a dump is
+    the screen's own list, and the picker opens over the dumps found. A folder without a dump is
     refused on the screen. The options then ask for it and the mods folder."""
     session.expect("folders: asking --roms")
     session.wait(2)
@@ -1515,8 +1534,11 @@ def _first_run(session: Session, pad: Gamepad) -> None:
     session.wait(1)
     session.shot("roms-refused")
     pad.button("a")
-    session.expect("folders: in")
-    _browse_to(session, pad, "ROM", "3DS")
+    # It opens in the folder just refused.
+    session.expect("Empty (")
+    pad.button("b")
+    session.expect("folders: row Empty")
+    _browse_to(session, pad, "ROM", "3DS", opened=False)
     session.wait(1)
     session.shot("browser-dumps")
     pad.button("a")
@@ -1552,7 +1574,7 @@ def _first_run(session: Session, pad: Gamepad) -> None:
     session.wait(1)
     session.shot("browser-mods")
     # The first row, "Use this folder", with the mouse.
-    session.click(0.5, 0.255)
+    session.click(0.5, 0.139)
     session.expect("folders: took --mods")
     session.expect("picker: on")
     session.wait(2)
@@ -3031,6 +3053,99 @@ def _touch_ocarina(session: Session, pad: Gamepad, game: str) -> None:
     session.shot("song-played")
 
 
+def _ocarina_mouse(session: Session, pad: Gamepad, game: str, first: Callable[[Session], None]) -> None:
+    """The ocarina taken out by its key and used by the mouse alone: a click on Quit puts it away, and a song
+    clicked note by note is played."""
+    first(session)
+    session.key("play", "ocarina")
+    session.wait(3)
+    session.shot("ocarina")
+    session.click_top(*TOUCH_OCARINA_AWAY[game])
+    session.wait(2)
+    session.shot("quit")
+    session.key("play", "ocarina")
+    session.wait(3)
+    for shot, note in enumerate(TOUCH_SONG[game] * 2):
+        session.click_top(*TOUCH_NOTES[game][note])
+        session.wait(0.2)
+        session.shot(f"note-{shot}")
+    session.wait(2.5)
+    session.shot("song-played")
+
+
+# A song on the song list that a town takes without a cutscene, and Play beside it: OoT3D's Sun's Song, MM3D's
+# Epona's Song; and how many steps right of the song the list opens on it is: OoT3D's opens on the last one shown.
+OCARINA_LIST_SONG = {"oot3d": (137, 90), "mm3d": (92, 67)}
+OCARINA_LIST_PLAY = {"oot3d": (67, 204), "mm3d": (85, 226)}
+# What the app logs as the ocarina comes out.
+IN_OCARINA = "the screen is for stylus"
+OCARINA_LIST_STEPS = {"oot3d": 0, "mm3d": 2}
+# The ocarina's notes on the keyboard, low to high.
+OCARINA_NOTES = ("l", "r", "y", "x", "a")
+
+
+def _ocarina_keys(session: Session, pad: Gamepad, game: str, first: Callable[[Session], None]) -> None:
+    """The ocarina by the keyboard: its five notes, and the key that puts it away."""
+    first(session)
+    session.key("play", "ocarina")
+    session.wait(3)
+    for note in OCARINA_NOTES:
+        session.key("note", note, 0.3)
+        session.wait(0.3)
+    session.shot("five-notes")
+    session.wait(4)
+    session.shot("still-out")
+    session.key("note", "away")
+    session.wait(2)
+    session.shot("away")
+
+
+def _ocarina_list(session: Session, pad: Gamepad, game: str, first: Callable[[Session], None]) -> None:
+    """A song played straight from the ocarina's song list: by a second press on it, by Play and by the
+    action's key; and the list left by the key that goes back."""
+    first(session)
+    song = OCARINA_LIST_SONG[game]
+
+    def opened(shot: str) -> None:
+        session.key("play", "ocarina")
+        session.wait(3)
+        session.expect(IN_OCARINA)
+        session.click_top(*TOUCH_SONG_LIST[game])
+        session.wait(2)
+        session.shot(shot)
+
+    def played(shot: str) -> None:
+        session.wait(2.5)
+        session.shot(f"{shot}-turned")
+        session.wait(4)
+        session.shot(f"{shot}-played")
+        # A song that was played puts the ocarina away by itself.
+        session.settles("the screen is for", "play", 20)
+
+    opened("list")
+    session.click_top(*song)
+    session.wait(1)
+    session.shot("chosen")
+    session.click_top(*song)
+    played("pressed")
+    opened("list-again")
+    session.click_top(*song)
+    session.wait(1)
+    session.click_top(*OCARINA_LIST_PLAY[game])
+    played("play")
+    opened("list-keys")
+    for _ in range(OCARINA_LIST_STEPS[game]):
+        session.key("stick", "right")
+        session.wait(0.5)
+    session.shot("stepped")
+    session.key("play", "action")
+    played("key")
+    opened("list-left")
+    session.key("name", "b")
+    session.wait(2)
+    session.shot("away")
+
+
 # How often Skip is tapped, for how long at most, and how long play is then looked at.
 SKIP_EVERY = 0.03
 SKIP_LOOKS_EVERY = 1.0
@@ -3167,7 +3282,11 @@ DIRECT = {"touch-ocarina": lambda session, pad: _touch_ocarina(session, pad, "oo
           "touch-phone": _touch, "touch-phone-mm3d": _touch_mm3d,
           "display-gone": _display_gone, "display-gone-mm3d": _display_gone, "display-gone-wayland": _display_gone,
           "hum": lambda session, pad: _hum(session, pad, _oot3d_file_1),
-          "hum-mm3d": lambda session, pad: _hum(session, pad, _mm3d_file_1), "options-mm3d": _options_mm3d, "name-mm3d": _name_mm3d, "oot3d": _oot3d, "mm3d": _mm3d, "verbs-mm3d": _verbs_mm3d, "map-first-mm3d": _map_first_mm3d, "gaps": _gaps, "notebook-mm3d": _notebook_mm3d, "map-zoom-mm3d": _map_zoom_mm3d, "masks-mm3d": _masks_mm3d, "autosave-mm3d": _mm3d_reload, "camera": _camera, "camera-mm3d": _camera_mm3d, "hotswap": _hotswap, "slots": _slots, "slots-small": _slots,
+          "hum-mm3d": lambda session, pad: _hum(session, pad, _mm3d_file_1), "ocarina-mouse": lambda session, pad: _ocarina_mouse(session, pad, "oot3d", _oot3d_file_1), "ocarina-keys": lambda session, pad: _ocarina_keys(session, pad, "oot3d", _oot3d_file_1),
+          "ocarina-keys-mm3d": lambda session, pad: _ocarina_keys(session, pad, "mm3d", _mm3d_file_1),
+          "ocarina-list": lambda session, pad: _ocarina_list(session, pad, "oot3d", _oot3d_file_1),
+          "ocarina-list-mm3d": lambda session, pad: _ocarina_list(session, pad, "mm3d", _mm3d_file_1),
+          "ocarina-mouse-mm3d": lambda session, pad: _ocarina_mouse(session, pad, "mm3d", _mm3d_file_1), "options-mm3d": _options_mm3d, "name-mm3d": _name_mm3d, "oot3d": _oot3d, "mm3d": _mm3d, "verbs-mm3d": _verbs_mm3d, "map-first-mm3d": _map_first_mm3d, "gaps": _gaps, "notebook-mm3d": _notebook_mm3d, "map-zoom-mm3d": _map_zoom_mm3d, "masks-mm3d": _masks_mm3d, "autosave-mm3d": _mm3d_reload, "camera": _camera, "camera-mm3d": _camera_mm3d, "hotswap": _hotswap, "slots": _slots, "slots-small": _slots,
           "slots-mm3d": _slots_mm3d, "slots-mm3d-small": _slots_mm3d, "aim": _aim, "view-hold": _view_hold, "shield-key": _shield_key, "aim-mm3d": _aim_mm3d,
           "aim-fast": _aim_fast, "camera-fast": _camera_fast, "camera-mq": _camera, "fire": _fire,
           "fire-mm3d": _fire_mm3d, "bubble-mm3d": _bubble_mm3d, "fins-mm3d": _bubble_mm3d, "interp": lambda session, pad: _interp(session, "on", _oot3d_file_1),
@@ -3199,7 +3318,8 @@ DIRECT = {"touch-ocarina": lambda session, pad: _touch_ocarina(session, pad, "oo
 # The game a direct scenario launches, when it is not the scenario's name.
 DIRECT_GAME = {"touch-ocarina": "oot3d", "touch-ocarina-mm3d": "mm3d", "touch-tabs": "oot3d", "touch-tabs-mm3d": "mm3d",
                "touch-skip": "oot3d", "touch-skip-mm3d": "mm3d", "touch-name-mm3d": "mm3d", "touch": "oot3d", "touch-mm3d": "mm3d", "touch-phone": "oot3d", "touch-phone-mm3d": "mm3d",
-               "achievements-mm3d": "mm3d", "display-gone": "oot3d", "display-gone-mm3d": "mm3d", "display-gone-wayland": "oot3d", "hum": "oot3d", "hum-mm3d": "mm3d", "options-mm3d": "mm3d", "name-mm3d": "mm3d", "hotswap": "mm3d", "slots": "oot3d", "slots-small": "oot3d", "slots-mm3d": "mm3d", "slots-mm3d-small": "mm3d",
+               "achievements-mm3d": "mm3d", "display-gone": "oot3d", "display-gone-mm3d": "mm3d", "display-gone-wayland": "oot3d", "hum": "oot3d", "hum-mm3d": "mm3d", "ocarina-mouse": "oot3d", "ocarina-keys": "oot3d", "ocarina-keys-mm3d": "mm3d", "ocarina-list": "oot3d", "ocarina-list-mm3d": "mm3d",
+               "ocarina-mouse-mm3d": "mm3d", "options-mm3d": "mm3d", "name-mm3d": "mm3d", "hotswap": "mm3d", "slots": "oot3d", "slots-small": "oot3d", "slots-mm3d": "mm3d", "slots-mm3d-small": "mm3d",
                "aim": "oot3d", "view-hold": "oot3d", "shield-key": "oot3d", "aim-mm3d": "mm3d", "verbs-mm3d": "mm3d", "map-first-mm3d": "mm3d", "gaps": "oot3d", "notebook-mm3d": "mm3d", "map-zoom-mm3d": "mm3d", "masks-mm3d": "mm3d",
                "autosave-mm3d": "mm3d", "camera": "oot3d", "camera-mm3d": "mm3d", "aim-fast": "oot3d",
                "camera-fast": "oot3d", "camera-mq": "oot3d", "fire": "oot3d", "fire-mm3d": "mm3d", "bubble-mm3d": "mm3d", "fins-mm3d": "mm3d",
@@ -3240,7 +3360,8 @@ PREPARE = {"gallery": _gallery_file, "touch-skip": _oot3d_slots_file, "touch-ski
            "touch-phone": _oot3d_sword_file, "touch-phone-mm3d": _mm3d_slots_file,
            "achievements": _achieved,
            "achievements-mm3d": lambda cfg, user, out: (_mm3d_slots_file(cfg, user, out), _achieved(cfg, user, out)),
-           "hum": _hummed(_oot3d_slots_file), "hum-mm3d": _hummed(_mm3d_slots_file), "slots": _oot3d_slots_file, "menus-keys": _oot3d_slots_file,
+           "hum": _hummed(_oot3d_slots_file), "hum-mm3d": _hummed(_mm3d_slots_file), "ocarina-mouse": _oot3d_slots_file, "ocarina-keys": _oot3d_slots_file, "ocarina-keys-mm3d": _mm3d_slots_file, "ocarina-list": _oot3d_slots_file, "ocarina-list-mm3d": _mm3d_slots_file,
+           "ocarina-mouse-mm3d": _mm3d_slots_file, "slots": _oot3d_slots_file, "menus-keys": _oot3d_slots_file,
            "menus-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, notebook=True,
                                                                  maps=True),
            "menus-old-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, maps=True),
