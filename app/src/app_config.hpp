@@ -10,6 +10,8 @@
 #include <utility>
 #include <vector>
 
+#include <setup_ui/data_place.h>
+
 namespace z3d::app {
 
 // What one game boots with.
@@ -48,6 +50,9 @@ struct AppConfig {
   std::map<std::string, std::filesystem::path> dumps;
   // --prepare: make the set of each game in `dumps` that is not there yet, and leave.
   bool prepare = false;
+  // Where the player's data is and can go, when that is theirs to choose: the package's own start,
+  // with no folder given.
+  std::optional<setup_ui::DataPlace> dataPlace;
   // A launcher started the app and gave it a folder for all it writes (docs/app.md): userDir,
   // with caches in its cache/.
   bool launched = false;

@@ -1,5 +1,5 @@
 // The folders the player hands over in Android's own folder picker (platform/android
-// ChosenFolders.java). Android only: a desktop's player chooses in the app's folder browser.
+// ChosenFolders.java). Android only: a desktop's player chooses in the system's folder window.
 //
 // A chosen folder's path is "content://chosen/<name>", the same in every run, and its files' paths
 // lie under it. Only the setup's openPlayerFile and chosenFiles (base/player_storage.hpp) and the

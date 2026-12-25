@@ -73,6 +73,7 @@ Captured from the app with each game's 4K texture pack.
   blended across. "Frame interpolation" in each game's options, on by default.
 - **Ocarina by voice.** With the ocarina out, hum or whistle a song Link has learned and it plays, in any
   key. "Ocarina: hum or whistle songs" under Controls, off by default; the sound is never kept or sent.
+- **Songs from the song list.** On the ocarina's song list, A or a click on the song shown plays it.
 - **Cutscene skip.** Start ends a skippable cutscene in the frame it is pressed, landing where
   watching it to the end would: the same flags, items, time and music.
 - **Scene skip.** Start in a scene the game holds Link in (a chest's opening, a door, a switch's
@@ -91,6 +92,19 @@ Captured from the app with each game's 4K texture pack.
 - **Title picker.** Both games side by side; each game's options on X. Go back to it from a game at any time.
 - **Setup from your own dumps.** The app builds each game's set from your own dumps, downloading
   the base mods it uses from their authors' releases; a texture pack is optional.
+
+## Your files
+
+Your games' dumps are read where they are, on any drive; nothing is copied from them but what a set needs
+(about 200 MB a game). Settings, saves and the sets are in `%APPDATA%\z3d` on Windows and in
+`~/.local/share/z3d` on Linux and macOS.
+
+The setup screen has a button to keep them in a folder of your choice, and moves what is there.
+
+To keep everything beside the program instead (portable, or on another drive), make an empty folder named `user`
+next to `zelda3d-revamped.exe` before the first start. If you have played already, copy the contents of
+`%APPDATA%\z3d` into it and your saves and games come along. The Linux folder package does the same; an AppImage
+and the macOS app cannot.
 
 ## How it works
 

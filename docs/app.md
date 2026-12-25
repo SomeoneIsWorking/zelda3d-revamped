@@ -66,10 +66,11 @@ Setup (`app/setup/`, [plans/setup-in-app.md](plans/setup-in-app.md)):
 - With no dump known the picker opens `FolderSetup` (`src/folder_setup`) first: the
   shared setup screen (`shared/setup-ui`, drawn with the picker's renderer and fed the window's
   events) asks for the dump folder (the mods folder only from the options: a setup downloads the
-  base mods it has no copy of, docs/plans/packed-app.md). Its button opens `FolderBrowser`
-  (`src/folder_browser`): the folders of one place as rows with its files listed under them; Up
-  and Down pick a row, A opens it, B goes to the parent, X or Start takes the folder shown, a
-  click opens a row, F10 or Guide gives up. A name too long for its line loses its middle. A folder
+  base mods it has no copy of, docs/plans/packed-app.md). Its button opens the system's own folder
+  window, whatever pressed it (setup-ui's `View::choose`; plan 0129). Where the system has none, setup-ui's list opens on
+  the screen instead: the folders of one place as rows with its files listed under them; Up
+  and Down pick a row, A or Enter opens it, B or Backspace goes to the parent, X, Start or Space takes the folder shown, a
+  click opens a row, Y or Escape gives up. A name too long for its line loses its middle. A folder
   without a dump of either game stays on the screen with the reason. `setup::PlayerFiles` keeps the
   answers in `<user>/folders.json`. Under the question the screen lists each game's edition with the CRC32 of its
   whole decrypted dump, for the player to compare; the app never computes it, and judges a dump by its title
@@ -80,6 +81,9 @@ Setup (`app/setup/`, [plans/setup-in-app.md](plans/setup-in-app.md)):
   folder is known by a `content://chosen/` path that only the setup's `player_storage` and the core
   open. There a mod counts only as an archive file or one the app downloaded itself; a mod the
   player has already unpacked into a folder need not work.
+- A computer can hand an Android device its dumps with nothing to tap (plan 0130): `android_port.py set-up --serial <s>
+  --package <id> --apk <apk> --file <name>.3ds=<dump>` for each. With no dump known the app moves them into `<user>/dumps`
+  at its start (`src/handed_dumps_android`), or says on the setup screen why it did not.
 - On Android the options' Auto resolution is 4x, the launch's `--resolution` (`AppFiles.java`).
 - The options' rows scroll to keep the selected one above the footer. Display ends with
   "Fullscreen" (`WindowMode`, `<user>/window.json`, on unless the player turned it off), the
@@ -98,12 +102,19 @@ Setup (`app/setup/`, [plans/setup-in-app.md](plans/setup-in-app.md)):
   60 times (`GameWindow::pump`), else the old one comes back. The player's data is never part of a
   package, also when it is `user/` in the package's folder.
 
+Where the player's data is (`players_data`, `restart`; `setup_ui::DataPlace`): `user/` beside the program, the
+folder the player chose, or their data folder. They choose on the screen that asks for the dumps (its button,
+Tab, Y), in the same folder window; the choice is recorded, the app starts itself again and moves the data before it opens anything. A
+chosen folder that is not there is asked about in a message box.
+
 Windowed input (`pad_input`, plans/pc-controls-hud.md for the layout): the patch tells the app
 which table the game wants through the slot link (`slot_link`, `"link"` in `z3d-options.json`,
 laid out by `tools/z3dmods/slot_link.py`), and `PadInput` reads the host through it:
 - By name (menus, the ocarina, text, a game without a patch): a pad's buttons are the 3DS
   buttons of the same names, LT and RT are L and R, LB and RB are ZL and ZR, the right stick the
-  C-stick; the keys are `name` in `z3d --keys` (R is ZR, the ocarina's song list), and the
+  C-stick; the keys are `name` in `z3d --keys` (R is ZR, the ocarina's song list) and `note`, the ocarina's five
+  notes on 1 to 5 from the lowest (its `away` is what puts the ocarina away). The One Screen gives OoT3D's
+  ocarina the pad's A and B exchanged, so `PadInput` exchanges the keys' there first (`ocarinaSwaps`); the
   right and middle mouse buttons are R and L, as the shield's and the target's are in play.
 - Play: verbs on fixed buttons, each pressing the 3DS buttons the bound game reads for it
   (`kGames`), and the eleven item slots, which go to the patch as bits of the link's `held`, not
@@ -596,6 +607,9 @@ events of fingers and no fingers of the mouse, so a touch acts once; menus get a
   game's own would lift the item.
 - The ocarina's screen takes the stylus although text is up (`stylus_up` in the slot link). OoT3D's is
   The One Screen's copy: `patch/oot3d/ocarina_touch.cpp` takes a tap on the copy back to the page.
+- A song on the ocarina's song list is played from there (docs/plans/0126-play-from-the-ocarinas-song-list.md):
+  A, the Play button or a second press on the song shown turns to the page that takes notes, where the
+  song player plays it (`patch/oot3d/ocarina_pages.cpp`, `patch/mm3d/ocarina_screen.cpp`).
 
 Seen in a window with real pad and key events at 1280x720 and 854x480 (`z3dmods inputtest
 slots`, `slots-small`, `slots-mm3d`, `slots-mm3d-small`; crops by `scratch/ctl/crops.py`): the
@@ -797,7 +811,8 @@ run the package's app. Re-run it after a change.
 
 - First run, 2026-11-14, `z3dmods inputtest first-run` (the package's program on an empty data
   folder, a pad, a key and a click) and `first-run-appimage` (the same from the AppImage): the
-  screen asks "Where are your 3DS games?"; A opens the browser on the home folder; an empty
+  screen asks "Where are your 3DS games?"; A opens setup-ui's list on the home folder (a test run has no
+  folder window of the system's, `SDL_FILE_DIALOG_DRIVER=none`); an empty
   folder taken with X comes back as "No dump of Ocarina of Time 3D or Majora's Mask 3D is in
   ..." in red; ROM/3DS shows the two dumps under its rows and is taken; the mods question
   follows, answered with Return, the stick and a click on "Use this folder"; the picker then

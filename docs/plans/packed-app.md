@@ -99,9 +99,9 @@ diffs could, if the user allows it). What was done instead, 2026-12-15:
   opens the folder question instead of its tiles (`app/src/folder_setup`): the dump folder. The
   mods folder is the player's to add things to and is asked only from the options.
 - Each is the shared setup screen (`shared/setup-ui`, one requirement, the player's own
-  location adopted) drawn with the picker's renderer; its button opens the app's folder browser
-  (`app/src/folder_browser`), which a pad, the keyboard or the mouse walks. No system dialog,
-  no terminal.
+  location adopted) drawn with the picker's renderer; its button opens the system's folder
+  window, or where there is none a list on the same screen, which a pad, the keyboard or the mouse walks
+  (0129). No terminal.
 - `setup::PlayerFiles` takes the answer: a folder without a dump of either game is refused, any other
   kept in `folders.json`; the mods folder is kept as it is.
 - `zelda3d-revamped --roms <folder> --mods <folder>` still sets them from a terminal, for a maintainer.

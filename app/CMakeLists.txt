@@ -90,8 +90,9 @@ target_sources(z3d PRIVATE
   src/local_time.cpp
   src/prompt_art.cpp
   src/folder_setup.cpp
-  src/folder_browser.cpp
   src/package_files.cpp
+  src/players_data.cpp
+  src/restart.cpp
   src/saves_copy.cpp
   src/set_install.cpp
   src/game_window.cpp
@@ -133,7 +134,10 @@ target_sources(z3d PRIVATE
 target_sources(z3d PRIVATE $<IF:$<BOOL:${WIN32}>,src/term_signal_windows.cpp,src/term_signal_posix.cpp>
     $<IF:$<BOOL:${WIN32}>,src/display_loss_windows.cpp,src/display_loss_posix.cpp>)
 if(ANDROID)
-  target_sources(z3d PRIVATE src/chosen_folders_android.cpp)
+  target_sources(z3d PRIVATE src/chosen_folders_android.cpp src/handed_dumps_android.cpp)
+  # The app's half of a set-up from the computer.
+  set(ANDROID_PORT_ROOT "$ENV{HOME}/repo/shared/android-port" CACHE PATH "Shared android-port checkout")
+  target_include_directories(z3d SYSTEM PRIVATE "${ANDROID_PORT_ROOT}/android_port/native")
   # ANativeWindow.
   target_link_libraries(z3d PRIVATE android)
 endif()

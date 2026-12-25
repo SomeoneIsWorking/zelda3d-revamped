@@ -1,13 +1,14 @@
 // The folder questions: the folder of the player's dumps on the first run, and from the picker's
 // options that and then the folder of their mod downloads, each asked on the shared setup screen
-// (setup-ui) in the game window, chosen in the folder browser and kept with the player's files
-// (setup::PlayerFiles). Asked again, a
-// question the player dismisses keeps its folder.
+// (setup-ui) in the game window, chosen in the system's folder window and kept with the player's
+// files (setup::PlayerFiles). Asked again, a question the player dismisses keeps its folder.
 #pragma once
 
 #include "app_config.hpp"
 
 #include "install/player_files.hpp"
+
+#include <string>
 
 namespace z3d::app {
 
@@ -23,7 +24,8 @@ public:
 
   enum class Asking { First, Again };
   // False when the window closes before both questions are answered.
-  [[nodiscard]] bool run(Asking asking);
+  // `refused` is shown on the first of them: why something already tried would not do.
+  [[nodiscard]] bool run(Asking asking, const std::string &refused = {});
 
 private:
   GameWindow &window_;

@@ -163,7 +163,11 @@ AppConfig AppConfig::parse(int argc, char **argv) {
           config.ownUserDirs = package->usersThere();
         } else {
           const std::string data = variable(kDataVariable);
-          config.userDir = data.empty() ? package->user() : setup::utf8Path(data);
+          if (data.empty()) {
+            config.dataPlace.emplace(package->data);
+          } else {
+            config.userDir = setup::utf8Path(data);
+          }
         }
       }
     }
@@ -174,6 +178,9 @@ AppConfig AppConfig::parse(int argc, char **argv) {
   config.unpaced = config.hidden || variable(kUnpacedVariable) == "1";
   config.updateApi = variable(kUpdateApiVariable);
   config.openSuAchievements = setup::utf8Path(variable(kOpenSuAchievementsVariable));
+  if (config.dataPlace) {
+    config.userDir = config.dataPlace->current();
+  }
   if (!config.setUp.empty() || config.prepare) {
     if (config.kit.empty() || config.userDir.empty()) {
       throw std::invalid_argument(std::string(kUsage));

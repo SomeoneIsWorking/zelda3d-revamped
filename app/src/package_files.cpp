@@ -4,6 +4,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <algorithm>
 #include <cstdlib>
 #include <stdexcept>
 #include <string>
@@ -47,6 +48,16 @@ std::optional<fs::path> dataFolder() {
 #endif
 }
 
+// Whether the player's data can be kept beside the program: not in an AppImage, which is read only,
+// nor in a macOS app, which an update replaces whole.
+bool holdsData() {
+#ifdef __APPLE__
+  return false;
+#else
+  return std::getenv("APPIMAGE") == nullptr;
+#endif
+}
+
 } // namespace
 
 std::optional<PackageFiles> PackageFiles::beside() {
@@ -54,40 +65,26 @@ std::optional<PackageFiles> PackageFiles::beside() {
   if (folder.empty() || !fs::is_directory(folder / "kit")) {
     return std::nullopt;
   }
+  const std::optional<fs::path> data = dataFolder();
+  if (!data) {
+    throw std::runtime_error("no folder for the player's data: the system names none");
+  }
   return PackageFiles{.kit = folder / "kit",
                       .font = folder / "fonts" / "OpenSans-Bold.ttf",
                       .assets = folder / "assets",
-                      .portable = folder / "user"};
-}
-
-fs::path PackageFiles::user() const {
-  if (fs::is_directory(portable)) {
-    return portable;
-  }
-#ifdef _WIN32
-  char *folder = SDL_GetPrefPath(nullptr, kPlayerData);
-  if (folder == nullptr) {
-    throw std::runtime_error(std::string("no folder for the player's data: ") + SDL_GetError());
-  }
-  const fs::path path = setup::utf8Path(folder);
-  SDL_free(folder);
-  return path;
-#else
-  const std::optional<fs::path> data = dataFolder();
-  if (!data) {
-    throw std::runtime_error("no folder for the player's data: HOME is not set");
-  }
-  return *data;
-#endif
+                      .data = {.program = holdsData() ? folder : fs::path(),
+                               .portable_name = "user",
+                               .usual = *data,
+                               .folder_name = "Zelda3D Revamped",
+                               .marker = "folders.json"}};
 }
 
 std::vector<fs::path> PackageFiles::usersThere() const {
   std::vector<fs::path> there;
-  if (fs::is_directory(portable)) {
-    there.push_back(portable);
-  }
-  if (const std::optional<fs::path> data = dataFolder(); data && fs::is_directory(*data)) {
-    there.push_back(*data);
+  for (const fs::path &folder : {setup_ui::DataPlace(data).current(), data.usual}) {
+    if (fs::is_directory(folder) && std::ranges::find(there, folder) == there.end()) {
+      there.push_back(folder);
+    }
   }
   return there;
 }

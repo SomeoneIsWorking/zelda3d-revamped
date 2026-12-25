@@ -39,9 +39,9 @@ same request's wide picture is 0114.
 ## State (2026-12-25)
 
 - Portable mode with the published v0.14.1 Windows package under Wine: with an empty `user/`, OoT3D was set up and started from it and
-  `%APPDATA%\z3d` was never made. With a copy of `%APPDATA%\z3d` as `user/` it is not shown yet: that try ran in the wrong Wine prefix.
-  The coordinator waits for it before answering issue 5.
-- The choice is written and not committed: `setup-ui`'s `data_place` (its own tests pass) and the screen's part (its verifier has not
-  run); here `players_data`, `restart`, `package_files`, `app_config`, `main` and `folder_setup` (checked for syntax only, not built).
-- Next: `setup-ui`'s `tools/verify.py` (its Python needs `ruff`: `uv run --no-project --with ruff`), a picture of the screen, push it and
-  move the pin in `sources.py`; build the app, and choose a folder in a package on Linux and under Wine.
+  `%APPDATA%\z3d` was never made. With a copy of `%APPDATA%\z3d` as `user/` the picker came up without asking for a folder or setting
+  anything up, both games started, and OoT3D's save was in File 1 and played.
+- The choice is in `setup-ui` 7ef9fbc and shown by the first run's screen and by the folders' options, for a package started on its own
+  (not by a launcher, nor with `Z3D_APP_DATA`). Tried on Linux in a package's layout with real presses: a save moved to a folder chosen
+  in the window, and from there to `user/` beside the program, the app starting itself again each time.
+- Left: a try under Wine with the next package, where Windows starts the new process beside the old one; the texture pack (3).

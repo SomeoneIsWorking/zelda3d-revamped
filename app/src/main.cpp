@@ -8,6 +8,7 @@
 #include "bug_report_screen.hpp"
 #ifdef __ANDROID__
 #include "chosen_folders.hpp"
+#include "handed_dumps_android.hpp"
 #endif
 #include "core_log.hpp"
 #include "core_settings.hpp"
@@ -31,8 +32,10 @@
 #include "package_files.hpp"
 #include "pad_input.hpp"
 #include "player.hpp"
+#include "players_data.hpp"
 #include "recomp_launcher.hpp"
 #include "repl.hpp"
+#include "restart.hpp"
 #include "saves_copy.hpp"
 #include "game_screens.hpp"
 #include "set_install.hpp"
@@ -284,8 +287,14 @@ int picker(const AppConfig &config, PadInput &pad) {
   const setup::Kit kit(config.kit);
   setup::PlayerFiles player(kit, config.userDir);
   takeFolders(player, config);
+#ifdef __ANDROID__
+  const std::string refused =
+      player.dumps().empty() ? takeHandedDumps(player, config.userDir) : std::string();
+#else
+  const std::string refused;
+#endif
   if (player.dumps().empty() &&
-      !FolderSetup(window, pad, config, player).run(FolderSetup::Asking::First)) {
+      !FolderSetup(window, pad, config, player).run(FolderSetup::Asking::First, refused)) {
     return 0;
   }
   GameLibrary library = GameLibrary::load(kit, player);
@@ -337,7 +346,7 @@ int picker(const AppConfig &config, PadInput &pad) {
 
 int run(int argc, char **argv) {
   try {
-    const AppConfig config = AppConfig::parse(argc, argv);
+    AppConfig config = AppConfig::parse(argc, argv);
     if (!config.help.empty()) {
       std::cout << config.help << '\n';
       return 0;
@@ -346,6 +355,13 @@ int run(int argc, char **argv) {
       PadInput::listKeys(std::cout);
       GameWindow::listKeys(std::cout);
       return 0;
+    }
+    if (config.dataPlace) {
+      const std::optional<std::filesystem::path> data = playersData(*config.dataPlace);
+      if (!data) {
+        return 0;
+      }
+      config.userDir = *data;
     }
     if (config.launched) {
       try {
@@ -396,6 +412,10 @@ int main(int argc, char **argv) {
   if (const auto ended = self_update::startup(argc, argv, z3d::app::AppUpdate::version())) {
     return *ended;
   }
+  const int ended = z3d::app::run(argc, argv);
+  if (z3d::app::restart::asked()) {
+    return z3d::app::restart::now(argc, argv);
+  }
   // Last, with everything closed: a new version the player asked for takes this one's place.
-  return self_update::finish(z3d::app::run(argc, argv));
+  return self_update::finish(ended);
 }

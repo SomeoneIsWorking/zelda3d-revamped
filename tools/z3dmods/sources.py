@@ -51,13 +51,13 @@ def _azahar(cfg: Config) -> Path:
 
 SOURCES = (
     Source("azahar", "https://github.com/SomeoneIsWorking/azahar", app.AZAHAR_REVISION, _azahar, submodules=True),
-    Source("lucent", "https://github.com/SomeoneIsWorking/lucent", "fb9066ce3d151653c7a25379f2f4ae5ba1eff403",
+    Source("lucent", "https://github.com/SomeoneIsWorking/lucent", "5981606a632a8fc4baea89eb0b600986e07dbca3",
            _home("lucent")),
-    Source("setup-ui", "https://github.com/SomeoneIsWorking/setup-ui", "8ffb7fbb6d5b1bbe0f347102eb6ecf9890164d19",
+    Source("setup-ui", "https://github.com/SomeoneIsWorking/setup-ui", "bf1a268750eb63d62adebb7c4de68d8e2c6c2fea",
            _home("setup-ui")),
     Source("bug-report", "https://github.com/SomeoneIsWorking/bug-report", "4a591b099954f22098ab1a01f626e0d1133342bd",
            _home("bug-report")),
-    Source("self-update", "https://github.com/SomeoneIsWorking/self-update", "c123203963a59c0ea7d209695cb5da73055fbefb",
+    Source("self-update", "https://github.com/SomeoneIsWorking/self-update", "0b1aa0906073ccaf9fec8456e9afd58f8aa7fd07",
            _home("self-update")),
     Source("RmlUi", "https://github.com/mikke89/RmlUi", "ba95ffe8bfb6370efb2cdcca927eaad4710c5413", _home("RmlUi")),
     # RecompLauncher's achievements library, under its own licence: a game may use it, a launcher may not.
@@ -70,7 +70,7 @@ SOURCES = (
            "4f5a65c0bd78b0846dc37175d3af1296de3e4d55", _home("target-platform")),
     # The Android activity, libraries and packaging (package_android.py).
     Source("android-port", "https://github.com/SomeoneIsWorking/android-port",
-           "179b6732f9aa95f20dc11191075bf069ad9dda29", _home("android-port")),
+           "22000f2cfccc3cb427af4a584c010ab43f4e86b2", _home("android-port")),
     # The image the Linux package is built in (build_container.py).
     Source("ubuntu-build-image", "https://github.com/SomeoneIsWorking/ubuntu-build-image",
            "ea54262d501ed2e288f982123933346afa7ce71e", _home("ubuntu-build-image")),
