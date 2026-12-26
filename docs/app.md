@@ -396,7 +396,7 @@ resolves its conditions into the manifest's "achievements". `Achievements` reads
 - RecompLauncher is told by its own library, `RecompLauncher` around the pinned RecompAchievements: each one earned by
   its id, each had earlier as such, a file loaded, casual play. Started by it, the app draws no notice either; started
   without it, every call does nothing. `z3dmods achievements <out>` writes the list it takes, both games in one, since
-  its catalogue has one entry for the app. Its `number`s never change and are never used again.
+  its catalogue has one entry for the app; the list says `events` and `3ds`. Its `number`s never change and are never used again.
 
 The options' System category holds their page, on the picker and over a game: each one's art and title, faded until it
 is earned, when it was earned, and what the selected one asks for. Left and right go six rows on.

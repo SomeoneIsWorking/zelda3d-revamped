@@ -15,7 +15,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from z3dmods import games, input_test, steps, symbols
+from z3dmods import games, input_test, launcher_file, steps, symbols
 from z3dmods.config import Config
 from z3dmods.game_set import GameSet
 from z3dmods.harness import HarnessSession
@@ -51,16 +51,19 @@ def _parts(condition: dict) -> tuple[int, int]:
     return condition.get("mask", (1 << 8 * condition["bytes"]) - 1), condition.get("shift", 0)
 
 
+def _listed(values: int | list[int]) -> list[int]:
+    return values if isinstance(values, list) else [values]
+
+
 def _holds(session: HarnessSession, condition: dict) -> bool:
     if condition.get("pointer") and not session.u32(condition["pointer"]):
         return False
     mask, shift = _parts(condition)
     value = (int.from_bytes(session.read(_place(session, condition), condition["bytes"]), "little") & mask) >> shift
-    if value == condition.get("differs"):
+    if value in _listed(condition.get("except", [])):
         return False
     if "equals" in condition:
-        equals = condition["equals"]
-        return value in (equals if isinstance(equals, list) else [equals])
+        return value in _listed(condition["equals"])
     return condition.get("least", 0) <= value <= condition.get("most", mask >> shift)
 
 
@@ -68,11 +71,10 @@ def _write(session: HarnessSession, condition: dict, holds: bool) -> None:
     """The smallest change to the condition's value that makes it hold, or not."""
     mask, shift = _parts(condition)
     if "equals" in condition:
-        equals = condition["equals"]
-        values = equals if isinstance(equals, list) else [equals]
+        values = _listed(condition["equals"])
         value = values[0] if holds else next(v for v in (0, *range(1, 256)) if v not in values)
-    elif "differs" in condition:
-        value = mask >> shift if holds else condition["differs"]
+    elif "except" in condition:
+        value = mask >> shift if holds else _listed(condition["except"])[0]
     elif condition.get("least"):
         value = condition["least"] - (0 if holds else 1)
     else:
@@ -220,5 +222,10 @@ def run(cfg: Config, name: str) -> Path:
                 and bool(launcher.said("casual")) and table["list"][0]["id"] in launcher.events(earlier=False))
         _expect("openSU's file: that one with its time", _told(told, table)[table["list"][0]["id"]] == got["at"])
         steps.run(session, ["shot:no-notice"], out, layout)
-        _end(session, cfg, name, [entry for entry in table["list"] if _of_ending(entry)], kept["loaded"], out)
+        endings = [entry for entry in table["list"] if _of_ending(entry)]
+        _end(session, cfg, name, endings, kept["loaded"], out)
+        _expect("the launcher heard the ending's", {one["id"] for one in endings} <= set(launcher.events(earlier=False)))
+        listed = {one["event"] for one in launcher_file.achievements(cfg.repo)["achievements"]}
+        _expect("the launcher's list has exactly the events heard",
+                {*heard, *launcher.events(earlier=False)} == {event for event in listed if event.startswith(f"{name}.")})
     return out

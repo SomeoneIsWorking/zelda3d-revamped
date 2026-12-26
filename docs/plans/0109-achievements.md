@@ -86,4 +86,12 @@ for skill marked bonus, so they do not stand in the way of mastering. Master Que
 - **Under the real openSU, 2026-12-24:** a hidden openSU started this app with Ocarina of Time 3D, one was earned (its condition
   written into memory), and openSU told it once with its picture; its page then had 1 of 45. The app drew no notice.
 - Released in v0.13.0, 2026-12-24.
-- Left: the list on RecompLauncher's website. None has been earned by playing to it.
+- **RecompLauncher's answer, passed on by the maintainer 2026-12-26:** nothing has to change on their side. A list of
+  events may be for any console they know, the 3DS included; it has to name `"source": "events"` and `"console": "3ds"`,
+  and give each achievement the event the app sends. A refusal after that goes to them with its message and the file.
+  The list had no `console`: `z3dmods achievements` writes it now. The achievement test also asks that the events heard
+  are exactly the list's, the endings' included.
+- The list goes in by hand: the developer hub (recomplauncher.com/dev, signed in), the app's entry, Achievements: the
+  whole file in "List (JSON)", then "Check and save"; "Live" shows it to players. Its check runs on their server only.
+- Left: the list on RecompLauncher's website, which is the maintainer's to put there. v0.13.0 and later send its events.
+  None has been earned by playing to it.

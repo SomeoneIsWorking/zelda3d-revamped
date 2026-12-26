@@ -99,4 +99,4 @@ def achievements(repo: Path) -> dict:
         elif kind:
             one["type"] = ACHIEVEMENT_TYPES[kind]
         out.append(one)
-    return {"format": 1, "game": config.PRODUCT, "source": "events", "achievements": out}
+    return {"format": 1, "game": config.PRODUCT, "source": "events", "console": "3ds", "achievements": out}
