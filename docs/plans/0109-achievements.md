@@ -93,5 +93,6 @@ for skill marked bonus, so they do not stand in the way of mastering. Master Que
   are exactly the list's, the endings' included.
 - The list goes in by hand: the developer hub (recomplauncher.com/dev, signed in), the app's entry, Achievements: the
   whole file in "List (JSON)", then "Check and save"; "Live" shows it to players. Its check runs on their server only.
-- Left: the list on RecompLauncher's website, which is the maintainer's to put there. v0.13.0 and later send its events.
+- The list is on RecompLauncher's website since 2026-12-26: its check took all 92 with no complaint. Not switched live yet;
+  that is the "Live" box on the same form, the maintainer's to tick. v0.13.0 and later send its events.
   None has been earned by playing to it.
