@@ -4,35 +4,8 @@
   "dumps": [{"size": 536870912, "crc32": "2AC8AA30"}],
   "refused_edition": "Ocarina of Time 3D (USA) (Rev 1)",
   "code_sha256": "ef210566e1d9d16879a746dfb063fcbad232f0171d860de906531ecc526cc020",
-  "base": {
-    "name": "The One Screen alpha 1.1.12 (toadalle, MIT code)",
-    "from": "https://github.com/toadalle/The-One-Screen (commit 891b60e, alpha 1.1.12: its load/mods/0004000000033500 folder)",
-    "code_patch": "exefs/code.ips",
-    "exheader": "exheader.bin",
-    "romfs": "romfs",
-    "sha256": {
-      "exefs/code.ips": "10cf910aceb3f7d6fdaf138d53fa813a2f63d4040fdb2dc4ea8a3a514a3a8026",
-      "exheader.bin": "81d21ba83495f6226b6955eda6fd9be7ae44aefdf3585b3ae789285a51208740",
-      "romfs": "b2a859edbc14bafe635acb7e35bfe2ad9dff8fb009b0dea1dd0361aef3a056e8"
-    },
-    "download": {
-      "files": {
-        "exefs/code.ips": "https://raw.githubusercontent.com/toadalle/The-One-Screen/891b60e364cc660b2d1edfd7916ec01e3bb0cadf/load/mods/0004000000033500/exefs/code.ips",
-        "exheader.bin": "https://raw.githubusercontent.com/toadalle/The-One-Screen/891b60e364cc660b2d1edfd7916ec01e3bb0cadf/load/mods/0004000000033500/exheader.bin",
-        "romfs/menu/01_US_ENGLISH/hud_all00.ctxb": "https://raw.githubusercontent.com/toadalle/The-One-Screen/891b60e364cc660b2d1edfd7916ec01e3bb0cadf/load/mods/0004000000033500/romfs/menu/01_US_ENGLISH/hud_all00.ctxb",
-        "romfs/menu/01_US_ENGLISH/menu_cursor00.ctxb": "https://raw.githubusercontent.com/toadalle/The-One-Screen/891b60e364cc660b2d1edfd7916ec01e3bb0cadf/load/mods/0004000000033500/romfs/menu/01_US_ENGLISH/menu_cursor00.ctxb",
-        "romfs/menu/01_US_ENGLISH/menu_file_select_parts00.ctxb": "https://raw.githubusercontent.com/toadalle/The-One-Screen/891b60e364cc660b2d1edfd7916ec01e3bb0cadf/load/mods/0004000000033500/romfs/menu/01_US_ENGLISH/menu_file_select_parts00.ctxb",
-        "romfs/menu/01_US_ENGLISH/menu_file_select_parts01.ctxb": "https://raw.githubusercontent.com/toadalle/The-One-Screen/891b60e364cc660b2d1edfd7916ec01e3bb0cadf/load/mods/0004000000033500/romfs/menu/01_US_ENGLISH/menu_file_select_parts01.ctxb",
-        "romfs/menu/01_US_ENGLISH/menu_okarina_parts00.ctxb": "https://raw.githubusercontent.com/toadalle/The-One-Screen/891b60e364cc660b2d1edfd7916ec01e3bb0cadf/load/mods/0004000000033500/romfs/menu/01_US_ENGLISH/menu_okarina_parts00.ctxb",
-        "romfs/menu/01_US_ENGLISH/menu_top_parts00.ctxb": "https://raw.githubusercontent.com/toadalle/The-One-Screen/891b60e364cc660b2d1edfd7916ec01e3bb0cadf/load/mods/0004000000033500/romfs/menu/01_US_ENGLISH/menu_top_parts00.ctxb",
-        "romfs/menu/01_US_ENGLISH/name_entry00_parts00.ctxb": "https://raw.githubusercontent.com/toadalle/The-One-Screen/891b60e364cc660b2d1edfd7916ec01e3bb0cadf/load/mods/0004000000033500/romfs/menu/01_US_ENGLISH/name_entry00_parts00.ctxb",
-        "romfs/menu/01_US_ENGLISH/name_entry00_parts01.ctxb": "https://raw.githubusercontent.com/toadalle/The-One-Screen/891b60e364cc660b2d1edfd7916ec01e3bb0cadf/load/mods/0004000000033500/romfs/menu/01_US_ENGLISH/name_entry00_parts01.ctxb",
-        "romfs/message/parts.ctxb": "https://raw.githubusercontent.com/toadalle/The-One-Screen/891b60e364cc660b2d1edfd7916ec01e3bb0cadf/load/mods/0004000000033500/romfs/message/parts.ctxb"
-      }
-    }
-  },
   "patch": "oot3d",
-  "payload": "0x64C000",
+  "payload": "0x5C8000",
   "stairs": "kaidan|frs(boss)?_step_0|s00_step_01|sp5_step_01|rm_grav_kdan_01|dg06_stair_01",
   "grass": "^s\\d\\d_kusa_\\d\\d$",
   "vines": {
@@ -48,7 +21,7 @@
     "actor/zelda_spot00_objects.zar": "Model/hanebashi01_chain_model.cmb"
   },
   "chests": "mm3d",
-  "hud": "hud/the-one-screen-891b60e.json",
+  "hud": "hud/oot3d-usa.json",
   "text": "text/oot3d-usa.json",
   "textures": {
     "name": "Henriko Magnifico OoT3D 4K 5.0a, 1080p variant (free, no licence stated)",

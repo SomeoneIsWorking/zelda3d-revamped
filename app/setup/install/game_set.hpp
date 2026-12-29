@@ -34,7 +34,8 @@ inline constexpr std::array kGames{
 // The game of that name; throws for another.
 [[nodiscard]] const GameName &gameNamed(std::string_view name);
 
-// The mod a set stands on: whole files the player has or the setup downloads.
+// A mod a set stands on, for a game whose patch is laid out over one: whole files the player has or
+// the setup downloads.
 struct BaseMod {
   source_check::Source source;
   // Paths in the mod's folder.
@@ -71,9 +72,10 @@ struct GameSet {
   // The same title's other edition, which players have too and the set cannot be made from.
   std::string refusedEdition;
   std::string codeDigest;
-  BaseMod base;
+  // None for a game our patch lies on as it is in the dump.
+  std::optional<BaseMod> base;
   std::optional<PackOf> textures;
-  // Where the patch's payload starts: the page after the base mod's .bss.
+  // Where the patch's payload starts: the page after the .bss of the code it lies on.
   uint32_t payload = 0;
   // Patterns of texture names: what is drawn with them becomes steps, blades and ivy.
   std::optional<std::string> stairs;

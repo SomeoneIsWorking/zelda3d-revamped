@@ -77,7 +77,7 @@ bool within(const fs::path &path, const fs::path &folder) {
 
 Dumps dumpsIn(const Kit &kit, const fs::path &folder, const fs::path &except, Depth depth) {
   std::map<std::string, std::vector<fs::path>> found;
-  for (const fs::path &file : playerTree(folder, except, depth)) {
+  for (const fs::path &file : playerTree(folder, depth, except)) {
     if (!dumpNamed(file)) {
       continue;
     }

@@ -125,6 +125,11 @@ public:
   }
   // What the game shows on the top screen from now on.
   void showScreen(const ScreenMode &mode);
+  // How much of the plane around the top screen the game's picture shows from now on.
+  void showView(const ViewSize &view);
+  [[nodiscard]] const ViewSize &view() const {
+    return view_;
+  }
 
   // A stylus held at a point of the 320x240 touch screen, wherever the layout draws it, or lifted.
   void touchScreen(std::optional<TouchPoint> at);
@@ -244,6 +249,7 @@ private:
   bool mouseCaptured_ = false;
   SDL_FPoint mouseMotion_{};
   ScreenMode screen_ = kCentredTouch;
+  ViewSize view_;
   std::vector<SDL_FPoint> clicks_;
 };
 

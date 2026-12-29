@@ -88,6 +88,10 @@ bool sceneSkipTick(void *play, bool scriptSkipped) {
   return skip.tick(play, scriptSkipped);
 }
 
+bool sceneSkippable(void *play) {
+  return SceneSkip<Game>::skippable(play);
+}
+
 bool sceneSkipReachedScript() {
   return skip.reachedScript();
 }

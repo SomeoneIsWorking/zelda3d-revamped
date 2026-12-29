@@ -9,6 +9,7 @@
 #include "imaging/menu_atlas.hpp"
 #include "imaging/menu_text.hpp"
 #include "imaging/pack_fixes.hpp"
+#include "imaging/prompt_sheet.hpp"
 #include "imaging/text.hpp"
 #include "install/code_layer.hpp"
 #include "install/debug_places.hpp"
@@ -117,7 +118,7 @@ Chests chests(const Kit &kit, const GameSet &set, const PlayerFiles &player, con
   return made;
 }
 
-// The mods folder's files but the code: the changed ones of the game over the base mod's.
+// The mods folder's files but the code: the changed ones of the game over a base mod's.
 void writeMods(const PlacedFolder &mods, const GameFiles &files, const SetRooms &rooms,
                const Files &others) {
   if (files.mod()) {
@@ -166,9 +167,11 @@ void setUp(const Kit &kit, const GameName &game, const PlayerFiles &player, cons
   const GameSet set = GameSet::load(kit, game);
   const Dump dump = dumpOf(set, player);
   const PlayerMods sources = playerMods(set, player, say, user);
+  // The base mod's folder, where the set has one.
+  const fs::path base = sources.base.value_or(fs::path());
   const std::string prebuilt = "prebuilt/" + std::string(game.name) + "/";
-  const GameFiles files(dump.game.romfs(), set.base.romfs
-                                               ? std::optional(sources.base / *set.base.romfs)
+  const GameFiles files(dump.game.romfs(), set.base && set.base->romfs
+                                               ? std::optional(base / *set.base->romfs)
                                                : std::nullopt);
   std::optional<TexturePack> textures;
   if (sources.textures) {
@@ -182,10 +185,12 @@ void setUp(const Kit &kit, const GameName &game, const PlayerFiles &player, cons
   };
 
   const Bytes code =
-      baseCode(set.base.codePatch, readFile(sources.base / set.base.codePatch), dump.code);
+      set.base ? baseCode(set.base->codePatch, readFile(base / set.base->codePatch), dump.code)
+               : dump.code;
   checkDebugPlaces(kit.table(prebuilt + "debug-checks.json"), code);
   PlacedFolder mods(user / kModsFolder / set.titleId);
-  const CodeLayer layer = codeLayer(kit, set, code, readFile(sources.base / set.base.exheader));
+  const CodeLayer layer = codeLayer(
+      kit, set, code, set.base ? readFile(base / set.base->exheader) : dump.game.exheader.raw);
   mods.write("code.bin", layer.code);
   mods.write("code.ips", layer.patch);
   mods.write("exheader.bin", layer.exheader);
@@ -240,6 +245,9 @@ void setUp(const Kit &kit, const GameName &game, const PlayerFiles &player, cons
     touch(name, png);
   }
   Files drawn = std::move(atlas.images);
+  PromptSheet prompts = promptSheet(kit, game.name, keys, newHash);
+  add(others, std::move(prompts.files));
+  add(drawn, std::move(prompts.images));
   if (set.ivy) {
     add(drawn, vegetation::ivyPackImages(newHash));
   }
@@ -253,7 +261,7 @@ void setUp(const Kit &kit, const GameName &game, const PlayerFiles &player, cons
 
   say("Putting it in place");
   writeMods(mods, files, rooms, others);
-  mods.record({{"base", set.base.source.name},
+  mods.record({{"base", set.base ? set.base->source.name : ""},
                {"patch", std::string(game.name)},
                {"stairs", set.stairs ? "yes" : "no"}});
   writeTextures(shown, pack, images, std::move(menus), rooms);

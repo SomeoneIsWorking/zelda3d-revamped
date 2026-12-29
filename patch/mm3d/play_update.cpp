@@ -3,6 +3,7 @@
 
 #include "../common/guest.hpp"
 #include "game.hpp"
+#include "slot_link.hpp"
 #include "symbols.hpp"
 
 #include <stdint.h>
@@ -60,6 +61,8 @@ void updatePlay(void *play) {
     betweenTicks(play);
     playGame(play);
   }
+  // As the frame ends: a Skip button left up once Link is free would open the save screen.
+  slotLink().skippable = sceneSkippable(play) ? 1 : 0;
 }
 
 } // namespace z3dmods::mm3d

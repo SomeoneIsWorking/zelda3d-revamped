@@ -74,7 +74,8 @@ void applyGameSettings(const GameSetup &game) {
   // A hidden window takes its shape from this: the top screen's, at the render scale. A shown one
   // is placed again at its own size when it boots.
   const uint32_t scale = std::max(game.resolution, 1U);
-  placeScreens(Core::kScreenTopWidth * scale, Core::kScreenTopHeight * scale, kCentredTouch);
+  placeScreens({{Core::kScreenTopWidth * scale, Core::kScreenTopHeight * scale}, {}},
+               kCentredTouch);
   Settings::values.custom_textures = game.customTextures;
   Settings::values.romfs_layers = game.romfsLayers;
 }

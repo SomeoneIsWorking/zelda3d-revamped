@@ -1,7 +1,8 @@
-// The game's own B button on the top screen (the bow while mounted, a minigame's item): ours shows
-// it (hud.toml), so its ring stays off the screen and its item and count are not drawn (decomp
-// docs/hud.md).
+// The game's own A and B buttons on the top screen (A's ring, letter and word; B's ring, item and
+// count, the bow while mounted or a minigame's item): ours show them (hud.toml), so the game's stay
+// off the screen (decomp docs/hud.md). The map's markers go with the map (minimap.hpp).
 #include "../common/guest.hpp"
+#include "minimap.hpp"
 #include "symbols.hpp"
 
 #include <stdint.h>
@@ -16,14 +17,25 @@ namespace {
 
 using SetOffsetsFn = void (*)(void *batch, const float *offsets, int32_t count, int32_t first);
 
+void moveQuad(int32_t quad, float x, float y) {
+  const float offset[] = {x, y};
+  guest::function<SetOffsetsFn>(kQuadBatchSetOffsets)(guest::read<void *>(kTopHud + kTopHudQuads),
+                                                      offset, 1, quad);
+}
+
 } // namespace
 
-// TopHud_UpdateButtons, overridden: the game's, then the ring where it puts it with no B button.
+// TopHud_UpdateButtons, overridden: the game's, then its buttons where it puts B's ring with no B
+// button.
 void updateTopHudButtons() {
   topHudButtonsGame();
-  const float hidden[] = {kTopHudBRingHiddenX, kTopHudBRingHiddenY};
-  guest::function<SetOffsetsFn>(kQuadBatchSetOffsets)(guest::read<void *>(kTopHud + kTopHudQuads),
-                                                      hidden, 1, kTopHudQuadBRing);
+  constexpr int32_t kButtons[] = {kTopHudQuadA, kTopHudQuadALabel, kTopHudQuadBRing};
+  for (const int32_t quad : kButtons) {
+    moveQuad(quad, kTopHudBRingHiddenX, kTopHudBRingHiddenY);
+  }
+  const float shift = minimapShift();
+  moveQuad(kTopHudQuadPlayer, shift, 0.0F);
+  moveQuad(kTopHudQuadEntrance, shift, 0.0F);
 }
 
 // HudItemButtons_Draw, overridden: every set of item buttons but the top screen's B button.

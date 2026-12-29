@@ -34,6 +34,8 @@ bool cutsceneSkipTick();
 void joinCutsceneSkip();
 // After a tick: whether the scene skip runs another in this frame.
 bool sceneSkipTick(void *play, bool scriptSkipped);
+// Whether Start skips what is on: a script, or a scene the game holds Link in.
+bool sceneSkippable(void *play);
 // Whether that tick stopped reading texts at a script.
 bool sceneSkipReachedScript();
 // Between two of a skip's ticks: what the frame runs besides Play_Update (scene_skip.cpp).

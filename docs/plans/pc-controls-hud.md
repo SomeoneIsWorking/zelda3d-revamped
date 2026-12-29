@@ -291,7 +291,7 @@ The path is texture replacement, in both games, with nothing drawn by the app:
   - OoT3D: Gear is Menu, then RT (the item screen's R); the map is View (Select) in the
     overworld, and in a dungeon Menu, then LT, with the Circle Pad for the floor; the
     ocarina's icon is D-pad Down (a new file's ocarina slot); Navi and View are R3. The sheet's
-    Ocarina, Navi, View and Map cells are drawn as those (`sets/hud/the-one-screen-891b60e.json`).
+    Ocarina, Navi, View and Map cells are drawn as those (`sets/hud/oot3d-usa.json`).
     0x1039: the minimap is at the bottom right and the D-pad box is gone (The One Screen
     strips the D-pad in play). Saving is "hold LB and press Menu". The Know-It-All Brother's
     menu answers "Your item slots", "The Action Icon", "The top-right icon".

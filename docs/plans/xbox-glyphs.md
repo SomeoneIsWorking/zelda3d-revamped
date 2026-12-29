@@ -25,7 +25,7 @@ The user, on the CC BY-NC-ND glyph packs: make MIT versions of those instead.
   the X and Y item buttons (lit and dim) and the Ocarina note row. Its HUD and menus already carry
   Xbox labels (hires-hud.md); "L-TARGETING" in the options screen and the small circled B on the
   BACK tabs stay.
-- `sets/hud/the-one-screen-891b60e.json` lists each of those cells as a `glyph` edit and
+- `sets/hud/oot3d-usa.json` lists each of those cells as a `glyph` edit and
   `tools/z3dmods/hud.py` draws port-assets' `sets/gamepad-xbox360` SVG there at the pack's scale,
   for the button The One Screen binds: circle pad → left stick, L/R → LT/RT, I/II → LB/RB, START →
   the menu button, A/B/X/Y in their Xbox colours. port-assets gained the two-way stick and D-pad

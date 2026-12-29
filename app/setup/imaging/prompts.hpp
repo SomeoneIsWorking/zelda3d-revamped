@@ -7,12 +7,19 @@
 #include "imaging/app_keys.hpp"
 #include "imaging/font.hpp"
 
+#include <cstdint>
 #include <map>
 #include <mutex>
 #include <string>
 #include <string_view>
 
 namespace z3d::setup {
+
+// What the player holds, as a prompt shows it.
+enum class PromptDevice : uint8_t { Pad, Keyboard, Touch };
+
+// The first key a prompt cell names.
+[[nodiscard]] const std::string &firstKey(const json::Value &cell);
 
 // Any thread may draw.
 class Prompts {
@@ -28,7 +35,12 @@ public:
   // A drawing of one of the kit's glyph sets; `dimmed` for a button that cannot be used now.
   [[nodiscard]] Image glyph(Size size, std::string_view set, std::string_view name,
                             bool dimmed = false) const;
-  // What a prompt cell of the edit table (sets/hud/) shows on the pad: its `glyph`, four of them as
+  // What a prompt cell of the edit table (sets/hud/) shows on a device: the pad's buttons, the
+  // app's keys where it names any, or what a finger presses. The ocarina's notes keep their keys'
+  // digits on touch, where they are told apart by them.
+  [[nodiscard]] Image shown(PromptDevice device, Size size, const json::Value &cell,
+                            const AppKeys &keys) const;
+  // What it shows on the pad: its `glyph`, four of them as
   // the face buttons sit (top, left, right, bottom), or its `chord`, the held button over the
   // pressed one. Nothing for a cell of touch's alone.
   [[nodiscard]] Image pad(Size size, const json::Value &cell) const;

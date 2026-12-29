@@ -1,16 +1,19 @@
 ---
 id: 0114
-title: The picture as wide as the screen
-status: planned
+title: The picture as wide or as tall as the screen
+status: in-progress
 created: 2026-12-24
 ---
 
-# The picture as wide as the screen
+# The picture as wide or as tall as the screen
 
 Asked for 2026-12-24 from the phone, whose 2728x1264 screen shows the games' 5:3 picture between black bars: the
 games fill a wide screen by showing more of the world at the sides, nothing stretched. It is for every wide
 screen, PC and handhelds too. Asked for again 2026-12-25 on GitHub (issue 5, Windows). Today every screen wider than 5:3 has bars at the
 sides, 16:9 narrow ones and an ultrawide one broad ones.
+
+Widened 2026-12-25: the games are to handle any screen size and shape, not only wide ones. So a window narrower than
+5:3 (4:3, square, a phone held upright) is filled as well, and nothing in the code may assume 400x240.
 
 ## What it takes (a first list, nothing measured yet)
 
@@ -24,6 +27,11 @@ sides, 16:9 narrow ones and an ultrawide one broad ones.
    old width where they need it.
 5. Frame interpolation, the free camera, aiming and touch places at the new width.
 6. An option, with the games' own 5:3 as the other choice.
+
+7. Shapes narrower than 5:3: more of the world above and below at the same width, the HUD and the menus kept whole
+   inside the narrower width.
+8. The game's touch pages on the one screen (plan 0031) are placed by the screen's size, asked for in one place, so
+   that a new shape moves them without a second set of numbers.
 
 First step: one scene of OoT3D wide, with its cost on the phone counted, before the rest is planned in detail.
 The phone's speed (issue 0113) comes first: a wider picture draws more.

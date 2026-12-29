@@ -15,16 +15,16 @@ class GameSet:
     # The edition the set is made for, and its whole decrypted dumps: {"size", "crc32"} each.
     dump: str
     dumps: list[dict]
-    # The base mod and the texture pack among the player's downloads.
-    base: dict
+    # The mod its patch is laid out over, for a game with one, and the texture pack, among the player's downloads.
+    base: dict | None
     textures: dict | None
     # Standalone Azahar's settings the set needs; the app applies its own.
     azahar_global: dict
-    # Where the patch's payload starts: the page after the base mod's .bss.
+    # Where the patch's payload starts: the page after the .bss of the code it lies on.
     payload: int
 
     @classmethod
     def named(cls, repo: Path, name: str) -> GameSet:
         raw = json.loads((repo / "sets" / f"{name}.json").read_text())
-        return cls(name, raw["title_id"], raw["dump"], raw["dumps"], raw["base"], raw.get("textures"), raw.get("azahar_global", {}),
+        return cls(name, raw["title_id"], raw["dump"], raw["dumps"], raw.get("base"), raw.get("textures"), raw.get("azahar_global", {}),
                    int(raw["payload"], 16))

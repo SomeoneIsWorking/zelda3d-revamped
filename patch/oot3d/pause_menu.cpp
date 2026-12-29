@@ -17,6 +17,7 @@
 #include "options.hpp"
 #include "pause_screens.hpp"
 #include "play_update.hpp"
+#include "prompts.hpp"
 #include "slot_link.hpp"
 #include "symbols.hpp"
 
@@ -77,10 +78,6 @@ inline constexpr float kSlotItemSize = 13.0F;
 inline constexpr uint32_t kPadDirections = kButtonUp | kButtonDown | kButtonLeft | kButtonRight;
 // slot_items.cpp's songs: Minuet first; the item of song n is kItemSongMinuet + n.
 inline constexpr int32_t kSongs = 12;
-// The One Screen's (891b60e) pad as its bridge read it this tick (source/input/bridge.c `physical`,
-// a Physical: its pad's held, pressed and released words first): the pressed word. Its bridge runs
-// from Gameplay_Update before Play_Update, and in the pause screens turns START into B and a close.
-inline constexpr uintptr_t kTosPhysicalPressed = 0x64B654;
 // How long the footer says Saved once the write is done, two seconds of 30 ticks, and Saving at
 // least, so a quick write still shows it.
 inline constexpr int32_t kSavedTicks = 60;
@@ -398,17 +395,11 @@ void drawHeaderPieces(MenuTab selected) {
   canvas.icon(kIconMenuR, stepRLeft(), kHeaderMiddle - kStepIcon / 2.0F, kStepIcon);
 }
 
-// BACK's B: its art's circle, this far into BACK from its top left, covered by the device's glyph.
+// The device's button over the B in BACK's art, whose word starts this far above its plate.
 void drawBackGlyph(const Box &back) {
-  constexpr float kBackIcon = 13.0F;
-  constexpr float kBackBadgeX = 26.0F;
-  constexpr float kBackBadgeY = 12.5F;
-  canvas.icon(kIconB, back.x + kWideMargin + kBackBadgeX - kBackIcon / 2.0F,
-              back.y + kBackBadgeY - kBackIcon / 2.0F, kBackIcon);
-}
-
-HostDevice deviceInUse() {
-  return static_cast<HostDevice>(slotLink().device);
+  constexpr float kWordAbove = 2.0F;
+  canvas.icon(kIconBack, back.x + kWideMargin + kBackButtonX - kBackButton / 2.0F,
+              back.y - kWordAbove + kBackButtonY - kBackButton / 2.0F, kBackButton);
 }
 
 bool keyboardInUse() {
@@ -735,14 +726,13 @@ void updateMenuSave(void *play) {
     dropMenuSong();
     return;
   }
-  const uint32_t pressed = guest::read<uint32_t>(kTosPhysicalPressed);
-  if ((pressed & kButtonStart) != 0 && (pressed & kButtonB) == 0) {
-    // START saves here: the B The One Screen made of it is taken back before the game's update.
-    constexpr uint32_t kFields[] = {kPlayInputHeld, kPlayInputPressed};
-    for (const uint32_t field : kFields) {
-      guest::write<uint32_t>(play, field, guest::read<uint32_t>(play, field) & ~kButtonB);
-    }
-    swallow(kButtonB);
+  const auto pressed = guest::read<uint32_t>(play, kPlayInputPressed);
+  if ((pressed & kButtonStart) != 0) {
+    // START saves here and does nothing of the game's.
+    changePlayInput(play, [](uint32_t pad) {
+      return pad & ~kButtonStart;
+    });
+    swallow(kButtonStart);
     menuSave.asked = true;
   }
   if (!menuSave.asked) {

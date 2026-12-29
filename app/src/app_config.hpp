@@ -1,6 +1,8 @@
 // The app's typed command line and environment; the one place flags and variables are read.
 #pragma once
 
+#include "frame.hpp"
+
 #include <cstdint>
 #include <filesystem>
 #include <map>
@@ -77,6 +79,9 @@ struct AppConfig {
   uint32_t resolution = 0;
   // Every texture the game uploads, as PNG under <user>/Azahar/dump/textures/.
   bool dumpTextures = false;
+  // --window <width>x<height>: a hidden window's pixels, for a shape other than the top screen's at
+  // the render scale, which it has without.
+  FrameSize window;
   // The window's play: each present's top screen as <record>/<index>.png, in-betweens included.
   std::filesystem::path record;
   // The tests' microphone: raw mono 32-bit float sound at 48000 Hz, heard from its start each time
@@ -108,7 +113,8 @@ struct AppConfig {
   // z3d --user <dir> (--rom <3ds> [--textures] [--options <json>] [--option
   // <id>=<value>]... [--assets <dir>] | --kit <dir> --font <ttf> --assets <dir> [--roms <dir>]
   // [--mods <dir>])
-  //     [--title t] [--app-id id] [--resolution n] [--hidden] [--dump-textures] [--record <dir>]
+  //     [--title t] [--app-id id] [--resolution n] [--hidden [--window <w>x<h>]] [--dump-textures]
+  //     [--record <dir>]
   // z3d --play <oot3d|mm3d> [--oot3d <dump>] [--mm3d <dump>] [--mods <dir>]
   // z3d --prepare [--oot3d <dump>] [--mm3d <dump>] [--mods <dir>]
   // z3d --set-up <oot3d|mm3d> --user <dir> --kit <dir> [--roms <dir>] [--mods <dir>]

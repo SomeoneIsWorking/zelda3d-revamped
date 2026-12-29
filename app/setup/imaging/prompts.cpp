@@ -111,7 +111,23 @@ Image backspaceSymbol(int side) {
   return resize(layer, {side, side}, Filter::Lanczos);
 }
 
+// A table whose cells are the ocarina's notes.
+constexpr std::string_view kNoteTable = "note ";
+
 } // namespace
+
+const std::string &firstKey(const json::Value &cell) {
+  return json::string(json::array(json::at(cell, "key")).at(0));
+}
+
+Image Prompts::shown(PromptDevice device, Size size, const json::Value &cell,
+                     const AppKeys &keys) const {
+  const bool keyed = cell.find("key") != nullptr;
+  if (device == PromptDevice::Touch && !(keyed && firstKey(cell).starts_with(kNoteTable))) {
+    return touch(size, cell);
+  }
+  return device == PromptDevice::Pad || !keyed ? pad(size, cell) : key(size, cell, keys);
+}
 
 const Image &Prompts::drawing(std::string_view set, std::string_view name) const {
   const std::scoped_lock lock(mutex_);
@@ -186,7 +202,8 @@ Image Prompts::glyph(Size size, std::string_view set, std::string_view name, boo
 
 Image Prompts::pad(Size size, const json::Value &cell) const {
   Image layer(size, 4);
-  if (cell.find("touch") != nullptr) {
+  // One of the touch controls alone.
+  if (cell.find("glyph") == nullptr && cell.find("chord") == nullptr) {
     return layer;
   }
   if (const json::Value *chord = cell.find("chord")) {

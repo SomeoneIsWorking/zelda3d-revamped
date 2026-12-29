@@ -8,7 +8,7 @@ player's own dumps.
 
 | Game | Product | Exheader remaster | `code.bin` sha256 (decompressed) | Revision |
 |---|---|---|---|---|
-| OoT3D | `CTR-P-AQEE` | v0 | `ef210566e1d9d16879a746dfb063fcbad232f0171d860de906531ecc526cc020` | USA Rev 1 executable: `.text` ends at 0x4C99A8, where ReFramed's and The One Screen's USA links place their loaders |
+| OoT3D | `CTR-P-AQEE` | v0 | `ef210566e1d9d16879a746dfb063fcbad232f0171d860de906531ecc526cc020` | USA Rev 1 executable: `.text` ends at 0x4C99A8, where ReFramed's USA link places its loader |
 | MM3D | `CTR-P-AJRE` | v2 | `6eec27b1827eab2c87744ac38066d569ffe6fe75790b1eb3300bd91f5099038d` | USA 1.1: main partition (NCSD partition 0, 654643200 bytes) sha256 `9c756279…23da`, exactly DekUI's `supported-rom.json` |
 
 No update title is installed for either game, and none of the chosen mods needs one. The player's
@@ -35,7 +35,9 @@ From `src/core/file_sys/ncch_container.cpp` and `src/core/loader/ncch.cpp` at ta
 
 So two code mods cannot both be patches, but a base mod can be baked into a locally built `code.bin`
 (the vanilla code with its patch applied, never committed) and one more mod can ride on top as
-`code.ips`. That is how our own patches stack on the base sets without linking their code.
+`code.ips`. That is how our MM3D patch stacks on its base without linking its code. A set without a
+base (`"base"` left out of `sets/<game>.json`: OoT3D) has the dump's own code as `code.bin`, our patch
+as `code.ips` and the dump's exheader with a larger `.bss`.
 
 ## Installed sets
 
@@ -50,33 +52,22 @@ images) are kept in the app's data folder (`cache/rooms/`, `room_cache.py`), one
 digest of the set, its stairs layers, the decomp's tables and the tools; an install whose digest
 matches reuses them (a patch-only change: about 1 minute, against 6 with the rooms made again).
 
-### OoT3D: The One Screen
-
-| | |
-|---|---|
-| Source | github.com/toadalle/The-One-Screen, commit `891b60e364cc660b2d1edfd7916ec01e3bb0cadf` (alpha 1.1.12); GameBanana 724248 |
-| Licence | MIT for its own code and tools; game-derived assets and inherited headers excluded (`THIRD_PARTY_NOTICES.md`). GameBanana asks for permission before modifying: our changes stay in our own patch, not in its files |
-| Gives | Single screen (HUD, items, gear, map, Ocarina, file select on the top screen), Xbox-style button labels, LB/RB items, X/Y slot swap, D-pad shortcuts (Up Items, Down Gear, Right Ocarina, hold Left View), Start pause, Select map |
-| Input | In play and in the pause screens it trades the pad word's X and Y bits before the game reads them (`source/input/policy.h`, `Input_Translate`): the 3DS Y presses the game's X item button and the 3DS X its Y. On the harness `x` is the 3DS X, the game's Y; our item slots press the game's buttons inside the patch, after the trade. |
-| Not used | Its C-stick orbit camera (`source/camera/camera.c`, not in its README; it runs from the hook at 0x452434, after `Play_Update`). Our patch puts the retail branch back there and runs our own free camera, which has the options: two orbits would fight over the same eye |
-| Layout | `exefs/code.ips` (installed as `code.ips`), `exheader.bin` (text rounded to 0x3CA000, `.bss` 0x6C3E8 → 0xF1000; payload at 0x610000–0x64B8B1), `romfs/menu/01_US_ENGLISH/*.ctxb`, `romfs/message/parts.ctxb` |
-| Download | `env-assets/downloads/the-one-screen-891b60e…/` tarball sha256 `93c9ff9ab9f8c1080c37a9f2395bda336802227d76b3bc3699348ff088e68a79`; `code.ips` `10cf910a…a8026`, `exheader.bin` `81d21ba8…08740` |
-
-Screen layout: The One Screen draws everything on the top screen but the game still renders its
-bottom screen, so the player chooses Azahar's Single Screen layout (View › Screen Layout, or the
-layout hotkey). The set does not set it, because of the per-game leak above.
+### OoT3D: no base mod
+Everything of ours for OoT3D is our own patch on the game as it is in the dump: one screen, the pad's
+shortcuts, the menus and the HUD ([plans/single-screen-overrides.md](plans/single-screen-overrides.md)).
+Its payload is at 0x5C8000, the page after the game's `.bss` (`.data` ends at 0x55B000, `.bss` is
+0x6C3E8 bytes); the setup refuses a patch built for another place. No file of the game's is replaced
+but the ones listed under "Our own patches". A set made with an older package, which stood on The One
+Screen, is made again at the next start, because the kit's digest is another.
 
 | | |
 |---|---|
 | Textures | Henriko Magnifico OoT3D 4K 5.0a, 1080p (4x) variant: henrikomagnifico.com/zelda-ocarina-of-time-3d-4k, Google Drive file `1w1Ez_V2ky56Kc-Gz18cH3VnpraxiOD0Q`, zip sha256 `d68ad55f3067a0a89e21bab2fe5ae37e0847ff74b086965da6b0ed34b7693983` (1.9 GB) |
 | Licence | None stated; free, "as is" |
-| Layout | `user/load/textures/0004000000033500/` (2162 files, legacy hash: `pack.json` `use_new_hash: false`, `flip_png_files: true`) into `load/textures/0004000000033500/`. The zip also carries its own `load/mods` (code and romfs for RTG's single-screen mod); not installed, The One Screen is the base |
+| Layout | `user/load/textures/0004000000033500/` (2162 files, legacy hash: `pack.json` `use_new_hash: false`, `flip_png_files: true`) into `load/textures/0004000000033500/`. The zip also carries its own `load/mods` (code and romfs for RTG's single-screen mod); not installed |
 | Needs | `[Utility] custom_textures=true` (the set's `azahar_global`); the pack's guide says to keep Preload Custom Textures off, which the player's config already has |
 | Fixed | Images drawn off the game's layout, moved back onto it at install (`sets/pack-fixes/henriko-oot3d-5.0a.toml`, `pack_fixes.py`) under `z3dmods-pack-fixes/`: the treasure chest, small and big, its rims painted as pale wood |
-| Shown | Harness, same state with textures on and off at 3x: the house sign and wood are the pack's, The One Screen's Xbox HUD labels are unchanged (no overlap) |
-
-Hooks it owns (our patch must not touch them): 0x452390 and 0x452434 (before/after the play update),
-plus the 44 render, HUD and input sites in its `source/generated/linker.ld`.
+| Shown | Harness, same state with textures on and off at 3x: the house sign and wood are the pack's |
 
 ### Azahar settings both sets change
 Global keys in `qt-config.ini`, written by `z3dmods install` from each set's `azahar_global`:
@@ -125,9 +116,10 @@ only with Qt, which the player declined. Our MIT patch is planned in
 
 | Mod | Game | Source, version | Licence | Layout | Status |
 |---|---|---|---|---|---|
-| Ocarina ReFramed | OoT3D | github.com/OTPR26/OOT3DHud v2.5.1 (2026-10-29), Single and Dual | GPL-3.0-or-later; free-cam base from Roberto-Nessy with no licence | `code.ips` + `exheader.bin` + `romfs/`, or an xdelta ROM patch | Fallback for OoT3D single screen; controller-neutral prompts |
+| The One Screen | OoT3D | github.com/toadalle/The-One-Screen, alpha 1.1.12 (commit `891b60e`); GameBanana 724248 | MIT for its own code and tools; game-derived assets and inherited headers excluded | `code.ips` + `exheader.bin` + `romfs/` | Was the OoT3D set's base until 2026-12-25; the overrides in patch/oot3d replaced it |
+| Ocarina ReFramed | OoT3D | github.com/OTPR26/OOT3DHud v2.5.1 (2026-10-29), Single and Dual | GPL-3.0-or-later; free-cam base from Roberto-Nessy with no licence | `code.ips` + `exheader.bin` + `romfs/`, or an xdelta ROM patch | Not used |
 | OoT3D: Single Screen Experience | OoT3D | GameBanana 695893 v3.2.2 | CC BY-NC-ND 4.0, no source | `exheader.bin` + `romfs/` (+ code) | Not used |
-| SSE Controller UI Packs | OoT3D | GameBanana 701929 v3.2 | CC BY-NC-ND | textures | Not used: our own glyphs cover what The One Screen leaves (plans/xbox-glyphs.md) |
+| SSE Controller UI Packs | OoT3D | GameBanana 701929 v3.2 | CC BY-NC-ND | textures | Not used: our own glyphs replace the prompts (plans/xbox-glyphs.md) |
 | Touchless Layout UI | OoT3D | GameBanana 567711 v3.1 | CC BY-NC-ND | textures | Fallback glyph pack (Vanilla build) |
 | OoT3D Autosave | OoT3D | GameBanana 686090 | CC BY-NC-ND | `code.ips` only | Not used: our own autosave is in the patch (plans/oot3d-qol.md) |
 | Door of Time Skip, Zora's River Waterfall Skip, Unfreeze Zora's Domain | OoT3D | GameBanana 713704, 711124, 710508 | CC BY-NC-ND | romfs only | Not used; Door of Time Skip can softlock adult Link |
@@ -145,7 +137,7 @@ Project Restoration skips only the Stone Tower statue cutscene.
 
 All MIT, written from scratch on each game's decomp (`decomp/oot3d`, our fork of zeldaret/oot3d;
 `decomp/mm3d`, the player's mm3d-decomp), which holds the addresses they use and the RE behind them.
-Each ships as the `code.ips` that rides on the set's baked `code.bin`.
+Each ships as the `code.ips` that rides on the set's `code.bin`.
 
 - Press-Start cutscene skip, both games: [plans/cutscene-skip.md](plans/cutscene-skip.md).
 - Press-Start scene skip (chests, doors, camera looks), both games: [plans/scene-skip.md](plans/scene-skip.md).
@@ -156,8 +148,8 @@ Each ships as the `code.ips` that rides on the set's baked `code.bin`.
   [plans/0079-an-option-to-skip-kaepora-gaebora.md](plans/0079-an-option-to-skip-kaepora-gaebora.md).
 - Right-stick free camera: [plans/pad-features.md](plans/pad-features.md). Controls, item slots and the HUD: [plans/pc-controls-hud.md](plans/pc-controls-hud.md).
 - Options: each patch lists its switches in `patch/<game>/options.toml` and keeps them, one byte
-  each, in one block at the start of its payload (0x64C000 on the installed OoT3D set, 0x8F7000 on
-  MM3D: the page after the base mod's `.bss`), holding the defaults. The app's per-game options
+  each, in one block at the start of its payload (0x5C8000 on OoT3D, 0x8F7000 on
+  MM3D: the page after the `.bss` of the code it lies on), holding the defaults. The app's per-game options
   menu writes that block (app.md, "Options"); nothing else in a patch decides whether a feature
   runs.
 - Our own Xbox glyph textures for both games: [plans/xbox-glyphs.md](plans/xbox-glyphs.md).
@@ -180,7 +172,5 @@ Each ships as the `code.ips` that rides on the set's baked `code.bin`.
 - MM3D's chest in place of OoT3D's treasure chest where the player has both games (no code):
   [plans/0077](plans/0077-mm3d-s-chest-textures-for-oot3d-s-chests.md).
 - MM3D single screen: [plans/mm3d-single-screen.md](plans/mm3d-single-screen.md).
-- Fallback if The One Screen cannot be used: our own OoT3D single screen in the same patch, built from
-  the Randomizer's loader and the CC0 decompilation (same plan file as MM3D's, OoT3D section).
 - Optional romfs tweaks in the style of HugAMuffin's (Zora's Domain unfreeze, waterfall), opt-in,
   later; no Door of Time skip.

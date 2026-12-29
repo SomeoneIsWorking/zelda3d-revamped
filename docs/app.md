@@ -66,7 +66,7 @@ Setup (`app/setup/`, [plans/setup-in-app.md](plans/setup-in-app.md)):
 - With no dump known the picker opens `FolderSetup` (`src/folder_setup`) first: the
   shared setup screen (`shared/setup-ui`, drawn with the picker's renderer and fed the window's
   events) asks for the player's one folder, of dumps, texture packs and mods
-  alike (plan 0131; a setup downloads the base mods it has no copy of, docs/plans/packed-app.md). Its button opens the system's own folder
+  alike (plan 0131; a setup downloads the base mod MM3D's set has no copy of, docs/plans/packed-app.md). Its button opens the system's own folder
   window, whatever pressed it (setup-ui's `View::choose`; plan 0129). Where the system has none, setup-ui's list opens on
   the screen instead: the folders of one place as rows with its files listed under them; Up
   and Down pick a row, A or Enter opens it, B or Backspace goes to the parent, X, Start or Space takes the folder shown, a
@@ -115,8 +115,8 @@ laid out by `tools/z3dmods/slot_link.py`), and `PadInput` reads the host through
 - By name (menus, the ocarina, text, a game without a patch): a pad's buttons are the 3DS
   buttons of the same names, LT and RT are L and R, LB and RB are ZL and ZR, the right stick the
   C-stick; the keys are `name` in `z3d --keys` (R is ZR, the ocarina's song list) and `note`, the ocarina's five
-  notes on 1 to 5 from the lowest (its `away` is what puts the ocarina away). The One Screen gives OoT3D's
-  ocarina the pad's A and B exchanged, so `PadInput` exchanges the keys' there first (`ocarinaSwaps`); the
+  notes on 1 to 5 from the lowest (its `away` is what puts the ocarina away). Our OoT3D patch gives the
+  ocarina the pad's A and B exchanged, so `PadInput` exchanges the keys' there first (`ocarinaSwaps`), but not on the song list, where A plays the song; the
   right and middle mouse buttons are R and L, as the shield's and the target's are in play.
 - Play: verbs on fixed buttons, each pressing the 3DS buttons the bound game reads for it
   (`kGames`), and the eleven item slots, which go to the patch as bits of the link's `held`, not
@@ -457,7 +457,7 @@ RecompLauncher installs a release, asks for the player's dumps and starts the ap
   block counts the patch's updates (`beat`); one that has not moved for 30 frames is dead to
   `SlotLink`: no slots on the HUD and the pad by name (`ctl-hold3`: the ocarina leaves the
   D-pad's ring with `patch:off` and is back with `patch:on`).
-- Not swapped: the base mod (`code.bin`, `exheader.bin`), `romfs/` and its layers, which the game
+- Not swapped: the code under the patch (`code.bin`, `exheader.bin`), `romfs/` and its layers, which the game
   reads as it loads.
 
 Seen on the chord patch before the slots (`mm-swap1`, South Clock Town's owl statue): `patch
@@ -583,7 +583,8 @@ used the key's cap (the mouse's button for the sword). While a screen assigns sl
 Assign`) all eleven stand down the right edge under the title bar, ringed as in play. The keyboard has no chord: it has a layout of its
 own (an element's `device`), its number keys 1 to 8 slots 1 to 8, and the four slots behind LB are
 the pad's alone. The game's own text prompts follow the same
-device: each frame `Hud` selects the texture pack's `keyboard` variant while the keyboard was
+device. OoT3D's patch picks them itself from the prompt sheet (`patch/oot3d/prompts.hpp`, `sets/hud/oot3d-prompts.json`,
+plan 0132). For MM3D, each frame `Hud` selects the texture pack's `keyboard` variant while the keyboard was
 last used, where the install put the text's prompt sheet with key caps (`tools/z3dmods/hud.py`).
 
 ### Touch
@@ -608,7 +609,7 @@ events of fingers and no fingers of the mouse, so a touch acts once; menus get a
   and Masks screens a tap on a cell moves the cursor to it (`patch/mm3d/item_menu.cpp`), where the
   game's own would lift the item.
 - The ocarina's screen takes the stylus although text is up (`stylus_up` in the slot link). OoT3D's is
-  The One Screen's copy: `patch/oot3d/ocarina_touch.cpp` takes a tap on the copy back to the page.
+  drawn smaller, over the picture: `patch/oot3d/ocarina_touch.cpp` takes a tap there back to the page.
 - A song on the ocarina's song list is played from there (docs/plans/0126-play-from-the-ocarinas-song-list.md):
   A, the Play button or a second press on the song shown turns to the page that takes notes, where the
   song player plays it (`patch/oot3d/ocarina_pages.cpp`, `patch/mm3d/ocarina_screen.cpp`).
@@ -786,7 +787,7 @@ program sees the test's presses.
 - `Gamepad` in the test attaches on first use and keeps `hold`, `button`, `dpad` and `stick`.
 - Seen 2026-11-18: every scenario that uses the pad (oot3d, slots, slots-small, slots-mm3d,
   slots-mm3d-small, masks-mm3d, verbs-mm3d, gaps, notebook-mm3d, map-zoom-mm3d, menu-pad, picker,
-  setup, setup-wrong-dump, setup-missing-mod, setup-different-mod, setup-archive, first-run,
+  setup, setup-wrong-dump, setup-missing-mod, setup-different-mod, setup-archive, setup-modless, first-run,
   first-run-appimage) passed with the pad's presses in its shots, while `/dev/input/by-id` and
   `/proc/bus/input/devices` listed no device that was not there before the run.
 

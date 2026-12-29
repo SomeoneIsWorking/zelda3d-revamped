@@ -23,9 +23,12 @@ source_check::Places placesOf(const PlayerFiles &player, const fs::path &user) {
   return places;
 }
 
-fs::path baseMod(const GameSet &set, const source_check::Places &places, const Say &say,
-                 const fs::path &user) {
-  const BaseMod &base = set.base;
+std::optional<fs::path> baseMod(const GameSet &set, const source_check::Places &places,
+                                const Say &say, const fs::path &user) {
+  if (!set.base) {
+    return std::nullopt;
+  }
+  const BaseMod &base = *set.base;
   try {
     return source_check::findFiles(places, base.source, base.codePatch, base.digests);
   } catch (const Refused &) {
@@ -48,7 +51,7 @@ PlayerMods playerMods(const GameSet &set, const PlayerFiles &player, const Say &
   }
   const auto wanted = [&games](const fs::path &file) {
     return std::ranges::any_of(games, [&file](const GameSet &game) {
-      return file.filename() == utf8Path(game.base.codePatch).filename() ||
+      return (game.base && file.filename() == utf8Path(game.base->codePatch).filename()) ||
              (game.textures && source_check::packOf(file, game.textures->folder));
     });
   };

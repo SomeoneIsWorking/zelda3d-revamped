@@ -1,4 +1,4 @@
-// The game's files as a set starts from them: the base mod's copy where it replaces one.
+// The game's files as a set starts from them: a base mod's copy where it replaces one.
 #pragma once
 
 #include "base/bytes.hpp"
@@ -12,7 +12,7 @@ namespace z3d::setup {
 
 class GameFiles {
 public:
-  // `mod` is the base mod's romfs folder; none for a mod of code alone.
+  // `mod` is the base mod's romfs folder; none without a base mod, or for one of code alone.
   GameFiles(ctr::Romfs game, std::optional<std::filesystem::path> mod);
 
   [[nodiscard]] const ctr::Romfs &game() const {

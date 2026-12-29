@@ -32,8 +32,7 @@ struct TouchPlace {
 class TouchPlaces {
 public:
   struct Screen {
-    unsigned width = 1;
-    unsigned height = 1;
+    ViewPlace view{{1, 1}, {}};
     SDL_FRect safe{};
     // A point in pixels.
     float point = 1.0F;

@@ -31,6 +31,27 @@ struct TouchPoint {
 inline constexpr float kViewWidth = 400.0F;
 inline constexpr float kViewHeight = 240.0F;
 
+// The part of the plane around the top screen that a picture shows, in the top screen's pixels: its
+// 400x240 lie in the middle, and a view wider or taller than them shows more at the sides or above
+// and below (screen_view.hpp).
+struct ViewSize {
+  float width = kViewWidth;
+  float height = kViewHeight;
+  bool operator==(const ViewSize &) const = default;
+};
+// Past these a window has bars again.
+inline constexpr float kWidestView = 1200.0F;
+inline constexpr float kTallestView = 960.0F;
+
+// The view of a window's own shape.
+[[nodiscard]] ViewSize filling(FrameSize window);
+
+// A view as large as its window holds it whole, in its middle.
+struct ViewPlace {
+  FrameSize window;
+  ViewSize view;
+};
+
 struct ViewRect {
   float x = 0.0F;
   float y = 0.0F;
@@ -53,16 +74,24 @@ inline constexpr ScreenMode kCentredTouch{
 // [x, y, width, height] of a manifest; `where` names it in the refusal.
 [[nodiscard]] ViewRect parseViewRect(const lucent::json::Value *value, const std::string &where);
 
-// A rectangle of the top screen in the pixels of a `width` x `height` window: as large as the
-// window holds it whole, in its middle.
-[[nodiscard]] ViewRect viewWindowRect(unsigned width, unsigned height, const ViewRect &rect);
+// All of a view, in the top screen's pixels.
+[[nodiscard]] ViewRect wholeView(const ViewSize &view);
 
-// Writes the core's custom layout for a `width` x `height` window.
-void placeScreens(unsigned width, unsigned height, const ScreenMode &mode);
+// A rectangle of the top screen in the window's pixels.
+[[nodiscard]] ViewRect viewWindowRect(const ViewPlace &place, const ViewRect &rect);
 
-// The touch screen's pixel under a window pixel: inside the touch rectangle, or beside it on the
-// top screen at its nearest column.
-[[nodiscard]] std::optional<TouchPoint> screenTouch(FrameSize window, const ScreenMode &mode,
+// The same for what belongs in the corner of the top screen nearest its middle: where the view goes
+// on past that corner it lies as far from the view's own, or from `safe`, the part of the window no
+// cutout covers.
+[[nodiscard]] ViewRect cornerWindowRect(const ViewPlace &place, const SDL_FRect &safe,
+                                        const ViewRect &rect);
+
+// Writes the core's custom layout for a view in its window.
+void placeScreens(const ViewPlace &place, const ScreenMode &mode);
+
+// The touch screen's pixel under a window pixel: inside the touch rectangle, or beside,
+// above or below it in the view at its nearest place.
+[[nodiscard]] std::optional<TouchPoint> screenTouch(const ViewPlace &place, const ScreenMode &mode,
                                                     SDL_FPoint point);
 
 class GameScreens {

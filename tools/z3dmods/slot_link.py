@@ -53,6 +53,7 @@ FIELDS = (
     Field("song_table", "uint32_t", 4, 1, "patch: the game's song table, SONG_ROW bytes a row: a count, then the notes, 0 to 4 low to high"),
     Field("learned_songs", "uint32_t", 4, 1, "patch: while the ocarina takes the player's notes, the table's rows that are learned songs, bit n for row n; 0 otherwise"),
     Field("grave_songs", "uint32_t", 4, 1, "patch: the rows whose song does what cannot be undone, so the app has to be surer of them"),
+    Field("skippable", "uint8_t", 1, 1, "patch: 1 while Start skips what is on: a scripted cutscene, or a scene the game holds the player in"),
     Field("heard_song", "uint8_t", 1, 1, "app: the row, plus one, of the song it heard the player sing; the patch plays it and writes 0"),
 )
 # A row of either game's song table (OCARINA_SONG_BUTTONS_SIZE).

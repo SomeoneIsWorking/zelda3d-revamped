@@ -8,6 +8,7 @@
 #include "pause_screens.hpp"
 
 #include "../common/guest.hpp"
+#include "hud_buttons.hpp"
 #include "inventory_screen.hpp"
 #include "menu_quads.hpp"
 #include "ocarina_pages.hpp"
@@ -270,9 +271,12 @@ int touchInRect(int x, int y, int width, int height, int phase) {
   if (menuTakesTouch()) {
     return 0;
   }
-  // The song list turns when the stylus is lifted from the page's button, the only place asked
-  // about then: a song asked for there has it lifted.
-  if (songListTurns()) {
+  // A page of the ocarina turns when the stylus is lifted from its button, the only place asked
+  // about then: a turn asked for by the pad has it lifted.
+  if (ocarinaPageTurns()) {
+    return 1;
+  }
+  if (hudButtonAnswers({x, y, width, height}, phase)) {
     return 1;
   }
   if (phase >= 0 && phase < static_cast<int>(sizeof(kPhaseFlags) / sizeof(kPhaseFlags[0])) &&

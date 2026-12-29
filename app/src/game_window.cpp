@@ -121,8 +121,10 @@ GameWindow::GameWindow(const AppConfig &config, PadInput &pad)
   // A hidden window's pixels are the frame's, whatever the display's scale.
   SDL_WindowFlags flags = SDL_WINDOW_VULKAN;
   flags |= hidden_ ? SDL_WINDOW_HIDDEN : SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
-  window_ = SDL_CreateWindow(config.title.c_str(), static_cast<int>(shape.width),
-                             static_cast<int>(shape.height), flags);
+  const FrameSize size =
+      hidden_ && config.window.width != 0 ? config.window : FrameSize{shape.width, shape.height};
+  window_ = SDL_CreateWindow(config.title.c_str(), static_cast<int>(size.width),
+                             static_cast<int>(size.height), flags);
   if (window_ == nullptr) {
     SDL_Quit();
     throw sdlError("SDL_CreateWindow");
@@ -216,6 +218,11 @@ SDL_FPoint GameWindow::pixels(float x, float y) const {
 
 void GameWindow::showScreen(const ScreenMode &mode) {
   screen_ = mode;
+  updateLayout();
+}
+
+void GameWindow::showView(const ViewSize &view) {
+  view_ = view;
   updateLayout();
 }
 
@@ -562,8 +569,10 @@ void GameWindow::updateLayout() {
   int width = 0;
   int height = 0;
   SDL_GetWindowSizeInPixels(window_, &width, &height);
-  placeScreens(static_cast<unsigned>(std::max(width, 1)),
-               static_cast<unsigned>(std::max(height, 1)), screen_);
+  placeScreens(
+      {{static_cast<unsigned>(std::max(width, 1)), static_cast<unsigned>(std::max(height, 1))},
+       view_},
+      screen_);
   UpdateCurrentFramebufferLayout(static_cast<unsigned>(std::max(width, 1)),
                                  static_cast<unsigned>(std::max(height, 1)));
 }
@@ -609,7 +618,7 @@ void GameWindow::stylus(std::optional<SDL_FPoint> at) {
     return;
   }
   const auto [width, height] = pixelSize();
-  const std::optional<TouchPoint> point = screenTouch({width, height}, screen_, *at);
+  const std::optional<TouchPoint> point = screenTouch({{width, height}, view_}, screen_, *at);
   if (point || touching_) {
     touchScreen(point);
   }

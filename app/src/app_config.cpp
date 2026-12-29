@@ -8,6 +8,7 @@
 #include <SDL3/SDL_stdinc.h>
 
 #include <algorithm>
+#include <sstream>
 #include <stdexcept>
 #include <utility>
 
@@ -22,7 +23,8 @@ constexpr std::string_view kUsage =
     "[--mods <dir>] | z3d --user <dir> (--rom <3ds> [--textures] [--options "
     "<json>] [--option <id>=<value>]... [--menu-font <file beside --font>] | "
     "--kit <dir> --font <ttf> --assets <dir>) [--assets <dir>] [--title <text>] "
-    "[--app-id <id>] [--resolution <1..10>] [--hidden] [--dump-textures] [--record <dir>] "
+    "[--app-id <id>] [--resolution <1..10>] [--hidden [--window <w>x<h>]] [--dump-textures] "
+    "[--record <dir>] "
     "[--microphone <file>]";
 
 constexpr uint32_t kMaxResolution = 10;
@@ -64,6 +66,18 @@ uint32_t parseResolution(const std::string &text) {
     throw std::invalid_argument("--resolution wants 1.." + std::to_string(kMaxResolution));
   }
   return static_cast<uint32_t>(value);
+}
+
+FrameSize parseWindow(const std::string &text) {
+  constexpr unsigned kLargest = 8192;
+  FrameSize size;
+  char by = 0;
+  std::istringstream sides(text);
+  if (!(sides >> size.width >> by >> size.height) || by != 'x' || size.width == 0 ||
+      size.height == 0 || size.width > kLargest || size.height > kLargest) {
+    throw std::invalid_argument("--window wants <width>x<height>");
+  }
+  return size;
 }
 
 } // namespace
@@ -141,6 +155,8 @@ AppConfig AppConfig::parse(int argc, char **argv) {
       config.appId = value;
     } else if (flag == "--resolution") {
       config.resolution = parseResolution(value);
+    } else if (flag == "--window") {
+      config.window = parseWindow(value);
     } else if (flag == "--record") {
       config.record = path;
     } else if (flag == "--microphone") {

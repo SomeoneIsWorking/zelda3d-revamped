@@ -22,7 +22,7 @@ bool singleScreenMenus();
 
 // The single-screen menus over the scene: while the item, gear or map screen is up (its state word
 // not MENU_SCREEN_CLOSED) they are drawn over the game's own top screen, not swapped onto it
-// (top_touch_screen.cpp), and come in and go as the game's screens open and close.
+// (one_screen.cpp), and come in and go as the game's screens open and close.
 bool menusComposited();
 // How much of the menus shows, 0 to 1: up over the game's opening (state word 13, its top screen
 // dimming), down over its closing (14). 1 in the game-screens design.
@@ -46,7 +46,7 @@ void drawMapMenu();
 // Whether the Map tab shows the overworld's map, not a dungeon's.
 bool overworldMapShown();
 // The single-screen Map tab's scale of the game's map while the tab is up: the touch screen's
-// projection is scaled by it (top_touch_screen.cpp), and the menus' frame and the stylus's hit
+// projection is scaled by it (one_screen.cpp), and the menus' frame and the stylus's hit
 // tests undo it.
 bool mapTabScale(ScreenScale &placing);
 // SaveMenu_Draw (0x425298), overridden: the game's, and the device's B over BACK's.

@@ -123,8 +123,10 @@ public:
     } else if (menusComposited()) {
       mode = PadMode::Menu;
     } else if (const uint32_t hud = guest::read<uint32_t>(kHud + kHudState);
-               hud == kHudStateGameplay || hud == kHudStateView) {
-      // Looking through View is still play: the held key that opened it keeps its meaning. Link
+               hud == kHudStateGameplay || hud == kHudStateView ||
+               (hud == kHudStateRelease && guest::read<uint32_t>(kHud + kHudViewPress) != 0)) {
+      // Looking through View is still play, the updates it takes to begin included: the held key
+      // that opened it keeps its meaning, as another (the game's R) would end the look. Link
       // takes out no item while he looks.
       mode = PadMode::Play;
       if (hud == kHudStateGameplay) {

@@ -21,11 +21,13 @@ hidden, and the HUD comes back later than Link can move: a tap in between was pl
 
 ## Fix
 
-- In a loaded file Skip is up only while the game's cutscene state (`CutsceneContext.state`) is not 0, in both games
+- In a loaded file Skip was up only while the game's cutscene state (`CutsceneContext.state`) is not 0, in both games; since issue 0133 it is up whenever Start skips what is on
   (`patch/*/hud.toml`). At the title and the credits it is as before.
 - A tap still counting ends when its button goes away (`app/src/touch_controls.cpp`).
 
-`inputtest touch-skip` and `touch-skip-mm3d` warp to a place with an arrival cutscene, tap Skip about 12 times a
+`inputtest touch-skip` and `touch-skip-mm3d` warp to a place whose arrival cutscene the file
+has not seen (OoT3D: Zora's Domain, since 2026-12-26; Kakariko's was seen, and Skip was up there only because the HUD
+was hidden), tap Skip about 12 times a
 second from its first frame until play, and fail when Skip never comes up or a screen opens.
 
 Not reproduced: on Fedora the build from before the fix passed them too (OoT3D five times, MM3D once). Its log shows Skip

@@ -66,6 +66,11 @@ public:
     return true;
   }
 
+  // Whether Start skips what is on now, the cutscene skip's scripts with it: the app's Skip button.
+  static bool skippable(void *play) {
+    return Game::enabled() && !Game::leaving(play) && (Game::scripted(play) || Game::held(play));
+  }
+
   // The last tick stopped reading at a script, which is the cutscene skip's to end.
   bool reachedScript() const {
     return reachedScript_;

@@ -3,7 +3,7 @@ id: 0031
 title: Both games on one screen by overrides
 status: in-progress
 created: 2026-12-03
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Both games on one screen by overrides
@@ -58,3 +58,26 @@ part of one screen onto the other.
    an override of ours, then Project Restoration removed from the set. It is GPL-2.0 and this
    project's own code is MIT: write from the decomp and the game's behaviour, not from its source.
 6. The setup's download of base mods goes, with the mods folder left for texture packs alone.
+
+## Step 3 in detail (2026-12-25)
+Asked for again 2026-12-25: many of the changes feel like patches on the game, not the game ported.
+
+What The One Screen still does for the set, its HUD, camera, Quit and labels being off already, and what replaces it:
+
+- **The touch pages on the top screen.** It swaps the two screens, or draws the touch screen's pass twice. Ours draws
+  that pass once, over the finished top picture, and never makes a second screen's picture: overrides of the renderer's
+  target binding (0x300588) and submit (0x300240). Each page draws only while it is up (each draw reads its own state
+  word), the touch screen's HUD is not drawn at all, and the touch screen's fills reach the whole picture or, with no
+  page up, are left out.
+- **The pad.** It turns D-pad, Start and Select into made-up touches. Ours answers the HUD's own question whether a
+  button's rectangle was pressed (`Touch_InRect`), so the HUD's rules on when a screen may open stay the game's.
+  The game itself turns Select into Start as it reads the pad (`PadMgr_FoldSelect`); overridden, so Select is a
+  button of its own, the Map's. A View press takes the HUD two updates to become the look; the patch calls them play
+  (`slot_items.cpp`), or the held key would turn into the game's R and end the look as it begins (2026-12-26).
+- **The minimap and the A button.** The game's map is at the bottom left and its A button at the bottom right. Ours
+  puts the map in the right corner by its own table of map widths (`minimap.cpp`) and leaves the A button out, the
+  HUD's own being there (`top_hud.cpp`).
+- **The ocarina.** It copies the page's quads. Ours gives the page's own draw a smaller place on the picture.
+- **Its textures** (nine files of the game's art with letters changed). The setup already redraws every such letter on
+  the texture pack's copy or the game's own; the edits go by the game's textures instead of the mod's.
+- **Its place in memory.** Our code then follows the game's own .bss.

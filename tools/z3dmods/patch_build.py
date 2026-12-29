@@ -1,6 +1,6 @@
 """Our MIT code patch for a game: built with clang/lld into an ELF, then IPS records relative to
 .text. The kit carries the build (`prebuilt/<game>/`: `code.ips` and `hooks.json`, the payload's
-range and the base code each hook replaces), so the player's machine needs no compiler."""
+range and the code each hook replaces), so the player's machine needs no compiler."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from z3dmods import ips, menu_atlas, menu_pieces, menu_text, options, slot_link, slot_places, symbols
+from z3dmods import ips, menu_atlas, menu_pieces, menu_text, options, prompt_sheet, slot_link, slot_places, symbols
 
 SHT_PROGBITS, SHT_NOBITS, SHF_ALLOC = 1, 8, 2
 
@@ -27,7 +27,7 @@ CXXFLAGS = [
 @dataclass(frozen=True)
 class Patch:
     records: list[ips.Record]
-    # For each hook record's offset, the base code it replaces (hooks.s ".expect.<name>").
+    # For each hook record's offset, the code it replaces (hooks.s ".expect.<name>").
     expected: dict[int, bytes]
     payload_start: int
     payload_end: int
@@ -88,6 +88,7 @@ def build(repo: Path, game: str, payload: int, build_dir: Path) -> Patch:
     menu_pieces.generate(repo, game, generated.header.parent)
     menu_text.generate(repo, game, generated.header.parent)
     menu_atlas.generate(game, generated.header.parent)
+    prompt_sheet.generate(repo, game, generated.header.parent)
     objects = []
     for path in sorted(source.glob("*.cpp")) + sorted(source.glob("*.s")):
         obj = build_dir / (path.name + ".o")

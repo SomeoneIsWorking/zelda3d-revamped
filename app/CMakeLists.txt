@@ -126,6 +126,7 @@ target_sources(z3d PRIVATE
   src/frame.cpp
   src/repl.cpp
   src/game_screens.cpp
+  src/screen_view.cpp
   src/guest_value.cpp
   src/hud.cpp
   src/hud_atlas.cpp

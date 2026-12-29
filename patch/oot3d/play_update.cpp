@@ -3,6 +3,9 @@
 #include "play_update.hpp"
 
 #include "../common/guest.hpp"
+#include "hud_buttons.hpp"
+#include "ocarina_pages.hpp"
+#include "slot_link.hpp"
 #include "symbols.hpp"
 
 namespace z3dmods::oot3d {
@@ -22,6 +25,8 @@ public:
   void update(void *play) {
     updateDebugTools(play);
     updateCutsceneSkip();
+    updateHudButtons(play);
+    updateOcarinaPages(play);
     updateSlotItems(play);
     updateAutosave(play);
     updateMenuSave(play);
@@ -37,6 +42,8 @@ public:
       playGame(play);
     }
     updating_ = false;
+    // As the frame ends: a Skip button left up once Link is free would open the save screen.
+    slotLink().skippable = sceneSkippable(play) ? 1 : 0;
   }
 
   bool updating() const {

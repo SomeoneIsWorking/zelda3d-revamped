@@ -26,7 +26,7 @@ struct SetRooms {
   Files stone;
 };
 
-// `code` is the game's with the base mod's patch, which holds its scene table; `pack` may be null.
+// `code` is the game's with any base mod's patch, which holds its scene table; `pack` may be null.
 [[nodiscard]] SetRooms setRooms(const Kit &kit, const GameSet &set, const GameFiles &files,
                                 const TexturePack *pack, const Bytes &code);
 

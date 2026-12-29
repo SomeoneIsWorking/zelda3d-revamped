@@ -87,10 +87,10 @@ void trimCells(uintptr_t batch, const QuadTables &tables, const QuadTables &uvs,
   }
 }
 
-void shiftQuads(uintptr_t batch, const QuadTables &tables, QuadRange quads, float dx) {
+void shiftQuads(uintptr_t batch, const QuadTables &tables, QuadRange quads, float dx, float dy) {
   for (uint32_t quad = quads.first; quad < quads.first + quads.count; ++quad) {
     const float corner[] = {guest::read<float>(tables.positions + quad * 2 * sizeof(float)) + dx,
-                            guest::read<float>(tables.positions + (quad * 2 + 1) * sizeof(float))};
+                            guest::read<float>(tables.positions + (quad * 2 + 1) * sizeof(float)) + dy};
     guest::function<SetRectsFn>(kQuadBatchSetRects)(
         reinterpret_cast<void *>(batch), corner,
         reinterpret_cast<const float *>(tables.sizes + quad * 2 * sizeof(float)), 1,

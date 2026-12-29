@@ -86,7 +86,7 @@ GameSet GameSet::load(const Kit &kit, const GameName &game) {
               .knownDumps = dumpsOf(json::at(table, "dumps")),
               .refusedEdition = json::string(json::at(table, "refused_edition")),
               .codeDigest = json::string(json::at(table, "code_sha256")),
-              .base = baseMod(json::at(table, "base")),
+              .base = {},
               .textures = {},
               .payload = address(json::string(json::at(table, "payload"))),
               .stairs = maybe(table, "stairs"),
@@ -99,6 +99,9 @@ GameSet GameSet::load(const Kit &kit, const GameName &game) {
               .chests = maybe(table, "chests"),
               .hud = json::string(json::at(table, "hud")),
               .text = json::string(json::at(table, "text"))};
+  if (const json::Value *base = table.find("base")) {
+    set.base = baseMod(*base);
+  }
   if (const json::Value *pack = table.find("textures")) {
     set.textures = PackOf{.source = sourceOf(*pack),
                           .folder = json::string(json::at(*pack, "folder")),

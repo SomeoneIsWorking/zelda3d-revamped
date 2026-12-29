@@ -26,8 +26,9 @@ struct QuadRange {
   uint32_t count;
 };
 
-// `quads` of `batch`, built from `tables`, moved across by `dx`.
-void shiftQuads(uintptr_t batch, const QuadTables &tables, QuadRange quads, float dx);
+// `quads` of `batch`, built from `tables`, moved across by `dx` and down by `dy`.
+void shiftQuads(uintptr_t batch, const QuadTables &tables, QuadRange quads, float dx,
+                float dy = 0.0F);
 
 // A place of the touch screen's that quads are sized about, and moved by.
 struct QuadPlacing {

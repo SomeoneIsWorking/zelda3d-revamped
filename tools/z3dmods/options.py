@@ -114,6 +114,16 @@ def generate(repo: Path, game: str, out: Path) -> Path:
     return header
 
 
+def _linked(value: object, fields: dict[str, int]) -> object:
+    """hud.toml's `{ link = "field" }`, what the patch writes in the slots' block, as its address."""
+    if isinstance(value, list):
+        return [_linked(entry, fields) for entry in value]
+    if not isinstance(value, dict):
+        return value
+    out = {key: _linked(entry, fields) for key, entry in value.items() if key != "link"}
+    return out | {"address": fields[value["link"]]} if "link" in value else out
+
+
 def manifest(repo: Path, game: str, address: int, layers: set[str], link: int | None, inputs: str,
              debug: dict[str, object] | None = None) -> str:
     """`address` is the block's guest address: the payload's start. `layers` are the layer folders
@@ -141,7 +151,7 @@ def manifest(repo: Path, game: str, address: int, layers: set[str], link: int | 
                                "placements": layout.screen_placements, "outside": layout.screen_outside,
                                "hud": layout.hud_visibility, "hud_hidden": layout.hud_hidden}
     if layout.hud is not None:
-        document["hud"] = layout.hud
+        document["hud"] = _linked(layout.hud, slot_link.manifest(link) if link is not None else {})
     if layout.achievements is not None:
         document["achievements"] = layout.achievements
     if layout.aim is not None:

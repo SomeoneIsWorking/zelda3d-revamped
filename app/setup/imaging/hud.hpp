@@ -9,7 +9,7 @@
 // port-assets' Xbox pad glyphs, and a "ui" cell is one of our own menu pieces (menu_art.hpp). The
 // result is named after the mod's texture, so the pack covers the mod's version too.
 //
-// With no base mod behind a texture (MM3D) only the prompts change, and the replacement carries the
+// With no base mod behind a texture only the prompts change, and the replacement carries the
 // name of the pack's own copy, which the set then leaves out. A texture inside a GAR archive is
 // named `<archive>.gar/<file>.ctxb`. A language the pack has no copies of ("stand_in": language to
 // another) is drawn at the pack's scale from the other language's copy, and from its own pixels
@@ -44,10 +44,10 @@ struct PutMenus {
   PutImage touch;
 };
 
-// `table` is the edits' under sets/, `read` the game's own files and `baseRomfs` the folder
-// of those the base mod replaces. Without a pack the edits go on the game's own textures enlarged.
-// `atOnce` textures are worked on together, on no more cores than there are: each of a 4K pack's
-// takes up to 200 MB meanwhile.
+// `table` is the edits' under sets/, `read` the game's own files and `baseRomfs` the folder, if
+// any, of those the base mod replaces. Without a pack the edits go on the game's own textures
+// enlarged. `atOnce` textures are worked on together, on no more cores than there are: each of a 4K
+// pack's takes up to 200 MB meanwhile.
 void menuImages(const Kit &kit, std::string_view table, const ReadGame &read,
                 const std::optional<std::filesystem::path> &baseRomfs, const TexturePack *pack,
                 const AppKeys &keys, const PutMenus &put, size_t atOnce = kMenusAtOnce);

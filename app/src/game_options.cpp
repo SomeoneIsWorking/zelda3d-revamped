@@ -29,6 +29,9 @@ constexpr const char *kResolutionId = "resolution";
 constexpr uint8_t kMaxResolution = 10;
 constexpr const char *kHudSizeId = "hud_size";
 constexpr const char *kHudOpacityId = "hud_opacity";
+// The picture's shape: the window's, then the games' own.
+constexpr const char *kShapeId = "picture_shape";
+constexpr uint8_t kShapeWindow = 0;
 // The HUD's sizes and opacities, the default of each its 1; past 1.5 the D-pad meets the keys.
 constexpr std::array kHudSizes{0.5, 0.75, 1.0, 1.25, 1.5};
 constexpr std::array kHudOpacities{0.25, 0.5, 0.75, 1.0};
@@ -66,8 +69,11 @@ GameOptions::GameOptions(const GameSetup &setup, const Files &files)
     : setup_(setup), stored_(files.stored) {
   const std::filesystem::path &manifest = files.manifest;
   bool hud = false;
+  bool shapes = false;
   if (const auto document = readJson(manifest)) {
     hud = document->find("hud") != nullptr;
+    const lucent::json::Value *link = document->find("link");
+    shapes = link != nullptr && link->find("view") != nullptr;
     const lucent::json::Value *address = document->find("address");
     const lucent::json::Value *options = document->find("options");
     const auto start = address != nullptr ? address->integer() : std::nullopt;
@@ -166,6 +172,16 @@ GameOptions::GameOptions(const GameSetup &setup, const Files &files)
     resolution.choices.push_back(std::format("{}x ({}p)", scale, scale * Core::kScreenTopHeight));
   }
   items_.push_back(std::move(resolution));
+  if (shapes) {
+    Option shape;
+    shape.id = kShapeId;
+    shape.label = "Picture shape";
+    shape.category = kDisplay;
+    shape.group = kPictureGroup;
+    shape.choices = {"Fill the screen", "Original (5:3)"};
+    shape.value = kShapeWindow;
+    items_.push_back(std::move(shape));
+  }
   if (hud) {
     Option size;
     size.id = kHudSizeId;
@@ -259,6 +275,12 @@ HudLook GameOptions::hudLook() const {
     }
   }
   return look;
+}
+
+bool GameOptions::fillsScreen() const {
+  return std::ranges::any_of(items_, [](const Option &item) {
+    return item.id == kShapeId && item.value == kShapeWindow;
+  });
 }
 
 std::string_view GameOptions::choice(std::string_view id) const {

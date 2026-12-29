@@ -41,19 +41,25 @@ ScreenMode parseMode(const lucent::json::Value &value, const std::string &name) 
   return mode;
 }
 
-// The top screen's 400x240 in a window. A window narrower than 5:3 (a 16:10 screen) has bars
-// above and below, a wider one beside it.
+// Where the top screen's 400x240 lie in a window, and a pixel of theirs in the window's. A window
+// of another shape than the view has bars beside it or above and below.
 struct Fit {
   float unit;
   float left;
   float top;
 };
 
-Fit fit(FrameSize window) {
-  const auto w = static_cast<float>(window.width);
-  const auto h = static_cast<float>(window.height);
-  const float unit = std::min(h / kViewHeight, w / kViewWidth);
+Fit fit(const ViewPlace &place) {
+  const auto w = static_cast<float>(place.window.width);
+  const auto h = static_cast<float>(place.window.height);
+  const float unit = std::min(h / place.view.height, w / place.view.width);
   return {unit, (w - kViewWidth * unit) / 2.0F, (h - kViewHeight * unit) / 2.0F};
+}
+
+// The core's layout is whole pixels, cut off: a rounding error short of one is that one.
+uint16_t wholePixel(float value) {
+  constexpr float kShort = 0.01F;
+  return static_cast<uint16_t>(std::max(value, 0.0F) + kShort);
 }
 
 } // namespace
@@ -73,39 +79,74 @@ ViewRect parseViewRect(const lucent::json::Value *value, const std::string &wher
   return {sides[0], sides[1], sides[2], sides[3]};
 }
 
-ViewRect viewWindowRect(unsigned width, unsigned height, const ViewRect &rect) {
-  const Fit at = fit({width, height});
+ViewSize filling(FrameSize window) {
+  const Fit at = fit({window, {}});
+  const auto across = static_cast<float>(window.width) / at.unit;
+  const auto down = static_cast<float>(window.height) / at.unit;
+  // A window within a pixel of the game's shape is that shape.
+  constexpr float kSame = 0.5F;
+  return {across > kViewWidth + kSame ? std::min(across, kWidestView) : kViewWidth,
+          down > kViewHeight + kSame ? std::min(down, kTallestView) : kViewHeight};
+}
+
+ViewRect wholeView(const ViewSize &view) {
+  return {(kViewWidth - view.width) / 2.0F, (kViewHeight - view.height) / 2.0F, view.width,
+          view.height};
+}
+
+ViewRect viewWindowRect(const ViewPlace &place, const ViewRect &rect) {
+  const Fit at = fit(place);
   return {at.left + rect.x * at.unit, at.top + rect.y * at.unit, rect.w * at.unit,
           rect.h * at.unit};
 }
 
-void placeScreens(unsigned width, unsigned height, const ScreenMode &mode) {
+ViewRect cornerWindowRect(const ViewPlace &place, const SDL_FRect &safe, const ViewRect &rect) {
+  const ViewRect screen = viewWindowRect(place, {0.0F, 0.0F, kViewWidth, kViewHeight});
+  const ViewRect view = viewWindowRect(place, wholeView(place.view));
+  ViewRect at = viewWindowRect(place, rect);
+  // Never in from where the top screen has it.
+  if (rect.x + rect.w / 2.0F <= kViewWidth / 2.0F) {
+    at.x += std::min(std::max(view.x, safe.x) - screen.x, 0.0F);
+  } else {
+    at.x += std::max(std::min(view.x + view.w, safe.x + safe.w) - screen.x - screen.w, 0.0F);
+  }
+  if (rect.y + rect.h / 2.0F <= kViewHeight / 2.0F) {
+    at.y += std::min(std::max(view.y, safe.y) - screen.y, 0.0F);
+  } else {
+    at.y += std::max(std::min(view.y + view.h, safe.y + safe.h) - screen.y - screen.h, 0.0F);
+  }
+  return at;
+}
+
+void placeScreens(const ViewPlace &place, const ScreenMode &mode) {
   auto &values = Settings::values;
   values.layout_option = Settings::LayoutOption::CustomLayout;
-  const ViewRect top = viewWindowRect(width, height, {0.0F, 0.0F, kViewWidth, kViewHeight});
-  const ViewRect touch = viewWindowRect(width, height, mode.touch.value_or(ViewRect{}));
-  values.custom_top_x = static_cast<uint16_t>(std::max(top.x, 0.0F));
-  values.custom_top_y = static_cast<uint16_t>(std::max(top.y, 0.0F));
-  values.custom_top_width = static_cast<uint16_t>(top.w);
-  values.custom_top_height = static_cast<uint16_t>(top.h);
-  values.custom_bottom_x = static_cast<uint16_t>(std::max(touch.x, 0.0F));
-  values.custom_bottom_y = static_cast<uint16_t>(std::max(touch.y, 0.0F));
-  values.custom_bottom_width = static_cast<uint16_t>(touch.w);
-  values.custom_bottom_height = static_cast<uint16_t>(touch.h);
+  const ViewRect top = viewWindowRect(place, wholeView(place.view));
+  const ViewRect touch = viewWindowRect(place, mode.touch.value_or(ViewRect{}));
+  values.custom_top_x = wholePixel(top.x);
+  values.custom_top_y = wholePixel(top.y);
+  values.custom_top_width = wholePixel(top.w);
+  values.custom_top_height = wholePixel(top.h);
+  values.custom_bottom_x = wholePixel(touch.x);
+  values.custom_bottom_y = wholePixel(touch.y);
+  values.custom_bottom_width = wholePixel(touch.w);
+  values.custom_bottom_height = wholePixel(touch.h);
   // Touches land in the touch screen's rectangle; it is never seen.
   values.custom_second_layer_opacity = 0;
   values.custom_bottom_pieces.clear();
 }
 
-std::optional<TouchPoint> screenTouch(FrameSize window, const ScreenMode &mode, SDL_FPoint point) {
+std::optional<TouchPoint> screenTouch(const ViewPlace &place, const ScreenMode &mode,
+                                      SDL_FPoint point) {
   if (!mode.touch) {
     return std::nullopt;
   }
-  const Fit at = fit(window);
+  const Fit at = fit(place);
   const float ux = (point.x - at.left) / at.unit;
   const float uy = (point.y - at.top) / at.unit;
   const ViewRect &to = *mode.touch;
-  if (ux < 0.0F || ux >= kViewWidth || uy < to.y || uy >= to.y + to.h) {
+  const ViewRect view = wholeView(place.view);
+  if (ux < view.x || ux >= view.x + view.w || uy < to.y + view.y || uy >= to.y + to.h - view.y) {
     return std::nullopt;
   }
   const float tx = (ux - to.x) * static_cast<float>(Core::kScreenBottomWidth) / to.w;

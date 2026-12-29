@@ -25,6 +25,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <exception>
 #include <format>
 #include <stdexcept>
@@ -53,6 +54,16 @@ bool mapped(Core::System &system, const Kernel::Process &process, uint32_t addre
     }
   }
   return true;
+}
+
+// The top screen's picture alone, `scale` pixels to one of the top screen's.
+Layout::FramebufferLayout topLayout(const ViewSize &view, float scale) {
+  Layout::FramebufferLayout layout = Layout::SingleFrameLayout(
+      static_cast<uint32_t>(std::lround(view.width * scale)),
+      static_cast<uint32_t>(std::lround(view.height * scale)), false, false);
+  // The core fits a 5:3 picture into it; the view takes all of it.
+  layout.top_screen = {0, 0, layout.width, layout.height};
+  return layout;
 }
 
 } // namespace
@@ -188,10 +199,8 @@ void Emulator::runFrames(uint64_t count, Capture capture) {
     if (capture != Capture::None && window_.framesShown() + 1 == target) {
       const uint32_t scale = system_.GPU().Renderer().GetResolutionScaleFactor();
       const Layout::FramebufferLayout layout =
-          capture == Capture::Top
-              ? Layout::SingleFrameLayout(Core::kScreenTopWidth * scale,
-                                          Core::kScreenTopHeight * scale, false, false)
-              : Layout::FrameLayoutFromResolutionScale(scale);
+          capture == Capture::Top ? topLayout(window_.view(), static_cast<float>(scale))
+                                  : Layout::FrameLayoutFromResolutionScale(scale);
       captureRows_.assign(static_cast<size_t>(layout.width) * layout.height, 0);
       system_.GPU().Renderer().RequestScreenshot(
           captureRows_.data(),

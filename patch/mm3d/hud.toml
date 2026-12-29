@@ -783,7 +783,7 @@ device = "touch"
 outside = true
 when = [
   { at = ["gUiScreenContext", "UiScreenContext.activeScreen"], bytes = 4, except = ["gFileSelectUiScreen", "gOptionsUiScreen"] },
-  { at = ["PlayState.csCtx", "CutsceneContext.state"], through = "gPlayState", bytes = 1, least = 1, most = 255 },
+  { link = "skippable", bytes = 1, equals = 1 },
 ]
 frame = "ring"
 button = "start"

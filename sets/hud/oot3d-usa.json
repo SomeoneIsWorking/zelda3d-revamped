@@ -1,0 +1,19 @@
+{
+  "about": "The game's own menu textures (OoT3D USA) as our screens need them, boxes in each texture's pixels [x0, y0, x1, y1]. No button prompt is here: those are a sheet of ours (oot3d-prompts.json). label and row: new lettering, row with a letter to each equal part of the box in one size (the items' counts, whose blocky digits fill their cells with black; every language has the same digits sheet). ui: our own menu pieces (app/setup/imaging/menu_art.hpp). {language} in a path stands for each of languages: Henriko's pack has these in English and Spanish and not in French, so French is drawn on the English copy where the two textures' pixels are the same (stand_in) and from its own pixels enlarged where they differ (its words). menu_item_parts00: our inventory's rounded cell and its panel cut for nine-slicing, over the screen's own panel, which is off the screen (patch/oot3d/inventory_screen.cpp).",
+  "languages": ["01_US_ENGLISH", "07_US_SPANISH", "05_US_FRENCH"],
+  "stand_in": {"05_US_FRENCH": "01_US_ENGLISH"},
+  "menu/{language}/menu_item_parts00.ctxb": [
+    {"ui": "cell", "box": [0, 0, 44, 44]},
+    {"ui": "panel", "box": [44, 0, 80, 36]}
+  ],
+  "menu/01_US_ENGLISH/num_all00.ctxb": [
+    {"row": "0123456789", "style": "white", "box": [0, 0, 120, 12]},
+    {"label": "1/2", "style": "white", "box": [121, 0, 143, 12]},
+    {"row": "0123456789", "style": "green", "box": [0, 12, 120, 24]},
+    {"label": "1/2", "style": "green", "box": [121, 12, 143, 24]},
+    {"row": "0123456789", "style": "white", "box": [0, 24, 120, 38]},
+    {"label": "1/2", "style": "white", "box": [121, 24, 148, 38]},
+    {"row": "0123456789", "style": "green", "box": [0, 42, 120, 56]},
+    {"label": "1/2", "style": "green", "box": [121, 42, 148, 56]}
+  ]
+}

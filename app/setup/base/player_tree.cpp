@@ -23,7 +23,7 @@ bool hidden(const fs::path &name) {
 
 } // namespace
 
-std::vector<fs::path> playerTree(const fs::path &folder, const fs::path &except, Depth depth) {
+std::vector<fs::path> playerTree(const fs::path &folder, Depth depth, const fs::path &except) {
   if (isChosen(folder)) {
     std::vector<fs::path> files = chosenFiles(folder);
     std::erase_if(files, [&folder, depth](const fs::path &file) {

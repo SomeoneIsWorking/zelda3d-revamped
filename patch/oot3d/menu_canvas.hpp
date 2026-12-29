@@ -1,9 +1,9 @@
 // The single-screen menus' drawing (docs/plans/oot3d-single-screen.md): the shared menu atlas's
 // pieces, the game's item icons, its font's glyphs and its message prompt icons, each kind a pool
 // of layouts of the game's own (menu_layout.hpp) built with the pause screens and drawn in the
-// touch screen's pass, which the One Screen shows on the top screen. Calls are in the top screen's
-// pixels; what is drawn later goes over what is drawn earlier, a layout at a time, so a caller
-// draws its pieces of one kind together.
+// touch screen's pass, which goes over the top screen's picture (one_screen.cpp). Calls are in the
+// top screen's pixels; what is drawn later goes over what is drawn earlier, a layout at a time, so
+// a caller draws its pieces of one kind together.
 #pragma once
 
 #include "menu_atlas.hpp"
@@ -20,10 +20,9 @@ enum class Align : uint8_t { Left, Centre, Right };
 // The menus' text colours: dark ink, faded ink, the paper's own colour and gold.
 enum class Ink : uint8_t { Dark, Faded, Paper, Gold };
 
-// A button's glyph: a cell of the message text's prompt sheet (message/parts.ctxb, decomp
-// z3Dmessage.hpp MESSAGE_ICON_*), in its pixels. The texture pack draws each cell as the pad's
-// button, and while the keyboard is in use as the key the app binds there (sets/hud's table, its
-// "key"s), so a prompt drawn from it follows the device in use.
+// A button's glyph, named by its cell of the message text's prompt sheet (message/parts.ctxb,
+// decomp z3Dmessage.hpp MESSAGE_ICON_*), in its pixels, and drawn from ours (prompts.hpp): the
+// pad's button, the key the app binds there or what a finger presses, by the device in use.
 struct MenuIcon {
   int16_t u;
   int16_t v;
@@ -32,19 +31,25 @@ inline constexpr MenuIcon kIconA{kMessageIconButtonsX, kMessageIconButtonsY};
 inline constexpr MenuIcon kIconB{kMessageIconButtonsX + kMessageIconCell, kMessageIconButtonsY};
 inline constexpr MenuIcon kIconL{kMessageIconButtonsX + 4 * kMessageIconCell, kMessageIconButtonsY};
 inline constexpr MenuIcon kIconR{kMessageIconButtonsX + 5 * kMessageIconCell, kMessageIconButtonsY};
-// START, in a cell the game leaves empty (sets/hud's "name start"): the game's own START glyph
-// (224, 32) is keyed to play's item screen.
+// START, in a cell the game leaves empty (oot3d-prompts.json's "name start"): the game's own START
+// glyph (224, 32) is keyed to play's item screen.
 inline constexpr MenuIcon kIconStart{kMessageIconButtonsX + 5 * kMessageIconCell,
                                      5 * kMessageIconCell};
 // The circle pad's cell, the left stick on the pad and the movement keys on the keyboard.
 inline constexpr MenuIcon kIconStick{kMessageIconButtonsX, 0};
-// The single-screen menus' A, X, L and R, after the slots' labels (sets/hud's "pause" keys): the
+// The single-screen menus' A, X, L and R, after the slots' labels (its "pause" keys): the
 // pad's buttons, and the keys the app's pause menus table binds there (Space, X, Q and E), which
 // differ from the text's by-name keys.
 inline constexpr MenuIcon kIconMenuA{11 * kMessageIconCell, 6 * kMessageIconCell};
 inline constexpr MenuIcon kIconMenuX{12 * kMessageIconCell, 6 * kMessageIconCell};
 inline constexpr MenuIcon kIconMenuL{13 * kMessageIconCell, 6 * kMessageIconCell};
 inline constexpr MenuIcon kIconMenuR{14 * kMessageIconCell, 6 * kMessageIconCell};
+// The button on BACK. The game's art has a B there, a circle 12.4 pixels wide, with its middle this
+// far from the corner of BACK's word: ours is as large as covers it.
+inline constexpr MenuIcon kIconBack{6 * kMessageIconCell, 7 * kMessageIconCell};
+inline constexpr float kBackButton = 15.2F;
+inline constexpr float kBackButtonX = 26.5F;
+inline constexpr float kBackButtonY = 12.2F;
 // Item slot n's label: the row at y 96 holds one a slot, its pad button or its key.
 constexpr MenuIcon slotIcon(uint32_t slot) {
   return {static_cast<int16_t>(slot * kMessageIconCell), 6 * kMessageIconCell};
@@ -81,7 +86,7 @@ public:
   // Starts a frame of the menus at `alpha`.
   void begin(float alpha);
   // From here the frame is drawn for a projection that scales the touch screen by `placing` (the
-  // Map tab, top_touch_screen.cpp): each place is taken back by as much, so it shows where it is
+  // Map tab, one_screen.cpp): each place is taken back by as much, so it shows where it is
   // asked for. begin puts it back to none.
   void undoScale(const ScreenScale &placing) {
     placing_ = placing;

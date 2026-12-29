@@ -264,7 +264,7 @@ private:
   uint64_t flipFrame_ = 0;
   // The window as it was when the frame began: asking the system for it costs too much for each
   // button.
-  TouchPlaces::Screen screen_{0, 0};
+  TouchPlaces::Screen screen_{{{0, 0}, {}}};
   std::vector<Settings::OverlayQuad> quads_;
   Emulator::Observation frameObservation_;
 };

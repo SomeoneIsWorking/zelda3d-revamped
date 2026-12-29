@@ -11,8 +11,8 @@
 namespace z3d::setup {
 
 struct PlayerMods {
-  // The base mod's folder.
-  std::filesystem::path base;
+  // The base mod's folder; none for a set without one.
+  std::optional<std::filesystem::path> base;
   // The texture pack's; none when the player has none.
   std::optional<std::filesystem::path> textures;
 };

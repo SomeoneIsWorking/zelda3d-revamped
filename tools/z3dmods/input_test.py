@@ -141,6 +141,8 @@ class Session:
                 except (ProcessLookupError, FileNotFoundError, PermissionError):
                     continue
                 found = dict(item.decode().split("=", 1) for item in items if b"=" in item)
+                if "DISPLAY" not in found:  # Read as the process was being started.
+                    continue
                 self._app = int(entry.name)
                 return {**os.environ, "DISPLAY": found["DISPLAY"],
                         "GAMESCOPE_WAYLAND_DISPLAY": found["GAMESCOPE_WAYLAND_DISPLAY"]}
@@ -1053,8 +1055,8 @@ def _map_zoom_mm3d(session: Session, pad: Gamepad) -> None:
 
 
 SETUP_GAME = "mm3d"
-# The game whose base mod the downloads hold as an archive this setup opens (The One Screen's .tar.gz).
-ARCHIVE_GAME = "oot3d"
+# A game whose set stands on no mod.
+MODLESS_GAME = "oot3d"
 
 
 def _without_set(cfg: Config, user: Path, out: Path, name: str = SETUP_GAME) -> None:
@@ -1171,7 +1173,7 @@ def _view_hold(session: Session, pad: Gamepad) -> None:
     and stays the first-person key: Link does not crouch behind his shield (the game's R)."""
     _deku_tree(session)
     session.key_held("play", "first_person", True)
-    session.wait(0.5)
+    session.expect("mouse aim:", 5)
     session.shot("held")
     session.wait(1.5)
     session.shot("held-long")
@@ -1427,9 +1429,9 @@ def _wrong_dump(cfg: Config, out: Path) -> Config:
     return replace(cfg, roms={tid: wrong if tid == title_id else wrong.parent / rom.name for tid, rom in cfg.roms.items()})
 
 
-def _base_mod(cfg: Config, name: str = SETUP_GAME) -> Path:
-    """The folder of a game's base mod among the downloads."""
-    base = GameSet.named(cfg.repo, name).base
+def _base_mod(cfg: Config) -> Path:
+    """The folder of SETUP_GAME's base mod among the downloads."""
+    base = GameSet.named(cfg.repo, SETUP_GAME).base
     return next(p for p in cfg.mod_sources.rglob(base["code_patch"]) if p.is_file()).parent
 
 
@@ -1448,17 +1450,17 @@ def _different_mod(cfg: Config, out: Path) -> Config:
     return replace(cfg, mod_sources=out / "mods")
 
 
-def _without_archive_set(cfg: Config, user: Path, out: Path) -> None:
-    _without_set(cfg, user, out, ARCHIVE_GAME)
+def _without_modless_set(cfg: Config, user: Path, out: Path) -> None:
+    _without_set(cfg, user, out, MODLESS_GAME)
 
 
 def _archived_mod(cfg: Config, out: Path) -> Config:
-    """A mods folder as a player has it after downloading: ARCHIVE_GAME's base mod still the
+    """A mods folder as a player has it after downloading: SETUP_GAME's base mod still the
     archive its site gives, its texture pack unpacked. Both are links to the checkout's copies."""
-    game = GameSet.named(cfg.repo, ARCHIVE_GAME)
+    game = GameSet.named(cfg.repo, SETUP_GAME)
     mods = out / "mods"
     mods.mkdir(parents=True)
-    unpacked = _base_mod(cfg, ARCHIVE_GAME)
+    unpacked = _base_mod(cfg)
     download = next(p for p in cfg.mod_sources.iterdir() if unpacked.is_relative_to(p))
     (archive,) = (p for p in download.iterdir() if p.is_file() and p.name.endswith((".zip", ".tar", ".tar.gz", ".7z")))
     os.link(archive, mods / archive.name)
@@ -1469,12 +1471,32 @@ def _archived_mod(cfg: Config, out: Path) -> Config:
 
 def _setup_archive(session: Session, pad: Gamepad) -> None:
     """A base mod left as its downloaded archive: the setup unpacks it and the game boots on it."""
-    session.expect("picker: on Ocarina")
+    session.expect("picker: on")
     session.wait(2)
+    pad.stick(32767, 0, 0.3)
+    session.expect("picker: on Majora")
+    session.wait(1)
     session.shot("not-set-up")
     pad.button("a")
     session.expect("Unpacking", 60)
     session.expect("the set is in place", 1200)
+    session.expect("booting")
+    session.wait(40)
+    session.key("name", "start")
+    session.wait(12)
+    session.shot("booted")
+
+
+def _setup_modless(session: Session, pad: Gamepad) -> None:
+    """MODLESS_GAME set up from the player's dump alone, with an empty mods folder: no mod is
+    looked for or downloaded, and the game boots on its own files."""
+    session.expect("picker: on Ocarina")
+    session.wait(2)
+    session.shot("not-set-up")
+    pad.button("a")
+    session.expect("the set is in place", 1200)
+    if "Downloading" in (session.out / "gamescope.log").read_text(errors="replace"):
+        raise RuntimeError("the setup downloaded a mod")
     session.expect("booting")
     session.wait(30)
     session.key("name", "start")
@@ -2548,6 +2570,8 @@ def _interp_scenes(session: Session, pad: Gamepad, file_1: Callable[[Session], N
 # second is asked while the scene still changes and refused, then asked again once it is up.
 DEBUG_WARPS = {"oot3d": (("Towns", "Kakariko Village"), ("Overworld", "Lake Hylia")),
                "mm3d": (("Overworld", "Termina Field"), ("Towns", "West Clock Town"))}
+# A place whose arrival cutscene File 1 has not seen (OoT3D: eventChkInf's entrance flags).
+SKIP_WARPS = {"oot3d": ("Towns", "Zora's Domain"), "mm3d": ("Overworld", "Termina Field")}
 # The Time row's choice each Debug scenario sets: how many Rights from the first.
 DEBUG_TIMES = {"oot3d": 1, "mm3d": 2}
 # How long the arrival is filmed, in shots one after another.
@@ -2681,6 +2705,15 @@ def _debug(session: Session, pad: Gamepad, game: str, file_1: Callable[[Session]
         _debug_warp(session, second_area, second_place, False)
         session.expect(f"debug: warp to {second_place}", 5)
     session.expect("options: closed", 5)
+    if game == "oot3d":
+        # The place's grass says Link is there. An ask that finds the Time row's scene change just
+        # begun is dropped (patch/oot3d/debug_tools.cpp): it is made once more.
+        try:
+            session.expect(" tufts in ", 15)
+        except RuntimeError:
+            _debug_open(session, "warp")
+            _debug_warp(session, second_area, second_place, False)
+            session.expect(" tufts in ", 15)
     session.wait(10)
     session.shot("second-warp")
     saves.append(f"after {second_place}: {_debug_save_file(session, game)}")
@@ -3165,7 +3198,7 @@ def _touch_skip(session: Session, pad: Gamepad, game: str) -> None:
     its first frame until well into play: play goes on, and no save screen opens."""
     fingers = Fingers(session)
     _touch_file_1(session, fingers, game)
-    area, place = DEBUG_WARPS[game][0]
+    area, place = SKIP_WARPS[game]
     _debug_open(session, "warp")
     session.wait(0.4)
     _debug_warp(session, area, place, True)
@@ -3337,7 +3370,7 @@ DIRECT_GAME = {"touch-ocarina": "oot3d", "touch-ocarina-mm3d": "mm3d", "touch-ta
 # The direct scenarios that record every present into presents/ (app --record).
 # Scenarios that judge states by log lines and shots alone, not by how far the game ran in a time:
 # the app runs them as fast as it can.
-UNPACED = ("achievements", "achievements-mm3d", "report", "settings", "options", "options-oot3d", "options-kept", "menu-pad", "picker", "setup", "setup-archive",
+UNPACED = ("achievements", "achievements-mm3d", "report", "settings", "options", "options-oot3d", "options-kept", "menu-pad", "picker", "setup", "setup-archive", "setup-modless",
            "setup-different-mod", "setup-missing-mod", "setup-wrong-dump", "first-run", "hotswap",
            "oot3d", "mm3d", "pause-wide", "menus-keys", "menus-mm3d", "menus-old-mm3d",
            "notebook-mm3d")
@@ -3399,13 +3432,13 @@ PREPARE = {"gallery": _gallery_file, "touch-skip": _oot3d_slots_file, "touch-ski
            "options-kept": _options_kept_files,
            "setup": _without_set,
            "setup-wrong-dump": _without_set, "setup-missing-mod": _without_set, "setup-different-mod": _without_set,
-           "setup-archive": _without_archive_set}
+           "setup-archive": _without_set, "setup-modless": _without_modless_set}
 # Scenarios on the picker as `z3dmods play` starts it, on the test's own user folder.
 PICKER = {"options-kept": _options_kept, "touch-picker": _touch_picker, "achievements": _achievements, "menu-pad": _menu_pad, "stage": _stage, "held-pad": _held_pad, "setup": _setup, "setup-wrong-dump": _setup_refused, "setup-missing-mod": _setup_download,
-          "setup-different-mod": _setup_download, "setup-archive": _setup_archive}
+          "setup-different-mod": _setup_download, "setup-archive": _setup_archive, "setup-modless": _setup_modless}
 # The player's files a picker scenario runs on, when they are not the config's.
 FILES = {"setup-wrong-dump": _wrong_dump, "setup-missing-mod": _missing_mod, "setup-different-mod": _different_mod,
-         "setup-archive": _archived_mod}
+         "setup-archive": _archived_mod, "setup-modless": _missing_mod}
 # Scenarios on the package `z3dmods package` built, started with nothing known: by the folder's
 # launcher, and as the AppImage.
 PACKAGE = {"first-run": _first_run, "first-run-appimage": _first_run, "appimage-older-desktop": _older_desktop}

@@ -512,10 +512,12 @@ void PadInput::readHost() {
       }
     }
   } else {
-    // A game whose ocarina takes the pad's A and B the other way round gets the keys' that way, so
-    // that they mean what they do elsewhere: B puts the ocarina away, A is its highest note.
+    // A game whose ocarina, but not its song list (PadMode::Assign), takes the pad's A and B the
+    // other way round gets the keys' that way, so that they mean what they do elsewhere: B puts the
+    // ocarina away, A is its highest note.
     const auto given = [&](Button button) {
-      const bool swapped = ocarinaUp_ && game_ != nullptr && game_->ocarinaSwaps;
+      const bool swapped =
+          ocarinaUp_ && mode_ != PadMode::Assign && game_ != nullptr && game_->ocarinaSwaps;
       if (swapped && button == Settings::NativeButton::A) {
         return bit(Settings::NativeButton::B);
       }
@@ -826,8 +828,8 @@ void PadInput::listKeys(std::ostream &out) {
 // The 3DS buttons each game's mod set reads for a verb, in Verb's order: Action, Sword, Shield,
 // Target, FirstPerson, Pause, Map, ItemScreen, Ocarina.
 constexpr std::array<PadInput::GameVerbs, 2> PadInput::kGames{
-    // Ocarina of Time 3D, The One Screen (its source/input/shortcuts.h): the D-pad's Left is
-    // View, Up the item screen, Right the ocarina; Select the map.
+    // Ocarina of Time 3D, its patch (patch/oot3d/hud_buttons.cpp): the D-pad's Left is View, Up
+    // the item screen, Down the gear, Right the ocarina; Select the map.
     GameVerbs{"0004000000033500",
               {bit(Settings::NativeButton::A), bit(Settings::NativeButton::B),
                bit(Settings::NativeButton::R), bit(Settings::NativeButton::L),

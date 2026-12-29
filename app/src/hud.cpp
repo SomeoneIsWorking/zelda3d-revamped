@@ -507,10 +507,12 @@ void Hud::update() {
   zones_.clear();
   const auto [width, height] = window_.pixelSize();
   const HudLook look = options_.hudLook();
-  if (width != screen_.width || height != screen_.height || look.size != look_.size) {
+  const ViewPlace &before = screen_.view;
+  if (width != before.window.width || height != before.window.height ||
+      window_.view() != before.view || look.size != look_.size) {
     atlas().clear();
   }
-  screen_ = {width, height, window_.safeArea(), window_.point()};
+  screen_ = {{{width, height}, window_.view()}, window_.safeArea(), window_.point()};
   look_ = look;
   const View view = this->view();
   if (view != View::None) {
@@ -582,12 +584,13 @@ bool Hud::usable(const Element &element) const {
 ViewRect Hud::boxOf(const Element &element) const {
   ViewRect box;
   if (element.place) {
-    box = places_.box(*element.place,
-                      {screen_.width, screen_.height, screen_.safe, screen_.point * look_.size});
-  } else {
-    // A place the game draws at is as it is.
-    box = viewWindowRect(screen_.width, screen_.height,
+    box = places_.box(*element.place, {screen_.view, screen_.safe, screen_.point * look_.size});
+  } else if (element.byGame || element.assign) {
+    // The game's own screens lie in the view's middle; a place the game draws at is as it is.
+    box = viewWindowRect(screen_.view,
                          element.byGame ? element.rect : aboutCorner(element.rect, look_.size));
+  } else {
+    box = cornerWindowRect(screen_.view, screen_.safe, aboutCorner(element.rect, look_.size));
   }
   // Whole window pixels, so a sprite is drawn pixel for pixel.
   return {std::round(box.x), std::round(box.y), std::round(box.w), std::round(box.h)};
@@ -595,8 +598,8 @@ ViewRect Hud::boxOf(const Element &element) const {
 
 void Hud::layTouch(View view) {
   TouchControls &touch = window_.touch();
-  const auto wide = static_cast<float>(screen_.width);
-  const auto tall = static_cast<float>(screen_.height);
+  const auto wide = static_cast<float>(screen_.view.window.width);
+  const auto tall = static_cast<float>(screen_.view.window.height);
   if (kZonesChannel) {
     reportZones(wide, tall);
   }
@@ -719,7 +722,7 @@ void Hud::notice() {
   if (told.achievement == nullptr) {
     return;
   }
-  ViewRect box = viewWindowRect(screen_.width, screen_.height, kNotice);
+  ViewRect box = cornerWindowRect(screen_.view, screen_.safe, kNotice);
   box = {std::round(box.x), std::round(box.y), std::round(box.w), std::round(box.h)};
   const auto capital = [&box](float share) {
     return std::round(box.h * share);

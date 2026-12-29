@@ -3,7 +3,6 @@
 // water and setting changes; the orbit holds only while the game runs Link's follow camera (a
 // ledge's pull-up and the scene-directed Normal2 included), so Z-targeting, first person, talking, climbing, horses, cutscenes
 // and fixed or scripted settings hand control back.
-// It replaces The One Screen's orbit camera, whose hook hooks.s takes back.
 #include "../common/cstick.hpp"
 #include "../common/guest.hpp"
 #include "../common/mouse_look.hpp"

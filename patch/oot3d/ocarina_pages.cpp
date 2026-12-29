@@ -1,19 +1,23 @@
-// The ocarina's two pages on the top screen. The One Screen copies the game's page there; over it
-// go our buttons, cells of the slots' sheet (sets/hud, slot_places.hpp), so the texture pack draws
-// them from vector art and its keyboard image shows the keys: Quit and the song list's button on
-// the page that plays, Quit and Play on the song list. By touch they stand without a button's name.
+// The ocarina's two pages on the top screen. The game draws each in its place there
+// (ocarina_touch.hpp ocarinaPlace); what of a page has no use there is taken off as the screen is
+// built, and our buttons go beside it, from our prompts' sheet (prompts.hpp): Quit on the page
+// that plays, Quit and Play on the song list. By touch they stand without
+// a button's name. The page's own letters are ocarina_letters.cpp's.
 //
 // On the song list A, a press on Play and a second press on the song on show play that song: the
 // page turns to the one that takes notes, and the song player plays it there (song_player.hpp). B
-// puts the ocarina away. The One Screen gives the game the ocarina's A as B and its B as A
-// (its source/input/policy.h), and the game puts the ocarina away on B, so the list's buttons are
-// put right after it has.
+// puts the ocarina away, and on the page that plays, where the pad's B is a note as it is by its
+// place on a 3DS, A does.
 #include "ocarina_pages.hpp"
 
+#include "../common/cstick.hpp"
 #include "../common/guest.hpp"
 #include "game.hpp"
 #include "item_grid.hpp"
 #include "menu_layout.hpp"
+#include "menu_quads.hpp"
+#include "ocarina_letters.hpp"
+#include "prompts.hpp"
 #include "slot_column.hpp"
 #include "slot_link.hpp"
 #include "slot_places.hpp"
@@ -22,26 +26,25 @@
 
 namespace z3dmods::oot3d {
 
-// The One Screen's Ocarina_Draw and Tos_Before, from hooks.s.
-void topOcarinaGame();
-void bridgeInputGame(void *play);
+// The game's TopHud_Draw, from hooks.s.
+void topHudGame(void *state);
 
 namespace {
 
-// A cell of the slots' sheet, in its pixels.
+// A cell of our prompts' sheet by the prompt's name (prompts.hpp), and its size in the sheet's
+// pixels.
 struct Cell {
-  float corner[2];
+  int32_t name[2];
   float size[2];
 };
 inline constexpr float kCellSide = kSlotSheetCell;
 inline constexpr Cell kRing{{kSlotRingCell[0], kSlotRingCell[1]}, {kCellSide, kCellSide}};
-inline constexpr Cell kQuitWord{{16.0F, 112.0F}, {32.0F, 16.0F}};
-inline constexpr Cell kPlayWord{{48.0F, 112.0F}, {32.0F, 16.0F}};
+inline constexpr Cell kQuitWord{{16, 112}, {32.0F, 16.0F}};
+inline constexpr Cell kPlayWord{{48, 112}, {32.0F, 16.0F}};
 // What puts the ocarina away while its page takes notes, B being one.
-inline constexpr Cell kPlayingQuit{{80.0F, 112.0F}, {kCellSide, kCellSide}};
-inline constexpr Cell kCapA{{128.0F, 32.0F}, {kCellSide, kCellSide}};
-inline constexpr Cell kCapB{{144.0F, 32.0F}, {kCellSide, kCellSide}};
-inline constexpr Cell kCapSongs{{160.0F, 16.0F}, {kCellSide, kCellSide}};
+inline constexpr Cell kPlayingQuit{{80, 112}, {kCellSide, kCellSide}};
+inline constexpr Cell kCapA{{128, 32}, {kCellSide, kCellSide}};
+inline constexpr Cell kCapB{{144, 32}, {kCellSide, kCellSide}};
 
 // In the top screen's pixels: a button's ring, its word across it and its cap's side. A cap hangs
 // off its button's top left corner as a slot's label does.
@@ -55,15 +58,31 @@ struct Middle {
   float x;
   float y;
 };
-// The page that plays: under the ocarina's left end, where the page's own button is (its middle on
-// The One Screen's copy); and the top left corner of the song list's button.
+// The page that plays: under the ocarina's left end, where the page's own button was.
 inline constexpr Middle kPlayingQuitAt{299.0F, 88.0F};
-inline constexpr float kSongsButtonCorner[2] = {370.0F, 78.0F};
 // The song list: left of the song's name.
 inline constexpr Middle kListQuitAt{36.0F, 204.0F};
 inline constexpr Middle kListPlayAt{67.0F, 204.0F};
 // The middle of the page's button that puts the ocarina away, in the page's pixels.
 inline constexpr StylusPoint kPageAway{32, 234};
+
+// The page's tables, and the quads that change on the top screen: X's note and Y's change places,
+// as they lie on an Xbox pad, each with its rim, its light and its press; the page's bar and both
+// ways of its BACK go, which ours stand for.
+inline constexpr QuadTables kPageQuads{kOcarinaScreenQuadPositions, kOcarinaScreenQuadSizes};
+// The song list's staff, the batch's first quads: its panel's left end, stretched middle and right
+// end, each a cell's corner and size in the page's sheet. They are drawn half a texel in from the
+// cells' edges, for the art beside them showed as lines round the panel; the ends stop at the
+// texel the middle repeats.
+using SetUvsFn = void (*)(void *batch, const float *corner, const float *size, int32_t count,
+                          int32_t first);
+inline constexpr uint32_t kStaffParts = 3;
+inline constexpr float kStaffCells[kStaffParts][4] = {
+    {56.5F, 192.5F, 47.0F, 63.0F}, {103.5F, 192.5F, 0.0F, 63.0F}, {103.5F, 192.5F, 32.0F, 63.0F}};
+inline constexpr QuadRange kNoteX[] = {{73, 4}, {97, 2}, {105, 1}};
+inline constexpr QuadRange kNoteY[] = {{77, 4}, {99, 2}, {106, 1}};
+inline constexpr QuadRange kPageUnused[] = {{32, 3}, {48, 2}, {51, 7}, {86, 2}};
+inline constexpr float kNoteXToY[] = {-49.0F, 54.0F};
 
 // The song list's entries on its page, four to a row (OcarinaScreen_Update's own reading).
 inline constexpr uint32_t kEntriesLeft = 16;
@@ -98,7 +117,7 @@ class Buttons {
 public:
   void build(void *sheet) {
     layout_.create(kQuads);
-    layout_.sheet(sheet, kSlotSheetSize[0], kSlotSheetSize[1]);
+    usePromptSheet(layout_, sheet);
     built_ = true;
   }
 
@@ -106,7 +125,7 @@ public:
     if (!built_) {
       return;
     }
-    const bool touch = static_cast<HostDevice>(slotLink().device) == HostDevice::Touch;
+    const bool touch = deviceInUse() == HostDevice::Touch;
     if (list) {
       button(kFirst, kListQuitAt, kQuitWord, kCapB, touch);
       button(kSecond, kListPlayAt, kPlayWord, kCapA, touch);
@@ -114,7 +133,7 @@ public:
       button(kFirst, kPlayingQuitAt, kQuitWord, kPlayingQuit, touch);
       put(kSecond, kRing, kOff, kOff, kRingSide, kRingSide);
       put(kSecond + 1, kPlayWord, kOff, kOff, kWordWidth, kWordHeight);
-      cap(kSecond + 2, kCapSongs, kSongsButtonCorner[0], kSongsButtonCorner[1], touch);
+      put(kSecond + 2, kCapA, kOff, kOff, kCapSide, kCapSide);
     }
     layout_.fade(1.0F);
     layout_.draw();
@@ -129,7 +148,7 @@ private:
   static constexpr float kOff = 1000.0F;
 
   void put(uint32_t quad, const Cell &cell, float x, float y, float width, float height) const {
-    layout_.cell(quad, cell.corner, cell.size);
+    setPrompt(layout_, quad, cell.name[0], cell.name[1], cell.size[0], cell.size[1]);
     layout_.place(quad, x, y, width, height);
   }
 
@@ -170,8 +189,8 @@ public:
     const int32_t before = shown_;
     up_ = true;
     shown_ = guest::read<int32_t>(kOcarinaSongListShown);
-    const uint32_t held = asPressed(play, kPlayInputHeld);
-    const uint32_t pressed = asPressed(play, kPlayInputPressed);
+    const auto held = guest::read<uint32_t>(play, kPlayInputHeld);
+    const auto pressed = guest::read<uint32_t>(play, kPlayInputPressed);
     if (settled && songOnShow() >= 0 && ((pressed & kButtonA) != 0 || (press && onSong(before)))) {
       asked_ = true;
     }
@@ -193,17 +212,6 @@ public:
   }
 
 private:
-  // A field of the play input as the player pressed it, with the ocarina's A and B put right: the
-  // game's keeps B, which puts the ocarina away, and loses A.
-  static uint32_t asPressed(void *play, uint32_t field) {
-    const uint32_t given = guest::read<uint32_t>(play, field);
-    uint32_t real = given & ~static_cast<uint32_t>(kButtonA | kButtonB);
-    real |= (given & kButtonB) != 0 ? kButtonA : 0;
-    real |= (given & kButtonA) != 0 ? kButtonB : 0;
-    guest::write<uint32_t>(play, field, real & ~static_cast<uint32_t>(kButtonA));
-    return real;
-  }
-
   // Whether the stylus is on Play, or on the entry that was on show before it came down.
   static bool onSong(int32_t before) {
     const StylusPoint at = stylus();
@@ -222,13 +230,49 @@ private:
   bool turning_ = false;
 };
 
+// The page that plays: the pad's A and B change places in the play input, and ZR turns to the song
+// list. On both pages Start and Select put the ocarina away as well.
+class PlayPage {
+public:
+  void update(void *play) {
+    const bool zr = readZrHeld();
+    const bool press = zr && !zr_;
+    zr_ = zr;
+    const auto state = guest::read<int32_t>(kOcarinaScreenState);
+    turning_ = turning_ && state == kOcarinaScreenPlayTurn;
+    if (state == kOcarinaScreenPlay && press && guest::read<int32_t>(kOcarinaScreenCanTurn) == 1) {
+      turning_ = true;
+      guest::write<int32_t>(kOcarinaScreenState, kOcarinaScreenPlayTurn);
+    }
+    if (state == kOcarinaScreenClosed) {
+      return;
+    }
+    changePlayInput(play, [state](uint32_t pad) -> uint32_t {
+      if ((pad & (kButtonStart | kButtonSelect)) != 0) {
+        return kButtonB;
+      }
+      return state == kOcarinaScreenSongList ? pad & ~kButtonA : asNotes(pad);
+    });
+  }
+
+  bool turns() const {
+    return turning_;
+  }
+
+private:
+  bool zr_ = false;
+  bool turning_ = false;
+};
+
 constinit Buttons buttons;
 constinit SongList songList;
+constinit PlayPage playPage;
 
 } // namespace
 
-void buildOcarinaButtons(void *slotSheet) {
-  buttons.build(slotSheet);
+void buildOcarinaButtons(void *promptSheet) {
+  buttons.build(promptSheet);
+  buildOcarinaLetters(promptSheet);
 }
 
 bool songListButton(float topX, float topY, StylusPoint &page) {
@@ -258,14 +302,48 @@ int32_t songOnShow() {
   return ((learned >> (kQuestSongMinuet + song)) & 1U) != 0 ? static_cast<int32_t>(song) : -1;
 }
 
-bool songListTurns() {
-  return songList.turns();
+bool ocarinaPageTurns() {
+  return songList.turns() || playPage.turns();
 }
 
-// The One Screen's Ocarina_Draw, overridden: its copy of the ocarina's screen on the top screen, in
-// that screen's pixels, and over it our buttons and on the song list the slots' column.
-void drawTopOcarina() {
-  topOcarinaGame();
+uint32_t asNotes(uint32_t pad) {
+  constexpr auto kBoth = static_cast<uint32_t>(kButtonA | kButtonB);
+  uint32_t notes = pad & ~kBoth;
+  notes |= (pad & kButtonB) != 0 ? kButtonA : 0;
+  notes |= (pad & kButtonA) != 0 ? kButtonB : 0;
+  return notes;
+}
+
+void updateOcarinaPages(void *play) {
+  songList.update(play);
+  playPage.update(play);
+}
+
+// After OcarinaScreen_Init (hooks.s ocarina_init), once a play state.
+void initOcarinaQuads() {
+  const auto batch = guest::read<uintptr_t>(kOcarinaScreenQuads);
+  for (const QuadRange &quads : kNoteX) {
+    shiftQuads(batch, kPageQuads, quads, kNoteXToY[0], kNoteXToY[1]);
+  }
+  for (const QuadRange &quads : kNoteY) {
+    shiftQuads(batch, kPageQuads, quads, -kNoteXToY[0], -kNoteXToY[1]);
+  }
+  for (const QuadRange &quads : kPageUnused) {
+    shiftQuads(batch, kPageQuads, quads, kOffScreen);
+  }
+  for (uint32_t part = 0; part < kStaffParts; ++part) {
+    guest::function<SetUvsFn>(kQuadBatchSetUvs)(reinterpret_cast<void *>(batch), kStaffCells[part],
+                                                kStaffCells[part] + 2, 1,
+                                                static_cast<int32_t>(part));
+  }
+  hideOcarinaLetters(batch);
+}
+
+// TopHud_Draw, overridden: the game's without its A button's ring, and the ocarina's buttons, on
+// the song list with the slots' column.
+void drawTopHud(void *state) {
+  guest::write<uint8_t>(kTopHud + kTopHudDrawNode78, 0);
+  topHudGame(state);
   switch (guest::read<int32_t>(kOcarinaScreenState)) {
   case kOcarinaScreenSongList:
     drawSongListSlots();
@@ -276,14 +354,6 @@ void drawTopOcarina() {
     break;
   default:
     break;
-  }
-}
-
-// The One Screen's Tos_Before, overridden: the pad's buttons given to the game, then the list's.
-void bridgeInput(void *play) {
-  bridgeInputGame(play);
-  if (play != nullptr) {
-    songList.update(play);
   }
 }
 

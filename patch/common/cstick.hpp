@@ -1,6 +1,6 @@
-// The New 3DS C-stick, read from the ir:rst service's shared memory (3dbrew IR_RST layout).
-// ir:rst takes two clients at once, and a base mod may be one (The One Screen reads ZL and ZR from
-// it), so a patch is one client: readCStick is the only way to the stick.
+// The New 3DS C-stick and its ZL and ZR, read from the ir:rst service's shared memory (3dbrew IR_RST layout).
+// ir:rst takes two clients at once, and a base mod may be one, so a patch is one client: this file
+// is the only way to them.
 #pragma once
 
 #include "ctr.hpp"
@@ -20,35 +20,50 @@ class CStick {
 public:
   // Opens ir:rst on first use; false while the service cannot be reached.
   bool read(StickPosition *out) {
-    if (state_ == State::Closed) {
-      state_ = open() ? State::Open : State::Failed;
-    }
-    if (state_ != State::Open) {
+    const volatile uint32_t *entry = latest();
+    if (entry == nullptr) {
       return false;
     }
-    const auto *memory = reinterpret_cast<const volatile uint32_t *>(memory_);
-    const uint32_t index = memory[kLatestIndex] & (kEntries - 1);
-    const auto *entry = reinterpret_cast<const volatile int16_t *>(memory + kEntriesStart + index * kEntryWords);
-    out->x = entry[kStickHalfword];
-    out->y = entry[kStickHalfword + 1];
+    const auto *halves = reinterpret_cast<const volatile int16_t *>(entry);
+    out->x = halves[kStickHalfword];
+    out->y = halves[kStickHalfword + 1];
     return true;
+  }
+
+  bool zrHeld() {
+    const volatile uint32_t *entry = latest();
+    return entry != nullptr && (entry[0] & kZr) != 0;
   }
 
 private:
   enum class State : uint8_t { Closed, Open, Failed };
 
   // Header: two tick words, then the index of the newest of 8 entries at word 4; entries of four
-  // words from word 6, the C-stick's x and y in the fourth.
+  // words from word 6: the buttons held in the first, the C-stick's x and y in the fourth.
   static constexpr uint32_t kLatestIndex = 4;
   static constexpr uint32_t kEntries = 8;
   static constexpr uint32_t kEntriesStart = 6;
   static constexpr uint32_t kEntryWords = 4;
   static constexpr uint32_t kStickHalfword = 6;
+  static constexpr uint32_t kZr = 1U << 15;
   static constexpr uint32_t kSize = 0x98;
   // Where a title's own mappings go.
   static constexpr uint32_t kMapStart = 0x10000000;
   static constexpr uint32_t kMapEnd = 0x14000000;
   static constexpr uint32_t kUpdatePeriodMs = 10;
+
+  // The newest entry; null while the service cannot be reached.
+  const volatile uint32_t *latest() {
+    if (state_ == State::Closed) {
+      state_ = open() ? State::Open : State::Failed;
+    }
+    if (state_ != State::Open) {
+      return nullptr;
+    }
+    const auto *memory = reinterpret_cast<const volatile uint32_t *>(memory_);
+    const uint32_t index = memory[kLatestIndex] & (kEntries - 1);
+    return memory + kEntriesStart + index * kEntryWords;
+  }
 
   bool open() {
     ctr::ServiceManager srv;
@@ -88,6 +103,11 @@ inline constinit CStick cStick;
 // The stick's place now; false, with `out` as it was, while ir:rst cannot be reached.
 inline bool readCStick(StickPosition *out) {
   return detail::cStick.read(out);
+}
+
+// Whether ZR is held.
+inline bool readZrHeld() {
+  return detail::cStick.zrHeld();
 }
 
 } // namespace z3dmods

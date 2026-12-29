@@ -45,17 +45,18 @@ CodeLayer codeLayer(const Kit &kit, const GameSet &set, Bytes code, Bytes exhead
   const auto header = ctr::Exheader::parse(exheader);
   const uint32_t dataEnd = header.data.address + header.data.pages * kPage;
   const uint32_t payload = dataEnd + pages(header.bssSize);
-  if (payload != set.payload || payload != json::integer(json::at(hooks, "payload"))) {
+  const auto builtFor = json::integer(json::at(hooks, "payload"));
+  if (payload != set.payload || payload != builtFor) {
     throw std::runtime_error(std::format(
-        "the base mod leaves 0x{:X} for our patch, the set says 0x{:X}", payload, set.payload));
+        "the code leaves 0x{:X} for our patch, the set says 0x{:X} and the patch 0x{:X}", payload,
+        set.payload, builtFor));
   }
   for (const auto &[offset, original] : json::object(json::at(hooks, "expected"))) {
     const Bytes replaced = fromHex(json::string(original));
     const size_t at = std::stoul(offset);
     if (!std::ranges::equal(slice(code, at, replaced.size()), replaced)) {
-      throw std::runtime_error(
-          std::format("0x{:08X} in the base mod's code is not the instruction our hook replaces",
-                      at + kCodeBase));
+      throw std::runtime_error(std::format(
+          "0x{:08X} in the code is not the instruction our hook replaces", at + kCodeBase));
     }
   }
   const auto payloadEnd = static_cast<uint32_t>(json::integer(json::at(hooks, "payload_end")));

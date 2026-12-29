@@ -2,9 +2,8 @@
 // ocarina's song list. Its layouts are of the game's own kind, built after the item screen's: the
 // item screen's column of stone at the top screen's right edge and, for each slot, the play HUD's
 // ring (or the D-pad's arm) with the slot's item, its count and its label, at hud.toml's place for
-// the slot on the device in use (slot_places.hpp). The ring and the labels are cells of the message
-// text's prompt sheet, loaded again here, which the texture pack draws (sets/hud) and whose
-// keyboard image it swaps in while the keyboard is in use. On the item screen the column replaces
+// the slot on the device in use (slot_places.hpp). The ring and the labels are of our own prompt
+// sheet (prompts.hpp). On the item screen the column replaces
 // the game's own and its four buttons, whose quads go off the screen (pause_screens.cpp) with the
 // items on them, their counts and their letters; the cursor stays on the grid (item_grid.cpp).
 // Decomp docs/pause.md.
@@ -16,7 +15,7 @@
 #include "item_menu_nodes.hpp"
 #include "menu_layout.hpp"
 #include "ocarina_pages.hpp"
-#include "romfs_file.hpp"
+#include "prompts.hpp"
 #include "slot_link.hpp"
 #include "slot_places.hpp"
 #include "symbols.hpp"
@@ -94,28 +93,16 @@ public:
         {sizes[2 * kItemMenuQuadColumn] - kColumnInset, sizes[2 * kItemMenuQuadColumn + 1]});
     columnWidth_ = static_cast<int32_t>(sizes[2 * kItemMenuQuadColumn]);
     columnHeight_ = static_cast<int32_t>(sizes[2 * kItemMenuQuadColumn + 1]);
-    // Each ring is the ring's cell; the labels are slot n's cell, then each lone label's.
-    void *slotSheet = loadRomTexture(kSlotSheet);
-    rings_.sheet(slotSheet, kSlotSheetSize[0], kSlotSheetSize[1]);
-    labels_.sheet(slotSheet, kSlotSheetSize[0], kSlotSheetSize[1]);
-    buildOcarinaButtons(slotSheet);
-    const float cell[2] = {kSlotSheetCell, kSlotSheetCell};
+    void *prompts = promptSheet();
+    usePromptSheet(rings_, prompts);
+    usePromptSheet(labels_, prompts);
+    buildOcarinaButtons(prompts);
     for (uint32_t slot = 0; slot < kSlotCount; ++slot) {
-      rings_.cell(kPlates + slot, {kSlotRingCell[0], kSlotRingCell[1]}, cell);
-      labels_.cell(slot,
-                   {static_cast<float>(kSlotLabelRow[0] + slot * kSlotSheetCell),
-                    static_cast<float>(kSlotLabelRow[1])},
-                   cell);
+      setPrompt(rings_, kPlates + slot, kSlotRingCell[0], kSlotRingCell[1]);
     }
     for (uint32_t plate = 0; plate < kPlates; ++plate) {
       const SlotPlate &each = kSlotPlates[plate];
-      const float side[2] = {static_cast<float>(each.cell), static_cast<float>(each.cell)};
-      rings_.cell(plate, {static_cast<float>(each.u), static_cast<float>(each.v)}, side);
-    }
-    for (uint32_t lone = 0; lone < kLoneLabels; ++lone) {
-      labels_.cell(
-          kSlotCount + lone,
-          {static_cast<float>(kSlotLabels[lone].u), static_cast<float>(kSlotLabels[lone].v)}, cell);
+      setPrompt(rings_, plate, each.u, each.v, each.cell, each.cell);
     }
   }
 
@@ -123,7 +110,7 @@ public:
   // `left` is the top screen's left edge in that screen's pixels.
   void update(float alpha, float left) {
     const volatile SlotLink &link = slotLink();
-    const auto device = static_cast<HostDevice>(link.device);
+    const HostDevice device = deviceInUse();
     const auto offset = static_cast<int32_t>(left);
     column_.place(0, static_cast<int32_t>(left + kTopWidth) - columnWidth_, 0, columnWidth_,
                   columnHeight_);
@@ -152,11 +139,14 @@ public:
                         static_cast<float>(y + inset + icon), static_cast<float>(icon));
       const bool labelled = place != nullptr && place->labelled;
       const int32_t label = share(size, kLabelPercent);
+      setPrompt(labels_, node, kSlotLabelRow[0] + static_cast<int32_t>(node) * kSlotSheetCell,
+                kSlotLabelRow[1]);
       labels_.place(node, labelled ? x - label / 4 : static_cast<int32_t>(kOffScreen),
                     y - label / 4, label, label);
     }
     for (uint32_t lone = 0; lone < kLoneLabels; ++lone) {
       const SlotLabel &label = kSlotLabels[lone];
+      setPrompt(labels_, kSlotCount + lone, label.u, label.v);
       labels_.place(kSlotCount + lone,
                     label.device == device ? label.x + offset : static_cast<int32_t>(kOffScreen),
                     label.y, label.size, label.size);
@@ -241,8 +231,7 @@ void drawSongListSlots() {
   slotColumn.draw();
 }
 
-// The One Screen's song list transform (hooks.s base_song_list_width): the list centres in the
-// space left of the column rather than on the whole top screen.
+// The song list centres in the space left of the column (ocarina_touch.cpp).
 float songListWidth() {
   return slotColumn.spaceLeft();
 }

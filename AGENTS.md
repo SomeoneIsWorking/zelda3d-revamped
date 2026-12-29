@@ -9,7 +9,7 @@ Ocarina of Time 3D (USA, 0004000000033500) and Majora's Mask 3D (USA, 0004000000
 - Plans: [docs/plans/](docs/plans/).
 
 ## Layout
-- `sets/<game>.json`: a game's mod set (base mod, textures, global Azahar settings): each third-party
+- `sets/<game>.json`: a game's mod set (its base mod where it has one, textures, global Azahar settings): each third-party
   source by name, where to get it and its SHA-256, never a path.
 - `tools/z3dmods/`: the maintainer CLI (`uv run --frozen z3dmods ...`).
 - `env-assets/local.json` (gitignored): ROM paths per title ID. `env-assets/downloads/<mod>/`: each

@@ -1,7 +1,7 @@
 // The single-screen menus' canvas: layouts of the game's own kind in four pools, the menu atlas's
 // pieces (tools/z3dmods/menu_atlas.py, shared with MM3D's menus), the game's item icons, the
 // glyphs of the game's text font from a white copy of its static glyph texture
-// (app/setup/imaging/text.hpp, menu_sheet) and the message text's prompt icons from its own sheet.
+// (app/setup/imaging/text.hpp, menu_sheet) and the button prompts from our own sheet (prompts.hpp).
 // The text is the game's message file's (patch/oot3d/menu_text.toml adds ours), laid out with the
 // font's own advances (font_atlas.hpp). Decomp docs/pause.md and docs/message.md.
 #include "menu_canvas.hpp"
@@ -9,6 +9,7 @@
 #include "../common/guest.hpp"
 #include "font_atlas.hpp"
 #include "game.hpp"
+#include "prompts.hpp"
 #include "romfs_file.hpp"
 #include "symbols.hpp"
 
@@ -25,9 +26,6 @@ inline constexpr char kFontSheet[] = "rom:/menu/z3d_font.ctxb";
 inline constexpr float kFontSheetSide = 256.0F;
 inline constexpr float kGlyphCell = 16.0F;
 inline constexpr uint32_t kGlyphColumns = 16;
-// The message text's prompt icons' sheet (decomp z3Dmessage.hpp MESSAGE_ICON_*).
-inline constexpr char kIconSheet[] = "rom:/message/parts.ctxb";
-inline constexpr float kIconSheetSize[2] = {256.0F, 128.0F};
 // A message's codes: a prefix, the code, its argument bytes (app/setup/formats/qm.hpp, from the
 // game's table at 0x4D6708); a line break, the end and a prompt icon.
 inline constexpr uint8_t kPrefix = 0x7F;
@@ -171,7 +169,7 @@ bool MenuCanvas::ready() {
 void MenuCanvas::build() {
   void *atlas = makeTexture(kMenuAtlasCtxb);
   void *font = loadRomTexture(kFontSheet);
-  void *icons = loadRomTexture(kIconSheet);
+  void *icons = promptSheet();
   size_t next = 0;
   for (const Pool &pool : kPools) {
     for (size_t i = 0; i < pool.layouts && next < kLayouts; ++i, ++next) {
@@ -187,7 +185,7 @@ void MenuCanvas::build() {
       } else if (pool.kind == Kind::Glyphs) {
         layout.sheet(font, kFontSheetSide, kFontSheetSide);
       } else if (pool.kind == Kind::Icons) {
-        layout.sheet(icons, kIconSheetSize[0], kIconSheetSize[1]);
+        usePromptSheet(layout, icons);
       }
     }
   }
@@ -274,7 +272,11 @@ void MenuCanvas::cell(Kind kind, float u, float v, float cellSide, float x, floa
     return;
   }
   const MenuLayout &at = layouts_[layout];
-  at.cell(quad, {u, v}, {cellSide, cellSide});
+  if (kind == Kind::Icons) {
+    setPrompt(at, quad, static_cast<int32_t>(u), static_cast<int32_t>(v));
+  } else {
+    at.cell(quad, {u, v}, {cellSide, cellSide});
+  }
   at.place(quad, atX(x - kWideMargin), atY(y), size / placing_.across, size / placing_.down);
   const Rgb &rgb = kind == Kind::Glyphs ? kInks[static_cast<size_t>(ink)] : kWhite;
   at.tint(quad, rgb.red, rgb.green, rgb.blue);

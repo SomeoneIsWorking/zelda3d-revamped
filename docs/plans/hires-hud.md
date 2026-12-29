@@ -47,7 +47,7 @@ The rest are scene textures the pack leaves alone (water, sky, glows).
 - The One Screen edits nine vanilla CTXB menu textures; each edited copy hashes differently, so
   the pack stopped covering it. `z3dmods install oot3d` (`"hud"` in `sets/oot3d.json`) builds a
   replacement for each from the pack's vanilla copy with the edits in
-  `sets/hud/the-one-screen-891b60e.json` redone at the pack's scale (16x, 8x for name entry), and
+  `sets/hud/oot3d-usa.json` redone at the pack's scale (16x, 8x for name entry), and
   installs them under `load/textures/<title>/z3dmods-hud/`, named after The One Screen's textures.
   Re-lettered words and buttons keep the pack's vanilla lettering; moved art (swapped X/Y, the
   circled B) is copied from the pack; new labels (LB, RB, LT, RT, ITEMS, GEAR, digits, Navi, which

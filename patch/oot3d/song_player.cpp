@@ -3,10 +3,14 @@
 #include "../common/guest.hpp"
 #include "../common/heard_songs.hpp"
 #include "../common/song_sequence.hpp"
-#include "ocarina_touch.hpp"
+#include "ocarina_pages.hpp"
 #include "symbols.hpp"
 
 namespace z3dmods::oot3d {
+
+// The game's OcarinaScreen_IsNoteTouched, from hooks.s.
+int32_t noteTouchedGame();
+
 namespace {
 
 // gOcarinaSongButtons' row of each song: the warp songs are in quest order, the rest are not.
@@ -41,8 +45,9 @@ void playSong(uint8_t song) {
   }
 }
 
-// Called by PadMgr_RequestPadData where it has the pad word its note mapping reads (hooks.s): the
-// song's next notes, and the note a finger holds.
+namespace {
+
+// The song's next notes.
 uint32_t nextSongNotes() {
   const bool ready = guest::read<int32_t>(kOcarinaScreenState) == kOcarinaScreenPlay &&
                      guest::read<uint8_t>(kAudioOcarinaInputEnabled) == 1;
@@ -51,7 +56,29 @@ uint32_t nextSongNotes() {
                  .rowSize = kOcarinaSongButtonsSize,
                  .learned = ready ? learnedRows() : 0,
                  .grave = 0});
-  return sequence.next(ready, kNoteButtons) | touchedNote();
+  return sequence.next(ready, kNoteButtons);
+}
+
+} // namespace
+
+// OcarinaScreen_IsNoteTouched, overridden: PadMgr_RequestPadData asks before it takes the screen's
+// note in place of the pad's word, always so here, and again to let the stick bend the note.
+int32_t isNoteTouched() {
+  const auto caller = reinterpret_cast<uintptr_t>(__builtin_return_address(0));
+  if (caller == kPadMgrRequestPadData + kPadMgrNoteTouchedCall + 4) {
+    return 1;
+  }
+  return noteTouchedGame();
+}
+
+// OcarinaScreen_GetNote, overridden: the notes the pad holds, the one a finger is on, and the song
+// that plays itself.
+uint32_t ocarinaNotes() {
+  uint32_t notes = asNotes(guest::read<uint32_t>(kPadMgr + kPadMgrHeld));
+  if (guest::read<int32_t>(kOcarinaScreenNoteTouched) != 0) {
+    notes |= guest::read<uint32_t>(kOcarinaScreenNote);
+  }
+  return notes | nextSongNotes();
 }
 
 } // namespace z3dmods::oot3d

@@ -77,6 +77,32 @@ file select) onto the top screen in the game's own code, in the same `code.ips` 
 Project Restoration's v1.0-layout `code.bin`, built from mm3d-decomp and PR's source (GPL, evidence
 only). It does not fork Azahar.
 
+## The game's own code as the base (1.1, no mod under ours)
+Built and run in a scratch checkout 2026-12-25; not switched on yet. The set then has no `base`, its
+payload starts at 0x7CF000 (0x8F7000 before), and every name is placed by decomp/mm3d
+`symbols/usa_rev1.csv` (its `docs/usa_rev1.md` has the proof). All 68 hooks find their word in the
+player's code, each a branch at a function's first instruction: the two that were inside functions,
+`screen_update` and `flower_camera`, are overrides of `UiScreenContext_StepChange` and
+`Camera_ChangeMode` now. Nothing is taken from Project Restoration's source: the features are written
+from the game's code and behaviour. All of them are kept; the list with the state of each is in
+[mm3d-qol.md](mm3d-qol.md), "The features the base mod brought".
+
+What the pad did through that mod is `patch/mm3d/pad_commands.cpp` now, overriding `PadReader_Read`,
+`Pad_SelectAsStart`, `MainScreen_Update` and `MainScreen_OnButton`. Seen on 1.1 (`a1`, `c1`, `g1`): the
+HUD, all menu pages, the ocarina and the notebook, each opened by its buttons.
+
+The bosses (1.1; the table's id, init, destroy, update, draw). This game's actor ids leave out the
+ones the N64 game does not use, so they are not the N64 game's:
+
+| Actor | Id | Functions |
+|---|---|---|
+| Boss_01 Odolwa | 0xCB | 0x348FF4, 0x349D28, 0x2901DC, 0x28FDD8 |
+| Boss_02 Twinmold | 0xCC | 0x34A4D0, 0x34AEB0, 0x291AF4, 0x291044 |
+| Boss_03 Gyorg | 0xCD | 0x34B978, 0x34C070, 0x2921FC, 0x291E7C |
+| Boss_Hakugin Goht | 0x16E | 0x44EFC8, 0x44FA9C, 0x497694, 0x496620 |
+
+Left before the switch: the table's rows not seen; the app's window and Android on this code.
+
 ## OoT3D (fallback only)
 If The One Screen cannot be used, the same approach for OoT3D, built on zeldaret/oot3d (CC0), with
 the OoT3D Randomizer's loader as evidence only (no licence for its own code), in the same `code.ips` as the skip and Quick Text.

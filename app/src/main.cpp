@@ -38,6 +38,7 @@
 #include "restart.hpp"
 #include "saves_copy.hpp"
 #include "game_screens.hpp"
+#include "screen_view.hpp"
 #include "set_install.hpp"
 #include "slot_link.hpp"
 #include "term_signal.hpp"
@@ -145,6 +146,7 @@ void play(const AppConfig &config, GameWindow &window, PadInput &pad, Emulator &
   }
   while (!window.closeRequested()) {
     const GameScreens screens(window, emulator, manifest);
+    const ScreenView view(window, emulator, options, mods, manifest);
     SlotLink link(emulator, pad, manifest);
     const Hud hud(window, emulator, pad, {link, screens, achievements}, options,
                   {config.assets, manifest});
@@ -220,13 +222,14 @@ int direct(const AppConfig &config, const GameSetup &game, PadInput &pad) {
     return 0;
   }
   const GameScreens screens(window, emulator, config.userDir / game.options);
+  ModSwap mods(emulator, (config.userDir / game.options).parent_path(), options.blockAddress());
+  const ScreenView view(window, emulator, options, mods, config.userDir / game.options);
   SlotLink link(emulator, pad, config.userDir / game.options);
   DebugTools debug(emulator,
                    {.manifest = config.userDir / game.options, .state = debugState(config, game)});
   const Achievements achievements(emulator, debug, book, config.userDir / game.options);
   const Hud hud(window, emulator, pad, {link, screens, achievements}, options,
                 {config.assets, config.userDir / game.options});
-  ModSwap mods(emulator, (config.userDir / game.options).parent_path(), options.blockAddress());
   MouseAim aim(window, emulator, pad, link, config.userDir / game.options);
   FrameInterpolation interpolation(emulator, config.userDir / game.options);
   const LawnHost lawn(emulator, config.userDir / game.options);

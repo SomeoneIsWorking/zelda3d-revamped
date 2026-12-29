@@ -27,7 +27,7 @@ using lucent::text::utf8;
 std::vector<fs::path> filesIn(const Places &places) {
   std::vector<fs::path> found;
   for (const fs::path &folder : places.folders) {
-    const std::vector<fs::path> files = playerTree(folder, places.except);
+    const std::vector<fs::path> files = playerTree(folder, Depth::Whole, places.except);
     found.insert(found.end(), files.begin(), files.end());
   }
   return found;
@@ -127,7 +127,7 @@ std::string digest(const fs::path &path) {
 void unpack(const Places &places, const fs::path &into,
             const std::function<bool(const fs::path &file)> &wanted, const Say &say) {
   for (const fs::path &folder : places.folders) {
-    for (const fs::path &archive : playerTree(folder, places.except)) {
+    for (const fs::path &archive : playerTree(folder, Depth::Whole, places.except)) {
       const auto stem = archiveStem(utf8(archive.filename()));
       if (!stem) {
         continue;

@@ -349,15 +349,12 @@ rect = [352, 38, 22, 22]
 # ring with the slot's item and count, on the item screen's column of stone, which the patch draws
 # in place of the game's and its four buttons; `ring = false` leaves the ring out, for a slot on a
 # `[[slot_plate]]`, a piece of the sheet under the slots (`cell` its place and side); unless
-# `bare`, its label hangs off its top left corner. The ring and the labels are cells of `[slot_sheet]`'s sheet (`size` in its pixels): the
-# `ring`, and slot n's label at `labels` plus n cells across, whose keyboard image shows the
-# slot's key (sets/hud). A `[[slot_label]]` stands alone. The pad's keep 6 pixels inside the column
+# `bare`, its label hangs off its top left corner. The ring and the labels are prompts of our sheet (sets/hud/oot3d-prompts.json),
+# named by their `cells` there: the `ring`, and slot n's label at `labels` plus n cells across. A `[[slot_label]]` stands alone. The pad's keep 6 pixels inside the column
 # (x 336 to 400) and centre on its middle, x 368; their three groups and the keyboard's column
 # spread down the column's height with even gaps.
 
 [slot_sheet]
-sheet = "rom:/message/parts.ctxb"
-size = [256, 128]
 cell = 16
 labels = [0, 96]
 ring = [0, 112]
@@ -775,7 +772,7 @@ outside = true
 when = [
   { at = ["gSaveContext", "SaveContext.gameMode"], bytes = 4, equals = 0 },
   { at = ["gHud", "Hud.state"], bytes = 4, equals = "HUD_STATE_GAMEPLAY" },
-  { at = ["PlayState.csCtx", "CutsceneContext.state"], through = "gPlayState", bytes = 1, least = 1, most = 255 },
+  { link = "skippable", bytes = 1, equals = 1 },
 ]
 frame = "ring"
 button = "start"

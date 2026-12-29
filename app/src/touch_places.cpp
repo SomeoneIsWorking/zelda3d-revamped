@@ -38,7 +38,7 @@ TouchPlace parseTouchPlace(const lucent::json::Value &value, const std::string &
 
 ViewRect TouchPlaces::box(const TouchPlace &place, const Screen &screen) const {
   const float bottom = screen.safe.y + screen.safe.h;
-  const float view = viewWindowRect(screen.width, screen.height, {0.0F, place.row, 0.0F, 0.0F}).y;
+  const float view = cornerWindowRect(screen.view, screen.safe, {0.0F, place.row, 0.0F, 0.0F}).y;
   const float row = place.row <= 0.0F          ? screen.safe.y
                     : place.row >= kViewHeight ? bottom
                                                : std::clamp(view, screen.safe.y, bottom);

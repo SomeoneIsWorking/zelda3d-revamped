@@ -55,7 +55,7 @@
     mov r2, #0x600000
 .section .expect.model_heap_make, "", %progbits
     .word 0xE3A02605 @ mov r2, #0x500000
-@ The fade primitive (FUN_003339e8) overridden: two fills of the whole screen (top_touch_screen.cpp).
+@ The fade primitive (FUN_003339e8) overridden: two fills of the whole screen (one_screen.cpp).
 .section .patch.fade_primitive, "ax", %progbits
     b _ZN7z3dmods5oot3d13fadePrimitiveEPvjPKfj
 .section .expect.fade_primitive, "", %progbits
@@ -70,41 +70,7 @@
 .section .patch.load_game_return, "ax", %progbits
     b load_game_return
 .section .expect.load_game_return, "", %progbits
-    .word 0xE8BD8070 @ pop {r4, r5, r6, pc}
-@ The One Screen's tos_after overridden, Gameplay_Update's tail branch to Gameplay_Draw: the retail
-@ draw, without its orbit camera.
-.section .patch.base_camera, "ax", %progbits
-    b kGameplayDraw
-.section .expect.base_camera, "", %progbits
-    .word 0xE92D5FFF @ push {r0-r12, lr}
-@ The One Screen's Ocarina_Draw overridden: the song list's slots go over it (slot_column.cpp).
-.section .patch.base_ocarina_draw, "ax", %progbits
-    b _ZN7z3dmods5oot3d14drawTopOcarinaEv
-.section .expect.base_ocarina_draw, "", %progbits
-    .word 0xE92D4FF0 @ push {r4-r11, lr}
-@ The One Screen's Ocarina_Draw, the song list's transform: the width it centres the list in.
-.section .patch.base_song_list_width, "ax", %progbits
-    bl song_list_width
-.section .expect.base_song_list_width, "", %progbits
-    .word 0xED9F3A27 @ vldr s6, [pc, #156] (400.0)
-@ The One Screen's Ocarina_Draw: on the play page too it goes past its own Quit and its letters over the
-@ song list's button; ours are in ocarina_pages.cpp.
-.section .patch.base_quit, "ax", %progbits
-    b tosOcarinaDrawn
-.section .expect.base_quit, "", %progbits
-    .word 0x1A00008C @ bne 0x61174C
-@ The One Screen's Tos_Before, which gives the game the pad's buttons: the song list's follow
-@ (ocarina_pages.cpp).
-.section .patch.base_before, "ax", %progbits
-    b _ZN7z3dmods5oot3d11bridgeInputEPv
-.section .expect.base_before, "", %progbits
-    .word 0xE92D4830 @ push {r4, r5, fp, lr}
-@ The One Screen's Hud_Submit: its HUD is never visible; ours is drawn by the app (hud.toml).
-.section .patch.base_hud, "ax", %progbits
-    mov r0, #0
-.section .expect.base_hud, "", %progbits
-    .word 0xC3A00001 @ movgt r0, #1
-@ The grid's place and the game's cursor and stylus on it, ours in item_grid.cpp.
+    .word 0xE8BD8070 @ The grid's place and the game's cursor and stylus on it, ours in item_grid.cpp.
 .section .patch.item_node_position, "ax", %progbits
     b _ZN7z3dmods5oot3d16itemNodePositionEiPfS1_
 .section .expect.item_node_position, "", %progbits
@@ -122,7 +88,7 @@
 .section .expect.item_update_touch, "", %progbits
     .word 0xE92D4FF0 @ push {r4-r11, lr}
 @ The menus' builders overridden: the game's build, then our layout (pause_screens.cpp,
-@ top_touch_screen.cpp). Each *Game in the text below runs the game's own.
+@ one_screen.cpp). Each *Game in the text below runs the game's own.
 .section .patch.item_menu_init, "ax", %progbits
     b _ZN7z3dmods5oot3d12initItemMenuEv
 .section .expect.item_menu_init, "", %progbits
@@ -223,38 +189,11 @@
 .section .expect.item_menu_draw, "", %progbits
     .word 0xE92D4070 @ push {r4-r6, lr}
 @ Camera2D_SetMatrices overridden: the touch screen's projection widened while file select is up
-@ (top_touch_screen.cpp).
+@ (one_screen.cpp).
 .section .patch.camera2d_set_matrices, "ax", %progbits
     b _ZN7z3dmods5oot3d15touchProjectionEPvPfPKf
 .section .expect.camera2d_set_matrices, "", %progbits
-    .word 0xE92D4010 @ push {r4, lr}
-@ The One Screen's Presentation_Target and Presentation_DrawQueued, and the game's glViewport,
-@ overridden: the top screen's rows 0 to 400 for a widened touch screen (top_touch_screen.cpp).
-.section .patch.base_presentation_target, "ax", %progbits
-    b _ZN7z3dmods5oot3d18presentationTargetEPvj
-.section .expect.base_presentation_target, "", %progbits
-    .word 0xE92D4BF0 @ push {r4-r9, r11, lr}
-.section .patch.base_draw_queued, "ax", %progbits
-    b _ZN7z3dmods5oot3d10drawQueuedEPvPFvS1_E
-.section .expect.base_draw_queued, "", %progbits
-    .word 0xE92D4DF0 @ push {r4-r8, r10, r11, lr}
-.section .patch.viewport, "ax", %progbits
-    b _ZN7z3dmods5oot3d8viewportEiiii
-.section .expect.viewport, "", %progbits
-    .word 0xEE002A10 @ vmov s0, r2
-@ The One Screen's tos_common_backdrop overridden: the touch screen's backdrop spread over x -40 to
-@ 360 while widened.
-.section .patch.base_backdrop, "ax", %progbits
-    b _ZN7z3dmods5oot3d12drawBackdropEPvPFvS1_E
-.section .expect.base_backdrop, "", %progbits
-    .word 0xE92D4070 @ push {r4-r6, lr}
-@ The One Screen's Minimap_Project lifts the minimap clear of the game's B button while mounted;
-@ that button is off the top screen (base_b_ring), so the minimap stays where it is on foot.
-.section .patch.base_minimap, "ax", %progbits
-    nop
-.section .expect.base_minimap, "", %progbits
-    .word 0x0A000092 @ beq: mounted
-@ TopHud_UpdateButtons and HudItemButtons_Draw overridden: the game's own B button on the top screen
+    .word 0xE92D4010 @ TopHud_UpdateButtons and HudItemButtons_Draw overridden: the game's own B button on the top screen
 @ kept off it, ours shows it (top_hud.cpp, hud.toml).
 .section .patch.top_hud_buttons, "ax", %progbits
     b _ZN7z3dmods5oot3d19updateTopHudButtonsEv
@@ -263,14 +202,7 @@
 .section .patch.item_buttons_draw, "ax", %progbits
     b _ZN7z3dmods5oot3d15drawItemButtonsEPv
 .section .expect.item_buttons_draw, "", %progbits
-    .word 0xE92D4070 @ push {r4-r6, lr}
-@ The One Screen's tos_note overridden, PadMgr_RequestPadData's read of the pad word its ocarina note
-@ mapping reads: the slot's song's next notes added (song_player.cpp).
-.section .patch.base_note, "ax", %progbits
-    b base_note
-.section .expect.base_note, "", %progbits
-    .word 0xE92D5FFF @ push {r0-r12, lr}
-@ TextRenderer_Init overridden: every renderer keeps its font in the static glyph texture
+    .word 0xE92D4070 @ TextRenderer_Init overridden: every renderer keeps its font in the static glyph texture
 @ (font_atlas.cpp).
 .section .patch.text_renderer_init, "ax", %progbits
     b _ZN7z3dmods5oot3d16initTextRendererEPvS1_S1_jjjjj
@@ -296,27 +228,122 @@
     b _ZN7z3dmods5oot3d7rotateYEPvfi
 .section .expect.rotate_y, "", %progbits
     .word 0xE92D4010 @ push {r4, lr}
+@ Renderer_BindTarget overridden: the touch screen's pass goes on the top screen's picture while it has a page
+@ to show; Renderer_TransferTarget, Renderer_FillBlack and TouchScreen2D_BeginLayer0 with it (one_screen.cpp).
+.section .patch.bind_target, "ax", %progbits
+    b _ZN7z3dmods5oot3d10bindTargetEPvj
+.section .expect.bind_target, "", %progbits
+    .word 0xE92D4070 @ push {r4-r6, lr}
+.section .patch.transfer_target, "ax", %progbits
+    b _ZN7z3dmods5oot3d14transferTargetEPvj
+.section .expect.transfer_target, "", %progbits
+    .word 0xE92D43F8 @ push {r3-r9, lr}
+.section .patch.fill_black, "ax", %progbits
+    b _ZN7z3dmods5oot3d9fillBlackEPv
+.section .expect.fill_black, "", %progbits
+    .word 0xE92D4070 @ push {r4-r6, lr}
+.section .patch.touch_layer, "ax", %progbits
+    b _ZN7z3dmods5oot3d14drawTouchLayerEv
+.section .expect.touch_layer, "", %progbits
+    .word 0xE92D40F0 @ push {r4-r7, lr}
+@ Hud_Draw overridden: the touch screen's HUD is not drawn (one_screen.cpp).
+.section .patch.hud_draw, "ax", %progbits
+    b _ZN7z3dmods5oot3d7drawHudEv
+.section .expect.hud_draw, "", %progbits
+    .word 0xE92D4010 @ push {r4, lr}
+@ ScreenFill_Queue overridden: the touch screen's fills over the whole picture (one_screen.cpp).
+.section .patch.screen_fill, "ax", %progbits
+    b _ZN7z3dmods5oot3d9queueFillEPvjPKfS3_jf
+.section .expect.screen_fill, "", %progbits
+    .word 0xE92D43F0 @ push {r4-r9, lr}
+@ ModeSelect_QueueSprite overridden: the choice of quest over the title (one_screen.cpp).
+.section .patch.mode_select_sprite, "ax", %progbits
+    b _ZN7z3dmods5oot3d21queueModeSelectSpriteEPvS1_S1_PKf
+.section .expect.mode_select_sprite, "", %progbits
+    .word 0xE92D4070 @ push {r4-r6, lr}
+@ MovieScreen_DrawTouch overridden: the list of films on the whole picture (one_screen.cpp).
+.section .patch.movie_touch, "ax", %progbits
+    b _ZN7z3dmods5oot3d14drawMovieTouchEPv
+.section .expect.movie_touch, "", %progbits
+    .word 0xE59F2008 @ ldr r2, [pc, #8]
+@ OcarinaScreen_IsNoteTouched and OcarinaScreen_GetNote overridden: the notes of the pad, a finger and a
+@ song that plays itself (song_player.cpp).
+.section .patch.note_touched, "ax", %progbits
+    b _ZN7z3dmods5oot3d13isNoteTouchedEv
+.section .expect.note_touched, "", %progbits
+    .word 0xE59F0018 @ ldr r0, [pc, #24]
+.section .patch.get_note, "ax", %progbits
+    b _ZN7z3dmods5oot3d12ocarinaNotesEv
+.section .expect.get_note, "", %progbits
+    .word 0xE59F0004 @ ldr r0, [pc, #4]
+@ OcarinaScreen_Init overridden: its pages' quads as the top screen shows them (ocarina_pages.cpp).
+.section .patch.ocarina_init, "ax", %progbits
+    b ocarina_init
+.section .expect.ocarina_init, "", %progbits
+    .word 0xE92D47F0 @ push {r4-r10, lr}
+@ Minimap_Draw overridden: the map in the bottom right corner (minimap.cpp).
+.section .patch.minimap_draw, "ax", %progbits
+    b _ZN7z3dmods5oot3d11drawMinimapEv
+.section .expect.minimap_draw, "", %progbits
+    .word 0xE92D4010 @ push {r4, lr}
+@ PadMgr_FoldSelect overridden: Select stays apart from Start (hud_buttons.cpp).
+.section .patch.fold_select, "ax", %progbits
+    b _ZN7z3dmods5oot3d10foldSelectEv
+.section .expect.fold_select, "", %progbits
+    .word 0xE8900006 @ ldm r0, {r1, r2}
+@ TopHud_Draw overridden: the ocarina's buttons over the top screen's HUD (ocarina_pages.cpp).
+.section .patch.top_hud_draw, "ax", %progbits
+    b _ZN7z3dmods5oot3d10drawTopHudEPv
+.section .expect.top_hud_draw, "", %progbits
+    .word 0xE92D47F0 @ push {r4-r10, lr}
+@ Sprite_SetQuad, MessageElement_Update and MessageBox_Init overridden: the message text's prompt icons
+@ and the staff's notes from our own sheet, for the device in use (message_prompts.cpp).
+.section .patch.sprite_quad, "ax", %progbits
+    b _ZN7z3dmods5oot3d13setSpriteQuadEPvS1_iPKfffffffffi
+.section .expect.sprite_quad, "", %progbits
+    .word 0xE92D43F0 @ push
+.section .patch.message_element, "ax", %progbits
+    b _ZN7z3dmods5oot3d20updateMessageElementEPvf
+.section .expect.message_element, "", %progbits
+    .word 0xE92D41F0 @ push
+.section .patch.message_box_init, "ax", %progbits
+    b _ZN7z3dmods5oot3d14initMessageBoxEPv
+.section .expect.message_box_init, "", %progbits
+    .word 0xE92D41F0 @ push
+@ OcarinaScreen_PlaceSongNotes replaced and OcarinaScreen_Draw overridden: the pages' letters from our
+@ own sheet (ocarina_letters.cpp).
+.section .patch.song_notes, "ax", %progbits
+    b _ZN7z3dmods5oot3d14placeSongNotesEv
+.section .expect.song_notes, "", %progbits
+    .word 0xE92D4FF0 @ push
+.section .patch.ocarina_draw, "ax", %progbits
+    b _ZN7z3dmods5oot3d17drawOcarinaScreenEv
+.section .expect.ocarina_draw, "", %progbits
+    .word 0xE92D4010 @ push
+@ FileChoose_Draw and Dialog_Draw overridden: BACK's button for the device in use; GameState_Destroy:
+@ what it is drawn with let go (back_prompt.cpp).
+.section .patch.file_choose_draw, "ax", %progbits
+    b _ZN7z3dmods5oot3d14drawFileChooseEv
+.section .expect.file_choose_draw, "", %progbits
+    .word 0xE92D4070 @ push
+.section .patch.dialog_draw, "ax", %progbits
+    b _ZN7z3dmods5oot3d10drawDialogEv
+.section .expect.dialog_draw, "", %progbits
+    .word 0xE92D4070 @ push
+.section .patch.state_destroy, "ax", %progbits
+    b _ZN7z3dmods5oot3d16destroyGameStateEPv
+.section .expect.state_destroy, "", %progbits
+    .word 0xE92D4010 @ push
 .text
-@ s0, s2 and s4 hold the transform's terms and r2 the ocarina's state.
-song_list_width:
-    push {r0-r5, r12, lr}
-    vpush {d0-d3}
-    bl _ZN7z3dmods5oot3d13songListWidthEv
-    vpop {d0-d3}
-    vmov s6, r0
-    pop {r0-r5, r12, pc}
-@ tos_note keeps every register but r0, the pad word, and sets r6 to 0.
-base_note:
-    push {r1, r2, r3, r4, r12, lr}
-    bl base_note_game
-    mov r4, r0
-    bl _ZN7z3dmods5oot3d13nextSongNotesEv
-    orr r0, r0, r4
-    pop {r1, r2, r3, r4, r12, lr}
-    bx lr
-base_note_game:
-    push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
-    b tosNote + 4
+@ The game's own reads r6 as its caller left it.
+ocarina_init:
+    push {r4, lr}
+    bl ocarina_init_game
+    bl _ZN7z3dmods5oot3d16initOcarinaQuadsEv
+    pop {r4, pc}
+ocarina_init_game:
+    push {r4, r5, r6, r7, r8, r9, r10, lr}
+    b kOcarinaScreenInit + 4
 save_entry:
     push {r0-r3, r12, lr}
     bl _ZN7z3dmods5oot3d10beforeSaveEv
@@ -470,27 +497,69 @@ _ZN7z3dmods5oot3d11rotateYGameEPvfi:
 _ZN7z3dmods5oot3d17fadePrimitiveGameEPvjPKfj:
     push {lr}
     b kFadePrimitive + 4
-.global _ZN7z3dmods5oot3d15bridgeInputGameEPv
-_ZN7z3dmods5oot3d15bridgeInputGameEPv:
-    push {r4, r5, fp, lr}
-    b tosBefore + 4
-.global _ZN7z3dmods5oot3d14topOcarinaGameEv
-_ZN7z3dmods5oot3d14topOcarinaGameEv:
-    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    b tosOcarinaDraw + 4
-.global _ZN7z3dmods5oot3d22presentationTargetGameEPvj
-_ZN7z3dmods5oot3d22presentationTargetGameEPvj:
-    push {r4, r5, r6, r7, r8, r9, r11, lr}
-    b tosPresentationTarget + 4
-.global _ZN7z3dmods5oot3d14drawQueuedGameEPvPFvS1_E
-_ZN7z3dmods5oot3d14drawQueuedGameEPvPFvS1_E:
-    push {r4, r5, r6, r7, r8, r10, r11, lr}
-    b tosDrawQueued + 4
-.global _ZN7z3dmods5oot3d12backdropGameEPvPFvS1_E
-_ZN7z3dmods5oot3d12backdropGameEPvPFvS1_E:
+.global _ZN7z3dmods5oot3d14bindTargetGameEPvj
+_ZN7z3dmods5oot3d14bindTargetGameEPvj:
     push {r4, r5, r6, lr}
-    b tosBackdrop + 4
-.global _ZN7z3dmods5oot3d12viewportGameEiiii
-_ZN7z3dmods5oot3d12viewportGameEiiii:
-    vmov s0, r2
-    b kGlViewport + 4
+    b kRendererBindTarget + 4
+.global _ZN7z3dmods5oot3d18transferTargetGameEPvj
+_ZN7z3dmods5oot3d18transferTargetGameEPvj:
+    push {r3, r4, r5, r6, r7, r8, r9, lr}
+    b kRendererTransferTarget + 4
+.global _ZN7z3dmods5oot3d13fillBlackGameEPv
+_ZN7z3dmods5oot3d13fillBlackGameEPv:
+    push {r4, r5, r6, lr}
+    b kRendererFillBlack + 4
+.global _ZN7z3dmods5oot3d14touchLayerGameEv
+_ZN7z3dmods5oot3d14touchLayerGameEv:
+    push {r4, r5, r6, r7, lr}
+    b kTouchLayer0 + 4
+.global _ZN7z3dmods5oot3d13queueFillGameEPvjPKfS3_jf
+_ZN7z3dmods5oot3d13queueFillGameEPvjPKfS3_jf:
+    push {r4, r5, r6, r7, r8, r9, lr}
+    b kScreenFillQueue + 4
+.global _ZN7z3dmods5oot3d15queueSpriteGameEPvS1_S1_PKf
+_ZN7z3dmods5oot3d15queueSpriteGameEPvS1_S1_PKf:
+    push {r4, r5, r6, lr}
+    b kModeSelectQueueSprite + 4
+.global _ZN7z3dmods5oot3d15drawMinimapGameEv
+_ZN7z3dmods5oot3d15drawMinimapGameEv:
+    push {r4, lr}
+    b kMinimapDraw + 4
+.global _ZN7z3dmods5oot3d10topHudGameEPv
+_ZN7z3dmods5oot3d10topHudGameEPv:
+    push {r4, r5, r6, r7, r8, r9, r10, lr}
+    b kTopHudDraw + 4
+@ What the prompts' overrides call of the game's: each one's first instruction, then the rest of it.
+.global _ZN7z3dmods5oot3d17setSpriteQuadGameEPvS1_iPKfffffffffi
+_ZN7z3dmods5oot3d17setSpriteQuadGameEPvS1_iPKfffffffffi:
+    push {r4, r5, r6, r7, r8, r9, lr}
+    b kSpriteSetQuad + 4
+.global _ZN7z3dmods5oot3d18messageElementGameEPvf
+_ZN7z3dmods5oot3d18messageElementGameEPvf:
+    push {r4, r5, r6, r7, r8, lr}
+    b kMessageElementUpdate + 4
+.global _ZN7z3dmods5oot3d14messageBoxGameEPv
+_ZN7z3dmods5oot3d14messageBoxGameEPv:
+    push {r4, r5, r6, r7, r8, lr}
+    b kMessageBoxInit + 4
+.global _ZN7z3dmods5oot3d21ocarinaScreenDrawGameEv
+_ZN7z3dmods5oot3d21ocarinaScreenDrawGameEv:
+    push {r4, lr}
+    b kOcarinaScreenDraw + 4
+.global _ZN7z3dmods5oot3d18fileChooseDrawGameEv
+_ZN7z3dmods5oot3d18fileChooseDrawGameEv:
+    push {r4, r5, r6, lr}
+    b kFileChooseDraw + 4
+.global _ZN7z3dmods5oot3d14dialogDrawGameEv
+_ZN7z3dmods5oot3d14dialogDrawGameEv:
+    push {r4, r5, r6, lr}
+    b kDialogDraw + 4
+.global _ZN7z3dmods5oot3d20gameStateDestroyGameEPv
+_ZN7z3dmods5oot3d20gameStateDestroyGameEPv:
+    push {r4, lr}
+    b kGameStateDestroy + 4
+.global _ZN7z3dmods5oot3d15noteTouchedGameEv
+_ZN7z3dmods5oot3d15noteTouchedGameEv:
+    ldr r0, =kOcarinaScreen
+    b kOcarinaScreenIsNoteTouched + 4
+.ltorg

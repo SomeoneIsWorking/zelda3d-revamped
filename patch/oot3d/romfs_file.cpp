@@ -43,6 +43,12 @@ void *makeTexture(const void *ctxb) {
       alloc(reinterpret_cast<void *>(allocator), kTextureSize), ctxb, 0, 0);
 }
 
+void makeTextureAt(void *texture, const char *path) {
+  void *data = readRomFile(path);
+  guest::function<TextureInitFn>(kTextureInit)(texture, data, 0, 0);
+  freeRomFile(data);
+}
+
 void *loadRomTexture(const char *path) {
   void *data = readRomFile(path);
   void *texture = makeTexture(data);
