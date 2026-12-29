@@ -6,7 +6,15 @@
 
 namespace z3dmods::oot3d {
 
-// Where a touch page's pixel (0, 0) goes on the top screen, and its scale.
+// Whether a page of the touch screen's takes the whole picture.
+bool wholePageUp();
+
+// Before file select or a dialog is drawn: its BACK in the view's corner, whose shape may have
+// changed.
+void followFileChooseBack();
+void followDialogBack();
+
+// Where a touch page's pixel (0, 0) goes on the top screen's canvas, and its scale.
 struct PagePlace {
   float left;
   float top;

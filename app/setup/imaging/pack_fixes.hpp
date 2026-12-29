@@ -19,19 +19,25 @@
 // size is the file name's (`tex1_<w>x<h>_...`). Each image is rebuilt from the pack's own file on
 // every install, keeping its alpha; colour and alpha are resampled apart, since the pack's alpha is
 // low (under 10 on the chest's wood) and premultiplied colour would keep a tenth of its levels. The
-// set leaves the pack's copy out (Azahar keeps one texture per hash).
+// set leaves the pack's copy out (Azahar keeps one texture per hash). The table's `left_out` names
+// images of the pack the set does without, so the game's own art shows.
 #pragma once
 
 #include "base/bytes.hpp"
 #include "base/kit.hpp"
 
 #include <filesystem>
+#include <string>
 #include <string_view>
+#include <vector>
 
 namespace z3d::setup {
 
 // Each image of `table` (a file of sets/) rebuilt from the pack in `pack`, by its file name.
 [[nodiscard]] Files fixedImages(const Kit &kit, std::string_view table,
                                 const std::filesystem::path &pack);
+
+// The file names of the pack's images `table` leaves out.
+[[nodiscard]] std::vector<std::string> leftOutImages(const Kit &kit, std::string_view table);
 
 } // namespace z3d::setup

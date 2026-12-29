@@ -71,8 +71,11 @@ target_sources(z3d PRIVATE
   src/app_config.cpp
   src/app_update.cpp
   src/stored_switch.cpp
+  src/language.cpp
   src/core_settings.cpp
   src/core_log.cpp
+  src/run_mark.cpp
+  src/offered_name.cpp
   src/game_library.cpp
   src/game_options.cpp
   src/options_menu.cpp
@@ -105,6 +108,8 @@ target_sources(z3d PRIVATE
   src/slot_link.cpp
   src/mouse_aim.cpp
   src/stick_aim.cpp
+  src/gyro_aim.cpp
+  src/gyro_turn.cpp
   src/pitch_tracker.cpp
   src/note_finder.cpp
   src/song_ear.cpp
@@ -133,6 +138,7 @@ target_sources(z3d PRIVATE
   src/mod_swap.cpp
   src/player.cpp)
 target_sources(z3d PRIVATE $<IF:$<BOOL:${WIN32}>,src/term_signal_windows.cpp,src/term_signal_posix.cpp>
+    $<IF:$<BOOL:${WIN32}>,src/crash_note_windows.cpp,src/crash_note_posix.cpp>
     $<IF:$<BOOL:${WIN32}>,src/display_loss_windows.cpp,src/display_loss_posix.cpp>)
 if(ANDROID)
   target_sources(z3d PRIVATE src/chosen_folders_android.cpp src/handed_dumps_android.cpp)

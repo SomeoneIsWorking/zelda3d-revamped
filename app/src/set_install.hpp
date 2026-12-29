@@ -36,6 +36,8 @@ public:
     Outdated,
   };
   [[nodiscard]] State state(const GameSetup &game) const;
+  // Whether its set was made without a texture pack.
+  [[nodiscard]] bool plain(const GameSetup &game) const;
   [[nodiscard]] bool wanted(const GameSetup &game) const {
     return state(game) != State::Ready;
   }

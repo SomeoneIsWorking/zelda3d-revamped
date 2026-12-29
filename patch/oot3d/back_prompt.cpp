@@ -6,6 +6,8 @@
 #include "../common/guest.hpp"
 #include "menu_canvas.hpp"
 #include "menu_layout.hpp"
+#include "menu_quads.hpp"
+#include "one_screen.hpp"
 #include "prompts.hpp"
 #include "symbols.hpp"
 
@@ -24,18 +26,26 @@ namespace {
 // BACK's word and arrow, with the game's B, are one quad, lit or not: two after the lit plate's
 // first.
 inline constexpr uint32_t kWordAfterLit = 2;
-// A quad's four corners in a batch, x, y and z each.
-inline constexpr uint32_t kQuadBytes = 4 * 3 * sizeof(float);
 
 struct Corner {
   float x;
   float y;
 };
 
+uintptr_t drawnCorners(uintptr_t batch, uint32_t quad) {
+  return guest::read<uintptr_t>(batch + kQuadBatchDrawnCorners) + quad * kQuadCornersSize;
+}
+
 // The top left corner of a quad, where it is drawn.
 Corner cornerOf(uintptr_t batch, uint32_t quad) {
-  const uintptr_t at = guest::read<uintptr_t>(batch + kQuadBatchDrawnCorners) + quad * kQuadBytes;
+  const uintptr_t at = drawnCorners(batch, quad);
   return {guest::read<float>(at), guest::read<float>(at + sizeof(float))};
+}
+
+// Whether a quad was taken away, all its corners in one place (menu_quads.cpp hideParked).
+bool takenAway(uintptr_t batch, uint32_t quad) {
+  const uintptr_t at = drawnCorners(batch, quad);
+  return guest::read<float>(at) == guest::read<float>(at + kCornerSize);
 }
 
 class BackPrompt {
@@ -50,7 +60,7 @@ public:
       return;
     }
     const float alpha = quadAlpha(batch, word);
-    if (alpha <= 0.0F) {
+    if (alpha <= 0.0F || takenAway(batch, word)) {
       return;
     }
     if (!built_) {
@@ -77,8 +87,12 @@ constinit BackPrompt backPrompt;
 
 // FileChoose_Draw, overridden (hooks.s file_choose_draw).
 void drawFileChoose() {
+  const bool up = guest::read<uint32_t>(kFileChoose + kFileChooseActive) != 0;
+  if (up) {
+    followFileChooseBack();
+  }
   fileChooseDrawGame();
-  if (guest::read<uint32_t>(kFileChoose + kFileChooseActive) != 0) {
+  if (up) {
     backPrompt.draw(guest::read<uintptr_t>(kFileChoose + kFileChooseQuads),
                     kFileChooseQuadBackLit + kWordAfterLit);
   }
@@ -86,8 +100,12 @@ void drawFileChoose() {
 
 // Dialog_Draw, overridden (hooks.s dialog_draw). BACK is in its second batch.
 void drawDialog() {
+  const bool up = guest::read<int32_t>(kDialogState) != 0;
+  if (up) {
+    followDialogBack();
+  }
   dialogDrawGame();
-  if (guest::read<int32_t>(kDialogState) != 0) {
+  if (up) {
     backPrompt.draw(guest::read<uintptr_t>(kDialogBatches + sizeof(uint32_t)),
                     kDialogQuadBackLit + kWordAfterLit);
   }

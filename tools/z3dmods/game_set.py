@@ -16,7 +16,6 @@ class GameSet:
     dump: str
     dumps: list[dict]
     # The mod its patch is laid out over, for a game with one, and the texture pack, among the player's downloads.
-    base: dict | None
     textures: dict | None
     # Standalone Azahar's settings the set needs; the app applies its own.
     azahar_global: dict
@@ -26,5 +25,5 @@ class GameSet:
     @classmethod
     def named(cls, repo: Path, name: str) -> GameSet:
         raw = json.loads((repo / "sets" / f"{name}.json").read_text())
-        return cls(name, raw["title_id"], raw["dump"], raw["dumps"], raw.get("base"), raw.get("textures"), raw.get("azahar_global", {}),
+        return cls(name, raw["title_id"], raw["dump"], raw["dumps"], raw.get("textures"), raw.get("azahar_global", {}),
                    int(raw["payload"], 16))

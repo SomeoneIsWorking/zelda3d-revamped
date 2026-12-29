@@ -26,8 +26,7 @@ Your computer needs a graphics card with Vulkan (on a Mac, Apple silicon is enou
 
    Two other USA editions do not work, and the app says so: Ocarina of Time 3D (USA) (Rev 1), `A689A053`, and
    Majora's Mask 3D (USA) without a revision, `C6BFC23E`. Dumps from other regions do not work either.
-3. Pick a game. The first time, the app sets it up. For Majora's Mask 3D it also downloads the mod the
-   game is built on from its authors' release, so be online.
+3. Pick a game. The first time, the app sets it up.
 
 A newer version of the app is announced on its title screen; Options, System, Updates installs it. The check can be
 turned off there.
@@ -91,8 +90,7 @@ Captured from the app with each game's 4K texture pack.
   camera and aims, both sticks aim, and the right stick turns the camera.
 - **Quick Text and autosave** after each scene change, each optional.
 - **Title picker.** Both games side by side; each game's options on X. Go back to it from a game at any time.
-- **Setup from your own dumps.** The app builds each game's set from your own dumps. Majora's Mask 3D is
-  also built on a mod, downloaded from its authors' release; a texture pack is optional.
+- **Setup from your own dumps.** The app builds each game's set from your own dumps; a texture pack is optional.
 
 ## Your files
 

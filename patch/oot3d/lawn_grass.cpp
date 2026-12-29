@@ -1,11 +1,12 @@
 // Lawn grass (docs/plans/3d-vegetation.md): the install's marker model, one tuft of white blades
-// in the lawn's material (app/setup/models/lawn.hpp), drawn once a frame after the actors, lit as the
-// rooms are. The z3d app's renderer draws that draw once a tuft of the scene's lawn; the link
+// in the lawn's material (app/setup/models/lawn.hpp), drawn once a frame after the actors, lit as
+// the rooms are. The z3d app's renderer draws that draw once a tuft of the scene's lawn; the link
 // block tells the app the marker's vertices, the scene, and what each draw's blades bend from.
-// Ivy's marker (app/setup/vegetation/ivy.hpp), a leaf and a stem step in the climbable cards' material, is
-// drawn the same way right after it, once a leaf or step of one of the scene's ivy tables: its ivy
-// (the climbing walls' and the moss's hanging stems as ivy) while the climbing_vines choice is Ivy,
-// else its hanging stems alone; none in a scene with neither (vine_walls.cpp's scenes table).
+// Ivy's marker (app/setup/vegetation/ivy.hpp), a leaf and a stem step in the climbable cards'
+// material, is drawn the same way right after it, once a leaf or step of one of the scene's ivy
+// tables: its ivy (the climbing walls' and the moss's hanging stems as ivy) while the
+// climbing_vines choice is Ivy, else its hanging stems alone; none in a scene with neither
+// (vine_walls.cpp's scenes table).
 #include "play_update.hpp"
 
 #include "../common/guest.hpp"
@@ -21,6 +22,7 @@ namespace z3dmods::oot3d {
 namespace {
 
 using DrawAllFn = void (*)(void *play, void *actorCtx);
+using QueueAddFn = void (*)(void *queue, void *model, int32_t arg);
 
 inline constexpr char kMarkerPath[] = "rom:/grass/marker.cmb";
 inline constexpr char kIvyMarkerPath[] = "rom:/ivy/marker.cmb";
@@ -77,8 +79,9 @@ public:
       eye[i] = guest::read<float>(play, kPlayView + kViewEye + i * sizeof(float));
     }
     for (const uint32_t category : kWalkers) {
-      for (auto actor = guest::read<uintptr_t>(play, kPlayActorCtx + kActorCtxLists +
-                                                         category * kActorListEntrySize + kActorListHead);
+      for (auto actor =
+               guest::read<uintptr_t>(play, kPlayActorCtx + kActorCtxLists +
+                                                category * kActorListEntrySize + kActorListHead);
            actor != 0; actor = guest::read<uintptr_t>(actor + kActorNext)) {
         step(actor, eye);
       }
@@ -133,9 +136,10 @@ public:
       link.lawn_trail[4 * i + 2] = point.z;
       link.lawn_trail[4 * i + 3] = point.press;
     }
-    // Where the install laid no lawn the core has none to draw in the marker's place, and would
-    // draw the marker itself: one white tuft (Mido's house, 2026-12-14).
-    if (lawnHere_) {
+    // Where the player leaves it out the game's own grass cards are drawn (drawRoomModel). Where
+    // the install laid no lawn the core has none to draw in the marker's place, and would draw the
+    // marker itself: one white tuft (Mido's house, 2026-12-14).
+    if (lawnHere_ && options().grass != 0) {
       marker_.draw(play);
     }
     if (ivyTable_ != kNoIvy) {
@@ -144,7 +148,8 @@ public:
   }
 
 private:
-  // An actor's feet on its floor near the eye, or where it stands when its draw keeps none, press the trail.
+  // An actor's feet on its floor near the eye, or where it stands when its draw keeps none, press
+  // the trail.
   void step(uintptr_t actor, const float *eye) {
     const uintptr_t world = actor + kActorWorld;
     float far = 0.0F;
@@ -183,7 +188,8 @@ private:
     return over >= kLifted ? 0.0F : (kLifted - over) * (1.0F / (kLifted - kPlanted));
   }
 
-  // The point nearest the foot within kSameStep is pressed again; else the one most let go is moved there.
+  // The point nearest the foot within kSameStep is pressed again; else the one most let go is moved
+  // there.
   void press(float x, float y, float z, float floor) {
     const float hard = weight(y, floor);
     if (hard <= 0.0F) {
@@ -193,7 +199,8 @@ private:
     float nearest = kSameStep * kSameStep;
     bool same = false;
     for (Point &point : trail_) {
-      const float d = (point.x - x) * (point.x - x) + (point.y - y) * (point.y - y) + (point.z - z) * (point.z - z);
+      const float d = (point.x - x) * (point.x - x) + (point.y - y) * (point.y - y) +
+                      (point.z - z) * (point.z - z);
       if (point.press > 0.0F && d < nearest) {
         nearest = d;
         target = &point;
@@ -227,6 +234,20 @@ private:
 
 constinit LawnGrass lawnGrass;
 
+// The game's grass cards, whose model the install names so (app/setup/models/grass.hpp).
+bool grassCards(const void *model) {
+  constexpr char kName[] = "z3d_grass_cards";
+  const auto parts = guest::read<uintptr_t>(model, kModelParts);
+  const auto manager = guest::read<uintptr_t>(parts + kModelPartsCmbManager);
+  const auto cmb = guest::read<uintptr_t>(manager + kCmbManagerCmb);
+  for (uint32_t i = 0; i < sizeof(kName); i++) {
+    if (guest::read<char>(cmb + kCmbName + i) != kName[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+
 } // namespace
 
 void updateLawnGrass(void *play) {
@@ -235,6 +256,14 @@ void updateLawnGrass(void *play) {
 
 void leaveLawnGrass() {
   lawnGrass.leave();
+}
+
+// Room_Draw's call of ModelQueue_Add (hooks.s): a room's models, but its grass cards where our lawn
+// stands in for them.
+void drawRoomModel(void *queue, void *model, int32_t arg) {
+  if (options().grass == 0 || !grassCards(model)) {
+    guest::function<QueueAddFn>(kModelQueueAdd)(queue, model, arg);
+  }
 }
 
 // Gameplay_Draw's call of Actor_DrawAll (hooks.s): the actors, then the lawn's and the ivy's

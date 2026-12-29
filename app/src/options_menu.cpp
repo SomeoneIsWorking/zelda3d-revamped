@@ -4,6 +4,7 @@
 #include "debug_tools.hpp"
 #include "game_options.hpp"
 #include "game_window.hpp"
+#include "language.hpp"
 #include "local_time.hpp"
 #include "pad_input.hpp"
 
@@ -27,6 +28,11 @@ constexpr const char *kClose = "Close";
 constexpr const char *kFolders = "Games folder";
 constexpr const char *kFoldersChange = "Change";
 constexpr const char *kFoldersRow = "folders";
+// The same way out, under Picture for a game without a texture pack.
+constexpr size_t kForTextures = 1;
+constexpr const char *kTextures = "Texture pack";
+constexpr const char *kTexturesNone = "None yet: choose its folder";
+constexpr const char *kTexturesRow = "texture_pack";
 constexpr const char *kUpdates = "Updates";
 constexpr const char *kUpdateWait = "Wait";
 // Between the updates' rows and the text under them.
@@ -47,6 +53,9 @@ constexpr const char *kTitles = "Choose another game";
 constexpr const char *kTitlesRow = "titles";
 constexpr const char *kFullscreen = "Fullscreen";
 constexpr const char *kFullscreenRow = "fullscreen";
+// A game reads it as it starts, so over one it waits for the next time.
+constexpr const char *kLanguage = "Language (from a game's next start)";
+constexpr const char *kLanguageRow = "language";
 constexpr const char *kDisplay = "Display";
 constexpr const char *kSystem = "System";
 constexpr const char *kDebug = "Debug";
@@ -132,8 +141,8 @@ OptionsMenu::OptionsMenu(const MenuCanvas &canvas, GameWindow &window, const Pad
                          GameOptions &options, std::string title, std::string face,
                          const Extra &extra)
     : canvas_(canvas), renderer_(canvas.renderer()), window_(window), pad_(pad), options_(options),
-      title_(std::move(title)), face_(std::move(face)), update_(extra.update), debug_(extra.debug),
-      achievements_(extra.achievements) {
+      title_(std::move(title)), face_(std::move(face)), language_(extra.language),
+      update_(extra.update), debug_(extra.debug), achievements_(extra.achievements) {
   const auto add = [this](std::string_view name, Row row, const std::string &group = {}) {
     auto found = std::ranges::find(categories_, name, &Category::name);
     if (found == categories_.end()) {
@@ -161,6 +170,12 @@ OptionsMenu::OptionsMenu(const MenuCanvas &canvas, GameWindow &window, const Pad
     }
   }
   add(kDisplay, {Row::Kind::Fullscreen, 0}, kPicture);
+  if (extra.folders && extra.plain) {
+    add(kDisplay, {Row::Kind::Folders, kForTextures}, kPicture);
+  }
+  if (language_ != nullptr) {
+    add(kSystem, {Row::Kind::Language});
+  }
   if (achievements_ != nullptr) {
     add(kSystem, {Row::Kind::Achievements});
   }
@@ -213,8 +228,10 @@ std::string OptionsMenu::rowId(const Row &row) const {
   }
   case Row::Kind::Fullscreen:
     return kFullscreenRow;
+  case Row::Kind::Language:
+    return kLanguageRow;
   case Row::Kind::Folders:
-    return kFoldersRow;
+    return row.option == kForTextures ? kTexturesRow : kFoldersRow;
   case Row::Kind::Updates:
     return "updates";
   case Row::Kind::Update:
@@ -257,7 +274,12 @@ std::pair<std::string, std::string> OptionsMenu::rowText(const Row &row) const {
     return {groups_[row.option].name, {}};
   case Row::Kind::Fullscreen:
     return {kFullscreen, window_.fullscreen() ? "On" : "Off"};
+  case Row::Kind::Language:
+    return {kLanguage, std::string(language_->name())};
   case Row::Kind::Folders:
+    if (row.option == kForTextures) {
+      return {kTextures, kTexturesNone};
+    }
     return {kFolders, kFoldersChange};
   case Row::Kind::Updates:
     return {kUpdates, update_->shown().line};
@@ -331,6 +353,7 @@ std::string OptionsMenu::changeWord() const {
     return kDebugDo;
   case Row::Kind::Option:
   case Row::Kind::Fullscreen:
+  case Row::Kind::Language:
   case Row::Kind::Folders:
   case Row::Kind::UpdateCheck:
     break;
@@ -418,6 +441,7 @@ bool OptionsMenu::act() {
   }
   case Row::Kind::Option:
   case Row::Kind::Fullscreen:
+  case Row::Kind::Language:
   case Row::Kind::Folders:
   case Row::Kind::Update:
   case Row::Kind::UpdateCheck:
@@ -450,7 +474,8 @@ void OptionsMenu::pickCategory(size_t index) {
 
 bool OptionsMenu::steps(const Row &row) const {
   return row.kind == Row::Kind::Option || row.kind == Row::Kind::Fullscreen ||
-         row.kind == Row::Kind::Time || row.kind == Row::Kind::UpdateCheck;
+         row.kind == Row::Kind::Language || row.kind == Row::Kind::Time ||
+         row.kind == Row::Kind::UpdateCheck;
 }
 
 bool OptionsMenu::opens(const Row &row) {
@@ -541,6 +566,10 @@ void OptionsMenu::step(int direction) {
     return;
   case Row::Kind::Fullscreen:
     window_.setFullscreen(!window_.fullscreen());
+    return;
+  case Row::Kind::Language:
+    language_->step(direction);
+    lucent::info("menu", "options: {} = {}", kLanguageRow, language_->name());
     return;
   case Row::Kind::Achievement:
     select(direction < 0 ? selected_ - std::min(selected_, kAchievementStride)

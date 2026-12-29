@@ -1,19 +1,13 @@
-// Replacements for a game's menu textures: a base mod's edits at a texture pack's scale, and pad
-// glyphs.
+// Replacements for a game's menu textures: edits at a texture pack's scale, and pad glyphs.
 //
-// A base mod that edits a vanilla texture changes its Azahar hash, so the texture pack's
-// high-resolution copy of the vanilla texture no longer applies. Each replacement starts from that
-// copy and redoes the mod's edits at the pack's scale, as an edit table lists them
-// (sets/hud/*.json): re-lettered areas keep the pack's vanilla art, moved art is copied, new
-// lettering is drawn in port-assets' key font, and the 3DS button prompts the mod leaves become
-// port-assets' Xbox pad glyphs, and a "ui" cell is one of our own menu pieces (menu_art.hpp). The
-// result is named after the mod's texture, so the pack covers the mod's version too.
-//
-// With no base mod behind a texture only the prompts change, and the replacement carries the
-// name of the pack's own copy, which the set then leaves out. A texture inside a GAR archive is
-// named `<archive>.gar/<file>.ctxb`. A language the pack has no copies of ("stand_in": language to
-// another) is drawn at the pack's scale from the other language's copy, and from its own pixels
-// enlarged in and around what differs (its words); "words" adds boxes of a texture to that.
+// Each replacement starts from the pack's copy of the texture and makes the edits its table lists
+// (sets/hud/*.json) at the pack's scale: moved art is copied, new lettering is drawn in
+// port-assets' key font, 3DS button prompts become port-assets' Xbox pad glyphs, and a "ui" cell
+// is a menu piece (menu_art.hpp). It carries the name of the pack's own copy, which the set then
+// leaves out. A texture inside a GAR archive is named `<archive>.gar/<file>.ctxb`. A language the
+// pack has no copies of ("stand_in": language to another) is drawn at the pack's scale from the
+// other language's copy, and from its own pixels enlarged in and around what differs (its words);
+// "words" adds boxes of a texture to that.
 //
 // A texture whose prompt cells each name the app's key binding for that prompt ("key":
 // "<table> <name>" lines of `z3d --keys`, several for one cell) also gets a keyboard image: each
@@ -28,8 +22,6 @@
 #include "imaging/app_keys.hpp"
 #include "imaging/game_files.hpp"
 
-#include <filesystem>
-#include <optional>
 #include <string_view>
 
 namespace z3d::setup {
@@ -44,12 +36,11 @@ struct PutMenus {
   PutImage touch;
 };
 
-// `table` is the edits' under sets/, `read` the game's own files and `baseRomfs` the folder, if
-// any, of those the base mod replaces. Without a pack the edits go on the game's own textures
-// enlarged. `atOnce` textures are worked on together, on no more cores than there are: each of a 4K
-// pack's takes up to 200 MB meanwhile.
+// `table` is the edits' under sets/, `read` the game's files. Without a pack the edits go on the
+// game's own textures enlarged. `atOnce` textures are worked on together, on no more cores than
+// there are: each of a 4K pack's takes up to 200 MB meanwhile.
 void menuImages(const Kit &kit, std::string_view table, const ReadGame &read,
-                const std::optional<std::filesystem::path> &baseRomfs, const TexturePack *pack,
-                const AppKeys &keys, const PutMenus &put, size_t atOnce = kMenusAtOnce);
+                const TexturePack *pack, const AppKeys &keys, const PutMenus &put,
+                size_t atOnce = kMenusAtOnce);
 
 } // namespace z3d::setup

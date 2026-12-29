@@ -1,10 +1,11 @@
 // The ocarina's screen by touch. The game hit-tests its notes, its two buttons and its song list
 // where the touch screen shows them; the player sees the page smaller, on the top screen
-// (one_screen.cpp). The stylus, which the app holds in the touch screen's pixels under the top
-// screen's middle, goes back through that.
+// (one_screen.cpp). The stylus, which is in the touch screen's pixels under the top screen's
+// middle, goes back through that.
 #include "ocarina_touch.hpp"
 
 #include "../common/guest.hpp"
+#include "../common/view.hpp"
 #include "game.hpp"
 #include "ocarina_pages.hpp"
 #include "slot_column.hpp"
@@ -13,6 +14,7 @@
 namespace z3dmods::oot3d {
 namespace {
 
+// The page that plays on the canvas, whose top right corner goes to the view's.
 inline constexpr PagePlace kPlayPlace{280.0F, 8.0F, 0.35F};
 inline constexpr float kSongListScale = 0.85F;
 inline constexpr float kSongListTop = 18.0F;
@@ -37,9 +39,6 @@ inline constexpr PlayTarget kPlayTargets[] = {
 // The furthest a touch may be from a target's middle, in the page's pixels: 14 of the top
 // screen's.
 inline constexpr float kPlayReach = 40.0F;
-// The rightmost point the stylus has: the app keeps a touch further right at the touch screen's
-// edge.
-inline constexpr float kPlayEdge = kPlayPlace.pageX(kWideMargin + kTouchWidth - 1.0F);
 
 constexpr float square(float value) {
   return value * value;
@@ -53,19 +52,24 @@ bool onPlayPage() {
   return ((kOcarinaScreenPlayStates >> guest::read<uint32_t>(kOcarinaScreenState)) & 1U) != 0;
 }
 
+PagePlace playPlace() {
+  return {kPlayPlace.left + view().toRight(), kPlayPlace.top + view().toTop(), kPlayPlace.scale};
+}
+
 // In the middle of the space left of the slots' column.
 PagePlace songListPlace() {
-  return {(songListWidth() - kSongListScale * kTouchWidth) / 2.0F, kSongListTop, kSongListScale};
+  return {(view().toLeft() + songListRight() - kSongListScale * kTouchWidth) / 2.0F, kSongListTop,
+          kSongListScale};
 }
 
 StylusPoint playPagePoint(float topX, float topY) {
-  const float x = kPlayPlace.pageX(topX);
-  const float y = kPlayPlace.pageY(topY);
+  const PagePlace place = playPlace();
+  const float x = place.pageX(topX);
+  const float y = place.pageY(topY);
   const PlayTarget *nearest = nullptr;
   float distance = square(kPlayReach);
   for (const PlayTarget &target : kPlayTargets) {
-    const float shownX = target.shownX < kPlayEdge ? target.shownX : kPlayEdge;
-    const float away = square(shownX - x) + square(target.shownY - y);
+    const float away = square(target.shownX - x) + square(target.shownY - y);
     if (away < distance) {
       distance = away;
       nearest = &target;
@@ -87,12 +91,13 @@ StylusPoint songListPoint(float topX, float topY) {
 } // namespace
 
 PagePlace ocarinaPlace() {
-  return onPlayPage() ? kPlayPlace : songListPlace();
+  return onPlayPage() ? playPlace() : songListPlace();
 }
 
 StylusPoint ocarinaPagePoint(const StylusPoint &stylus) {
-  const float topX = static_cast<float>(stylus.x) + kWideMargin;
-  const float topY = static_cast<float>(stylus.y);
+  const PagePoint at = pressedAt(stylus);
+  const float topX = at.x + kWideMargin;
+  const float topY = at.y;
   switch (guest::read<int32_t>(kOcarinaScreenState)) {
   case kOcarinaScreenPlay:
   case kOcarinaScreenPlayLeave:
@@ -103,7 +108,7 @@ StylusPoint ocarinaPagePoint(const StylusPoint &stylus) {
   case kOcarinaScreenSongListTurn:
     return songListPoint(topX, topY);
   default:
-    return stylus;
+    return wholePageUp() ? onWholePage(stylus) : stylus;
   }
 }
 

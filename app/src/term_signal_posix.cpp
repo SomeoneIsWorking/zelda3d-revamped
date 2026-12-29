@@ -1,5 +1,7 @@
 #include "term_signal.hpp"
 
+#include "run_mark.hpp"
+
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_hints.h>
 #include <lucent/log.h>
@@ -32,7 +34,8 @@ TermSignal::TermSignal() {
   }
   for (const int end : pipe_) {
     if (fcntl(end, F_SETFD, FD_CLOEXEC) != 0 ||
-        fcntl(end, F_SETFL, fcntl(end, F_GETFL) | O_NONBLOCK) != 0) {
+        // A pipe's end is made with no other flag of its own.
+        fcntl(end, F_SETFL, O_NONBLOCK) != 0) {
       throw std::runtime_error("no flags on the signals' pipe");
     }
   }
@@ -79,6 +82,7 @@ void TermSignal::wait(const std::stop_token &stop) const {
     if (std::chrono::steady_clock::now() >= deadline) {
       lucent::warn("z3d", "signal {}: the window's loop did not end, ending the process",
                    static_cast<int>(number));
+      RunMark::note("asked to end by the system, the window did not answer");
       std::_Exit(kSignalStatus + number);
     }
     poll(&ready, 1, kPoll);

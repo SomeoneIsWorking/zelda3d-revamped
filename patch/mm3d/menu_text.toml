@@ -77,13 +77,13 @@ es = "Teclas 1 a 8: asignar"
 name = "TakenHint"
 en = "Press a button to assign it"
 fr = "Appuyez sur un bouton pour l'assigner"
-es = "Pulsa un botón para asignarlo"
+es = "Oprime un botón para asignarlo"
 
 [[message]]
 name = "Take"
 en = "Take"
 fr = "Prendre"
-es = "Coger"
+es = "Tomar"
 
 [[message]]
 name = "ButtonA"
@@ -143,7 +143,7 @@ es = "INSTRUMENTOS Y PIEZAS DE CORAZÓN"
 [[message]]
 name = "GearRemains"
 en = "REMAINS"
-fr = "DÉPOUILLES"
+fr = "RESTES"
 es = "RESTOS"
 
 [[message]]
@@ -180,13 +180,13 @@ es = "Cancelar"
 [[message]]
 name = "ZoomIn"
 en = "Zoom in"
-fr = "Zoom avant"
+fr = "Zoomer"
 es = "Acercar"
 
 [[message]]
 name = "ZoomOut"
 en = "Zoom out"
-fr = "Zoom arrière"
+fr = "Dézoomer"
 es = "Alejar"
 
 [[message]]
@@ -223,7 +223,7 @@ es = "PASOS"
 [[message]]
 name = "SetAlarm"
 en = "Set alarm"
-fr = "Alarme"
+fr = "Rappel"
 es = "Alarma"
 
 [[message]]
@@ -247,7 +247,7 @@ es = "Llevas:"
 [[message]]
 name = "ClearAlarm"
 en = "Clear alarm"
-fr = "Retirer l'alarme"
+fr = "Retirer le rappel"
 es = "Quitar alarma"
 
 [[message]]
@@ -322,11 +322,11 @@ entries = [
     { en = "Learned from the Happy Mask Salesman", fr = "Appris du vendeur de masques", es = "Aprendida del vendedor de máscaras" },
     { en = "Learned from Romani at the ranch", fr = "Appris de Romani au ranch", es = "Aprendida de Romani en el rancho" },
     { en = "Learned from a stone tablet in Woodfall", fr = "Appris sur une stèle de pierre", es = "Aprendida de una losa de piedra" },
-    { en = "Learned from the Ghost of Flat", fr = "Appris du fantôme de Flat", es = "Aprendida del fantasma de Flat" },
+    { en = "Learned from the Ghost of Flat", fr = "Appris du fantôme de Bémol", es = "Aprendida del fantasma de Bemol" },
     { en = "Learned from the monkey at the Deku Palace", fr = "Appris du singe captif", es = "Aprendida del mono cautivo" },
-    { en = "Learned from the Goron Elder and his son", fr = "Appris du doyen goron et de son fils", es = "Aprendida del anciano goron y su hijo" },
-    { en = "Learned from the Zora eggs", fr = "Appris grâce aux œufs zora", es = "Aprendida de los huevos zora" },
-    { en = "Learned from Igos du Ikana", fr = "Appris d'Igos du Ikana", es = "Aprendida de Igos du Ikana" },
+    { en = "Learned from the Goron Elder and his son", fr = "Appris de l'Ancêtre goron et de son fils", es = "Aprendida del anciano goron y su hijo" },
+    { en = "Learned from the Zora eggs", fr = "Appris grâce aux œufs de Zora", es = "Aprendida de los huevos zora" },
+    { en = "Learned from Igos du Ikana", fr = "Appris d'Igos d'Ikana", es = "Aprendida de Igos de Ikana" },
     { en = "Learned from the Giants", fr = "Appris des géants", es = "Aprendida de los gigantes" },
     { en = "Learned from the Scarecrow", fr = "Appris de l'épouvantail", es = "Aprendida del espantapájaros" },
     { en = "Learned from the Scarecrow", fr = "Appris de l'épouvantail", es = "Aprendida del espantapájaros" },

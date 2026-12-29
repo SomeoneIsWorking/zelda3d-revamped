@@ -118,12 +118,8 @@ Chests chests(const Kit &kit, const GameSet &set, const PlayerFiles &player, con
   return made;
 }
 
-// The mods folder's files but the code: the changed ones of the game over a base mod's.
-void writeMods(const PlacedFolder &mods, const GameFiles &files, const SetRooms &rooms,
-               const Files &others) {
-  if (files.mod()) {
-    mods.copy(*files.mod(), kRomfs);
-  }
+// The mods folder's files but the code: the changed ones of the game.
+void writeMods(const PlacedFolder &mods, const SetRooms &rooms, const Files &others) {
   mods.write(kRomfs, rooms.files);
   mods.write(kRomfs, others);
   for (const auto &[folder, stepped] : rooms.stairs) {
@@ -166,16 +162,13 @@ void setUp(const Kit &kit, const GameName &game, const PlayerFiles &player, cons
   say("Reading your game");
   const GameSet set = GameSet::load(kit, game);
   const Dump dump = dumpOf(set, player);
-  const PlayerMods sources = playerMods(set, player, say, user);
-  // The base mod's folder, where the set has one.
-  const fs::path base = sources.base.value_or(fs::path());
+  unpackPacks(player, say, user);
+  const auto packFolder = playerPack(set, player, say, user);
   const std::string prebuilt = "prebuilt/" + std::string(game.name) + "/";
-  const GameFiles files(dump.game.romfs(), set.base && set.base->romfs
-                                               ? std::optional(base / *set.base->romfs)
-                                               : std::nullopt);
+  const GameFiles files(dump.game.romfs());
   std::optional<TexturePack> textures;
-  if (sources.textures) {
-    textures.emplace(*sources.textures);
+  if (packFolder) {
+    textures.emplace(*packFolder);
   }
   const TexturePack *const pack = textures ? &*textures : nullptr;
   // How a texture is named where the player has no pack: by its pixels.
@@ -184,13 +177,10 @@ void setUp(const Kit &kit, const GameName &game, const PlayerFiles &player, cons
     return files.game().read(path);
   };
 
-  const Bytes code =
-      set.base ? baseCode(set.base->codePatch, readFile(base / set.base->codePatch), dump.code)
-               : dump.code;
+  const Bytes &code = dump.code;
   checkDebugPlaces(kit.table(prebuilt + "debug-checks.json"), code);
   PlacedFolder mods(user / kModsFolder / set.titleId);
-  const CodeLayer layer = codeLayer(
-      kit, set, code, set.base ? readFile(base / set.base->exheader) : dump.game.exheader.raw);
+  const CodeLayer layer = codeLayer(kit, set, code, dump.game.exheader.raw);
   mods.write("code.bin", layer.code);
   mods.write("code.ips", layer.patch);
   mods.write("exheader.bin", layer.exheader);
@@ -208,14 +198,7 @@ void setUp(const Kit &kit, const GameName &game, const PlayerFiles &player, cons
   images.fixed = std::move(boxes.images);
 
   say("Writing the text");
-  const ReadGame own = [&](std::string_view path) {
-    if (files.replaced(std::string(path))) {
-      throw std::runtime_error(std::string(path) +
-                               ": the base mod replaces it, and so would the set's text");
-    }
-    return files.game().read(path);
-  };
-  GameText text = makeText(kit, set.text, own, MenuText(kit, game.name, code, own), newHash);
+  GameText text = makeText(kit, set.text, read, MenuText(kit, game.name, code, read), newHash);
   add(others, std::move(text.files));
   images.text = std::move(text.images);
 
@@ -238,7 +221,7 @@ void setUp(const Kit &kit, const GameName &game, const PlayerFiles &player, cons
   const PutImage icon = [&](const std::string &name, const Bytes &png) {
     mods.write(fs::path(kHudIcons) / (name + ".png"), png);
   };
-  menuImages(kit, set.hud, read, files.mod(), pack, keys,
+  menuImages(kit, set.hud, read, pack, keys,
              {.pad = menu, .keyboard = variant(kKeyboard), .touch = touch});
   MenuAtlas atlas = menuAtlas(kit, game.name, newHash);
   for (const auto &[name, png] : atlas.touch) {
@@ -255,17 +238,18 @@ void setUp(const Kit &kit, const GameName &game, const PlayerFiles &player, cons
     menu(name, png);
   }
   hudIcons(kit, game.name, read, pack, code, icon, menu);
-  if (sources.textures && set.textures && set.textures->fixes) {
-    add(images.fixed, fixedImages(kit, *set.textures->fixes, *sources.textures));
+  if (packFolder && set.textures && set.textures->fixes) {
+    add(images.fixed, fixedImages(kit, *set.textures->fixes, *packFolder));
+    for (std::string &name : leftOutImages(kit, *set.textures->fixes)) {
+      menus.insert(std::move(name));
+    }
   }
 
   say("Putting it in place");
-  writeMods(mods, files, rooms, others);
-  mods.record({{"base", set.base ? set.base->source.name : ""},
-               {"patch", std::string(game.name)},
-               {"stairs", set.stairs ? "yes" : "no"}});
+  writeMods(mods, rooms, others);
+  mods.record({{"patch", std::string(game.name)}, {"stairs", set.stairs ? "yes" : "no"}});
   writeTextures(shown, pack, images, std::move(menus), rooms);
-  shown.record({{"textures", sources.textures && set.textures ? set.textures->source.name : ""},
+  shown.record({{"textures", packFolder && set.textures ? set.textures->name : ""},
                 {"hud", set.hud},
                 {"text", set.text}});
   // Every refusal comes before the first file is taken out.

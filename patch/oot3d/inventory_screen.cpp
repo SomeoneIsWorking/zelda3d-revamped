@@ -1,8 +1,8 @@
 // Our inventory. The item screen keeps its book, BACK, tabs, cursor and items, drawn by its model
 // and layouts over two layouts of ours from the screen's sheet (menu_pieces.hpp, drawn by
-// app/setup/imaging/menu_art.hpp): a slate panel nine-sliced around the grid and a rounded cell under
-// each of its items. pause_screens.cpp moves the screen's own panel and tabs' bar off the screen,
-// BACK into the bottom left corner; the grid's place is item_grid.cpp's.
+// app/setup/imaging/menu_art.hpp): a slate panel nine-sliced around the grid and a rounded cell
+// under each of its items. pause_screens.cpp moves the screen's own panel and tabs' bar off the
+// screen, BACK into the bottom left corner; the grid's place is item_grid.cpp's.
 #include "inventory_screen.hpp"
 
 #include "../common/guest.hpp"
@@ -32,9 +32,8 @@ inline constexpr int32_t kCellMargin = 2;
 Rect itemRect(int32_t node) {
   const auto items = guest::read<uintptr_t>(kItemMenu + kItemMenuItems);
   const auto batch = guest::read<uintptr_t>(items + kHudItemButtonsQuads);
-  const auto *corners =
-      reinterpret_cast<const volatile float *>(guest::read<uintptr_t>(batch + kQuadBatchCorners) +
-                                               node * kQuadCorners * kCornerFloats * sizeof(float));
+  const auto *corners = reinterpret_cast<const volatile float *>(
+      guest::read<uintptr_t>(batch + kQuadBatchCorners) + node * kQuadCornersSize);
   float left = corners[0];
   float top = corners[1];
   float right = left;

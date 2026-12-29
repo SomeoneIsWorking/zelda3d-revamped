@@ -1,5 +1,5 @@
 // A pause screen layout's quads our way, once the game builds them (decomp docs/pause.md): BACK in
-// the top screen's corner, the tabs' bar off the screen and the tabs (Gear, Map, Items) along the
+// the view's corner, the tabs' bar off the screen and the tabs (Gear, Map, Items) along the
 // bottom as the game lays them, their open sides on the screen's edge, moved right to leave room
 // beside BACK for the screen's prompts (pause_menu.cpp drawScreenPrompts); and where it draws BACK
 // and the tabs for its hit tests.
@@ -18,11 +18,6 @@ struct Rect {
   int32_t width;
   int32_t height;
 };
-
-// A quad's four corners, three floats each, in QuadBatch.corners: top left, top right, bottom
-// left, bottom right.
-inline constexpr uint32_t kQuadCorners = 4;
-inline constexpr uint32_t kCornerFloats = 3;
 
 // A screen layout's tables and where its tabs, their bar and BACK are in them.
 struct PauseLayout {
@@ -51,6 +46,8 @@ public:
   // Places the quads of `batch`, built from `layout`'s tables, our way; where `hidden`, its tabs
   // and BACK off the screen (the single-screen menus' Map tab: the header's tabs and B do theirs).
   void build(uintptr_t batch, const PauseLayout &layout, bool hidden = false);
+  // Before the screen is drawn: the quads placed again where the view's shape has changed.
+  void follow(uintptr_t batch);
   // Whether `asked`, a hit test's rect, is a tab's where the game drew it, and then where we draw
   // that tab, in `drawn`.
   [[nodiscard]] bool tab(const Rect &asked, Box &drawn) const;
@@ -70,6 +67,9 @@ private:
   [[nodiscard]] static Box tableQuad(const PauseLayout &layout, uint32_t quad);
 
   PauseLayout layout_{};
+  bool hidden_ = false;
+  // Where BACK was moved.
+  Shift corner_;
   Box tabs_[kTabs] = {};
 };
 

@@ -18,6 +18,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace z3d::app {
 namespace {
@@ -112,11 +113,13 @@ MouseAim::MouseAim(GameWindow &window, Emulator &emulator, PadInput &pad, SlotLi
       .scale = at("scale"),
   };
   pad_.setGyroSource(this);
+  pad_.listenToGyro(true);
 }
 
 MouseAim::~MouseAim() {
   if (layout_) {
     pad_.setGyroSource(nullptr);
+    pad_.listenToGyro(false);
   }
   pad_.aimItem(false);
   pad_.useCirclePad(CirclePadUse::Game);
@@ -174,7 +177,7 @@ void MouseAim::turnView(const std::array<double, 2> &degrees) {
   }
 }
 
-void MouseAim::turnBySticks(const Layout &layout, uint32_t reader) {
+void MouseAim::turnByPad(const Layout &layout, uint32_t reader) {
   const std::optional<uint32_t> readTo = read<uint32_t>(reader + layout.historyIndex);
   if (!readTo || readTo == readTo_) {
     return;
@@ -183,6 +186,7 @@ void MouseAim::turnBySticks(const Layout &layout, uint32_t reader) {
   const uint64_t frames = readTo_ ? std::min(frame - readFrame_, kMostFrames) : 0;
   readTo_ = readTo;
   readFrame_ = frame;
+  turnView(std::exchange(gyroTurn_, {}));
   const double seconds = static_cast<double>(frames) / kFramesPerSecond;
   const uint8_t invert = read<uint8_t>(layout.lookInvert).value_or(0);
   const double across = (invert & layout.invertX) != 0 ? -seconds : seconds;
@@ -195,7 +199,8 @@ void MouseAim::turnBySticks(const Layout &layout, uint32_t reader) {
 
 std::array<float, 3> MouseAim::takeSample() {
   std::array<double, 3> turn{};
-  const bool pitchNow = pitch_ != 0.0 && (yaw_ == 0.0 || !yawNext_);
+  // The larger first: the game may read before a second sample, and what is left waits a tick.
+  const bool pitchNow = pitch_ != 0.0 && std::abs(pitch_) >= std::abs(yaw_);
   if (pitchNow) {
     const double step = std::clamp(pitch_, -kMaxStep, kMaxStep);
     pitch_ -= step;
@@ -209,7 +214,6 @@ std::array<float, 3> MouseAim::takeSample() {
     yaw_ -= step;
     turn = {up_[0] * step, up_[1] * step, up_[2] * step};
   }
-  yawNext_ = pitchNow;
   std::array<float, 3> rate{};
   bool turned = false;
   for (size_t axis = 0; axis < turn.size(); ++axis) {
@@ -339,6 +343,8 @@ void MouseAim::update() {
   window_.captureMouse(frame < heldUntil_ && pad_.lastDevice() != HostDevice::Touch);
   SDL_FPoint moved = window_.takeMouseMotion();
   const SDL_FPoint dragged = window_.touch().takeLook();
+  // Taken on every call, so that a look does not start with what was turned before it.
+  const std::array<double, 2> turned = pad_.takeGyroTurn();
   const float counts = active_ ? kAimCountsPerPoint : kCountsPerPoint;
   moved.x += dragged.x * counts;
   moved.y += dragged.y * counts;
@@ -351,6 +357,7 @@ void MouseAim::update() {
     past_ = {};
     pastFor_ = 0;
     followed_ = {frame, frame};
+    gyroTurn_ = {};
     readTo_.reset();
     move(moved.x, moved.y);
     return;
@@ -377,8 +384,10 @@ void MouseAim::update() {
   }
   move(moved.x, moved.y);
   if (sticks) {
-    turnBySticks(layout, *reader);
+    gyroTurn_ = {gyroTurn_[0] + turned[0], gyroTurn_[1] + turned[1]};
+    turnByPad(layout, *reader);
   } else {
+    gyroTurn_ = {};
     readTo_.reset();
   }
 }

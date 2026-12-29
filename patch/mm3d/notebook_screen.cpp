@@ -321,11 +321,13 @@ private:
 
 constinit Notebook notebook;
 
+inline constexpr int32_t kNewsSpeed = 5;
+
 } // namespace
 
-// ScheduleScreen_Update, overridden (decomp docs/ui.md): Pages' or the Notebook tab's buttons taken
-// first.
-void updateScheduleScreen(void *self, void *context) {
+// ScheduleScreen_Update as the game runs it (decomp docs/ui.md), Pages' or the Notebook tab's
+// buttons taken first.
+static void stepScheduleScreen(void *self, void *context) {
   auto *screen = static_cast<uint8_t *>(self);
   auto *owner = guest::read<uint8_t *>(context, kScheduleGateOwner);
   const auto step = guest::read<float>(owner, kScheduleUpdateStep);
@@ -364,6 +366,17 @@ void updateScheduleScreen(void *self, void *context) {
     if (timer != 0.0F) {
       guest::write(screen, kScheduleOverlayTimer, timer - step);
     }
+  }
+}
+
+// ScheduleScreen_Update, overridden. Opened by the game to show what has just been written in it,
+// the notebook runs that show several times as fast.
+void updateScheduleScreen(void *self, void *context) {
+  const bool showing = (guest::read<uint8_t>(kScheduleNewsMade) & 1U) != 0 &&
+                       guest::read<int16_t>(kScheduleNews + kScheduleNewsLast) >= 0;
+  const int32_t steps = showing ? kNewsSpeed : 1;
+  for (int32_t i = 0; i < steps; ++i) {
+    stepScheduleScreen(self, context);
   }
 }
 

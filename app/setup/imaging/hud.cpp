@@ -27,43 +27,21 @@
 namespace z3d::setup {
 namespace {
 
-// A premultiplied channel difference above this is an edit, not the mod's re-encoding.
-constexpr int kEditThreshold = 24;
 // Without a texture pack the edits are drawn on the game's own texture at this many times its size.
 constexpr int kNoPackScale = 4;
 constexpr int kSupersample = 4;
 constexpr int kOpaque = 128;
 constexpr std::string_view kLanguage = "{language}";
 
-// A menu texture: the vanilla one, the mod's edit of it, and the pack's copy of the vanilla.
+// A menu texture: the game's and the pack's copy of it.
 struct Texture {
   ctxb::Contents vanilla;
-  // As the game holds it, which Azahar may name the replacement by.
-  ctxb::Contents modded;
   Image hires;
 
   [[nodiscard]] int scale() const {
     return hires.size.width / vanilla.image.size.width;
   }
 };
-
-Image visible(const Image &image) {
-  const Image alpha = alphaOf(image);
-  const Image full(image.size, 1, 255);
-  return multiply(image, merged({&alpha, &alpha, &alpha, &full}));
-}
-
-// Where the mod changed the vanilla texture, as a mask.
-Image edited(const Texture &texture) {
-  const Image change = difference(visible(texture.modded.image), visible(texture.vanilla.image));
-  Image mask(change.size, 1);
-  for (size_t at = 0; at < change.pixels.size(); ++at) {
-    if (change.pixels[at] > kEditThreshold) {
-      mask.pixels[at / 4] = 255;
-    }
-  }
-  return mask;
-}
 
 // `values` (RGB) with the `unknown` pixels filled from smaller and smaller copies of the known
 // ones.
@@ -301,8 +279,8 @@ Colour styleOf(std::string_view style) {
 
 // What an edit does, which names its value too.
 std::string_view kindOf(const json::Value &edit) {
-  for (const std::string_view kind : {"keep", "copy", "clear", "label", "row", "relabel", "shell",
-                                      "dpad", "glyph", "chord", "art", "ui", "touch"}) {
+  for (const std::string_view kind : {"copy", "clear", "label", "row", "relabel", "shell", "dpad",
+                                      "glyph", "chord", "art", "ui", "touch"}) {
     if (edit.find(kind) != nullptr) {
       return kind;
     }
@@ -350,10 +328,9 @@ bool touched(const json::Array &cells) {
 
 class Menus {
 public:
-  Menus(const Kit &kit, std::string_view table, const ReadGame &read,
-        const std::optional<std::filesystem::path> &baseRomfs, const TexturePack *pack)
+  Menus(const Kit &kit, std::string_view table, const ReadGame &read, const TexturePack *pack)
       : prompts_(kit), document_(kit.table("sets/" + std::string(table))), read_(read),
-        baseRomfs_(baseRomfs), pack_(pack) {
+        pack_(pack) {
     for (const auto &[path, cells] : json::object(document_)) {
       if (path == "about" || path == "languages" || path == "stand_in" || path == "words") {
         continue;
@@ -398,7 +375,6 @@ private:
   Prompts prompts_;
   json::Value document_;
   const ReadGame &read_;
-  const std::optional<std::filesystem::path> &baseRomfs_;
   const TexturePack *pack_;
   std::map<std::string, const json::Array *> edits_;
   // The texture of the language that stands in, and the boxes its words take there (stoodIn).
@@ -428,18 +404,7 @@ private:
 Texture Menus::texture(const std::string &path) const {
   Texture texture;
   texture.vanilla = ctxb::image(textureFile(read_, path));
-  texture.modded = texture.vanilla;
-  if (baseRomfs_ && std::filesystem::exists(*baseRomfs_ / containerOf(path))) {
-    const ReadGame base = [this](std::string_view file) {
-      return readFile(*baseRomfs_ / file);
-    };
-    texture.modded = ctxb::image(textureFile(base, path));
-  }
   const Image &vanilla = texture.vanilla.image;
-  if (texture.modded.format != texture.vanilla.format ||
-      texture.modded.image.size != vanilla.size) {
-    throw std::runtime_error("the base mod changed the texture's format or size");
-  }
   if (pack_ == nullptr) {
     texture.hires =
         resize(vanilla, {vanilla.size.width * kNoPackScale, vanilla.size.height * kNoPackScale},
@@ -540,7 +505,7 @@ void Menus::make(Image &out, const Texture &texture, const json::Value &edit, st
   } else if (kind == "ui") {
     draw(menuPiece(json::string(json::at(edit, "ui")), size, scale));
   } else if (kind == "dpad") {
-    draw(cross(size, dominant(crop(texture.modded.image, scaledBox(json::at(edit, "dpad"), 1))),
+    draw(cross(size, dominant(crop(texture.vanilla.image, scaledBox(json::at(edit, "dpad"), 1))),
                scale));
   }
 }
@@ -554,20 +519,10 @@ Image Menus::composed(const Texture &texture, const json::Array &edits,
       clearOverhang(out, scaledBox(boxOf(edit, kind), texture.scale()), texture.scale());
     }
   }
-  Image uncovered = edited(texture);
   for (const json::Value &edit : edits) {
     const std::string_view kind = kindOf(edit);
     const json::Value &box = boxOf(edit, kind);
-    const std::vector<double> edges = numbers(box);
-    drawRectangle(uncovered, {edges.at(0), edges.at(1), edges.at(2) - 1, edges.at(3) - 1},
-                  {.fill = Colour{}, .outline = {}});
     make(out, texture, edit, kind, scaledBox(box, texture.scale()), device);
-  }
-  if (const auto stray = inkBox(uncovered)) {
-    throw std::runtime_error("the base mod edited " + std::to_string(stray->left) + ", " +
-                             std::to_string(stray->top) + " to " + std::to_string(stray->right) +
-                             ", " + std::to_string(stray->bottom) +
-                             " of this texture, which its edit table does not cover");
   }
   return out;
 }
@@ -575,8 +530,7 @@ Image Menus::composed(const Texture &texture, const json::Array &edits,
 } // namespace
 
 void menuImages(const Kit &kit, std::string_view table, const ReadGame &read,
-                const std::optional<std::filesystem::path> &baseRomfs, const TexturePack *pack,
-                const AppKeys &keys, const PutMenus &put, size_t atOnce) {
+                const TexturePack *pack, const AppKeys &keys, const PutMenus &put, size_t atOnce) {
   const auto keyLetters = [&keys](const json::Value &cell, const std::string &letters) {
     return cell.find("key") != nullptr ? keys.key(firstKey(cell)) : letters;
   };
@@ -587,11 +541,11 @@ void menuImages(const Kit &kit, std::string_view table, const ReadGame &read,
                         }};
   const DeviceCells keyboard{.device = PromptDevice::Keyboard, .keys = keys, .letters = keyLetters};
   const DeviceCells touch{.device = PromptDevice::Touch, .keys = keys, .letters = keyLetters};
-  const Menus menus(kit, table, read, baseRomfs, pack);
+  const Menus menus(kit, table, read, pack);
   const auto make = [&](const std::string &path, const json::Array &edits) {
     try {
       const Texture texture = menus.texture(path);
-      const ctxb::Contents &named = texture.modded;
+      const ctxb::Contents &named = texture.vanilla;
       const std::string name = pica::packName(named.image, named.pixels, named.format,
                                               pack != nullptr && pack->newHash());
       put.pad(name, writePng(menus.composed(texture, edits, pad)));

@@ -25,7 +25,7 @@
       "put": "{25:4},\\1{25:2},\\2{25:18}\\3{25:1B}"
     },
     {
-      "why": "View opens the Map Screen (Project Restoration's ZR and Select); the map zooms by mouse, at the right of the split layout.",
+      "why": "View opens the Map Screen; the map zooms by mouse, at the right of the split layout.",
       "only": [
         "003E"
       ],
@@ -33,7 +33,7 @@
       "put": "Oprime\n{25:9} para ver"
     },
     {
-      "why": "View opens the Map Screen (Project Restoration's ZR and Select); the map zooms by mouse, at the right of the split layout.",
+      "why": "View opens the Map Screen; the map zooms by mouse, at the right of the split layout.",
       "only": [
         "003E"
       ],
@@ -41,7 +41,7 @@
       "put": "{3A:1}Haz clic{3A:B} en el mapa para ampliarlo"
     },
     {
-      "why": "View opens the Map Screen (Project Restoration's ZR and Select); the map zooms by mouse, at the right of the split layout.",
+      "why": "View opens the Map Screen; the map zooms by mouse, at the right of the split layout.",
       "only": [
         "003E"
       ],
@@ -193,7 +193,7 @@
       "put": "{3A:1}objetos iluminados{3A:B}\n{3A:1}se"
     },
     {
-      "why": "View opens the Map Screen (Project Restoration's ZR and Select); the map zooms by mouse, at the right of the split layout.",
+      "why": "View opens the Map Screen; the map zooms by mouse, at the right of the split layout.",
       "only": [
         "1D18"
       ],
@@ -201,7 +201,7 @@
       "put": "{3A:1}Haga clic{3A:B} en el mapa de la derecha\npara acercar"
     },
     {
-      "why": "View opens the Map Screen (Project Restoration's ZR and Select); the map zooms by mouse, at the right of the split layout.",
+      "why": "View opens the Map Screen; the map zooms by mouse, at the right of the split layout.",
       "only": [
         "1D18"
       ],

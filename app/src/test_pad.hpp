@@ -25,19 +25,25 @@ public:
   TestPad &operator=(TestPad &&) = delete;
 
 private:
-  // POST /attach[?held=<SDL button>] (down since before the app sees the pad), /button?name=<SDL
+  // POST /attach[?held=<SDL button>][&gyro=1] (down since before the app sees the pad; with a
+  // gyroscope and an accelerometer), /button?name=<SDL
   // button>&down=0|1, /axis?name=<SDL axis>&value=<int16>. A change is answered once the app's loop
   // has read it, so a press ends no sooner than the app has seen it begin, however long the loop
   // stalls. /finger?id=<n>&phase=down|move|up|cancel&x=<share>&y=<share>, shares of the window in
-  // hundred-thousandths, needs no pad.
+  // hundred-thousandths, needs no pad. /turn?x=<rate>&y=<rate>&z=<rate>&lean=<degrees>&ms=<time>:
+  // the pad's gyroscope reads these thousandths of a degree a second for that long, the pad held
+  // with its far edge raised by `lean`; answered once it is over.
   lucent::http::Response serve(const lucent::http::Request &request);
-  lucent::http::Response attach(const std::string &held);
+  lucent::http::Response attach(const std::string &held, bool gyro);
+  lucent::http::Response turn(const std::vector<lucent::http::FormField> &fields);
   static lucent::http::Response finger(const std::vector<lucent::http::FormField> &fields);
   // Waits until SDL's next read of the pad.
   void awaitRead();
 
   std::mutex mutex_;
   SDL_Joystick *joystick_ = nullptr;
+  // The motion sensors' clock, in nanoseconds: it runs while they are sampled.
+  uint64_t sensorClock_ = 0;
   // SDL's reads of the pad so far, and one more as the pad closes, so no request waits on.
   std::atomic<uint32_t> reads_ = 0;
   std::atomic<bool> closing_ = false;

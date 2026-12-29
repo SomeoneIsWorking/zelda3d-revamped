@@ -28,17 +28,21 @@ def exec_line(cfg: Config) -> str:
     return " ".join(f'"{part}"' for part in (*cfg.tool_command, "play"))
 
 
-# The cover launchers such as Painted Wall show for the entry: a libretro-thumbnails name.
-BOX_ART = "3ds/Legend of Zelda, The - Ocarina of Time 3D (USA) (En,Fr,Es)"
+# openSU's keys: the games the app holds, each by the name `--title` starts it by, as <system>/<its
+# libretro-thumbnails name>, the cover the entry shows, and the word that tells the app from other versions of them.
+OPENSU_GAMES = {"oot3d": "3ds/Legend of Zelda, The - Ocarina of Time 3D (USA) (En,Fr,Es)",
+                "mm3d": "3ds/Legend of Zelda, The - Majora's Mask 3D (USA) (En,Fr,Es) (Rev 1)"}
+OPENSU = {"X-OpenSU-Label": "Revamped", "X-OpenSU-BoxArt": OPENSU_GAMES["oot3d"],
+          "X-OpenSU-Games": "".join(f"{slug}:{game};" for slug, game in OPENSU_GAMES.items())}
 
 
 def desktop_entry(exec_: str, folder: Path | None = None) -> str:
     """The entry that opens the title picker; `folder` is its working directory."""
     return (f"[Desktop Entry]\nType=Application\nName={DISPLAY_NAME}\n"
-            "Comment=Ocarina of Time 3D and Majora's Mask 3D with their mods\n"
+            "Comment=Ocarina of Time 3D and Majora's Mask 3D\n"
             f"Exec={exec_}\n" + (f"Path={folder}\n" if folder else "") +
             f"Icon={config.PRODUCT}\nTerminal=false\nCategories=Game;\n"
-            f"X-PaintedWall-BoxArt={BOX_ART}\n")
+            + "".join(f"{key}={value}\n" for key, value in OPENSU.items()))
 
 
 # macOS: the packaged app (package_mac), installed for every account. The launcher that ran the
@@ -86,6 +90,7 @@ def mac_bundle(bundle: Path, svg: Path, version: str) -> Path:
         "<key>NSHighResolutionCapable</key><true/>\n"
         "<key>NSMicrophoneUsageDescription</key><string>To hear the ocarina's songs when you hum or whistle them, "
         "if you turn that on.</string>\n"
+        + "".join(f"<key>{key}</key><string>{value}</string>\n" for key, value in OPENSU.items()) +
         "</dict></plist>\n")
     return contents / "Resources"
 

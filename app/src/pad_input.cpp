@@ -19,6 +19,12 @@ namespace z3d::app {
 namespace {
 
 constexpr const char *kEngine = "z3d";
+// The machine itself is held in the hands: its own gyroscope aims too.
+#ifdef SDL_PLATFORM_ANDROID
+constexpr bool kDeviceInHands = true;
+#else
+constexpr bool kDeviceInHands = false;
+#endif
 using Button = Settings::NativeButton::Values;
 using Stick = Settings::NativeAnalog::Values;
 
@@ -345,7 +351,9 @@ private:
 
 } // namespace
 
-PadInput::PadInput(bool testPads) : state_(std::make_shared<PadState>()), testPads_(testPads) {
+PadInput::PadInput(bool testPads)
+    : state_(std::make_shared<PadState>()), testPads_(testPads),
+      gyro_(kDeviceInHands && !testPads) {
   Input::RegisterFactory<Input::ButtonDevice>(
       kEngine, std::make_shared<Factory<ButtonDevice, Input::ButtonDevice>>(
                    state_, "button", Settings::NativeButton::NumButtons));
@@ -394,13 +402,17 @@ void PadInput::handle(const SDL_Event &event) {
       pads_.push_back(host);
       lucent::info("pad", "opened {}{}", SDL_GetGamepadName(pad),
                    host.heldSince.any() ? ", a button held already" : "");
+      gyro_.opened(pad);
     }
   } else if (event.type == SDL_EVENT_GAMEPAD_REMOVED) {
     SDL_Gamepad *gone = SDL_GetGamepadFromID(event.gdevice.which);
     std::erase_if(pads_, [gone](const HostPad &host) {
       return host.pad == gone;
     });
+    gyro_.closed(event.gdevice.which);
     SDL_CloseGamepad(gone);
+  } else {
+    gyro_.handle(event);
   }
 }
 
@@ -422,6 +434,7 @@ void PadInput::wentDown(SDL_JoystickID pad, SDL_GamepadButton button) {
   if (host != pads_.end() && !host->heldSince.test(button)) {
     buttonsDown_.set(button);
   }
+  gyro_.pressed(pad);
 }
 
 void PadInput::tapped(SDL_GamepadButton button) {
@@ -838,7 +851,7 @@ constexpr std::array<PadInput::GameVerbs, 2> PadInput::kGames{
                bit(Settings::NativeButton::Right)},
               bit(Settings::NativeButton::Start),
               true},
-    // Majora's Mask 3D, Project Restoration: ZL is View, Select the Items screen, and ZR with
+    // Majora's Mask 3D with our patch: ZL is View, Select the Items screen, and ZR with
     // Start the Gear screen, with Select the map, with A the ocarina.
     GameVerbs{"0004000000125500",
               {bit(Settings::NativeButton::A), bit(Settings::NativeButton::B),

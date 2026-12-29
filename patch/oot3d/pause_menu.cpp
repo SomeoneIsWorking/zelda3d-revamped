@@ -9,6 +9,7 @@
 
 #include "../common/guest.hpp"
 #include "../common/menu_frame.hpp"
+#include "../common/view.hpp"
 #include "game.hpp"
 #include "item_grid.hpp"
 #include "item_menu_nodes.hpp"
@@ -19,6 +20,7 @@
 #include "play_update.hpp"
 #include "prompts.hpp"
 #include "slot_link.hpp"
+#include "stylus.hpp"
 #include "symbols.hpp"
 
 namespace z3dmods::oot3d {
@@ -52,6 +54,8 @@ inline constexpr int32_t kGearMenuUp = 2;
 inline constexpr int32_t kTabText[kMenuTabCount] = {
     kMenuTextTabItems, kMenuTextTabGear, kMenuTextTabQuest, kMenuTextTabSongs, kMenuTextTabMap};
 inline constexpr float kTabTextSize = 13.0F;
+// Between a tab's edge and its words, at the least.
+inline constexpr float kTabTextMargin = 3.0F;
 inline constexpr float kHeaderMiddle = 16.0F;
 // The buttons that step between the tabs, either side of them: L's middle and R's past the last.
 inline constexpr float kStepLMiddle = 13.0F;
@@ -121,8 +125,7 @@ MenuTab tabOf(Host host) {
 // slots to assign and slots to press in play.
 struct MenuInput {
   bool held = false;
-  uint16_t x = 0;
-  uint16_t y = 0;
+  PagePoint at{};
   uint32_t give = 0;
   int8_t goTo = -1;
   uint32_t slotClicks = 0;
@@ -281,10 +284,10 @@ void frame(Host host) {
   // A click acts as the stylus lifts, where it went down: the gear screen reads its pad only
   // while the stylus is up (GearMenu_Update, 0x424300), so a press given while down is lost.
   if (down != 0 && !input.held) {
-    input.x = x;
-    input.y = y;
+    input.at = pressedAt({guest::read<uint16_t>(kTouchPoint + kTouchPointX),
+                          guest::read<uint16_t>(kTouchPoint + kTouchPointY)});
   } else if (down == 0 && input.held) {
-    click(host, static_cast<float>(input.x) + kWideMargin, static_cast<float>(input.y));
+    click(host, input.at.x + kWideMargin, input.at.y);
   }
   input.held = down != 0;
   steer(host);
@@ -316,7 +319,22 @@ constexpr MenuFrameArt<AtlasPiece> kFrameArt = {&kAtlasDark,
 // foot drawn where `closed`, else running on past `bottom`), the header's rule and, closed and
 // `footer`, the footer's.
 void drawFrame(float bottom, bool closed, bool footer = true) {
-  drawMenuFrame(canvas, kFrameArt, bottom, closed, footer);
+  drawMenuFrame(canvas, kFrameArt, bottom, closed, footer, {view().marginX(), view().marginY()});
+}
+
+// The backdrop from `top` down to `bottom` at both sides, from the view's edges to the panel's,
+// over what the map's clouds cover of it.
+void drawDarkSides(float top, float bottom) {
+  const float width = view().marginX() + kMenuPanelInset;
+  canvas.piece(kAtlasDark, -view().marginX(), top, width, bottom - top);
+  canvas.piece(kAtlasDark, kTopWidth - kMenuPanelInset, top, width, bottom - top);
+}
+
+// And past the canvas's foot, where the view goes on.
+void drawDarkFoot() {
+  if (view().marginY() > 0.0F) {
+    canvas.piece(kAtlasDark, -view().marginX(), kTopHeight, view().width, view().marginY());
+  }
 }
 
 // The frame's columns left of `left` and right of `right`, drawn again over what was drawn since
@@ -338,8 +356,7 @@ void drawFrameSides(float left, float right) {
                             {1, corner, left},
                             {1, right, panelRight - kMenuPanelCorner},
                             {2, panelRight - kMenuPanelCorner, panelRight}};
-  canvas.piece(kAtlasDark, 0.0F, 0.0F, kMenuPanelInset, kTopHeight);
-  canvas.piece(kAtlasDark, panelRight, 0.0F, kTopWidth - panelRight, kTopHeight);
+  drawDarkSides(-view().marginY(), kTopHeight + view().marginY());
   for (const Column &column : columns) {
     for (size_t row = 0; row < 3; ++row) {
       canvas.piece(*kFrameArt.slices[row][column.slice], column.left, ys[row],
@@ -359,7 +376,8 @@ void drawFrameRoundMap() {
   const float panelRight = kTopWidth - kMenuPanelInset;
   const float mapTop = kMenuHeaderRule + kMapGap;
   const float xs[] = {kMenuPanelInset, corner, panelRight - kMenuPanelCorner, panelRight};
-  canvas.piece(kAtlasDark, 0.0F, 0.0F, kTopWidth, kMenuPanelInset);
+  canvas.piece(kAtlasDark, -view().marginX(), -view().marginY(), view().width,
+               view().marginY() + kMenuPanelInset);
   for (size_t column = 0; column < 3; ++column) {
     canvas.piece(*kFrameArt.slices[0][column], xs[column], kMenuPanelInset,
                  xs[column + 1] - xs[column], kMenuPanelCorner);
@@ -377,8 +395,8 @@ void drawFrameRoundMap() {
   edge.u += edge.uWidth * (1.0F - share);
   edge.uWidth *= share;
   canvas.piece(edge, kMenuRuleRight, mapTop, side, height);
-  canvas.piece(kAtlasDark, 0.0F, mapTop, kMenuPanelInset, height);
-  canvas.piece(kAtlasDark, panelRight, mapTop, kMenuPanelInset, height);
+  drawDarkSides(mapTop, kTopHeight);
+  drawDarkFoot();
   canvas.piece(kAtlasRule, kMenuRuleLeft, kMenuHeaderRule - 0.5F, kMenuRuleRight - kMenuRuleLeft,
                1.0F);
 }
@@ -406,11 +424,18 @@ bool keyboardInUse() {
   return deviceInUse() == HostDevice::Keyboard;
 }
 
+// The size `message` is drawn at to stay in `room`: `size` where it fits.
+float sizeIn(float room, int32_t message, float size) {
+  const float width = canvas.width(message, size);
+  return width > room ? size * room / width : size;
+}
+
 void drawHeaderText(MenuTab selected) {
   for (size_t i = 0; i < kMenuTabCount; ++i) {
     const float left = kMenuTabLeft + kMenuTabPitch * static_cast<float>(i);
     canvas.text(kTabText[i], left + kAtlasTabOn.width / 2.0F, kHeaderMiddle, Align::Centre,
-                kTabTextSize, i == static_cast<size_t>(selected) ? Ink::Paper : Ink::Dark);
+                sizeIn(kAtlasTabOn.width - 2.0F * kTabTextMargin, kTabText[i], kTabTextSize),
+                i == static_cast<size_t>(selected) ? Ink::Paper : Ink::Dark);
   }
 }
 
@@ -511,8 +536,7 @@ void layHeaderSave() {
   shown.top = kHeaderMiddle - kPromptIcon / 2.0F;
   const float left = stepRLeft() + kStepIcon + kPromptGap;
   const float room = kFooterRight - left - kPromptIcon - kPromptWordsGap;
-  const float words = canvas.width(shown.prompts[0].message, kFooterTextSize);
-  shown.size = words > room ? kFooterTextSize * room / words : kFooterTextSize;
+  shown.size = sizeIn(room, shown.prompts[0].message, kFooterTextSize);
   shown.lefts[0] = left;
   shown.rights[0] = kFooterRight;
 }
@@ -797,6 +821,9 @@ bool drawItemsTab() {
 }
 
 void drawGearMenu() {
+  if (guest::read<int32_t>(kGearMenuState) != kMenuScreenClosed) {
+    followGearQuads();
+  }
   if (!singleScreenMenus()) {
     gearMenuDrawGame();
     if (guest::read<int32_t>(kGearMenuState) != kMenuScreenClosed) {
@@ -903,8 +930,12 @@ bool mapTabScale(ScreenScale &placing) {
 }
 
 void drawSaveMenu() {
+  const bool up = guest::read<int32_t>(kSaveMenuState) != kMenuScreenClosed;
+  if (up) {
+    followSaveBack();
+  }
   saveMenuDrawGame();
-  if (guest::read<int32_t>(kSaveMenuState) == kMenuScreenClosed || !canvas.ready()) {
+  if (!up || !canvas.ready()) {
     return;
   }
   // BACK, two quads, moved into the corner as the other screens' (pause_screens.cpp
@@ -913,8 +944,9 @@ void drawSaveMenu() {
   const auto *size = reinterpret_cast<const float *>(kSaveMenuQuadSizes);
   constexpr uint32_t kFirst = 2 * kSaveMenuQuadBack;
   constexpr uint32_t kLast = 2 * (kSaveMenuQuadBack + 1);
-  const Box back{at[kFirst] + kCorneredBack, at[kFirst + 1], at[kLast] + size[kLast] - at[kFirst],
-                 size[kFirst + 1]};
+  const Shift shift = backShift();
+  const Box back{at[kFirst] + shift.x, at[kFirst + 1] + shift.y,
+                 at[kLast] + size[kLast] - at[kFirst], size[kFirst + 1]};
   canvas.begin(screenAlpha(kSaveMenu, kSaveMenuQuads, kSaveMenuQuadBack));
   drawBackGlyph(back);
   canvas.end();
@@ -974,8 +1006,9 @@ void drawScreenPrompts(PauseScreen screen) {
     if (line >= 2) {
       break;
     }
-    canvas.icon(lines[line].icon, left, middle - kWordsIcon / 2.0F, kWordsIcon);
-    canvas.text(lines[line].message, left + kWordsIcon + kWordsGap, middle, Align::Left, kWordsSize,
+    const float at = middle + view().toFoot();
+    canvas.icon(lines[line].icon, left, at - kWordsIcon / 2.0F, kWordsIcon);
+    canvas.text(lines[line].message, left + kWordsIcon + kWordsGap, at, Align::Left, kWordsSize,
                 Ink::Paper);
     ++line;
   }

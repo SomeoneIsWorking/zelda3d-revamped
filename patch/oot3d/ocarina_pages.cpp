@@ -12,6 +12,7 @@
 
 #include "../common/cstick.hpp"
 #include "../common/guest.hpp"
+#include "../common/view.hpp"
 #include "game.hpp"
 #include "item_grid.hpp"
 #include "menu_layout.hpp"
@@ -58,7 +59,8 @@ struct Middle {
   float x;
   float y;
 };
-// The page that plays: under the ocarina's left end, where the page's own button was.
+// The page that plays: under the ocarina's left end, where the page's own button was, on the
+// canvas; it goes to the view's corner with the page.
 inline constexpr Middle kPlayingQuitAt{299.0F, 88.0F};
 // The song list: left of the song's name.
 inline constexpr Middle kListQuitAt{36.0F, 204.0F};
@@ -108,7 +110,7 @@ int32_t entryAt(const StylusPoint &page) {
              : -1;
 }
 
-StylusPoint stylus() {
+StylusPoint stylusPoint() {
   return {guest::read<uint16_t>(kTouchPoint + kTouchPointX),
           guest::read<uint16_t>(kTouchPoint + kTouchPointY)};
 }
@@ -130,7 +132,8 @@ public:
       button(kFirst, kListQuitAt, kQuitWord, kCapB, touch);
       button(kSecond, kListPlayAt, kPlayWord, kCapA, touch);
     } else {
-      button(kFirst, kPlayingQuitAt, kQuitWord, kPlayingQuit, touch);
+      button(kFirst, {kPlayingQuitAt.x + view().toRight(), kPlayingQuitAt.y + view().toTop()},
+             kQuitWord, kPlayingQuit, touch);
       put(kSecond, kRing, kOff, kOff, kRingSide, kRingSide);
       put(kSecond + 1, kPlayWord, kOff, kOff, kWordWidth, kWordHeight);
       put(kSecond + 2, kCapA, kOff, kOff, kCapSide, kCapSide);
@@ -214,11 +217,12 @@ public:
 private:
   // Whether the stylus is on Play, or on the entry that was on show before it came down.
   static bool onSong(int32_t before) {
-    const StylusPoint at = stylus();
-    if (within(kListPlayAt, static_cast<float>(at.x) + kWideMargin, static_cast<float>(at.y))) {
+    const StylusPoint stylus = stylusPoint();
+    const PagePoint at = pressedAt(stylus);
+    if (within(kListPlayAt, at.x + kWideMargin, at.y)) {
       return true;
     }
-    const int32_t entry = entryAt(ocarinaPagePoint(at));
+    const int32_t entry = entryAt(ocarinaPagePoint(stylus));
     return entry >= 0 && entry == before;
   }
 
@@ -323,13 +327,13 @@ void updateOcarinaPages(void *play) {
 void initOcarinaQuads() {
   const auto batch = guest::read<uintptr_t>(kOcarinaScreenQuads);
   for (const QuadRange &quads : kNoteX) {
-    shiftQuads(batch, kPageQuads, quads, kNoteXToY[0], kNoteXToY[1]);
+    shiftQuads(batch, kPageQuads, quads, {kNoteXToY[0], kNoteXToY[1]});
   }
   for (const QuadRange &quads : kNoteY) {
-    shiftQuads(batch, kPageQuads, quads, -kNoteXToY[0], -kNoteXToY[1]);
+    shiftQuads(batch, kPageQuads, quads, {-kNoteXToY[0], -kNoteXToY[1]});
   }
   for (const QuadRange &quads : kPageUnused) {
-    shiftQuads(batch, kPageQuads, quads, kOffScreen);
+    shiftQuads(batch, kPageQuads, quads, {kOffScreen, 0.0F});
   }
   for (uint32_t part = 0; part < kStaffParts; ++part) {
     guest::function<SetUvsFn>(kQuadBatchSetUvs)(reinterpret_cast<void *>(batch), kStaffCells[part],

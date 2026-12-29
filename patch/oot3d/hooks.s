@@ -45,6 +45,12 @@
     bl _ZN7z3dmods5oot3d10drawActorsEPvS1_
 .section .expect.draw_actors, "", %progbits
     .word 0xEB05FB00 @ bl Actor_DrawAll
+@ Room_Draw's call of ModelQueue_Add on a room's model: the game's grass cards or our lawn
+@ (lawn_grass.cpp).
+.section .patch.draw_room_model, "ax", %progbits
+    blne _ZN7z3dmods5oot3d13drawRoomModelEPvS1_i
+.section .expect.draw_room_model, "", %progbits
+    .word 0x1B015D6D @ blne ModelQueue_Add
 @ Main_Init's heap for models, materials and lights: 6 MB of the system arena, where the game takes
 @ 5 and Hyrule Castle's grounds left a quarter of one free (docs/issues/0089).
 .section .patch.model_heap_alloc, "ax", %progbits
@@ -286,6 +292,40 @@
     b _ZN7z3dmods5oot3d11drawMinimapEv
 .section .expect.minimap_draw, "", %progbits
     .word 0xE92D4010 @ push {r4, lr}
+@ View_ApplyPerspective, View_ApplyTo, Renderer_Begin2D and LensFlare_DrawPiece overridden: the picture as
+@ wide and as tall as the window (screen_view.cpp).
+.section .patch.view_perspective, "ax", %progbits
+    b _ZN7z3dmods5oot3d16applyPerspectiveEPvi
+.section .expect.view_perspective, "", %progbits
+    .word 0xE92D40F0 @ push {r4-r7, lr}
+.section .patch.view_apply_to, "ax", %progbits
+    b _ZN7z3dmods5oot3d11applyViewToEPvi
+.section .expect.view_apply_to, "", %progbits
+    .word 0xE92D40F0 @ push {r4-r7, lr}
+.section .patch.begin_2d, "ax", %progbits
+    b _ZN7z3dmods5oot3d7begin2DEPvPfS1_
+.section .expect.begin_2d, "", %progbits
+    .word 0xE92D4070 @ push {r4-r6, lr}
+.section .patch.flare_piece, "ax", %progbits
+    b _ZN7z3dmods5oot3d14drawFlarePieceEPvPKfiff
+.section .expect.flare_piece, "", %progbits
+    .word 0xE92D4070 @ push {r4-r6, lr}
+@ QuadBatch_ApplyOffsets overridden: what a page parks beside the touch screen is not drawn (menu_quads.cpp).
+.section .patch.batch_offsets, "ax", %progbits
+    b _ZN7z3dmods5oot3d12applyOffsetsEj
+.section .expect.batch_offsets, "", %progbits
+    .word 0xE5901000 @ ldr r1, [r0]
+@ BossGallery_Update, once it has the stylus's x and before it keeps the y: where the press is on the
+@ picture (stylus.cpp).
+.section .patch.boss_gallery_stylus, "ax", %progbits
+    bl boss_gallery_stylus
+.section .expect.boss_gallery_stylus, "", %progbits
+    .word 0xE5870008 @ str r0, [r7, #8]
+@ Dialog_Update, where it copies Link into the name of a new file (new_name.cpp).
+.section .patch.default_name, "ax", %progbits
+    bl _ZN7z3dmods5oot3d9offerNameEPt
+.section .expect.default_name, "", %progbits
+    .word 0xEBFB3285 @ bl FUN_002f48d4
 @ PadMgr_FoldSelect overridden: Select stays apart from Start (hud_buttons.cpp).
 .section .patch.fold_select, "ax", %progbits
     b _ZN7z3dmods5oot3d10foldSelectEv
@@ -380,6 +420,32 @@ _ZN7z3dmods5oot3d15mapMenuDrawGameEv:
 _ZN7z3dmods5oot3d16saveMenuDrawGameEv:
     push {r4, lr}
     b kSaveMenuDraw + 4
+boss_gallery_stylus:
+    str r0, [r7, #8]
+    mov r0, r7
+    b _ZN7z3dmods5oot3d17bossGalleryStylusEj
+@ QuadBatch_ApplyOffsets' own.
+.global _ZN7z3dmods5oot3d16applyOffsetsGameEj
+_ZN7z3dmods5oot3d16applyOffsetsGameEj:
+    ldr r1, [r0]
+    b kQuadBatchApplyOffsets + 4
+@ The projections' and the flare's own (screen_view.cpp): each one's first instruction, then the rest of it.
+.global _ZN7z3dmods5oot3d20applyPerspectiveGameEPvi
+_ZN7z3dmods5oot3d20applyPerspectiveGameEPvi:
+    push {r4, r5, r6, r7, lr}
+    b kViewApplyPerspective + 4
+.global _ZN7z3dmods5oot3d13applyViewGameEPvi
+_ZN7z3dmods5oot3d13applyViewGameEPvi:
+    push {r4, r5, r6, r7, lr}
+    b kViewApplyTo + 4
+.global _ZN7z3dmods5oot3d11begin2DGameEPvPfS1_
+_ZN7z3dmods5oot3d11begin2DGameEPvPfS1_:
+    push {r4, r5, r6, lr}
+    b kRendererBegin2D + 4
+.global _ZN7z3dmods5oot3d18drawFlarePieceGameEPvPKfiff
+_ZN7z3dmods5oot3d18drawFlarePieceGameEPvPKfiff:
+    push {r4, r5, r6, lr}
+    b kLensFlareDrawPiece + 4
 @ The game's builders: each one's first instruction, then the rest of it.
 .global _ZN7z3dmods5oot3d12itemMenuGameEv
 _ZN7z3dmods5oot3d12itemMenuGameEv:

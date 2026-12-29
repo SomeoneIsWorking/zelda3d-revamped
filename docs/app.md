@@ -11,9 +11,9 @@ only. It links the core's shared library, so it is GPL-2.0-or-later as linked. T
   gamepads and the mouse as the touch screen. Without a game it opens the title picker
   (`plans/title-stage.md`): each game's item from the player's dump, the Ocarina of Time and
   Majora's Mask, the selected game's turning over its title, the other's still, grey and unnamed;
-  left/right on the pad or keyboard, or a click on the other side, select; A, Start or a click on the
-  selected side picks it and the game loads. X opens the selected
-  game's options. F10 or the gamepad's guide button in a game shuts it down and returns to the
+  left/right on the pad or keyboard, or a click on its side, select, and a click on a game does no more; A, Start or a click on
+  Play in the hint line picks it and the game loads. X opens the selected
+  game's options. F10, or "Choose another game" in a game's options (System), shuts it down and returns to the
   picker; closing the window quits. While a game plays, the log has a `pacing` line every 10 s
   (`Player`, the fields of the `pacing` command below).
 - `--hidden` (the tools): the window is never mapped, there is no sound and no pacing, and custom
@@ -33,7 +33,7 @@ only. It links the core's shared library, so it is GPL-2.0-or-later as linked. T
 | `watch <va> <size>` / `hits` / `unwatch` | guest CPU writes to a range, `address:size:value:pc:lr` |
 | `interp off\|census\|probe\|on\|leakcheck\|report` | frame interpolation (docs/plans/replay-interpolation.md): census reports the draw section's pages, SVCs (number, site and the caller's return address), GX requests and host time each tick; probe also replays it at t = 1 and compares its memory and its command list's requests and PICA lists with the real run's; on replays it at t = 0.5 with the tracks blended and shows the in-between on the vblank before the tick's frame; leakcheck is on with the rasterizer cache's state (surfaces with their contents read back, dirty regions, cached pages, texture cubes) and FCRAM and VRAM compared before and after each replay, reported as `leak_checked`, `leaking` and the leaks by kind (`src/replay_leak_check`) |
 | `pace on\|off` / `pacing` | frames in real time (the core's frame limit) or as fast as they run (the tools' default); the emulated vblanks, the game's frame submissions (its logic ticks) and the presents to the window (`flips`, and those that showed an in-between) a second of real time since the last `pacing`, ticks a vblank and a flip, and real time over emulated time |
-| `touch <x> <y>` / `touch off` | the stylus held at a pixel of the 320x240 touch screen, or lifted |
+| `touch <x> <y>` / `touch off` | the stylus held at a pixel of the 320x240 touch screen, or lifted; past its edges (below 0 too) is beside, above or below the page in a wider or taller picture |
 | `option <id> <value>` | sets a game option and writes the patch's block (Options below) |
 | `patch on` / `patch off` / `textures on` / `textures off` | swaps the running game's mods (Hotswap below) |
 
@@ -48,7 +48,9 @@ interp-textures` and `interp-textures-mm3d` record File 1's scene loading with t
 asynchronous custom textures, at render scale 1 so the writes keep up; at a higher scale the frames pile up, and
 ending the app waits for them until the signal's grace is over. The HUD is drawn at the window's size, so in a picture
 smaller than the window it is larger than a player sees it),
-`--microphone <file>` (the tests' microphone: raw mono 32-bit float sound at 48000 Hz).
+`--microphone <file>` (the tests' microphone: raw mono 32-bit float sound at 48000 Hz),
+`--window <width>x<height>` (a hidden window's size in pixels, to see a picture shape: `2560x1080`, `1024x768`,
+`632x1364`; without it the window is the top screen's 400x240 at the render scale).
 `tools/z3dmods/app.py` derives a game's from its set. `play.py` passes the picker the checkout's kit
 (`build/kit`), dumps and downloads, and the font `app/fonts/OpenSans-Bold.ttf` (Open Sans Bold under the
 SIL Open Font License 1.1).
@@ -65,8 +67,8 @@ Setup (`app/setup/`, [plans/setup-in-app.md](plans/setup-in-app.md)):
   (`z3dmods install`).
 - With no dump known the picker opens `FolderSetup` (`src/folder_setup`) first: the
   shared setup screen (`shared/setup-ui`, drawn with the picker's renderer and fed the window's
-  events) asks for the player's one folder, of dumps, texture packs and mods
-  alike (plan 0131; a setup downloads the base mod MM3D's set has no copy of, docs/plans/packed-app.md). Its button opens the system's own folder
+  events) asks for the player's one folder, of dumps and texture packs
+  alike (plan 0131). Its button opens the system's own folder
   window, whatever pressed it (setup-ui's `View::choose`; plan 0129). Where the system has none, setup-ui's list opens on
   the screen instead: the folders of one place as rows with its files listed under them; Up
   and Down pick a row, A or Enter opens it, B or Backspace goes to the parent, X, Start or Space takes the folder shown, a
@@ -79,7 +81,7 @@ Setup (`app/setup/`, [plans/setup-in-app.md](plans/setup-in-app.md)):
   differs (`tools/z3dmods/launcher_file.py`).
 - On Android the button opens the system's folder picker instead (`src/chosen_folders`), and the
   folder is known by a `content://chosen/` path that only the setup's `player_storage` and the core
-  open. There a mod counts only as an archive file or one the app downloaded itself; a mod the
+  open. There a texture pack counts only as an archive file; one the
   player has already unpacked into a folder need not work.
 - A computer can hand an Android device its dumps with nothing to tap (plan 0130): `android_port.py set-up --serial <s>
   --package <id> --apk <apk> --file <name>.3ds=<dump>` for each, with `--start --seconds 600`. At its start the app
@@ -134,7 +136,7 @@ laid out by `tools/z3dmods/slot_link.py`), and `PadInput` reads the host through
   as well.
 The left mouse button on the bottom screen is the stylus where it shows. `z3d --keys` prints
 every key and mouse binding, a `<table>\t<name>\t<key>` line each; the tools read their keys
-from it (`tools/z3dmods/app_keys.py`). In the window F10 or Guide returns to the picker, F5
+from it (`tools/z3dmods/app_keys.py`). In the window F10 returns to the picker, F5
 reads the patch again, F6 takes it out or puts it back, F7 switches the textures, F11 or
 Alt+Enter switches fullscreen.
 Esc or the pad's View (without LB) in a game holds it for its options (`OptionsMenu` on the menu
@@ -179,7 +181,7 @@ hidden, the mouse is the stylus again. How it is exact:
   exists only in the app, so it holds with the patch out, after a `loadstate` and a hotswap,
   and standalone Azahar with a real gyroscope keeps the game's own filters.
 - Mouse counts become degrees the 3DS still has to turn: view degrees divided by the game's own
-  `yawScale` and `pitchScale` (2.1 and 1.46). Each HID sample turns it around one axis only, its
+  `yawScale` and `pitchScale` (2.1 and 1.46). Each HID sample turns it around one axis only, the one with more to turn, its
   x (pitch) or world up (yaw, from the pitch fed so far; read back from the reader's matrix
   whenever no sample has turned it for 32 samples), 6 degrees at most, in whole units of the
   gyroscope with the remainder carried: nothing is lost or doubled, and a mouse faster than 600
@@ -248,6 +250,31 @@ shakes against it (`steps.txt` has each present's step). `aim-turns` and `aim-tu
 item fast with the mouse, up, down and round, and fail on any present that shows the item or the arm
 otherwise than the presents beside it (`odd.txt`).
 
+Gyro aim (`gyro_aim`, `gyro_turn`; "Gyro aiming", "Gyro sensitivity" and "Gyro: invert up and down" under
+Controls, Gyro, on by default at 1x): in the same look the view also turns by the angle the pad was turned,
+added to the mouse and the sticks. Not in the rest of play, under a menu or a text, nor where the game's own motion
+aiming is off (OoT3D).
+- `GyroAim` holds the gyroscopes. It switches the motion sensors of every pad that has them on while a game plays
+  (`MouseAim`'s life) with the option on, and off otherwise. The pad last pressed aims. A phone or
+  tablet (Android) aims by its own gyroscope while the hands are on the screen, or on a pad that has none; its axes are
+  turned with the display (`onScreen`).
+- `GyroTurn` multiplies each sample by the time since the one before on the sensor's own clock
+  (`sensor_timestamp`), so how late or in what clumps the loop reads the events changes nothing. A gap over
+  0.1 seconds counts as none. `MouseAim` hands the sum to the 3DS each time the game has just read it, as the
+  sticks' turn, so that every tick gets its own; the look's limits hold as for the mouse.
+- Up and down are the pad's pitch. Left and right are its turn about the way up, which the accelerometer gives, so
+  a pad turns the view the same lying flat, leant or upright, and tilting a leant one turns it too ("player space").
+- Lying still for a second (no axis reading more than 0.6 degrees a second apart, none past 4) sets the bias
+  that is taken off every sample; it is learnt during play, before anything is aimed. Under 0.5 degrees a second is a
+  still hand, over 1.5 counts whole. Nothing else is filtered, so nothing lags.
+- Steam: with Steam Input on (always in the Steam Deck's Game Mode) the app sees Steam's virtual pad, which may have no
+  gyroscope. Set the gyroscope to "Mouse" or "Joystick" in the game's Steam controller settings: the mouse and stick aim
+  above take it. With Steam Input off, SDL reads the Deck's and other pads' gyroscopes itself.
+- `z3dmods inputtest aim-gyro` and `aim-gyro-mm3d` do it with a virtual pad that has motion sensors and a bias: six
+  seconds still leave the view where it was; 20 degrees right held flat, 20 right leant by 45 and 15 down each show
+  the view the mouse's same angle shows, and turning back shows the first again (`views.txt`: pixels apart); a pan is
+  even from present to present (`steps.txt`).
+
 Mouse camera (`mouse_aim`, plans/pc-controls-hud.md): in the rest of play (the pad table in
 `Play` mode, a patch whose link block has `look`) the mouse is held the same way and its motion,
 0.05 degrees a count times the sensitivity with the remainder carried, is added to the link block's `look` (right,
@@ -299,7 +326,8 @@ changes the row the cursor is on.
   applies the volume as the game's Options screen does, and holds the Circle Pad Pro in use and
   motion on, which the port needs and the menu leaves out (`patch/mm3d/common_options.cpp`).
 - An `[[option]]` with `pad` instead of `field` is the app's: `mouse_scale`, with `scales` (its
-  choices, "0.25x" to "4x"), multiplies the mouse's degrees a count for the aim and the camera.
+  choices, "0.25x" to "4x"), multiplies the mouse's degrees a count for the aim and the camera;
+  `gyro_aim`, `gyro_scale` (view degrees per degree turned) and `gyro_invert` are the gyroscope's.
 - An `[[option]]` with `app` is an app switch read by the owner it names:
   `frame_interpolation` ("Frame interpolation", OoT3D, on by default) has `Player` turn the
   game's in-betweens on (`FrameInterpolation::Mode::On`, docs/plans/replay-interpolation.md) for
@@ -316,6 +344,9 @@ changes the row the cursor is on.
   options do not list it, and a value stored before it was hidden is ignored (`GameOptions`).
   `--option` still sets it for a run. Both games' `menu_layout` ("Pause menus") is hidden, on
   "Single screen"; taking the line out offers the games' own pause screens again.
+- The options are those a PC game would have: display, sound, controls, language, extras and saves. The emulator's own
+  (recompiler, accuracy, sync, caches, threads) are the app's to choose (`core_settings`), never rows; a machine that seems
+  to need one is a fault to fix. The rule for all the ports, 2026-12-29.
 - The app's own rows follow, under Display: the resolution (`GameSetup::resolution`, the
   core's `resolution_factor`: Auto is the launch's `--resolution`, which a shown window leaves out
   so the core scales the top screen's drawn size over 400x240, rounded up; 1x to 10x are fixed;
@@ -323,6 +354,18 @@ changes the row the cursor is on.
   HUD (`GameOptions::hudLook`, read by `Hud` every frame: size grows each element about the top
   screen's corner nearest its middle, so each corner's group stays put; opacity multiplies every
   quad's), and the texture pack when the set has one.
+- "Picture shape" (`picture_shape`, in Display's picture submenu, `GameOptions::fillsScreen`) is "Fill the screen" or
+  "Original (5:3)", offered when the set's patch can draw other shapes (its manifest's `"link"` has `view`).
+  `ScreenView` (`src/screen_view`) tells the patch the window's shape and what cutouts cover, and shows the
+  picture in the shape the patch says it drew ([plans/0114](plans/0114-picture-as-wide-as-the-screen.md)).
+- OoT3D's "3D grass" (`grass`, Display, World) shows our lawn or the game's own grass cards. The setup moves the cards
+  into a mesh entry of their own in each room (`grass::withCardsApart`), and the patch draws that or the lawn's marker
+  (`patch/oot3d/lawn_grass.cpp`), so it changes at once. MM3D has no added grass.
+- "Language" (`Language`, `src/language`) heads System, on the picker and over a game: English, Français or Español for
+  both games, kept in `<user>/language.json`. Until it is chosen it is the first of the computer's languages the games
+  have, else English. The console reports it to a game (`Emulator`, the core's CFG module in memory; the player's NAND is
+  not written), and a game asks only when it starts, which the row says. A `--hidden` run keeps the console's own
+  (`--language`). Our menus' texts follow it (`patch/<game>/menu_text.toml`); the app's own screens are English.
 - Choices are kept per game in `<user>/options/<rom name>.json`. The tools (`--hidden`) keep none
   and run every game on its defaults; a run changes one with the `option` command
   (`option:<id>,<value>` step), or before boot with `--option <id>=<value>`
@@ -414,7 +457,9 @@ RecompLauncher installs a release, asks for the player's dumps and starts the ap
 (`tools/z3dmods/launcher_file.py`). On Linux it runs the unpacked AppImage's `AppRun`, without `APPIMAGE`.
 
 - `--play <oot3d|mm3d>` goes straight into that game, without the picker; its set is made first, on
-  the picker's setup screen, when it is missing. Leaving the game (F10, the guide button) ends the app.
+  the picker's setup screen, when it is missing. Leaving the game ends the app.
+  `--title <oot3d|mm3d>` alone does the same: openSU lists the two games by the entry's `X-OpenSU-Games`
+  (`tools/z3dmods/shortcut.py`) and starts each that way.
 - `--oot3d <file>` and `--mm3d <file>` hand over a dump, wherever it lies. It is checked against its set
   and kept in `folders.json` ("dumps"), so each game knows the other's. A flag and its value may be one argument
   (`--oot3d=<file>`), which is how the launcher leaves out what the player did not pick.
@@ -754,7 +799,8 @@ objects. Rebuild the app: `ninja -C build/app`.
   shows only after a warp into another scene and back.
   `z3dmods play` seeds `~/.local/share/zelda3d-revamped/` once and keeps
   it: the app's saves are its own, apart from standalone Azahar's. The core's log is
-  `<user>/Azahar/log/z3d_core.log`.
+  `<user>/Azahar/log/z3d_core.log` and the app's is `z3d.log` beside it; the last run's are `*.last.log`. A run that did
+  not end in order is named on the next start's title screen, with a report of it under `bug-reports` (`run_mark.*`).
 - Applets: the core's default ones (the software keyboard enters the console's user name).
 
 ## Invariants
@@ -781,13 +827,16 @@ program sees the test's presses.
   hold its controls (SDL's names: `a`, `leftshoulder`, `dpup`, `leftx`, ...; y grows downward).
   The values reach the app at its next event pump, as a real pad's would, and the answer comes after it:
   a press shorter than a stall of the loop is still seen.
+- `POST /attach?gyro=1` gives the pad a gyroscope and an accelerometer, and `POST /turn?x=<rate>&y=<rate>&z=<rate>&lean=<degrees>&ms=<time>`
+  has them read a turn (thousandths of a degree a second about x right, y up, z to the player) with the far edge raised
+  by `lean`, 250 samples a second; the answer comes when it is over. The samples' clock runs only in these.
 - `POST /finger?id=<n>&phase=down|move|up|cancel&x=<0..100000>&y=<0..100000>` is a finger on the window
   (shares of it), needing no `/attach`. The log channel `touch-zones` (`LUCENT_DEBUG`, set by the
   test) names the touch buttons that are up and their middles, so `Fingers` presses them by name.
 - `Gamepad` in the test attaches on first use and keeps `hold`, `button`, `dpad` and `stick`.
 - Seen 2026-11-18: every scenario that uses the pad (oot3d, slots, slots-small, slots-mm3d,
   slots-mm3d-small, masks-mm3d, verbs-mm3d, gaps, notebook-mm3d, map-zoom-mm3d, menu-pad, picker,
-  setup, setup-wrong-dump, setup-missing-mod, setup-different-mod, setup-archive, setup-modless, first-run,
+  setup, setup-wrong-dump, setup-archive, setup-plain, first-run,
   first-run-appimage) passed with the pad's presses in its shots, while `/dev/input/by-id` and
   `/proc/bus/input/devices` listed no device that was not there before the run.
 
@@ -826,7 +875,7 @@ run the package's app. Re-run it after a change.
 - Picker, 2026-11-13, `z3dmods inputtest picker` (the installed shortcut's Exec line in a headless
   Gamescope, `Z3D_APP_DATA` on a fresh copy of the player's data): both icons and titles from the
   dumps; the E key boots OoT3D to its title, F10 returns; the pad's stick selects MM3D and its A
-  boots it, the guide button returns; a click on the OoT3D tile boots it again.
+  boots it, the options' way back returns; a click on the OoT3D tile boots it again.
 - Options, 2026-11-14, `z3dmods inputtest options-oot3d` (the shortcut's picker, real keys): X on
   the OoT3D tile opens its options with every row of the manifest; Down and A set Quick Text to
   Off, and File 1 boots. The test waits on the menus' own log lines (`[menu] picker: on <title>`,

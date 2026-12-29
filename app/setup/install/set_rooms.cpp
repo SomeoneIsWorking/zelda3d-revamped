@@ -107,18 +107,18 @@ Files mapped(const Files &rooms) {
   });
 }
 
-// Which cards leave a set's rooms.
+// Which cards leave the models of a set's rooms.
 struct Cards {
   std::optional<std::regex> grass;
   std::optional<std::regex> moss;
 };
 
-// `rooms` that lose cards, without them.
+// `rooms` that hold such cards, the grass's in an entry of its own and the moss's cut.
 Files cleared(const Cards &cards, const Files &rooms) {
   Files changed;
   if (cards.grass) {
     changed = changedRooms(rooms, [&](const Bytes &room) {
-      return std::optional(grass::clearedRoom(room, *cards.grass).first);
+      return std::optional(grass::withCardsApart(room, *cards.grass));
     });
   }
   if (cards.moss) {

@@ -63,6 +63,14 @@ SetInstall::State SetInstall::state(const GameSetup &game) const {
              : State::Outdated;
 }
 
+bool SetInstall::plain(const GameSetup &game) const {
+  // The set's mods/<title>/ and textures/<title>/ lie side by side; a pack brings its pack.json.
+  const std::filesystem::path mods = (userDir_ / game.options).parent_path();
+  return state(game) != State::Missing &&
+         !std::filesystem::exists(mods.parent_path().parent_path() / "textures" / mods.filename() /
+                                  "pack.json");
+}
+
 void SetInstall::say(const std::string &line) {
   setup::checkAbandoned();
   lucent::info("install", "{}", line);

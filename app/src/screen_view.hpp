@@ -3,8 +3,9 @@
 // tools/z3dmods/slot_link.py), and shows the game's picture as wide or as tall as the patch says it
 // drew it ("view_drawn"). The game's buffers stay the size they are: the patch squeezes the wider
 // view into them and the window spreads it again, so a pixel of the window sees no stretched thing
-// and no shape costs more to draw (docs/plans/0114). A game whose patch says nothing, or is
-// out, is shown at its own 5:3.
+// and no shape costs more to draw (docs/plans/0114). What the patch puts in the view's corners is
+// pressed where it is, which the game's own touch screen has no pixels for: "stylus". A game whose
+// patch says nothing, or is out, is shown at its own 5:3.
 #pragma once
 
 #include "emulator.hpp"
@@ -27,11 +28,12 @@ public:
              const ModSwap &mods, const std::filesystem::path &manifest);
 
 private:
-  // Guest addresses: two floats, four floats and two floats.
+  // Guest addresses: two floats, four floats, two floats and two floats.
   struct Fields {
     uint32_t view = 0;
     uint32_t safe = 0;
     uint32_t drawn = 0;
+    uint32_t stylus = 0;
   };
 
   void update(const Fields &fields);

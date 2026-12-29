@@ -14,6 +14,7 @@ SECTIONS {
   .patch.find_glyph kQbfFindGlyph : { KEEP(*(.patch.find_glyph)) }
   .patch.screen_fill kScreenFillQueue : { KEEP(*(.patch.screen_fill)) }
   .patch.camera_update kCameraUpdate : { KEEP(*(.patch.camera_update)) }
+  .patch.draw_room_model kRoomDraw + kRoomDrawQueueCall : { KEEP(*(.patch.draw_room_model)) }
   .patch.text_renderer_init kTextRendererInit : { KEEP(*(.patch.text_renderer_init)) }
   .patch.sprite_quad kSpriteSetQuad : { KEEP(*(.patch.sprite_quad)) }
   .patch.layout_text kMessageLayoutText : { KEEP(*(.patch.layout_text)) }
@@ -28,6 +29,8 @@ SECTIONS {
   .patch.item_buttons_update kHudItemButtonsUpdateAmmo : { KEEP(*(.patch.item_buttons_update)) }
   .patch.touch_point kTouchPointGet : { KEEP(*(.patch.touch_point)) }
   .patch.save_entry kSramWriteSave : { KEEP(*(.patch.save_entry)) }
+  .patch.batch_offsets kQuadBatchApplyOffsets : { KEEP(*(.patch.batch_offsets)) }
+  .patch.begin_2d kRendererBegin2D : { KEEP(*(.patch.begin_2d)) }
   .patch.note_touched kOcarinaScreenIsNoteTouched : { KEEP(*(.patch.note_touched)) }
   .patch.fill_black kRendererFillBlack : { KEEP(*(.patch.fill_black)) }
   .patch.transfer_target kRendererTransferTarget : { KEEP(*(.patch.transfer_target)) }
@@ -43,6 +46,8 @@ SECTIONS {
   .patch.model_heap_alloc kMainInit + kModelHeapAlloc : { KEEP(*(.patch.model_heap_alloc)) }
   .patch.model_heap_make kMainInit + kModelHeapMake : { KEEP(*(.patch.model_heap_make)) }
   .patch.state_destroy kGameStateDestroy : { KEEP(*(.patch.state_destroy)) }
+  .patch.boss_gallery_stylus kBossGalleryUpdate + kBossGalleryUpdateStylus : { KEEP(*(.patch.boss_gallery_stylus)) }
+  .patch.default_name kDialogUpdate + kDialogUpdateDefaultName : { KEEP(*(.patch.default_name)) }
   .patch.touch_layer kTouchLayer0 : { KEEP(*(.patch.touch_layer)) }
   .patch.file_choose_draw kFileChooseDraw : { KEEP(*(.patch.file_choose_draw)) }
   .patch.gear_menu_update kGearMenuUpdate : { KEEP(*(.patch.gear_menu_update)) }
@@ -65,6 +70,7 @@ SECTIONS {
   .patch.load_game_return kFileSelectLoadGame + kFileSelectLoadGameReturn : { KEEP(*(.patch.load_game_return)) }
   .patch.play_destroy kGameplayDestroy : { KEEP(*(.patch.play_destroy)) }
   .patch.message_box_init kMessageBoxInit : { KEEP(*(.patch.message_box_init)) }
+  .patch.view_apply_to kViewApplyTo : { KEEP(*(.patch.view_apply_to)) }
   .patch.gear_menu_init kGearMenuInit : { KEEP(*(.patch.gear_menu_init)) }
   .patch.save_menu_init kSaveMenuInit : { KEEP(*(.patch.save_menu_init)) }
   .patch.ocarina_init kOcarinaScreenInit : { KEEP(*(.patch.ocarina_init)) }
@@ -72,6 +78,8 @@ SECTIONS {
   .patch.file_choose_init_quads kFileChooseInitQuads : { KEEP(*(.patch.file_choose_init_quads)) }
   .patch.item_menu_init kItemMenuInit : { KEEP(*(.patch.item_menu_init)) }
   .patch.movie_touch kMovieScreenDrawTouch : { KEEP(*(.patch.movie_touch)) }
+  .patch.view_perspective kViewApplyPerspective : { KEEP(*(.patch.view_perspective)) }
+  .patch.flare_piece kLensFlareDrawPiece : { KEEP(*(.patch.flare_piece)) }
   .patch.message_element kMessageElementUpdate : { KEEP(*(.patch.message_element)) }
   .patch.parse_next kTextParseNext : { KEEP(*(.patch.parse_next)) }
   . = PAYLOAD;

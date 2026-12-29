@@ -1,7 +1,7 @@
 # Our own messages for the single-screen pause menus the patch draws (tools/z3dmods/menu_text.py,
 # docs/plans/oot3d-single-screen.md). Markup is app/setup/formats/qm.hpp's: {24:06} A, {24:07} B, {24:08} X, {24:09} Y,
 # {24:0a} L, {24:0b} R (decomp/oot3d docs/message.md). The words are the game's own where it has
-# them. Numbered past the game's last message, 0x8125.
+# them, in Spanish the Americas' ("oprime", never "coger"). Numbered past the game's last message, 0x8125.
 first = 0x9000
 
 # "Zelda's Lullaby", a song list name: its entry bytes are a label's.
@@ -47,13 +47,13 @@ es = "BOTONES"
 name = "AssignHint"
 en = "Press a button to assign it"
 fr = "Appuyez sur un bouton pour l'assigner"
-es = "Pulsa un botón para asignarlo"
+es = "Oprime un botón para asignarlo"
 
 [[message]]
 name = "Take"
 en = "Take"
 fr = "Prendre"
-es = "Coger"
+es = "Tomar"
 
 [[message]]
 name = "Saving"
@@ -218,8 +218,8 @@ entries = [
     { en = "Turns night into day and day into\nnight. Some foes fear its light.", fr = "Change la nuit en jour et le jour en\nnuit. Certains ennemis craignent sa lumière.", es = "Convierte la noche en día y el día en\nnoche. Algunos enemigos temen su luz." },
     { en = "A song of the royal family. Play it\nbefore the Door of Time.", fr = "Un chant de la famille royale. Jouez-le\ndevant la porte du Temps.", es = "Una canción de la familia real. Tócala\nante la Puerta del Tiempo." },
     { en = "A song that calls the rain. Play it\nto stir up a storm.", fr = "Un chant qui appelle la pluie. Jouez-le\npour lever une tempête.", es = "Una canción que llama a la lluvia.\nTócala para desatar una tormenta." },
-    { en = "Warps you to the Sacred Forest\nMeadow.", fr = "Vous transporte au Bosquet sacré.", es = "Te lleva a la Pradera Sagrada del\nBosque." },
-    { en = "Warps you to the crater of Death\nMountain.", fr = "Vous transporte au cratère du mont\ndu Péril.", es = "Te lleva al cráter de la Montaña de\nla Muerte." },
+    { en = "Warps you to the Sacred Forest\nMeadow.", fr = "Vous transporte à la clairière sacrée\nde la forêt.", es = "Te lleva a la Pradera Sagrada del\nBosque." },
+    { en = "Warps you to the crater of Death\nMountain.", fr = "Vous transporte au cratère du mont\nde la Mort.", es = "Te lleva al cráter de la Montaña de\nla Muerte." },
     { en = "Warps you to Lake Hylia.", fr = "Vous transporte au lac Hylia.", es = "Te lleva al Lago Hylia." },
     { en = "Warps you to the Desert Colossus.", fr = "Vous transporte au Colosse du désert.", es = "Te lleva al Coloso del Desierto." },
     { en = "Warps you to the Kakariko graveyard.", fr = "Vous transporte au cimetière de\nCocorico.", es = "Te lleva al cementerio de Kakariko." },

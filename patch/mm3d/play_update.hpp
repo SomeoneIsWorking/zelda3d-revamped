@@ -18,14 +18,21 @@ void updateDebugTools(void *play);
 void updateSlotItems(void *play);
 // Plays a learned song list entry on the ocarina once play is back (slot_items.cpp).
 void playSongFromMenu(uint32_t entry);
+// The arrows on the buttons and in the slots changed for others, both inventory slots (arrows.cpp).
+void changeSlotArrows(uint8_t from, uint8_t to);
 void updateAutosave(void *play);
-// The look button answers Tatl while she calls (tatl_call.cpp).
-void updateTatlCall(void *play);
+// The Song of Time was played: if it restarts the cycle, that is saved (autosave.cpp).
+void songOfTimePlayed();
 void updateNotebook(void *play);
+// One of the game's system sounds, and the one before the title screen (sound.cpp).
+void playSound(uint32_t sound);
+void soundTitle();
 // The game's options held at the player's (common_options.cpp).
 void holdCommonOptions();
 // The mouse's turn the camera did not take is dropped (mouse_camera.cpp).
 void dropUntakenLook();
+// The free camera while Link plays the ocarina, once the stick or the mouse asks for it.
+void freeOcarinaView(void *play);
 // The cutscene skip's press let go once no script has run for a while (cutscene_skip.cpp).
 void updateCutsceneSkip();
 // After a tick: whether the cutscene skip runs another in this frame.
@@ -40,5 +47,10 @@ bool sceneSkippable(void *play);
 bool sceneSkipReachedScript();
 // Between two of a skip's ticks: what the frame runs besides Play_Update (scene_skip.cpp).
 void betweenTicks(void *play);
+
+// Around a tick after the Inverted Song of Time: false when the clock runs as usual
+// (slow_time.cpp).
+bool slowClock();
+void restoreClock();
 
 } // namespace z3dmods::mm3d

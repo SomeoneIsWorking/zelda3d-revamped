@@ -44,11 +44,12 @@ class Option:
     default: bool | float | str
     # The member of the patch's Options struct, or None for an app switch.
     field: str | None
-    # What the app does to the pad for it: mouse_scale.
+    # What the app does to the pad for it: mouse_scale, gyro_aim, gyro_scale, gyro_invert.
     pad: str | None
     # The folders in the installed mod it picks from, or empty.
     layers: tuple[Layer, ...]
-    # What the option picks from (mouse_scale: times the mouse's degrees a count), or None for a switch.
+    # What the option picks from (mouse_scale: times the mouse's degrees a count; gyro_scale: view degrees
+    # per degree the pad turned), or None for a switch.
     scales: tuple[float, ...] | None = None
     # The app owner that reads the switch (frame_interpolation), or None.
     app: str | None = None
@@ -159,7 +160,8 @@ def manifest(repo: Path, game: str, address: int, layers: set[str], link: int | 
     if layout.interpolation is not None:
         document["interpolation"] = layout.interpolation
     if link is not None:
-        document["link"] = slot_link.manifest(link)
+        document["link"] = {name: field for name, field in slot_link.manifest(link).items()
+                            if game in slot_link.SHAPE_GAMES or name not in slot_link.SHAPE_FIELDS}
     if debug is not None:
         document["debug"] = debug
     return json.dumps(document, indent=2) + "\n"

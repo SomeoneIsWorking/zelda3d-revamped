@@ -1,6 +1,6 @@
 .syntax unified
 .arm
-@ Addresses are in Project Restoration's code layout (v1.0), which its v110 patch produces.
+@ Addresses are the game's own USA Rev 1 (1.1) ones, by name (decomp/mm3d symbols/usa_rev1.csv).
 @ The cutscene interpreter overridden: the Start skip, then the game's (cutscene_skip.cpp).
 .section .patch.cutscene_interpreter, "ax", %progbits
     b _ZN7z3dmods4mm3d12stepCutsceneEPvS1_PKv
@@ -22,24 +22,11 @@
     b _ZN7z3dmods4mm3d10updatePlayEPv
 .section .expect.play_update, "", %progbits
     .word 0xE92D4FF0 @ push {r4-r11, lr}
-@ Game_Loop's load of the active screen before its update, after the pad is filled; r4 is the
-@ screen context.
-.section .patch.screen_update, "ax", %progbits
-    b screen_update
-.section .expect.screen_update, "", %progbits
-    .word 0xE5940008 @ ldr r0, [r4, #8]
 @ Camera_Follow's first instruction, the camera the C-stick turns; r0 is the camera.
 .section .patch.camera_follow, "ax", %progbits
     b _ZN7z3dmods4mm3d12followCameraEPv
 .section .expect.camera_follow, "", %progbits
     .word 0xE92D4FF0 @ push {r4-r11, lr}
-@ Player_Update's store of the Deku Flower's camera over the free camera (decomp docs/camera.md "The
-@ mode the player asks for"): without it the flower's is the camera until the stick or the mouse
-@ turns, as in the other states.
-.section .patch.flower_camera, "ax", %progbits
-    nop
-.section .expect.flower_camera, "", %progbits
-    .word 0xE58DA018 @ str r10, [sp, #0x18]
 @ Input_CStickNeutral's first instruction; r0 is the play state's input.
 .section .patch.cstick_neutral, "ax", %progbits
     b cstick_neutral
@@ -95,12 +82,6 @@ _ZN7z3dmods4mm3d11rotateYGameEPvfi:
 _ZN7z3dmods4mm3d8playGameEPv:
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     b kPlayUpdate + 4
-screen_update:
-    push {r0-r3, r12, lr}
-    bl _ZN7z3dmods4mm3d14updateMenuTabsEv
-    pop {r0-r3, r12, lr}
-    ldr r0, [r4, #8]
-    b screen_update_resume
 save_entry:
     push {r0-r3, r12, lr}
     bl _ZN7z3dmods4mm3d10beforeSaveEv
@@ -334,3 +315,342 @@ _ZN7z3dmods4mm3d13fileStartGameEPvS1_:
     b _ZN7z3dmods4mm3d18drawScheduleScreenEPvS1_
 .section .expect.schedule_draw, "", %progbits
     .word 0xE92D4070 @ push {r4-r6, lr}
+@ PadReader_Read overridden: ZL, ZR and Select in play (pad_commands.cpp).
+.section .patch.pad_read, "ax", %progbits
+    b _ZN7z3dmods4mm3d7readPadEPvS1_
+.section .expect.pad_read, "", %progbits
+    .word 0xE92D4070 @ push {r4, r5, r6, lr}
+.text
+.global _ZN7z3dmods4mm3d11readPadGameEPvS1_
+_ZN7z3dmods4mm3d11readPadGameEPvS1_:
+    push {r4, r5, r6, lr}
+    b kPadReaderRead + 4
+@ MainScreen_Update overridden: the pad's command for a touch button first (pad_commands.cpp).
+.section .patch.main_screen_update, "ax", %progbits
+    b _ZN7z3dmods4mm3d16updateMainScreenEPvS1_
+.section .expect.main_screen_update, "", %progbits
+    .word 0xE92D4FF0 @ push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+.text
+.global _ZN7z3dmods4mm3d20updateMainScreenGameEPvS1_
+_ZN7z3dmods4mm3d20updateMainScreenGameEPvS1_:
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b kMainScreenUpdate + 4
+@ Player_TryFastSwim and Player_ActionFastSwim overridden: A alone, no magic (zora_swim.cpp).
+.section .patch.try_fast_swim, "ax", %progbits
+    b _ZN7z3dmods4mm3d11tryFastSwimEPvS1_i
+.section .expect.try_fast_swim, "", %progbits
+    .word 0xE92D5FF0 @ push {r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
+.text
+.global _ZN7z3dmods4mm3d15tryFastSwimGameEPvS1_i
+_ZN7z3dmods4mm3d15tryFastSwimGameEPvS1_i:
+    push {r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
+    b kPlayerTryFastSwim + 4
+.section .patch.fast_swim, "ax", %progbits
+    b _ZN7z3dmods4mm3d8fastSwimEPvS1_
+.section .expect.fast_swim, "", %progbits
+    .word 0xE92D4FF0 @ push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+.text
+.global _ZN7z3dmods4mm3d12fastSwimGameEPvS1_
+_ZN7z3dmods4mm3d12fastSwimGameEPvS1_:
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b kPlayerActionFastSwim + 4
+@ Player_AutoJump overridden: Deku Link's hops keep their speed (deku_hops.cpp).
+.section .patch.auto_jump, "ax", %progbits
+    b _ZN7z3dmods4mm3d8autoJumpEPvS1_j
+.section .expect.auto_jump, "", %progbits
+    .word 0xE92D47F0 @ push {r4, r5, r6, r7, r8, r9, r10, lr}
+.text
+.global _ZN7z3dmods4mm3d12autoJumpGameEPvS1_j
+_ZN7z3dmods4mm3d12autoJumpGameEPvS1_j:
+    push {r4, r5, r6, r7, r8, r9, r10, lr}
+    b kPlayerAutoJump + 4
+@ Message_UpdateOcarina overridden: fewer songs played back (song_replays.cpp).
+.section .patch.update_ocarina, "ax", %progbits
+    b _ZN7z3dmods4mm3d13updateOcarinaEPv
+.section .expect.update_ocarina, "", %progbits
+    .word 0xE92D4FF0 @ push {r4-r11, lr}
+.text
+.global _ZN7z3dmods4mm3d17updateOcarinaGameEPv
+_ZN7z3dmods4mm3d17updateOcarinaGameEPv:
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b kMessageUpdateOcarina + 4
+@ Pad_SelectAsStart overridden: in play Select is its own button (pad_commands.cpp).
+.section .patch.select_as_start, "ax", %progbits
+    b _ZN7z3dmods4mm3d13selectAsStartEPv
+.section .expect.select_as_start, "", %progbits
+    .word 0xE2802010 @ add r2, r0, #16
+.text
+.global _ZN7z3dmods4mm3d17selectAsStartGameEPv
+_ZN7z3dmods4mm3d17selectAsStartGameEPv:
+    add r2, r0, #16
+    b kPadSelectAsStart + 4
+@ Boss01_Init overridden: his health (boss_changes.cpp).
+.section .patch.odolwa_init, "ax", %progbits
+    b _ZN7z3dmods4mm3d10initOdolwaEPvS1_
+.section .expect.odolwa_init, "", %progbits
+    .word 0xE92D5FF3 @ push {r0, r1, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
+.text
+.global _ZN7z3dmods4mm3d14initOdolwaGameEPvS1_
+_ZN7z3dmods4mm3d14initOdolwaGameEPvS1_:
+    push {r0, r1, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
+    b kBoss01Init + 4
+@ Boss01_Guard overridden: the guard ends (boss_changes.cpp).
+.section .patch.odolwa_guard, "ax", %progbits
+    b _ZN7z3dmods4mm3d11guardOdolwaEPvS1_
+.section .expect.odolwa_guard, "", %progbits
+    .word 0xE92D47F0 @ push {r4, r5, r6, r7, r8, r9, r10, lr}
+.text
+.global _ZN7z3dmods4mm3d15guardOdolwaGameEPvS1_
+_ZN7z3dmods4mm3d15guardOdolwaGameEPvS1_:
+    push {r4, r5, r6, r7, r8, r9, r10, lr}
+    b kBoss01Guard + 4
+@ BossHakugin_Init overridden: his health (boss_changes.cpp).
+.section .patch.goht_init, "ax", %progbits
+    b _ZN7z3dmods4mm3d8initGohtEPvS1_
+.section .expect.goht_init, "", %progbits
+    .word 0xE92D4FF0 @ push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+.text
+.global _ZN7z3dmods4mm3d12initGohtGameEPvS1_
+_ZN7z3dmods4mm3d12initGohtGameEPvS1_:
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b kBossHakuginInit + 4
+@ Boss03_Init overridden: his health (boss_changes.cpp).
+.section .patch.gyorg_init, "ax", %progbits
+    b _ZN7z3dmods4mm3d9initGyorgEPvS1_
+.section .expect.gyorg_init, "", %progbits
+    .word 0xE92D4FF0 @ push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+.text
+.global _ZN7z3dmods4mm3d13initGyorgGameEPvS1_
+_ZN7z3dmods4mm3d13initGyorgGameEPvS1_:
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b kBoss03Init + 4
+@ Boss03_SecondPhaseScene overridden: his health in it (boss_changes.cpp).
+.section .patch.gyorg_second, "ax", %progbits
+    b _ZN7z3dmods4mm3d21startGyorgSecondPhaseEPvS1_
+.section .expect.gyorg_second, "", %progbits
+    .word 0xE92D4FF0 @ push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+.text
+.global _ZN7z3dmods4mm3d25startGyorgSecondPhaseGameEPvS1_
+_ZN7z3dmods4mm3d25startGyorgSecondPhaseGameEPvS1_:
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b kBoss03SecondPhaseScene + 4
+@ Boss02_Step overridden: hits kept, two stuns (boss_changes.cpp).
+.section .patch.twinmold_step, "ax", %progbits
+    b _ZN7z3dmods4mm3d12stepTwinmoldEPvS1_
+.section .expect.twinmold_step, "", %progbits
+    .word 0xE92D4FF0 @ push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+.text
+.global _ZN7z3dmods4mm3d16stepTwinmoldGameEPvS1_
+_ZN7z3dmods4mm3d16stepTwinmoldGameEPvS1_:
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b kBoss02Step + 4
+@ Boss02_WaitObjects overridden: the object looked up again (boss_waits.cpp).
+.section .patch.twinmold_objects, "ax", %progbits
+    b _ZN7z3dmods4mm3d19waitTwinmoldObjectsEPvS1_
+.section .expect.twinmold_objects, "", %progbits
+    .word 0xE92D4FF0 @ push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+.text
+.global _ZN7z3dmods4mm3d23waitTwinmoldObjectsGameEPvS1_
+_ZN7z3dmods4mm3d23waitTwinmoldObjectsGameEPvS1_:
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b kBoss02WaitObjects + 4
+@ Boss02_IntroScene overridden: Link set down (boss_waits.cpp).
+.section .patch.twinmold_intro, "ax", %progbits
+    b _ZN7z3dmods4mm3d17playTwinmoldIntroEPvS1_
+.section .expect.twinmold_intro, "", %progbits
+    .word 0xE92D4FF3 @ push {r0, r1, r4, r5, r6, r7, r8, r9, r10, r11, lr}
+.text
+.global _ZN7z3dmods4mm3d21playTwinmoldIntroGameEPvS1_
+_ZN7z3dmods4mm3d21playTwinmoldIntroGameEPvS1_:
+    push {r0, r1, r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b kBoss02IntroScene + 4
+@ Boss03_CheckHits overridden: none in the stun's scene (boss_waits.cpp).
+.section .patch.gyorg_hits, "ax", %progbits
+    b _ZN7z3dmods4mm3d14checkGyorgHitsEPvS1_
+.section .expect.gyorg_hits, "", %progbits
+    .word 0xE92D4FF3 @ push {r0, r1, r4, r5, r6, r7, r8, r9, r10, r11, lr}
+.text
+.global _ZN7z3dmods4mm3d18checkGyorgHitsGameEPvS1_
+_ZN7z3dmods4mm3d18checkGyorgHitsGameEPvS1_:
+    push {r0, r1, r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b kBoss03CheckHits + 4
+@ Boss03_StunnedAtSurface overridden: lasts its scene (boss_waits.cpp).
+.section .patch.gyorg_stun, "ax", %progbits
+    b _ZN7z3dmods4mm3d9stunGyorgEPvS1_
+.section .expect.gyorg_stun, "", %progbits
+    .word 0xE92D4FF3 @ push {r0, r1, r4, r5, r6, r7, r8, r9, r10, r11, lr}
+.text
+.global _ZN7z3dmods4mm3d13stunGyorgGameEPvS1_
+_ZN7z3dmods4mm3d13stunGyorgGameEPvS1_:
+    push {r0, r1, r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b kBoss03StunnedAtSurface + 4
+@ Boss03_Update overridden: no state for good (boss_waits.cpp).
+.section .patch.gyorg_update, "ax", %progbits
+    b _ZN7z3dmods4mm3d11updateGyorgEPvS1_
+.section .expect.gyorg_update, "", %progbits
+    .word 0xE92D4FF0 @ push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+.text
+.global _ZN7z3dmods4mm3d15updateGyorgGameEPvS1_
+_ZN7z3dmods4mm3d15updateGyorgGameEPvS1_:
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b kBoss03Update + 4
+@ EnBombers_Idle overridden: he does not run up to Link (interruptions.cpp).
+.section .patch.bomber_idle, "ax", %progbits
+    b _ZN7z3dmods4mm3d14idleBomberStepEPvS1_
+.section .expect.bomber_idle, "", %progbits
+    .word 0xE92D4FF0 @ push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+.text
+.global _ZN7z3dmods4mm3d18idleBomberStepGameEPvS1_
+_ZN7z3dmods4mm3d18idleBomberStepGameEPvS1_:
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b kEnBombersIdle + 4
+@ EnBombers_PickHint overridden: what he has to tell all the same (interruptions.cpp).
+.section .patch.bomber_hint, "ax", %progbits
+    b _ZN7z3dmods4mm3d14pickBomberHintEPvPKv
+.section .expect.bomber_hint, "", %progbits
+    .word 0xE92D5FF0 @ push {r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
+.text
+.global _ZN7z3dmods4mm3d18pickBomberHintGameEPvPKv
+_ZN7z3dmods4mm3d18pickBomberHintGameEPvPKv:
+    push {r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
+    b kEnBombersPickHint + 4
+@ HintStone_Update overridden: quiet in scenes (interruptions.cpp).
+.section .patch.hint_stone, "ax", %progbits
+    b _ZN7z3dmods4mm3d15updateHintStoneEPvS1_
+.section .expect.hint_stone, "", %progbits
+    .word 0xE92D4070 @ push {r4, r5, r6, lr}
+.text
+.global _ZN7z3dmods4mm3d19updateHintStoneGameEPvS1_
+_ZN7z3dmods4mm3d19updateHintStoneGameEPvS1_:
+    push {r4, r5, r6, lr}
+    b kHintStoneUpdate + 4
+@ EnArrow_HitWater overridden: ice floes on any water (n64_rules.cpp).
+.section .patch.arrow_water, "ax", %progbits
+    b _ZN7z3dmods4mm3d8hitWaterEPvS1_
+.section .expect.arrow_water, "", %progbits
+    .word 0xE92D40F0 @ push {r4, r5, r6, r7, lr}
+.text
+.global _ZN7z3dmods4mm3d12hitWaterGameEPvS1_
+_ZN7z3dmods4mm3d12hitWaterGameEPvS1_:
+    push {r4, r5, r6, r7, lr}
+    b kEnArrowHitWater + 4
+@ BgF40Block_Update overridden: one speed both ways (n64_rules.cpp).
+.section .patch.tower_block, "ax", %progbits
+    b _ZN7z3dmods4mm3d16updateTowerBlockEPvS1_
+.section .expect.tower_block, "", %progbits
+    .word 0xE92D4010 @ push {r4, lr}
+.text
+.global _ZN7z3dmods4mm3d20updateTowerBlockGameEPvS1_
+_ZN7z3dmods4mm3d20updateTowerBlockGameEPvS1_:
+    push {r4, lr}
+    b kBgF40BlockUpdate + 4
+@ ObjWarpstone_ClosedIdle overridden: opened by a hit (n64_rules.cpp).
+.section .patch.owl_idle, "ax", %progbits
+    b _ZN7z3dmods4mm3d13idleOwlStatueEPvS1_
+.section .expect.owl_idle, "", %progbits
+    .word 0xE1D021FC @ ldrsh r2, [r0, #28]
+.text
+.global _ZN7z3dmods4mm3d17idleOwlStatueGameEPvS1_
+_ZN7z3dmods4mm3d17idleOwlStatueGameEPvS1_:
+    ldrsh r2, [r0, #28]
+    b kObjWarpstoneClosedIdle + 4
+@ ObjRaillift_WaitForPlayer overridden: it does not wait (n64_rules.cpp).
+.section .patch.lift_wait, "ax", %progbits
+    b _ZN7z3dmods4mm3d7runLiftEPv
+.section .expect.lift_wait, "", %progbits
+    .word 0xE92D4010 @ push {r4, lr}
+@ Player_StepGetItem overridden: the fourth heart piece's fanfare (n64_rules.cpp).
+.section .patch.get_item, "ax", %progbits
+    b _ZN7z3dmods4mm3d11stepGetItemEPvS1_
+.section .expect.get_item, "", %progbits
+    .word 0xE92D47F0 @ push {r4, r5, r6, r7, r8, r9, r10, lr}
+.text
+.global _ZN7z3dmods4mm3d15stepGetItemGameEPvS1_
+_ZN7z3dmods4mm3d15stepGetItemGameEPvS1_:
+    push {r4, r5, r6, r7, r8, r9, r10, lr}
+    b kPlayerStepGetItem + 4
+@ Camera_ChangeMode overridden: the free camera over some modes (mouse_camera.cpp).
+.section .patch.camera_mode, "ax", %progbits
+    b _ZN7z3dmods4mm3d16changeCameraModeEPvj
+.section .expect.camera_mode, "", %progbits
+    .word 0xE3A02000 @ mov r2, #0
+.text
+.global _ZN7z3dmods4mm3d20changeCameraModeGameEPvj
+_ZN7z3dmods4mm3d20changeCameraModeGameEPvj:
+    mov r2, #0
+    b kCameraChangeMode + 4
+@ UiScreenContext_StepChange overridden: the menus' step after it (pause_menu.cpp).
+.section .patch.screens_step, "ax", %progbits
+    b _ZN7z3dmods4mm3d11stepScreensEPv
+.section .expect.screens_step, "", %progbits
+    .word 0xE92D4070 @ push {r4, r5, r6, lr}
+.text
+.global _ZN7z3dmods4mm3d15stepScreensGameEPv
+_ZN7z3dmods4mm3d15stepScreensGameEPv:
+    push {r4, r5, r6, lr}
+    b kUiScreensStep + 4
+@ Player_ActionElegy overridden: the statue at once (elegy_statue.cpp).
+.section .patch.elegy, "ax", %progbits
+    b _ZN7z3dmods4mm3d9playElegyEPvS1_
+.section .expect.elegy, "", %progbits
+    .word 0xE1A02001 @ mov r2, r1
+.text
+.global _ZN7z3dmods4mm3d13playElegyGameEPvS1_
+_ZN7z3dmods4mm3d13playElegyGameEPvS1_:
+    mov r2, r1
+    b kPlayerActionElegy + 4
+@ Player_ActionGoronRoll overridden: ends with A let go (goron_roll.cpp).
+.section .patch.goron_roll, "ax", %progbits
+    b _ZN7z3dmods4mm3d9rollGoronEPvS1_
+.section .expect.goron_roll, "", %progbits
+    .word 0xE92D4FF0 @ push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+.text
+.global _ZN7z3dmods4mm3d13rollGoronGameEPvS1_
+_ZN7z3dmods4mm3d13rollGoronGameEPvS1_:
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b kPlayerActionGoronRoll + 4
+@ EnBsb_Chase overridden: his speed (n64_rules.cpp).
+.section .patch.keeta_chase, "ax", %progbits
+    b _ZN7z3dmods4mm3d10chaseKeetaEPvS1_
+.section .expect.keeta_chase, "", %progbits
+    .word 0xE92D43F0 @ push {r4, r5, r6, r7, r8, r9, lr}
+.text
+.global _ZN7z3dmods4mm3d14chaseKeetaGameEPvS1_
+_ZN7z3dmods4mm3d14chaseKeetaGameEPvS1_:
+    push {r4, r5, r6, r7, r8, r9, lr}
+    b kEnBsbChase + 4
+@ EnDoor_Idle overridden: the school lets Link out (n64_rules.cpp).
+.section .patch.door_idle, "ax", %progbits
+    b _ZN7z3dmods4mm3d8idleDoorEPvS1_
+.section .expect.door_idle, "", %progbits
+    .word 0xE92D4FF0 @ push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+.text
+.global _ZN7z3dmods4mm3d12idleDoorGameEPvS1_
+_ZN7z3dmods4mm3d12idleDoorGameEPvS1_:
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b kEnDoorIdle + 4
+@ EnSeaIcepoint_Draw overridden: no sparkles (n64_rules.cpp).
+.section .patch.ice_point, "ax", %progbits
+    b _ZN7z3dmods4mm3d12drawIcePointEPvS1_
+.section .expect.ice_point, "", %progbits
+    .word 0xE92D4030 @ push {r4, r5, lr}
+@ Player_SetAction overridden: the sword left out (sword_glitch.cpp).
+.section .patch.player_action, "ax", %progbits
+    b _ZN7z3dmods4mm3d15setPlayerActionEPvS1_jj
+.section .expect.player_action, "", %progbits
+    .word 0xE92D4FFF @ push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
+.text
+.global _ZN7z3dmods4mm3d19setPlayerActionGameEPvS1_jj
+_ZN7z3dmods4mm3d19setPlayerActionGameEPvS1_jj:
+    push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b kPlayerSetAction + 4
+@ Sound_SetOutputMode overridden: the console's setting (sound.cpp).
+.section .patch.sound_mode, "ax", %progbits
+    b _ZN7z3dmods4mm3d14setSoundOutputEPvj
+.section .expect.sound_mode, "", %progbits
+    .word 0xE92D41F0 @ push {r4, r5, r6, r7, r8, lr}
+.text
+.global _ZN7z3dmods4mm3d18setSoundOutputGameEPvj
+_ZN7z3dmods4mm3d18setSoundOutputGameEPvj:
+    push {r4, r5, r6, r7, r8, lr}
+    b kSoundSetOutputMode + 4

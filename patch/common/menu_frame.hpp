@@ -70,13 +70,20 @@ template <typename Piece> struct MenuFrameArt {
   float height;
 };
 
+// How far the backdrop goes on past the screen at each side, and above and below it (view.hpp).
+struct MenuBeyond {
+  float x = 0.0F;
+  float y = 0.0F;
+};
+
 // The backdrop, the paper panel in its nine slices and the rules under the header and over the
 // footer, down to `bottom`; with `closed` the panel's lower edge is on the screen, else the frame
 // is only its top, over a screen the game draws.
 template <typename Canvas, typename Piece>
 void drawMenuFrame(Canvas &canvas, const MenuFrameArt<Piece> &art, float bottom, bool closed,
-                   bool footer) {
-  canvas.piece(*art.dark, 0.0F, 0.0F, art.width, bottom);
+                   bool footer, const MenuBeyond &beyond = {}) {
+  canvas.piece(*art.dark, -beyond.x, -beyond.y, art.width + 2.0F * beyond.x,
+               bottom + beyond.y + (closed ? beyond.y : 0.0F));
   const float right = art.width - art.inset;
   const float foot = closed ? art.height - art.inset : bottom;
   const float xs[] = {art.inset, art.inset + art.corner, right - art.corner, right};

@@ -165,6 +165,12 @@ AppConfig AppConfig::parse(int argc, char **argv) {
       throw std::invalid_argument("unknown flag " + std::string(flag));
     }
   }
+  // A launcher that lists each game by itself starts one with --title alone (X-OpenSU-Games).
+  if (game.rom.empty() && config.play.empty() &&
+      std::ranges::find(setup::kGames, config.title, &setup::GameName::name) !=
+          setup::kGames.end()) {
+    config.play = std::exchange(config.title, AppConfig{}.title);
+  }
   if (!game.rom.empty()) {
     config.game = game;
   } else if (config.kit.empty()) {

@@ -146,12 +146,10 @@ std::string Repl::execute(const std::string &line) {
     }
     int x = 0;
     const auto [end, error] = std::from_chars(first.data(), first.data() + first.size(), x);
-    if (error != std::errc() || end != first.data() + first.size() || !(args >> y) || x < 0 ||
-        x >= static_cast<int>(Core::kScreenBottomWidth) || y < 0 ||
-        y >= static_cast<int>(Core::kScreenBottomHeight)) {
+    if (error != std::errc() || end != first.data() + first.size() || !(args >> y)) {
       return "err touch <x> <y> | touch off";
     }
-    window_.touchScreen(TouchPoint{static_cast<uint16_t>(x), static_cast<uint16_t>(y)});
+    window_.touchScreen(SDL_FPoint{static_cast<float>(x), static_cast<float>(y)});
     return "ok";
   }
   if (command == "r") {

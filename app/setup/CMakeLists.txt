@@ -1,4 +1,4 @@
-# The set's maker: the player's mods built from their own dump and downloads (docs/plans/setup-in-app.md).
+# The set's maker: the player's mods built from their own dump (docs/plans/setup-in-app.md).
 # It needs neither the core nor a window, so it also builds on its own, for its checks:
 #   cmake -S app/setup -B build/setup -G Ninja && cmake --build build/setup
 cmake_minimum_required(VERSION 3.24)
@@ -13,7 +13,7 @@ endif()
 
 if(NOT TARGET lucent)
   set(LUCENT_ROOT "$ENV{HOME}/repo/lucent" CACHE PATH "Shared Lucent checkout")
-  # The players' archives are unpacked and a missing base mod is downloaded.
+  # The players' archives are unpacked.
   set(LUCENT_BUILD_ZIP ON)
   set(LUCENT_BUILD_ONLINE ON)
   add_subdirectory("${LUCENT_ROOT}" "${CMAKE_BINARY_DIR}/lucent" EXCLUDE_FROM_ALL)

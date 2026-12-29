@@ -5,6 +5,7 @@
 #include "ocarina_letters.hpp"
 
 #include "../common/guest.hpp"
+#include "../common/view.hpp"
 #include "menu_layout.hpp"
 #include "menu_quads.hpp"
 #include "ocarina_pages.hpp"
@@ -37,7 +38,7 @@ inline constexpr float kLetterSide = 21.0F;
 inline constexpr float kSongNoteSide = kMessageIconCell;
 // What opens the song list, on the corner of its button on the page that plays, which the page
 // draws: the corner and the prompt's side in the top screen's pixels, as Quit's
-// (ocarina_pages.cpp).
+// (ocarina_pages.cpp); it goes to the view's corner with the page.
 inline constexpr int32_t kSongsU = 10 * kMessageIconCell;
 inline constexpr int32_t kSongsV = kMessageIconCell;
 inline constexpr float kSongsLeft = 367.0F;
@@ -108,10 +109,12 @@ private:
   void drawSongsButton() const {
     const PagePlace page = ocarinaPlace();
     const Point offset = offsetOf(kLetterQuads[0]);
+    const float left = kSongsLeft + view().toRight();
+    const float top = kSongsTop + view().toTop();
     const float x =
-        deviceInUse() == HostDevice::Touch ? kOffScreen : (kSongsLeft - page.left) / page.scale;
+        deviceInUse() == HostDevice::Touch ? kOffScreen : (left - page.left) / page.scale;
     setPrompt(layout_, kSongsButton, kSongsU, kSongsV);
-    layout_.place(kSongsButton, x + offset.x, (kSongsTop - page.top) / page.scale + offset.y,
+    layout_.place(kSongsButton, x + offset.x, (top - page.top) / page.scale + offset.y,
                   kSongsSide / page.scale, kSongsSide / page.scale);
   }
 
@@ -134,7 +137,7 @@ void buildOcarinaLetters(void *promptSheet) {
 
 void hideOcarinaLetters(uintptr_t batch) {
   for (const uint32_t quad : kLetterQuads) {
-    shiftQuads(batch, kPageQuads, {quad, 1}, kOffScreen);
+    shiftQuads(batch, kPageQuads, {quad, 1}, {kOffScreen, 0.0F});
   }
 }
 

@@ -13,6 +13,7 @@
 #include <array>
 #include <cctype>
 #include <string_view>
+#include <utility>
 
 namespace z3d::app {
 namespace {
@@ -41,7 +42,7 @@ const WideKey &wideAt(size_t column) {
   });
 }
 
-constexpr const char *kHeading = "Enter a name";
+constexpr const char *kHeading = "Name";
 // Shares of the window's height, but for the widths' caps.
 constexpr float kHeadingTop = 0.08F;
 constexpr float kFieldTop = 0.19F;
@@ -80,8 +81,11 @@ const char *refusal(Frontend::ValidationError error) {
 } // namespace
 
 KeyboardScreen::KeyboardScreen(const MenuCanvas &canvas, GameWindow &window, const PadInput &pad,
-                               KeyboardApplet &applet)
+                               KeyboardApplet &applet, const std::string &offered)
     : canvas_(canvas), window_(window), pad_(pad), applet_(applet), status_(applet.error()) {
+  for (const char character : offered.substr(0, applet_.asked().max_text_length)) {
+    characters_.emplace_back(1, character);
+  }
   // The keys are on the screen already: a touch system's own keyboard would cover them.
   SDL_SetHint(SDL_HINT_ENABLE_SCREEN_KEYBOARD, "0");
   SDL_StartTextInput(window_.sdlWindow());
@@ -102,6 +106,9 @@ std::string KeyboardScreen::text() const {
 
 void KeyboardScreen::insert(const std::string &character) {
   status_.clear();
+  if (std::exchange(offered_, false)) {
+    characters_.clear();
+  }
   if (characters_.size() < applet_.asked().max_text_length) {
     characters_.push_back(character);
     shift_ = false;
@@ -110,7 +117,9 @@ void KeyboardScreen::insert(const std::string &character) {
 
 void KeyboardScreen::erase() {
   status_.clear();
-  if (!characters_.empty()) {
+  if (std::exchange(offered_, false)) {
+    characters_.clear();
+  } else if (!characters_.empty()) {
     characters_.pop_back();
   }
   shift_ = characters_.empty();
@@ -210,7 +219,8 @@ SDL_FRect KeyboardScreen::area(Place place) const {
 void KeyboardScreen::run() {
   (void)window_.takeMenuRequest();
   (void)window_.takeSettingsRequest();
-  lucent::info("menu", "keyboard: open, {} characters", applet_.asked().max_text_length);
+  lucent::info("menu", "keyboard: open, {} characters, offers {}", applet_.asked().max_text_length,
+               text());
   MenuMeter meter(canvas_, "keyboard");
   MenuPad before = pad_.padMenu();
   while (applet_.waiting() && !window_.closeRequested()) {
@@ -278,10 +288,9 @@ void KeyboardScreen::draw() {
   };
   const float wordSize = std::min(size.y * kWordSize, size.x * kWordSize);
   TTF_Font *words = canvas_.font(wordSize);
-  const std::string &hint = applet_.asked().hint_text;
-  centred(words, hint.empty() ? kHeading : hint, kMenuDim, {size.x / 2.0F, size.y * kHeadingTop});
-  centred(canvas_.font(std::min(size.y, size.x) * kFieldSize), text() + "_", kMenuText,
-          {size.x / 2.0F, size.y * kFieldTop});
+  centred(words, kHeading, kMenuDim, {size.x / 2.0F, size.y * kHeadingTop});
+  centred(canvas_.font(std::min(size.y, size.x) * kFieldSize), offered_ ? text() : text() + "_",
+          offered_ ? kMenuSelected : kMenuText, {size.x / 2.0F, size.y * kFieldTop});
   if (!status_.empty()) {
     centred(words, status_, kMenuSelected, {size.x / 2.0F, size.y * kStatusTop});
   }

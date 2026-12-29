@@ -220,12 +220,25 @@ Size sizeIn(const std::string &name) {
   throw std::runtime_error(name + ": the name has no texture size");
 }
 
-} // namespace
-
-Files fixedImages(const Kit &kit, std::string_view table, const std::filesystem::path &pack) {
+json::Value tableOf(const Kit &kit, std::string_view table) {
   // The set names the table as we write it; the kit's is JSON.
   const auto file = (std::filesystem::path("sets") / table).replace_extension(".json");
-  const json::Value document = kit.table(file.generic_string());
+  return kit.table(file.generic_string());
+}
+
+} // namespace
+
+std::vector<std::string> leftOutImages(const Kit &kit, std::string_view table) {
+  const json::Value document = tableOf(kit, table);
+  std::vector<std::string> names;
+  for (const json::Value &file : entries(document, "left_out")) {
+    names.push_back(std::filesystem::path(json::string(file)).filename().string());
+  }
+  return names;
+}
+
+Files fixedImages(const Kit &kit, std::string_view table, const std::filesystem::path &pack) {
+  const json::Value document = tableOf(kit, table);
   const json::Array &images = json::array(json::at(document, "image"));
   const auto made = each(images, [&](const json::Value &entry) {
     const std::filesystem::path path = pack / json::string(json::at(entry, "file"));

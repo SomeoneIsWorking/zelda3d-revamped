@@ -109,6 +109,9 @@ class Piece:
     draw: Callable[[ImageDraw.ImageDraw, float], None]
     # What it is while the screen is played by touch, where that differs: no button's name.
     touch: Callable[[ImageDraw.ImageDraw, float], None] | None = None
+    # One colour the patch stretches: read this far inside its edges, or the clear texels beside it
+    # show as a lighter band at the edges of what it fills.
+    inset: int = 0
 
 
 def _box(d: ImageDraw.ImageDraw, s: float, box: tuple[float, float, float, float], radius: float,
@@ -291,7 +294,8 @@ def _heart(d: ImageDraw.ImageDraw, s: float, edge, fill) -> None:
 
 # Both games' pieces.
 COMMON = (
-    Piece("dark", 4, 4, lambda d, s: d.rectangle((0, 0, 4 * s, 4 * s), fill=DARK)),
+    Piece("dark", 4, 4, lambda d, s: d.rectangle((0, 0, 4 * s, 4 * s), fill=DARK),
+          inset=1),
     *(_panel_slice(column, row) for row in range(3) for column in range(3)),
     Piece("cell", CELL, CELL, lambda d, s: _box(d, s, (0.5, 0.5, CELL - 0.5, CELL - 0.5), 4, CELL_FILL, CELL_EDGE, 1)),
     Piece("cell_empty", CELL, CELL, lambda d, s: _box(d, s, (0.5, 0.5, CELL - 0.5, CELL - 0.5), 4, None, EMPTY_EDGE, 1)),
@@ -485,8 +489,9 @@ def generate(game: str, out: Path) -> Path | None:
     for at in sorted(_layout(atlas), key=lambda at: atlas.pieces.index(at.piece)):
         p = at.piece
         name = "".join(part.capitalize() for part in p.name.split("_"))
-        lines.append(f"inline constexpr AtlasPiece kAtlas{name} = {{{at.x / side}F, {at.y / side}F, "
-                     f"{p.width / side}F, {p.height / side}F, {p.width}.0F, {p.height}.0F}};")
+        lines.append(f"inline constexpr AtlasPiece kAtlas{name} = {{{(at.x + p.inset) / side}F, "
+                     f"{(at.y + p.inset) / side}F, {(p.width - 2 * p.inset) / side}F, "
+                     f"{(p.height - 2 * p.inset) / side}F, {p.width}.0F, {p.height}.0F}};")
     lines += ["inline constexpr AtlasPiece kAtlasDigits[10] = {"
               + ", ".join(f"kAtlasDigit{n}" for n in range(10)) + "};"]
     if "lane1" in names:

@@ -2,45 +2,76 @@ OUTPUT_FORMAT("elf32-littlearm")
 OUTPUT_ARCH(arm)
 ENTRY(_ZN7z3dmods4mm3d12stepCutsceneEPvS1_PKv)
 INCLUDE symbols.ld
-/* Where the screen step's stub returns to (hooks.s). */
-screen_update_resume = kGameLoop + kGameLoopScreenUpdate + 4;
 SECTIONS {
   /* Fixed sites in address order. */
-  .patch.screen_update kGameLoop + kGameLoopScreenUpdate : { KEEP(*(.patch.screen_update)) }
-  .patch.draw_queue kLayoutDrawManagerDrawQueue : { KEEP(*(.patch.draw_queue)) }
+  .patch.screens_step kUiScreensStep : { KEEP(*(.patch.screens_step)) }
+  .patch.pad_read kPadReaderRead : { KEEP(*(.patch.pad_read)) }
   .patch.read_touch kTouchPanelReadLatest : { KEEP(*(.patch.read_touch)) }
+  .patch.draw_queue kLayoutDrawManagerDrawQueue : { KEEP(*(.patch.draw_queue)) }
+  .patch.sound_mode kSoundSetOutputMode : { KEEP(*(.patch.sound_mode)) }
+  .patch.select_as_start kPadSelectAsStart : { KEEP(*(.patch.select_as_start)) }
   .patch.play_update kPlayUpdate : { KEEP(*(.patch.play_update)) }
-  .patch.cutscene_interpreter kCutsceneInterpreter : { KEEP(*(.patch.cutscene_interpreter)) }
   .patch.actor_update kActorUpdateAll : { KEEP(*(.patch.actor_update)) }
-  .patch.rotate_y kMatrixRotateY : { KEEP(*(.patch.rotate_y)) }
-  .patch.printer_update kPrinterUpdate : { KEEP(*(.patch.printer_update)) }
-  .patch.flower_camera kPlayerUpdate + kFlowerOverFree : { KEEP(*(.patch.flower_camera)) }
-  .patch.cstick_neutral kCStickNeutral : { KEEP(*(.patch.cstick_neutral)) }
-  .patch.save_entry kPlaySaveAtStatue : { KEEP(*(.patch.save_entry)) }
-  .patch.camera_follow kCameraFollow : { KEEP(*(.patch.camera_follow)) }
-  .patch.minimap kMainScreenDrawMinimap : { KEEP(*(.patch.minimap)) }
-  .patch.item_screen_update kItemScreenUpdate : { KEEP(*(.patch.item_screen_update)) }
-  .patch.item_step_column kItemScreenStepColumn : { KEEP(*(.patch.item_step_column)) }
-  .patch.layout_draw kLayoutDrawManagerDraw : { KEEP(*(.patch.layout_draw)) }
   .patch.message_window_draw kMessageMgrDrawWindow : { KEEP(*(.patch.message_window_draw)) }
+  .patch.layout_draw kLayoutDrawManagerDraw : { KEEP(*(.patch.layout_draw)) }
+  .patch.cutscene_interpreter kCutsceneInterpreter : { KEEP(*(.patch.cutscene_interpreter)) }
+  .patch.camera_mode kCameraChangeMode : { KEEP(*(.patch.camera_mode)) }
+  .patch.player_action kPlayerSetAction : { KEEP(*(.patch.player_action)) }
+  .patch.printer_update kPrinterUpdate : { KEEP(*(.patch.printer_update)) }
+  .patch.elegy kPlayerActionElegy : { KEEP(*(.patch.elegy)) }
+  .patch.auto_jump kPlayerAutoJump : { KEEP(*(.patch.auto_jump)) }
+  .patch.goron_roll kPlayerActionGoronRoll : { KEEP(*(.patch.goron_roll)) }
+  .patch.fast_swim kPlayerActionFastSwim : { KEEP(*(.patch.fast_swim)) }
+  .patch.cstick_neutral kCStickNeutral : { KEEP(*(.patch.cstick_neutral)) }
+  .patch.try_fast_swim kPlayerTryFastSwim : { KEEP(*(.patch.try_fast_swim)) }
+  .patch.rotate_y kMatrixRotateY : { KEEP(*(.patch.rotate_y)) }
+  .patch.get_item kPlayerStepGetItem : { KEEP(*(.patch.get_item)) }
+  .patch.twinmold_intro kBoss02IntroScene : { KEEP(*(.patch.twinmold_intro)) }
+  .patch.gyorg_second kBoss03SecondPhaseScene : { KEEP(*(.patch.gyorg_second)) }
+  .patch.gyorg_stun kBoss03StunnedAtSurface : { KEEP(*(.patch.gyorg_stun)) }
+  .patch.twinmold_step kBoss02Step : { KEEP(*(.patch.twinmold_step)) }
+  .patch.gyorg_update kBoss03Update : { KEEP(*(.patch.gyorg_update)) }
+  .patch.gyorg_hits kBoss03CheckHits : { KEEP(*(.patch.gyorg_hits)) }
+  .patch.minimap kMainScreenDrawMinimap : { KEEP(*(.patch.minimap)) }
+  .patch.odolwa_guard kBoss01Guard : { KEEP(*(.patch.odolwa_guard)) }
+  .patch.keeta_chase kEnBsbChase : { KEEP(*(.patch.keeta_chase)) }
+  .patch.bomber_hint kEnBombersPickHint : { KEEP(*(.patch.bomber_hint)) }
+  .patch.lift_wait kObjRailliftWaitForPlayer : { KEEP(*(.patch.lift_wait)) }
+  .patch.save_entry kPlaySaveAtStatue : { KEEP(*(.patch.save_entry)) }
+  .patch.arrow_water kEnArrowHitWater : { KEEP(*(.patch.arrow_water)) }
+  .patch.odolwa_init kBoss01Init : { KEEP(*(.patch.odolwa_init)) }
+  .patch.twinmold_objects kBoss02WaitObjects : { KEEP(*(.patch.twinmold_objects)) }
+  .patch.gyorg_init kBoss03Init : { KEEP(*(.patch.gyorg_init)) }
+  .patch.goht_init kBossHakuginInit : { KEEP(*(.patch.goht_init)) }
+  .patch.camera_follow kCameraFollow : { KEEP(*(.patch.camera_follow)) }
+  .patch.tower_block kBgF40BlockUpdate : { KEEP(*(.patch.tower_block)) }
+  .patch.hint_stone kHintStoneUpdate : { KEEP(*(.patch.hint_stone)) }
+  .patch.ice_point kEnSeaIcepointDraw : { KEEP(*(.patch.ice_point)) }
+  .patch.bomber_idle kEnBombersIdle : { KEEP(*(.patch.bomber_idle)) }
+  .patch.door_idle kEnDoorIdle : { KEEP(*(.patch.door_idle)) }
+  .patch.owl_idle kObjWarpstoneClosedIdle : { KEEP(*(.patch.owl_idle)) }
   .patch.map_screen_draw kMapScreenDraw : { KEEP(*(.patch.map_screen_draw)) }
+  .patch.main_screen_update kMainScreenUpdate : { KEEP(*(.patch.main_screen_update)) }
   .patch.item_screen_draw kItemScreenDraw : { KEEP(*(.patch.item_screen_draw)) }
   .patch.mask_screen_draw kMaskScreenDraw : { KEEP(*(.patch.mask_screen_draw)) }
+  .patch.item_step_column kItemScreenStepColumn : { KEEP(*(.patch.item_step_column)) }
   .patch.item_cursor_draw kItemScreenDrawCursor : { KEEP(*(.patch.item_cursor_draw)) }
-  .patch.item_base_draw kItemScreenDrawBase : { KEEP(*(.patch.item_base_draw)) }
-  .patch.present_item_draw kPresentItemDraw : { KEEP(*(.patch.present_item_draw)) }
-  .patch.present_mask_draw kPresentMaskDraw : { KEEP(*(.patch.present_mask_draw)) }
-  .patch.present_photo_draw kPresentPhotoDraw : { KEEP(*(.patch.present_photo_draw)) }
-  .patch.lap_time_draw kLapTimeDraw : { KEEP(*(.patch.lap_time_draw)) }
+  .patch.options_update kOptionsScreenUpdate : { KEEP(*(.patch.options_update)) }
   .patch.gear_screen_draw kGearScreenDraw : { KEEP(*(.patch.gear_screen_draw)) }
   .patch.ocarina_screen_draw kOcarinaScreenDraw : { KEEP(*(.patch.ocarina_screen_draw)) }
   .patch.title_screen_draw kTitleScreenDraw : { KEEP(*(.patch.title_screen_draw)) }
-  .patch.file_select_draw kFileSelectScreenDraw : { KEEP(*(.patch.file_select_draw)) }
-  .patch.file_start_update kFileSelectScreenUpdateStart : { KEEP(*(.patch.file_start_update)) }
   .patch.schedule_draw kScheduleScreenDraw : { KEEP(*(.patch.schedule_draw)) }
   .patch.schedule_update kScheduleScreenUpdate : { KEEP(*(.patch.schedule_update)) }
-  .patch.options_update kOptionsScreenUpdate : { KEEP(*(.patch.options_update)) }
+  .patch.lap_time_draw kLapTimeDraw : { KEEP(*(.patch.lap_time_draw)) }
+  .patch.file_start_update kFileSelectScreenUpdateStart : { KEEP(*(.patch.file_start_update)) }
+  .patch.file_select_draw kFileSelectScreenDraw : { KEEP(*(.patch.file_select_draw)) }
   .patch.file_select_init kFileSelectScreenInit : { KEEP(*(.patch.file_select_init)) }
+  .patch.present_item_draw kPresentItemDraw : { KEEP(*(.patch.present_item_draw)) }
+  .patch.present_mask_draw kPresentMaskDraw : { KEEP(*(.patch.present_mask_draw)) }
+  .patch.item_screen_update kItemScreenUpdate : { KEEP(*(.patch.item_screen_update)) }
+  .patch.item_base_draw kItemScreenDrawBase : { KEEP(*(.patch.item_base_draw)) }
+  .patch.present_photo_draw kPresentPhotoDraw : { KEEP(*(.patch.present_photo_draw)) }
+  .patch.update_ocarina kMessageUpdateOcarina : { KEEP(*(.patch.update_ocarina)) }
   . = PAYLOAD;
   .payload : { KEEP(*(.options)) *(.text*) *(.rodata*) *(.data*) }
   /* The item slots' block the app reads and writes (tools/z3dmods/slot_link.py). */

@@ -6,13 +6,11 @@
 // The player's folders may hold anything. The setup looks through them for its sources, each
 // unpacked or still in the archive it was published as; such an archive is unpacked into the app's
 // data, never into the player's folder, and others are left alone. A source is the copy whose
-// digest is the set's, wherever it sits; one that is missing or different is Refused with its name
-// and where to get it.
+// digest is the set's, wherever it sits.
 #pragma once
 
 #include <filesystem>
 #include <functional>
-#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -24,13 +22,6 @@ namespace z3d::setup {
 using Say = std::function<void(const std::string &line)>;
 
 namespace source_check {
-
-// A mod as the player is told of it.
-struct Source {
-  std::string name;
-  // Where to get it.
-  std::string origin;
-};
 
 [[nodiscard]] std::string digest(const std::filesystem::path &path);
 
@@ -47,12 +38,6 @@ struct Places {
 void unpack(const Places &places, const std::filesystem::path &into,
             const std::function<bool(const std::filesystem::path &file)> &wanted, const Say &say);
 
-// The folder in `places` whose entries `expected` (path in it -> digest) are the set's. `anchor`
-// is the entry that is a file: every file of its name is tried as that entry.
-[[nodiscard]] std::filesystem::path findFiles(const Places &places, const Source &source,
-                                              std::string_view anchor,
-                                              const std::map<std::string, std::string> &expected);
-
 // The folder called `named` that `file` is a texture pack's image under; none for another file.
 [[nodiscard]] std::optional<std::filesystem::path> packOf(const std::filesystem::path &file,
                                                           std::string_view named);
@@ -60,7 +45,7 @@ void unpack(const Places &places, const std::filesystem::path &into,
 // The texture pack called `named` in `places` whose digest is `expected`; none without one: a pack
 // is the player's choice, and a set is made without it. Another version of it is told and not used.
 [[nodiscard]] std::optional<std::filesystem::path>
-findPack(std::string_view named, const Places &places, const Source &source,
+findPack(std::string_view named, const Places &places, const std::string &name,
          std::string_view expected, const Say &say);
 
 } // namespace source_check

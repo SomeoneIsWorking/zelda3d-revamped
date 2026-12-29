@@ -585,10 +585,13 @@ ViewRect Hud::boxOf(const Element &element) const {
   ViewRect box;
   if (element.place) {
     box = places_.box(*element.place, {screen_.view, screen_.safe, screen_.point * look_.size});
-  } else if (element.byGame || element.assign) {
-    // The game's own screens lie in the view's middle; a place the game draws at is as it is.
-    box = viewWindowRect(screen_.view,
-                         element.byGame ? element.rect : aboutCorner(element.rect, look_.size));
+  } else if (element.byGame) {
+    // The game's own screens lie in the view's middle, and the column of slots it draws at the
+    // view's side (patch/oot3d/slot_column.cpp).
+    box = viewWindowRect(screen_.view, element.rect);
+    box.x = cornerWindowRect(screen_.view, screen_.safe, element.rect).x;
+  } else if (element.assign) {
+    box = viewWindowRect(screen_.view, aboutCorner(element.rect, look_.size));
   } else {
     box = cornerWindowRect(screen_.view, screen_.safe, aboutCorner(element.rect, look_.size));
   }

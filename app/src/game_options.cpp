@@ -37,6 +37,9 @@ constexpr std::array kHudSizes{0.5, 0.75, 1.0, 1.25, 1.5};
 constexpr std::array kHudOpacities{0.25, 0.5, 0.75, 1.0};
 constexpr double kPercent = 100.0;
 constexpr std::string_view kMouseScale = "mouse_scale";
+constexpr std::string_view kGyroAim = "gyro_aim";
+constexpr std::string_view kGyroScale = "gyro_scale";
+constexpr std::string_view kGyroInvert = "gyro_invert";
 constexpr std::string_view kFrameInterpolation = "frame_interpolation";
 constexpr std::string_view kOcarinaMicrophone = "ocarina_microphone";
 // The group of the app's own options.
@@ -305,12 +308,20 @@ bool GameOptions::ocarinaMicrophone() const {
 
 void GameOptions::apply(Emulator &emulator, PadInput &pad) const {
   double mouseScale = 1.0;
+  GyroAim::Choice gyro;
   for (const Option &item : items_) {
     if (item.pad == kMouseScale) {
       mouseScale = item.scales.at(item.value);
+    } else if (item.pad == kGyroAim) {
+      gyro.on = item.value != 0;
+    } else if (item.pad == kGyroScale) {
+      gyro.scale = item.scales.at(item.value);
+    } else if (item.pad == kGyroInvert) {
+      gyro.inverted = item.value != 0;
     }
   }
   pad.scaleMouse(mouseScale);
+  pad.chooseGyro(gyro);
   // The manifest sits in the mod folder named by the title ID.
   pad.bindGame(setup_.options.parent_path().filename().string());
   if (blockCount_ == 0) {

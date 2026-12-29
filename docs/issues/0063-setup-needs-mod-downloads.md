@@ -25,4 +25,4 @@ is optional: without one, hud.py draws the menu edits on the game's own textures
 docs/plans/packed-app.md, slice 9. Input tests `setup-missing-mod`, `setup-different-mod`,
 `first-run`.
 
-Since: v0.8.5.
+Since: v0.8.5. No set has stood on a mod since 2026-12-29, so nothing is downloaded any more.

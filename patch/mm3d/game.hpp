@@ -1,5 +1,4 @@
-// MM3D guest layout of Project Restoration v110 code (the 1.0 layout), baked over USA Rev 1:
-// addresses and offsets come from decomp/mm3d.
+// MM3D USA Rev 1 (1.1) guest layout: addresses and offsets come from decomp/mm3d.
 #pragma once
 
 #include "symbols.hpp"

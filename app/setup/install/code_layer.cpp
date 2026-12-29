@@ -1,9 +1,7 @@
 #include "install/code_layer.hpp"
 
 #include "base/file.hpp"
-#include "formats/bps.hpp"
 #include "formats/ctr.hpp"
-#include "formats/ips.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -33,11 +31,6 @@ Bytes fromHex(std::string_view text) {
 }
 
 } // namespace
-
-Bytes baseCode(const std::string &file, View patch, View vanilla) {
-  return file.ends_with(".bps") ? bps::apply(patch, vanilla)
-                                : ips::apply(ips::parse(patch), vanilla);
-}
 
 CodeLayer codeLayer(const Kit &kit, const GameSet &set, Bytes code, Bytes exheader) {
   const std::string built = "prebuilt/" + std::string(set.game->name);

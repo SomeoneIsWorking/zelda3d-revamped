@@ -18,8 +18,6 @@ using cmb::Slice;
 constexpr double kWidthTexels = 16;
 // Rows of the strip across its width; the fade is smooth across them.
 constexpr uint32_t kRows = 4;
-// A culled entry around 0 that is never out of view.
-constexpr double kEverywhere = 10000.0;
 
 // The floor's shape cannot carry a strip.
 struct Unfit : std::runtime_error {
@@ -192,7 +190,7 @@ void alone(const cmb::Model &model, size_t mesh, const Bytes &material, const Fl
   try {
     out.push_back(
         {{0.0, 0.0, 0.0},
-         kEverywhere,
+         zsi::kEverywhere,
          model.alone({{mesh, material, std::move(strip.vertices), std::move(strip.indices)}})});
     return;
   } catch (const cmb::ModelFull &) {

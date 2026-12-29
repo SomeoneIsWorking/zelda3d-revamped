@@ -1,6 +1,5 @@
 #include "install/game_files.hpp"
 
-#include "base/file.hpp"
 #include "base/work.hpp"
 #include "formats/lzs.hpp"
 #include "models/zsi.hpp"
@@ -26,20 +25,11 @@ template <typename Paths> Files readAll(const GameFiles &files, const Paths &pat
 
 } // namespace
 
-GameFiles::GameFiles(ctr::Romfs game, std::optional<std::filesystem::path> mod)
-    : game_(std::move(game)), mod_(std::move(mod)) {
-}
-
-bool GameFiles::replaced(const std::string &path) const {
-  return mod_ && std::filesystem::exists(*mod_ / path);
-}
-
-Bytes GameFiles::stored(const std::string &path) const {
-  return mod_ && replaced(path) ? readFile(*mod_ / path) : game_.read(path);
+GameFiles::GameFiles(ctr::Romfs game) : game_(std::move(game)) {
 }
 
 Bytes GameFiles::read(const std::string &path) const {
-  return lzs::unpacked(stored(path));
+  return lzs::unpacked(game_.read(path));
 }
 
 GameFiles::Scenes GameFiles::scenes() const {

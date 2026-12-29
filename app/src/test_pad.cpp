@@ -4,20 +4,26 @@
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_gamepad.h>
 #include <SDL3/SDL_joystick.h>
+#include <SDL3/SDL_sensor.h>
 #include <SDL3/SDL_stdinc.h>
+#include <SDL3/SDL_timer.h>
 
 #include <lucent/log.h>
 
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <limits>
+#include <numbers>
 #include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -30,6 +36,11 @@ constexpr uint16_t kProduct = 0x028E;
 // SDL's gamepad buttons up to the D-pad: the virtual pad's mapping numbers its buttons in this
 // order, so a button's index is its SDL_GamepadButton.
 constexpr int kButtons = SDL_GAMEPAD_BUTTON_DPAD_RIGHT + 1;
+// The motion sensors' samples: this many a second, one each of these milliseconds.
+constexpr float kSensorRate = 250.0F;
+constexpr int kSensorMs = 4;
+constexpr std::array kSensors{SDL_VirtualJoystickSensorDesc{SDL_SENSOR_GYRO, kSensorRate},
+                              SDL_VirtualJoystickSensorDesc{SDL_SENSOR_ACCEL, kSensorRate}};
 
 using lucent::http::Response;
 
@@ -90,7 +101,7 @@ TestPad::~TestPad() {
   }
 }
 
-Response TestPad::attach(const std::string &held) {
+Response TestPad::attach(const std::string &held, bool gyro) {
   if (joystick_ != nullptr) {
     return Response::text(409, "Conflict", "attached already\n");
   }
@@ -108,6 +119,10 @@ Response TestPad::attach(const std::string &held) {
   desc.name = "z3d input test pad";
   desc.userdata = &reads_;
   desc.Update = countRead;
+  if (gyro) {
+    desc.nsensors = kSensors.size();
+    desc.sensors = kSensors.data();
+  }
   // The app opens the pad once the joysticks are unlocked, so it finds the held button down.
   SDL_LockJoysticks();
   const SDL_JoystickID id = SDL_AttachVirtualJoystick(&desc);
@@ -164,6 +179,34 @@ Response TestPad::finger(const std::vector<lucent::http::FormField> &fields) {
   return Response::text(200, "OK", "ok\n");
 }
 
+Response TestPad::turn(const std::vector<lucent::http::FormField> &fields) {
+  constexpr float kRadians = std::numbers::pi_v<float> / 180.0F;
+  constexpr float kThousandth = 0.001F * kRadians;
+  const std::optional<int> x = integer(field(fields, "x"));
+  const std::optional<int> y = integer(field(fields, "y"));
+  const std::optional<int> z = integer(field(fields, "z"));
+  const std::optional<int> lean = integer(field(fields, "lean"));
+  const std::optional<int> ms = integer(field(fields, "ms"));
+  if (!x || !y || !z || !lean || !ms || *ms < 0) {
+    return refused("turn wants x, y, z, lean and ms=0..");
+  }
+  const std::array rate{static_cast<float>(*x) * kThousandth, static_cast<float>(*y) * kThousandth,
+                        static_cast<float>(*z) * kThousandth};
+  const float raised = static_cast<float>(*lean) * kRadians;
+  const std::array pull{0.0F, SDL_STANDARD_GRAVITY * std::cos(raised),
+                        -SDL_STANDARD_GRAVITY * std::sin(raised)};
+  for (int left = *ms; left > 0 && !closing_; left -= kSensorMs) {
+    sensorClock_ += SDL_MS_TO_NS(kSensorMs);
+    SDL_SendJoystickVirtualSensorData(joystick_, SDL_SENSOR_ACCEL, sensorClock_, pull.data(),
+                                      static_cast<int>(pull.size()));
+    SDL_SendJoystickVirtualSensorData(joystick_, SDL_SENSOR_GYRO, sensorClock_, rate.data(),
+                                      static_cast<int>(rate.size()));
+    std::this_thread::sleep_for(std::chrono::milliseconds(kSensorMs));
+  }
+  awaitRead();
+  return Response::text(200, "OK", "ok\n");
+}
+
 Response TestPad::serve(const lucent::http::Request &request) {
   if (request.method != "POST") {
     return Response::text(405, "Method Not Allowed", "POST only\n");
@@ -176,13 +219,16 @@ Response TestPad::serve(const lucent::http::Request &request) {
   const std::lock_guard lock(mutex_);
   const std::string_view path = request.path();
   if (path == "/attach") {
-    return attach(field(fields, "held").value_or(""));
+    return attach(field(fields, "held").value_or(""), field(fields, "gyro") == "1");
   }
   if (path == "/finger") {
     return finger(fields);
   }
   if (joystick_ == nullptr) {
     return Response::text(409, "Conflict", "not attached\n");
+  }
+  if (path == "/turn") {
+    return turn(fields);
   }
   const std::string name = field(fields, "name").value_or("");
   if (path == "/button") {

@@ -2,7 +2,6 @@
 
 #include "base/player_storage.hpp"
 #include "base/player_tree.hpp"
-#include "base/refused.hpp"
 #include "base/work.hpp"
 #include "formats/archive.hpp"
 #include "formats/digest.hpp"
@@ -13,7 +12,6 @@
 #include <lucent/text.h>
 
 #include <algorithm>
-#include <iterator>
 #include <set>
 #include <utility>
 #include <vector>
@@ -53,52 +51,6 @@ void unpackOnce(const fs::path &archive, const Say &say, const fs::path &target)
   }
   fs::rename(partial, target);
 }
-
-std::string joined(const std::vector<std::string> &names) {
-  std::string out;
-  for (const std::string &name : names) {
-    out += (out.empty() ? "" : ", ") + name;
-  }
-  return out;
-}
-
-// An archive the setup never opens.
-bool unopened(const fs::path &file) {
-  const std::string lower = lucent::text::ascii_lower(utf8(file.filename()));
-  return lower.ends_with(".rar") || lower.ends_with(".tar.bz2");
-}
-
-[[noreturn]] void refuse(std::string lines, const Places &places, const Source &source) {
-  constexpr size_t kNamed = 3;
-  lines += "\nGet it from " + source.origin + "\nLeave the download in your games folder";
-  std::vector<std::string> archives;
-  for (const fs::path &file : filesIn(places)) {
-    if (unopened(file)) {
-      archives.push_back(utf8(file.filename()));
-    }
-  }
-  if (!archives.empty()) {
-    const size_t more = archives.size() - std::min(archives.size(), kNamed);
-    archives.resize(archives.size() - more);
-    lines += "\nThis setup cannot open " + joined(archives) +
-             (more == 0 ? "" : " and " + std::to_string(more) + " more") +
-             ": if it is in there, unpack it yourself";
-  }
-  throw Refused(lines);
-}
-
-std::string otherVersion(const Source &source) {
-  return source.name + " is not the version this setup was made for";
-}
-
-// A candidate's entries that are not the set's.
-struct Faults {
-  std::vector<std::string> different;
-  std::vector<std::string> missing;
-  [[nodiscard]] size_t count() const {
-    return different.size() + missing.size();
-  }
-};
 
 } // namespace
 
@@ -152,50 +104,6 @@ void unpack(const Places &places, const fs::path &into,
   }
 }
 
-fs::path findFiles(const Places &places, const Source &source, std::string_view anchor,
-                   const std::map<std::string, std::string> &expected) {
-  const fs::path file = utf8Path(anchor);
-  std::optional<Faults> least;
-  for (const fs::path &found : filesIn(places)) {
-    if (found.filename() != file.filename()) {
-      continue;
-    }
-    fs::path root = found;
-    for (auto depth = std::distance(file.begin(), file.end()); depth != 0; --depth) {
-      root = root.parent_path();
-    }
-    if (!fs::is_regular_file(root / file)) {
-      continue;
-    }
-    Faults faults;
-    for (const auto &[entry, wanted] : expected) {
-      const fs::path path = root / utf8Path(entry);
-      if (!fs::exists(path)) {
-        faults.missing.push_back(entry);
-      } else if (digest(path) != wanted) {
-        faults.different.push_back(entry);
-      }
-    }
-    if (faults.count() == 0) {
-      return root;
-    }
-    if (!least || faults.count() < least->count()) {
-      least = std::move(faults);
-    }
-  }
-  if (!least) {
-    refuse(source.name + " is missing from your games folder", places, source);
-  }
-  std::string lines = otherVersion(source);
-  if (!least->different.empty()) {
-    lines += "\nDifferent: " + joined(least->different);
-  }
-  if (!least->missing.empty()) {
-    lines += "\nMissing: " + joined(least->missing);
-  }
-  refuse(std::move(lines), places, source);
-}
-
 std::optional<fs::path> packOf(const fs::path &file, std::string_view named) {
   const std::string name = utf8(file.filename());
   if (!name.starts_with("tex1_") || !name.ends_with(".png")) {
@@ -210,8 +118,9 @@ std::optional<fs::path> packOf(const fs::path &file, std::string_view named) {
   return std::nullopt;
 }
 
-std::optional<fs::path> findPack(std::string_view named, const Places &places, const Source &source,
-                                 std::string_view expected, const Say &say) {
+std::optional<fs::path> findPack(std::string_view named, const Places &places,
+                                 const std::string &name, std::string_view expected,
+                                 const Say &say) {
   std::set<fs::path> packs;
   for (const fs::path &file : filesIn(places)) {
     if (auto pack = packOf(file, named)) {
@@ -224,7 +133,8 @@ std::optional<fs::path> findPack(std::string_view named, const Places &places, c
     }
   }
   if (!packs.empty()) {
-    say("The texture pack in " + utf8(*packs.begin()) + " is not used: " + otherVersion(source));
+    say("The texture pack in " + utf8(*packs.begin()) + " is not used: " + name +
+        " is not the version this setup was made for");
   }
   return std::nullopt;
 }

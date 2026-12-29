@@ -35,7 +35,7 @@ constexpr const char *kSetUpStarting = "Reading your game";
 constexpr const char *kSetUpFailed = "Setup failed";
 // Text size as a share of the window's height.
 constexpr float kTitleShare = 1.0F / 22.0F;
-// A new version's line, as a share of the window's height, and its middle down it.
+// The top line, as a share of the window's height, and its middle down it.
 constexpr float kNoticeShare = 1.0F / 30.0F;
 constexpr float kNoticeMiddle = 0.045F;
 constexpr float kHeadingShare = 1.0F / 14.0F;
@@ -89,7 +89,8 @@ TitlePicker::TitlePicker(const MenuCanvas &canvas, GameWindow &window, PadInput 
                          SetInstall &install, const Extra &extra)
     : canvas_(canvas), renderer_(canvas.renderer()), font_(canvas.font()), window_(window),
       pad_(pad), library_(library), options_(options), install_(install), update_(extra.update),
-      achievements_(extra.achievements), sides_(library.games().size()) {
+      language_(extra.language), achievements_(extra.achievements), lastRun_(extra.lastRun),
+      sides_(library.games().size()) {
   if (sides_.empty() || sides_.size() > 2) {
     throw std::runtime_error("the title picker shows one or two games, not " +
                              std::to_string(sides_.size()));
@@ -129,7 +130,7 @@ std::vector<Hint> TitlePicker::hints() const {
   case SetInstall::State::Ready:
     break;
   }
-  if (pad_.lastDevice() == HostDevice::Touch) {
+  if (pad_.lastDevice() != HostDevice::Keyboard) {
     // The options over a game have the way back.
     return {choose(kPlay), options};
   }
@@ -197,10 +198,8 @@ std::optional<TitlePicker::Picked> TitlePicker::run() {
     }
     std::optional<size_t> chosen;
     for (const SDL_FPoint &click : clicks) {
-      const size_t side = sideAt(canvas_.size(), click);
-      if (side == selected_) {
-        chosen = side;
-      } else {
+      // Only the hint line's Play starts a game (its tap target is A's).
+      if (const size_t side = sideAt(canvas_.size(), click); side != selected_) {
         select(side);
       }
     }
@@ -234,6 +233,8 @@ std::optional<TitlePicker::Picked> TitlePicker::run() {
           canvas_, window_, pad_, options_[selected_], library_.games()[selected_].title,
           library_.games()[selected_].setup.menuFont,
           {.folders = true,
+           .plain = install_.plain(library_.games()[selected_].setup),
+           .language = language_,
            .update = update_,
            .achievements = achievements_ != nullptr
                                ? achievements_->named(library_.games()[selected_].setup.name)
@@ -295,7 +296,11 @@ void TitlePicker::draw() {
 }
 
 void TitlePicker::drawNotice(SDL_FPoint window) const {
-  const std::string line = update_ == nullptr ? std::string() : update_->notice();
+  std::string line = update_ == nullptr ? std::string() : update_->notice();
+  if (!lastRun_.empty()) {
+    line = "The app ended unexpectedly last time. A report is in its " +
+           lastRun_.parent_path().filename().string() + " folder.";
+  }
   if (line.empty()) {
     return;
   }

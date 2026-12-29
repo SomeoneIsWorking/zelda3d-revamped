@@ -13,6 +13,7 @@
 #include "item_menu.hpp"
 #include "ocarina_screen.hpp"
 #include "ocarina_songs.hpp"
+#include "pad_commands.hpp"
 #include "pause_menu.hpp"
 #include "song_menu.hpp"
 #include "play_update.hpp"
@@ -148,6 +149,11 @@ public:
       if (songListPlayed(play, const_cast<uint8_t *>(screen), row != songs::kNoRow)) {
         song_.play(songs::buttons(row));
       }
+      const auto *message = guest::read<const uint8_t *>(kMessageObject);
+      turnOcarinaPage(const_cast<uint8_t *>(screen),
+                      message != nullptr && !song_.playing() &&
+                          guest::read<uint32_t>(message, kMessageOcarinaMode) ==
+                              kMessageOcarinaModeFreePlay);
     } else if (songMenuUp()) {
       drawn = true;
       mode = tabMode(songTaken(), held);
@@ -195,6 +201,26 @@ public:
   // Plays a learned song list entry once play is back (the Songs tab's Play).
   void request(uint32_t entry) {
     requested_ = entry;
+  }
+
+  // Other arrows on every button and lane slot that has `from`. Both are inventory slots, and for
+  // the bow and its arrows also the items in them.
+  void changeArrows(uint8_t from, uint8_t to) {
+    uint8_t *save = reinterpret_cast<uint8_t *>(kCommonData) + kCommonSave;
+    Store store = load(save);
+    Slots table(store.table);
+    for (uint32_t lane = 0; lane < kLaneCount; ++lane) {
+      const uint8_t slot = lanes_.slot(lane);
+      if (slot != kSlotEmpty && table.get(slot) == from) {
+        table.set(slot, to);
+      }
+      const uint8_t button = kLanes[lane].button;
+      if (buttonSlots(save)[button] == from) {
+        buttonSlots(save)[button] = to;
+        buttonItems(save)[button] = itemIn(save, to);
+      }
+    }
+    keep(save, store);
   }
 
   // A saved file has the game's own items on the buttons, so it reads the same without the patch.
@@ -364,8 +390,8 @@ private:
       }
     }
     uint32_t padPressed = 0;
-    uint8_t touchPressed = 0;
-    uint8_t touchHeld = 0;
+    uint8_t touchPressed = padTouchButtons(true);
+    uint8_t touchHeld = padTouchButtons(false);
     for (uint32_t slot = 0; slot < kSlotCount; ++slot) {
       const uint8_t value = table.get(slot);
       if (itemOf(save, value) == kItemNone) {
@@ -499,6 +525,10 @@ constinit SlotItems slotItems;
 // Called at the start of Play_Update (hooks.s).
 void updateSlotItems(void *play) {
   slotItems.update(play);
+}
+
+void changeSlotArrows(uint8_t from, uint8_t to) {
+  slotItems.changeArrows(from, to);
 }
 
 void playSongFromMenu(uint32_t entry) {

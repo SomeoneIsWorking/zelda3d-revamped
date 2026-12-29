@@ -49,9 +49,9 @@ inline constexpr std::array kModKeys{
     ModKeyBinding{SDL_SCANCODE_F6, ModKey::TogglePatch, "toggle_patch"},
     ModKeyBinding{SDL_SCANCODE_F7, ModKey::ToggleTextures, "toggle_textures"},
 };
-// What asks for the menu: the picker from a game, the way out of a screen of the picker's.
+// What asks for the menu: the picker from a game, the way out of a screen of the picker's. A pad
+// has it in the options (options_menu.hpp): its guide button is Steam's, openSU's and the system's.
 inline constexpr SDL_Scancode kMenuKey = SDL_SCANCODE_F10;
-inline constexpr SDL_GamepadButton kMenuButton = SDL_GAMEPAD_BUTTON_GUIDE;
 // Holds the game and opens a bug report on it (bug_report_screen.hpp).
 inline constexpr SDL_Scancode kReportKey = SDL_SCANCODE_B;
 // Holds the game and opens its options over it (options_menu.hpp); the pad's View with the chord
@@ -132,7 +132,12 @@ public:
   }
 
   // A stylus held at a point of the 320x240 touch screen, wherever the layout draws it, or lifted.
-  void touchScreen(std::optional<TouchPoint> at);
+  // A point past its edges is held at the edge, and pressedAt has it whole.
+  void touchScreen(std::optional<SDL_FPoint> at);
+  // Where the stylus was last held, in the touch screen's pixels, on it or past its edges.
+  [[nodiscard]] const SDL_FPoint &pressedAt() const {
+    return pressedAt_;
+  }
 
   // Captured, the mouse is hidden and held in the window, the stylus is lifted and its motion
   // is counted for takeMouseMotion (mouse_aim.hpp); released, it is the stylus again. A hidden
@@ -156,7 +161,7 @@ public:
   static void listKeys(std::ostream &out);
   // What asks for the menu, for a hint.
   [[nodiscard]] static Prompt menuPrompt();
-  // kMenuKey or kMenuButton since the last call.
+  // kMenuKey since the last call.
   [[nodiscard]] bool takeMenuRequest() {
     return std::exchange(menuRequested_, false);
   }
@@ -246,10 +251,13 @@ private:
   std::optional<MenuFinger> menuFinger_;
   float menuDrag_ = 0.0F;
   std::vector<TapTarget> tapTargets_;
+  // How far a free pointer went since the pad was last pressed.
+  float pointerWay_ = 0.0F;
   bool mouseCaptured_ = false;
   SDL_FPoint mouseMotion_{};
   ScreenMode screen_ = kCentredTouch;
   ViewSize view_;
+  SDL_FPoint pressedAt_{};
   std::vector<SDL_FPoint> clicks_;
 };
 

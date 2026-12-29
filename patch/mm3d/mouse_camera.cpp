@@ -7,13 +7,15 @@
 #include "../common/mouse_look.hpp"
 #include "play_update.hpp"
 #include "symbols.hpp"
+#include "ui_screens.hpp"
 
 #include <stdint.h>
 
 namespace z3dmods::mm3d {
 
-// The game's Camera_Follow, from hooks.s.
+// The game's Camera_Follow and Camera_ChangeMode, from hooks.s.
 int32_t followCameraGame(void *camera);
+uint32_t changeCameraModeGame(void *camera, uint32_t mode);
 
 namespace {
 
@@ -139,7 +141,90 @@ private:
 
 constinit MouseCamera mouseCamera;
 
+using NeutralFn = int32_t (*)(void *input);
+using CurrentSceneFn = int32_t (*)();
+using StopSceneFn = int32_t (*)(int32_t scene);
+using FreeOnFn = int32_t (*)();
+using FreeChangedFn = void (*)(void *play, int32_t free);
+
+// Modes Player_Update stores over the free camera's (decomp docs/camera.md "The mode the player
+// asks for"), where the stick is to turn the view all the same.
+bool stickTakes(uint32_t mode) {
+  return mode == kCamModeDekuFlower || mode == kCamModeTargetFriend || mode == kCamModeTarget ||
+         mode == kCamModeTargetFoe || mode == kCamModeTalk;
+}
+
+class FreeOverModes {
+public:
+  // The mode the player's camera is to have when he asks for `mode`.
+  uint32_t of(void *camera, uint32_t mode) {
+    if (!stickTakes(mode)) {
+      asked_ = mode;
+      return mode == kCamModeFree && leaves(camera) ? kCamModeNormal : mode;
+    }
+    // A target taken, or a talk begun, leaves the free camera as the game has it; the flower
+    // does not. While it lasts the stick takes the camera again.
+    const bool begins = mode != asked_ && mode != kCamModeDekuFlower;
+    asked_ = mode;
+    auto *play = guest::read<void *>(camera, kCamPlay);
+    const auto setting = guest::read<int16_t>(camera, kCamSetting);
+    const bool has = (guest::read<uint32_t>(kCameraSettings + setting * kCameraSettingSize) &
+                      (1U << kCamModeFree)) != 0;
+    if (begins || !has || guest::function<FreeOnFn>(kCameraFreeCameraOn)() != 1) {
+      return mode;
+    }
+    const bool free = guest::read<uint16_t>(camera, kCamMode) == kCamModeFree;
+    if (!free && guest::function<NeutralFn>(kCStickNeutral)(static_cast<uint8_t *>(play) +
+                                                            kPlayInput) != 0) {
+      return mode;
+    }
+    // Player_Update has just said the free camera ended.
+    guest::function<FreeChangedFn>(kCameraFreeModeChanged)(play, 1);
+    return kCamModeFree;
+  }
+
+private:
+  // Zora Link swimming and Goron Link rolling have no targeting mode to leave the free camera for:
+  // L leaves it for the camera behind him.
+  static bool leaves(void *camera) {
+    auto *play = guest::read<void *>(camera, kCamPlay);
+    const void *player = playerOf(play);
+    if (player == nullptr || (guest::read<uint32_t>(play, kPlayInputPressed) & kButtonL) == 0) {
+      return false;
+    }
+    const auto form = guest::read<uint8_t>(player, kPlayerForm);
+    const auto action = guest::read<uint32_t>(player, kPlayerAction);
+    const bool swims =
+        form == kPlayerFormZora &&
+        (guest::read<uint32_t>(player, kPlayerStateFlags1) & kPlayerState1Swimming) != 0;
+    if (!swims && action != kPlayerActionGoronRoll) {
+      return false;
+    }
+    guest::function<FreeChangedFn>(kCameraFreeModeChanged)(play, 0);
+    return true;
+  }
+
+  uint32_t asked_ = 0;
+};
+
+constinit FreeOverModes freeOverModes;
+
 } // namespace
+
+// The view Link plays the ocarina in is a scene of his own, which the C-stick or the mouse ends for
+// the free camera. A script's, or a lesson's, stays.
+void freeOcarinaView(void *play) {
+  const void *player = playerOf(play);
+  if (player == nullptr || screens::active() != screens::at(kUiScreenOcarina) ||
+      guest::read<uint8_t>(play, kPlayCutscene + kCsState) != 0 ||
+      guest::function<NeutralFn>(kCStickNeutral)(static_cast<uint8_t *>(play) + kPlayInput) != 0) {
+    return;
+  }
+  const int32_t scene = guest::read<int8_t>(player, kPlayerCsId);
+  if (scene >= 0 && guest::function<CurrentSceneFn>(kCutsceneManagerGetCurrent)() == scene) {
+    guest::function<StopSceneFn>(kCutsceneManagerStop)(scene);
+  }
+}
 
 void dropUntakenLook() {
   mouseCamera.frame();
@@ -148,6 +233,13 @@ void dropUntakenLook() {
 // Asked by Input_CStickNeutral (hooks.s): a mouse turn is the stick out of neutral.
 bool mouseTurning() {
   return lookPending();
+}
+
+// Camera_ChangeMode, overridden (hooks.s): the player's camera alone.
+uint32_t changeCameraMode(void *camera, uint32_t mode) {
+  const auto *play = guest::read<const uint8_t *>(camera, kCamPlay);
+  const bool players = play != nullptr && camera == play + kPlayMainCamera;
+  return changeCameraModeGame(camera, players ? freeOverModes.of(camera, mode) : mode);
 }
 
 // Camera_Follow, overridden (hooks.s).

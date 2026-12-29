@@ -22,12 +22,14 @@
 #include "hud.hpp"
 #include "keyboard_applet.hpp"
 #include "keyboard_screen.hpp"
+#include "language.hpp"
 #include "lawn_host.hpp"
 #include "vine_host.hpp"
 #include "menu_canvas.hpp"
 #include "mod_swap.hpp"
 #include "mouse_aim.hpp"
 #include "ocarina_listener.hpp"
+#include "offered_name.hpp"
 #include "options_menu.hpp"
 #include "package_files.hpp"
 #include "pad_input.hpp"
@@ -36,6 +38,7 @@
 #include "recomp_launcher.hpp"
 #include "repl.hpp"
 #include "restart.hpp"
+#include "run_mark.hpp"
 #include "saves_copy.hpp"
 #include "game_screens.hpp"
 #include "screen_view.hpp"
@@ -95,6 +98,11 @@ std::vector<GameOptions> loadAll(const AppConfig &config, const GameLibrary &lib
   return options;
 }
 
+// The player's language for every game.
+Language gamesLanguage(const AppConfig &config) {
+  return Language(config.userDir / "language.json");
+}
+
 // Whether the screens around the game must be made again for `after`.
 bool screensChanged(const GameSetup &before, const GameSetup &after) {
   return before.resolution != after.resolution || before.customTextures != after.customTextures;
@@ -132,7 +140,7 @@ std::vector<GameSetup> setupsOf(const GameLibrary &library) {
 // a bug report, and a text the game asks for, hold it for their screen on the menu canvas, then the
 // same game plays on; options that change its screens make them again around it.
 void play(const AppConfig &config, GameWindow &window, PadInput &pad, Emulator &emulator,
-          GameOptions &options, AchievementBook &book, const std::string &title,
+          GameOptions &options, Language &language, AchievementBook &book, const std::string &title,
           const GameSetup &game) {
   const std::filesystem::path manifest = config.userDir / game.options;
   ModSwap mods(emulator, manifest.parent_path(), options.blockAddress());
@@ -172,12 +180,15 @@ void play(const AppConfig &config, GameWindow &window, PadInput &pad, Emulator &
         const ReportedRun run{title, game, options, mods.patchOn(), mods.texturesOn()};
         (void)BugReportScreen(canvas, window, pad, emulator, config, run).run();
       } else if (left == Player::Left::Keyboard) {
-        KeyboardScreen(canvas, window, pad, *keyboard).run();
+        KeyboardScreen(canvas, window, pad, *keyboard,
+                       offeredName(config.userDir, manifest.parent_path().filename().string()))
+            .run();
       } else {
         const GameSetup before = options.setup();
         const OptionsMenu::Left closed =
             OptionsMenu(canvas, window, pad, options, title, game.menuFont,
                         {.titles = !config.game,
+                         .language = &language,
                          .debug = &debug,
                          .achievements = book.game(manifest.parent_path())})
                 .run();
@@ -214,11 +225,16 @@ int direct(const AppConfig &config, const GameSetup &game, PadInput &pad) {
   applyGameSettings(options.setup());
   GameWindow window(config, pad);
   const std::unique_ptr<TestPad> test = testPad(config);
-  Emulator emulator(game.rom, window);
+  // The tools' runs keep their user folder's own.
+  std::optional<Language> language;
+  if (!config.hidden) {
+    language = gamesLanguage(config);
+  }
+  Emulator emulator(game.rom, window, language ? std::optional(language->system()) : std::nullopt);
   options.apply(emulator, pad);
   AchievementBook book = achievementBook(config, {game});
-  if (!config.hidden) {
-    play(config, window, pad, emulator, options, book, config.title, game);
+  if (language) {
+    play(config, window, pad, emulator, options, *language, book, config.title, game);
     return 0;
   }
   const GameScreens screens(window, emulator, config.userDir / game.options);
@@ -242,13 +258,13 @@ int direct(const AppConfig &config, const GameSetup &game, PadInput &pad) {
 
 // Plays a game of the library until the player leaves it.
 void playGame(const AppConfig &config, GameWindow &window, PadInput &pad, const Game &game,
-              GameOptions &options, AchievementBook &book) {
+              GameOptions &options, Language &language, AchievementBook &book) {
   lucent::info("z3d", "booting {}", game.title);
   applyGameSettings(options.setup());
   window.boot(game.title);
-  const auto running = std::make_unique<Emulator>(game.setup.rom, window);
+  const auto running = std::make_unique<Emulator>(game.setup.rom, window, language.system());
   options.apply(*running, pad);
-  play(config, window, pad, *running, options, book, game.title, game.setup);
+  play(config, window, pad, *running, options, language, book, game.title, game.setup);
 }
 
 // --play: one game, without the picker; leaving it ends the app.
@@ -280,7 +296,8 @@ int straight(const AppConfig &config, PadInput &pad) {
     options[index] = loadOptions(config, game->setup);
   }
   AchievementBook book = achievementBook(config, {game->setup});
-  playGame(config, window, pad, *game, options[index], book);
+  Language language = gamesLanguage(config);
+  playGame(config, window, pad, *game, options[index], language, book);
   return 0;
 }
 
@@ -311,7 +328,8 @@ void setUpHanded(const AppConfig &config, GameWindow &window, PadInput &pad,
 }
 #endif
 
-int picker(const AppConfig &config, PadInput &pad) {
+// `ended`: the report of a last run that did not end in order, or empty.
+int picker(const AppConfig &config, PadInput &pad, const std::filesystem::path &ended) {
   GameWindow window(config, pad);
   const std::unique_ptr<TestPad> test = testPad(config);
   const setup::Kit kit(config.kit);
@@ -336,6 +354,7 @@ int picker(const AppConfig &config, PadInput &pad) {
   }
 #endif
   AchievementBook book = achievementBook(config, setupsOf(library));
+  Language language = gamesLanguage(config);
   // A launcher that started the app brings new versions itself; Android's package is not released.
   std::optional<AppUpdate> update;
 #ifndef __ANDROID__
@@ -343,12 +362,17 @@ int picker(const AppConfig &config, PadInput &pad) {
     update.emplace(config);
   }
 #endif
+  // Said until a game is played.
+  std::filesystem::path lastRun = ended;
   while (true) {
     std::optional<TitlePicker::Picked> picked;
     {
       const MenuCanvas canvas(window, config);
       TitlePicker picker(canvas, window, pad, library, options, install,
-                         {.update = update ? &*update : nullptr, .achievements = &book});
+                         {.update = update ? &*update : nullptr,
+                          .language = &language,
+                          .achievements = &book,
+                          .lastRun = lastRun});
       picked = picker.run();
     }
     if (!picked) {
@@ -369,7 +393,8 @@ int picker(const AppConfig &config, PadInput &pad) {
       // The picker has just set the game up: its options exist now.
       options[*chosen] = loadOptions(config, game.setup);
     }
-    playGame(config, window, pad, game, options[*chosen], book);
+    lastRun.clear();
+    playGame(config, window, pad, game, options[*chosen], language, book);
     if (window.closeRequested()) {
       return 0;
     }
@@ -380,6 +405,7 @@ int picker(const AppConfig &config, PadInput &pad) {
 }
 
 int run(int argc, char **argv) {
+  std::optional<RunMark> mark;
   try {
     AppConfig config = AppConfig::parse(argc, argv);
     if (!config.help.empty()) {
@@ -418,6 +444,10 @@ int run(int argc, char **argv) {
     }
     const PackageFiles::OwnVulkan vulkan;
     const TermSignal signals;
+    // The tools end their runs as they like.
+    if (!config.hidden) {
+      mark.emplace(config.userDir);
+    }
     lucent::info("z3d", "version {}, {}", AppUpdate::version(), AppUpdate::build());
     applyCoreSettings(config);
     const CoreLog log;
@@ -429,12 +459,13 @@ int run(int argc, char **argv) {
     if (!config.play.empty()) {
       return straight(config, pad);
     }
-    return picker(config, pad);
+    return picker(config, pad, mark ? mark->report() : std::filesystem::path());
   } catch (const setup::Refused &refused) {
     lucent::error("z3d", "{}", refused.what());
     return kDumpRefused;
   } catch (const std::exception &error) {
     lucent::error("z3d", "{}", error.what());
+    RunMark::note(std::string("an error: ") + error.what());
     return 1;
   }
 }

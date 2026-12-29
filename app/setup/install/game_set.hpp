@@ -3,8 +3,6 @@
 
 #include "base/json.hpp"
 #include "base/kit.hpp"
-#include "formats/mod_download.hpp"
-#include "formats/source_check.hpp"
 #include "models/bgcheck.hpp"
 
 #include <array>
@@ -34,22 +32,8 @@ inline constexpr std::array kGames{
 // The game of that name; throws for another.
 [[nodiscard]] const GameName &gameNamed(std::string_view name);
 
-// A mod a set stands on, for a game whose patch is laid out over one: whole files the player has or
-// the setup downloads.
-struct BaseMod {
-  source_check::Source source;
-  // Paths in the mod's folder.
-  std::string codePatch;
-  std::string exheader;
-  std::optional<std::string> romfs;
-  // Each of those to its SHA-256, a folder's as formats/source_check.hpp takes it.
-  std::map<std::string, std::string> digests;
-  // For a mod that may be downloaded.
-  std::optional<mod_download::Download> download;
-};
-
 struct PackOf {
-  source_check::Source source;
+  std::string name;
   std::string folder;
   std::string digest;
   // The table of the images moved onto the game's layout, a file of sets/.
@@ -72,8 +56,6 @@ struct GameSet {
   // The same title's other edition, which players have too and the set cannot be made from.
   std::string refusedEdition;
   std::string codeDigest;
-  // None for a game our patch lies on as it is in the dump.
-  std::optional<BaseMod> base;
   std::optional<PackOf> textures;
   // Where the patch's payload starts: the page after the .bss of the code it lies on.
   uint32_t payload = 0;

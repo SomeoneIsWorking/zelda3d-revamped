@@ -4,6 +4,8 @@
 // game's patch takes from the slot link (slot_link.hpp).
 #pragma once
 
+#include "gyro_aim.hpp"
+
 #include "common/settings.h"
 
 #include <SDL3/SDL_gamepad.h>
@@ -240,6 +242,18 @@ public:
   [[nodiscard]] double mouseScale() const {
     return mouseScale_;
   }
+  void chooseGyro(const GyroAim::Choice &choice) {
+    gyro_.choose(choice);
+  }
+  // Whether a game plays, which the gyroscopes are on for.
+  void listenToGyro(bool listening) {
+    gyro_.listen(listening);
+  }
+  // The view's turn by the gyroscope in the player's hands since the last call: degrees right and
+  // down.
+  [[nodiscard]] std::array<double, 2> takeGyroTurn() {
+    return gyro_.takeTurn(lastDevice_ == HostDevice::Touch);
+  }
   // Whether an item is aimed in first person (mouse_aim.hpp): the left mouse button and RT then
   // press what took it out, which fires it, instead of the sword and the shield: its slot, or the
   // sword button for what a form does with that (Deku Link's bubble); so does the sword's place on
@@ -314,6 +328,7 @@ private:
   TouchHeld touch_;
   bool gameHeld_ = false;
   double mouseScale_ = 1.0;
+  GyroAim gyro_;
   bool itemAimed_ = false;
   // The keys held as the pause menus' table came or went, which press nothing until let go (the
   // pads' in HostPad): what opened, closed or assigned means something else on the other side.

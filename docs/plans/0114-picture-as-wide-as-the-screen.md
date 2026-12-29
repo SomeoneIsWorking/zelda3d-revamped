@@ -15,7 +15,24 @@ sides, 16:9 narrow ones and an ultrawide one broad ones.
 Widened 2026-12-25: the games are to handle any screen size and shape, not only wide ones. So a window narrower than
 5:3 (4:3, square, a phone held upright) is filled as well, and nothing in the code may assume 400x240.
 
-## What it takes (a first list, nothing measured yet)
+## How it is done
+
+The game's buffers stay 400x240. The app writes the window's shape and what cutouts cover to the slot link (`view`,
+`view_safe`); the patch squeezes a picture that wide or tall into the buffers and says which it drew (`view_drawn`); the app
+spreads it over the window (`app/src/screen_view`). Nothing is stretched, and no shape draws more pixels. A press outside
+the touch screen's own pixels is handed over beside its place (`stylus`). `patch/common/view.hpp` is the one place of
+the view's size, corners and scales.
+
+OoT3D is done: the scene, the HUD and minimap in the corners, text, wipes, flares, the pause pages, file select, the ocarina,
+the boss gallery. The scene keeps the 3DS's height and widens with the window; down to 4:3 it keeps that height too and
+loses sides, because the game's rooms have no ceiling above it. Only a view taller than 4:3 shows more above and below.
+
+## Left
+
+- A tall phone shows the void above rooms without a ceiling, and the pages are small in its middle.
+- MM3D.
+
+## What it takes (the first list)
 
 1. The games' 3D cameras: a wider projection, and what they cull by it (actors, rooms, effects) wide enough
    that nothing appears or vanishes inside the picture.

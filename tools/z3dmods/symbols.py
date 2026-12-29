@@ -39,6 +39,9 @@ class Source:
     path: str
     function_maps: tuple[str, ...]
     headers: tuple[str, ...]
+    # The player's build where it is another than the decomp's: a `vaddr,name` CSV of the same
+    # functions' and globals' places in it.
+    places: str | None = None
 
 
 SOURCES = {
@@ -49,7 +52,7 @@ SOURCES = {
                      "include/z3Danimation.hpp", "include/z3Dvec.hpp", "include/z3Dscene.hpp",
                      "src/game/actors/Obj_Oshihiki/z_obj_oshihiki.hpp",
                      "src/game/actors/Bg_Spot15_Rrbox/z_bg_spot15_rrbox.hpp")),
-    "mm3d": Source("decomp/mm3d", ("symbols/functions.csv",), ("include/z3D.h",)),
+    "mm3d": Source("decomp/mm3d", ("symbols/functions.csv",), ("include/z3D.h",), "symbols/usa_rev1.csv"),
 }
 
 
@@ -126,6 +129,16 @@ def _read_header(path: Path, decomp: Decomp) -> None:
                     decomp.sizes[name] = int(size.group(1), 16)
 
 
+def _move(places: Path, decomp: Decomp) -> None:
+    """Puts every function and global at its place in the player's build; a name without one is an error."""
+    moved: dict[str, int] = {}
+    _read_functions(places, moved)
+    for table in (decomp.functions, decomp.globals):
+        if missing := sorted(table.keys() - moved.keys()):
+            raise ValueError(f"{places} has no place for {', '.join(missing)}")
+        table.update({name: moved[name] for name in table})
+
+
 def load(repo: Path, game: str) -> Decomp:
     source = SOURCES[game]
     root = repo / source.path
@@ -136,6 +149,8 @@ def load(repo: Path, game: str) -> Decomp:
         _read_functions(root / path, decomp.functions)
     for path in source.headers:
         _read_header(root / path, decomp)
+    if source.places is not None:
+        _move(root / source.places, decomp)
     return decomp
 
 

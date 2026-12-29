@@ -33,6 +33,15 @@ const void *playerOf(const void *play) {
                                              kActorListHead);
 }
 
+// The game's update, the clock at a third of its speed after the Inverted Song of Time.
+static void playTick(void *play) {
+  const bool slowed = slowClock();
+  playGame(play);
+  if (slowed) {
+    restoreClock();
+  }
+}
+
 // After a tick, whether either skip runs another; both see every tick.
 static bool skipsTick(void *play) {
   const bool cutscene = cutsceneSkipTick();
@@ -49,17 +58,18 @@ static bool skipsTick(void *play) {
 // Play_Update, overridden (hooks.s).
 void updatePlay(void *play) {
   holdCommonOptions();
+  soundTitle();
   updateDebugTools(play);
   updateCutsceneSkip();
   updateSlotItems(play);
-  updateTatlCall(play);
   updateAutosave(play);
   updateNotebook(play);
+  freeOcarinaView(play);
   dropUntakenLook();
-  playGame(play);
+  playTick(play);
   while (skipsTick(play)) {
     betweenTicks(play);
-    playGame(play);
+    playTick(play);
   }
   // As the frame ends: a Skip button left up once Link is free would open the save screen.
   slotLink().skippable = sceneSkippable(play) ? 1 : 0;

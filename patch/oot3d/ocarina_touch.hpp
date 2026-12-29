@@ -2,21 +2,17 @@
 #pragma once
 
 #include "one_screen.hpp"
+#include "stylus.hpp"
 
 #include <stdint.h>
 
 namespace z3dmods::oot3d {
 
-struct StylusPoint {
-  uint32_t x;
-  uint32_t y;
-};
-
 // Where the page that is up goes: small in a corner of the picture while notes are played, the song
 // list nearly as large as the picture.
 PagePlace ocarinaPlace();
-// The point on the ocarina's own page that shows where the stylus is; the stylus's own
-// point while no page is up.
+// The point on the page that is up, the ocarina's own or one that takes the whole picture, that
+// shows where the stylus is; the stylus's own point while none is.
 StylusPoint ocarinaPagePoint(const StylusPoint &stylus);
 // TouchPoint_Get, overridden (hooks.s touch_point): the stylus's point and whether it is down, the
 // point as ocarinaPagePoint has it.

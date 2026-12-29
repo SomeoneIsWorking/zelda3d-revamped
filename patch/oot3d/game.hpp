@@ -32,7 +32,8 @@ inline constexpr uint8_t kCsStateRunning = 2;
 inline constexpr uint32_t kUpdateRate = kGameInfoData + sizeof(int16_t) * (kRegsPerGroup + 30);
 
 // The touch screen's size and the top screen's width, in pixels. A page that takes the whole
-// picture spans x -kWideMargin to 320 + kWideMargin (one_screen.cpp).
+// picture has the touch screen in its middle: the canvas spans x -kWideMargin to
+// 320 + kWideMargin, and the view (common/view.hpp) goes on past it (one_screen.cpp).
 inline constexpr float kTouchWidth = 320.0F;
 inline constexpr float kTouchHeight = 240.0F;
 inline constexpr float kTopWidth = 400.0F;

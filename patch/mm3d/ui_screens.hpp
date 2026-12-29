@@ -23,8 +23,12 @@ inline uint8_t *gameState() {
   return owner == nullptr ? nullptr : guest::read<uint8_t *>(owner, kUiOwnerGameState);
 }
 
+// A change asked for in the menus' step, the context's from its next step on (pause_menu.cpp).
+extern const uint8_t *heldChange;
+
 inline bool changing() {
-  return guest::read<const uint8_t *>(kUiScreenContext + kUiNextScreen) != nullptr;
+  return heldChange != nullptr ||
+         guest::read<const uint8_t *>(kUiScreenContext + kUiNextScreen) != nullptr;
 }
 
 // Asks for gUiScreens[index]; the context changes to it at its next update.

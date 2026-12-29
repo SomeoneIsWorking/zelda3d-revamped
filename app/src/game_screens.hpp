@@ -89,10 +89,14 @@ inline constexpr ScreenMode kCentredTouch{
 // Writes the core's custom layout for a view in its window.
 void placeScreens(const ViewPlace &place, const ScreenMode &mode);
 
-// The touch screen's pixel under a window pixel: inside the touch rectangle, or beside,
-// above or below it in the view at its nearest place.
-[[nodiscard]] std::optional<TouchPoint> screenTouch(const ViewPlace &place, const ScreenMode &mode,
+// Where a window pixel is in the touch screen's pixels: inside the touch rectangle, or beside,
+// above or below it in the view, past the screen's edges.
+[[nodiscard]] std::optional<SDL_FPoint> screenTouch(const ViewPlace &place, const ScreenMode &mode,
                                                     SDL_FPoint point);
+// The touch screen's pixel for such a place: the nearest, some pixels inside its edges. What a
+// patch moves past the edge is still pressed there, and the games' own boxes begin some pixels in:
+// 4 for BACK.
+[[nodiscard]] TouchPoint nearestTouch(SDL_FPoint place);
 
 class GameScreens {
 public:

@@ -17,4 +17,7 @@ bool ocarinaSongList(const uint8_t *screen);
 // the one that takes notes.
 bool songListPlayed(void *play, uint8_t *screen, bool learned);
 
+// Start or Select turns between "Play your instrument", while it takes any song, and the song list.
+void turnOcarinaPage(uint8_t *screen, bool freePlay);
+
 } // namespace z3dmods::mm3d

@@ -24,6 +24,10 @@ void initSaveMenu();
 // The map screen's tabs and BACK placed for the menus option as it is now, once a change: the game
 // builds the screen once, and the option can change after.
 void placeMapMenu();
+// Before the gear and save screens are drawn: their BACK and tabs where the view, whose shape may
+// have changed, has its corner and foot.
+void followGearQuads();
+void followSaveBack();
 // The overworld map's area name box, each frame the map is drawn.
 void placeMapNameBox();
 // ItemMenu_Draw, overridden (hooks.s): the game's pieces in its order, our inventory under the

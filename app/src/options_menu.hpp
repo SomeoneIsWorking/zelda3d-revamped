@@ -4,7 +4,7 @@
 // footer, in the game's own typeface. Previous and next (LB and RB, Q and E) change the tab; up and
 // down pick a row, left, right or A change it. Options that belong together are a submenu, a row
 // that opens their page (GameOptions' `group`; one alone is listed itself). B goes back a page, and
-// from the tab leaves, as Esc, View, F10 or Guide do from anywhere. The mouse picks a tab or a row,
+// from the tab leaves, as Esc, View or F10 do from anywhere. The mouse picks a tab or a row,
 // and changes the row it is on already. Changes are saved as they are made. Display also holds a
 // Fullscreen row (game_window.hpp); with `folders`, System holds a row that leaves to change the
 // games and mods folders (folder_setup.hpp), and with `update` one that opens the app's own updates
@@ -31,14 +31,19 @@ class AppUpdate;
 class DebugTools;
 class GameOptions;
 class GameWindow;
+class Language;
 
 class OptionsMenu {
 public:
   // What it holds beside the game's options, each where it is given.
   struct Extra {
     bool folders = false;
+    // With `folders`: the game has no texture pack, and Picture says how to add one.
+    bool plain = false;
     // Over a game that was picked: it can be left for the title picker.
     bool titles = false;
+    // The games' language, one choice for all of them.
+    Language *language = nullptr;
     AppUpdate *update = nullptr;
     DebugTools *debug = nullptr;
     const AchievementBook::Game *achievements = nullptr;
@@ -58,6 +63,7 @@ private:
       Group,
       Option,
       Fullscreen,
+      Language,
       Folders,
       // Leaves the game for the title picker.
       Titles,
@@ -163,6 +169,7 @@ private:
   std::string face_;
   std::vector<Category> categories_;
   std::vector<Group> groups_;
+  Language *language_;
   AppUpdate *update_;
   // The updates' row as it was logged last.
   std::string updateLine_;

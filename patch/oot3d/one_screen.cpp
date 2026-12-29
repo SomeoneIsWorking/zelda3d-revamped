@@ -3,15 +3,16 @@
 // over the finished top picture, and no second picture is made. With no page up the pass goes to
 // the touch screen's own buffer as in the game, and nobody sees it.
 //
-// A page takes the whole picture: its projection spans x -40 to 360, so everything keeps its size
-// and place about the middle, its backdrop is spread over the width, and what is moved past the
-// touch screen's edges shows: BACK, cornered by FileChoose_InitQuads and Dialog_InitQuads,
-// overridden here, and by the pause screens (pause_screens.cpp; decomp docs/frame.md "The screens",
-// docs/file_select.md, docs/pause.md). The ocarina's page is drawn smaller, in a place of its own
-// (ocarina_touch.hpp).
+// A page takes the whole picture, whatever its shape (common/view.hpp): its projection spans the
+// view, so everything keeps its size and place about the middle, its backdrop covers the view, and
+// what is moved past the touch screen's edges shows: BACK, cornered by FileChoose_InitQuads and
+// Dialog_InitQuads, overridden here, and by the pause screens (pause_screens.cpp; decomp
+// docs/frame.md "The screens", docs/file_select.md, docs/pause.md). The ocarina's page is drawn
+// smaller, in a place of its own (ocarina_touch.hpp).
 #include "one_screen.hpp"
 
 #include "../common/guest.hpp"
+#include "../common/view.hpp"
 #include "game.hpp"
 #include "menu_quads.hpp"
 #include "ocarina_touch.hpp"
@@ -45,17 +46,23 @@ namespace {
 inline constexpr uint32_t kBackQuads = 2;
 inline constexpr uint32_t kBackLitQuads = 3;
 
-// The projection's row for clip y, of a 4x4 row-major matrix; x is the touch screen's across.
+// The projection's row for clip y, of a 4x4 row-major matrix; x is the touch screen's across, and
+// the row before it, clip x, is of its down.
+inline constexpr int kRow = 4;
 inline constexpr int kClipYScale = 4;
 inline constexpr int kClipYOffset = 7;
 inline constexpr int kMatrixFloats = 16;
 // The touch screen's projection's clip y scale: clip y = 1 - x / 160.
 inline constexpr float kTouchClipYScale = -2.0F / kTouchWidth;
-// A model's transform's x scale and x offset.
+// A model's transform's scales and offsets, across and down.
 inline constexpr uint32_t kScaleX = kMenuBackdropTransform;
 inline constexpr uint32_t kOffsetX = kMenuBackdropTransform + 3 * sizeof(float);
+inline constexpr uint32_t kScaleY = kMenuBackdropTransform + 5 * sizeof(float);
+inline constexpr uint32_t kOffsetY = kMenuBackdropTransform + 7 * sizeof(float);
 
 // A fill's rect: its top, bottom, left and right.
+inline constexpr int kFillTop = 0;
+inline constexpr int kFillBottom = 1;
 inline constexpr int kFillLeft = 2;
 inline constexpr int kFillRight = 3;
 inline constexpr int kFillEdges = 4;
@@ -83,6 +90,31 @@ bool pauseUp() {
          guest::read<int32_t>(kGearMenuState) != kMenuScreenClosed ||
          guest::read<int32_t>(kMapMenuState) != kMenuScreenClosed ||
          guest::read<int32_t>(kSaveMenuState) != kMenuScreenClosed;
+}
+
+// The boss gallery's Quit in the view's corner, as every page's BACK: its sprites from wherever the
+// game has set them, on the touch screen, or from a former view's corner.
+void cornerBossQuit() {
+  // A sprite is this near the touch screen's side while the game has it there, up or pressed.
+  constexpr float kNear = 8.0F;
+  constexpr uint32_t kPlaces[] = {kScreenSpriteAnimated, kScreenSpritePlace};
+  static constinit Shift placed;
+  const Shift shift = backShift();
+  for (uint32_t index = kBossQuitSprite; index < kBossQuitSprite + kBossQuitSprites; ++index) {
+    const auto sprite =
+        guest::read<uintptr_t>(kScreenSprites + kScreenSpritesTouch + index * sizeof(uint32_t));
+    if (sprite == 0) {
+      continue;
+    }
+    for (const uint32_t place : kPlaces) {
+      const auto x = guest::read<float>(sprite + place);
+      const auto y = guest::read<float>(sprite + place + sizeof(float));
+      const Shift from = x >= 0.0F && x < kNear ? Shift{} : placed;
+      guest::write(sprite + place, x - from.x + shift.x);
+      guest::write(sprite + place + sizeof(float), y - from.y + shift.y);
+    }
+  }
+  placed = shift;
 }
 
 // What the touch screen's pass has to show.
@@ -120,6 +152,9 @@ public:
       return;
     }
     bindPicture();
+    if (gameMode() == kGameModeBossGallery) {
+      cornerBossQuit();
+    }
     if (page_.kind == Page::Kind::Ocarina) {
       place(ocarinaPlace());
     }
@@ -151,14 +186,18 @@ private:
   }
 
   // The picture lies on its side in its buffer: a row is a column of the screen from the right, and
-  // each holds the screen's height from the bottom, at twice the pixels.
+  // each holds the screen's height from the bottom, at twice the pixels. The buffer holds the whole
+  // view, and `page` is in the canvas's pixels.
   static void place(const PagePlace &page) {
-    const float width = kTouchWidth * page.scale;
-    const float height = kTouchHeight * page.scale;
+    const View &shown = view();
+    const float width = kTouchWidth * page.scale * shown.squeezeX();
+    const float height = kTouchHeight * page.scale * shown.squeezeY();
+    const float left = (page.left + shown.marginX()) * shown.squeezeX();
+    const float top = (page.top + shown.marginY()) * shown.squeezeY();
     constexpr float kAcross = 2.0F;
     guest::function<ViewportFn>(kGlViewport)(
-        static_cast<int>((kTouchHeight - page.top - height) * kAcross),
-        static_cast<int>(kTopWidth - page.left - width), static_cast<int>(height * kAcross),
+        static_cast<int>((kTouchHeight - top - height) * kAcross),
+        static_cast<int>(kTopWidth - left - width), static_cast<int>(height * kAcross),
         static_cast<int>(width));
   }
 
@@ -168,34 +207,67 @@ private:
 
 constinit TouchPass touchPass;
 
+constinit CorneredBack fileChooseBack;
+constinit CorneredBack dialogBack;
+
+// The view past the touch screen at each side.
+float sideMargin() {
+  return kWideMargin + view().marginX();
+}
+
+// Scales a model's transform by `scale` about `middle` of the axis whose fields these are, and
+// puts it back.
+class ScaledAxis {
+public:
+  ScaledAxis(uintptr_t model, uint32_t scaleField, uint32_t offsetField, float scale, float middle)
+      : scaleAt_(model + scaleField), offsetAt_(model + offsetField),
+        scale_(guest::read<float>(scaleAt_)), offset_(guest::read<float>(offsetAt_)) {
+    guest::write(scaleAt_, scale_ * scale);
+    guest::write(offsetAt_, middle + (offset_ - middle) * scale);
+  }
+  ~ScaledAxis() {
+    guest::write(scaleAt_, scale_);
+    guest::write(offsetAt_, offset_);
+  }
+  ScaledAxis(const ScaledAxis &) = delete;
+  ScaledAxis &operator=(const ScaledAxis &) = delete;
+  ScaledAxis(ScaledAxis &&) = delete;
+  ScaledAxis &operator=(ScaledAxis &&) = delete;
+
+private:
+  uintptr_t scaleAt_;
+  uintptr_t offsetAt_;
+  float scale_;
+  float offset_;
+};
+
+} // namespace
+
 bool wholePageUp() {
   return touchPass.page().kind == Page::Kind::Whole || pageUp().kind == Page::Kind::Whole;
 }
-
-} // namespace
 
 // Camera2D_SetMatrices, overridden: the touch screen's projection widened. Its camera is the
 // renderer's one 2D camera, which the top screen's draws pass too (0x2FC258 and 0x2FC300, with
 // matrices kept from frame to frame), so the touch screen's own projection is told by its rows,
 // x 0 to 320 across, and a copy is widened: the caller's matrix stays as it was (decomp
 // docs/file_select.md).
-void touchProjection(void *camera, float *projection, const float *view) {
+void touchProjection(void *camera, float *projection, const float *position) {
   if (camera == reinterpret_cast<void *>(kTouchCamera2D) && wholePageUp() &&
       projection[kClipYScale] == kTouchClipYScale && projection[kClipYOffset] == 1.0F) {
     float widenedProjection[kMatrixFloats];
     for (int i = 0; i < kMatrixFloats; ++i) {
       widenedProjection[i] = projection[i];
     }
-    // Clip y of x is the game's of x' = (x + margin) * 320 / 400, so x -40 to 360 spans what
-    // 0 to 320 did.
-    constexpr float squeeze = kTouchWidth / kTopWidth;
-    widenedProjection[kClipYOffset] += widenedProjection[kClipYScale] * kWideMargin * squeeze;
-    widenedProjection[kClipYScale] *= squeeze;
+    // The touch screen's middle, clip 0 both ways, stays; the view spans what the screen did.
+    for (int i = 0; i < kRow; ++i) {
+      widenedProjection[i] *= view().squeezeY();
+      widenedProjection[kClipYScale + i] *= kTouchWidth / view().width;
+    }
     // The single-screen Map tab draws the game's map scaled into its panel: the map's draws
     // are queued with the menus' own in the touch screen's layers, so every layer's projection is
     // scaled, and the menus' frame is placed back by as much (pause_menu.cpp drawMapMenu).
     if (ScreenScale placing; mapTabScale(placing)) {
-      constexpr int kRow = 4;
       for (int row = 0; row < kRow; ++row) {
         float *line = widenedProjection + row * kRow;
         line[3] += line[0] * placing.aboutX * (1.0F - placing.across) +
@@ -204,10 +276,10 @@ void touchProjection(void *camera, float *projection, const float *view) {
         line[1] *= placing.down;
       }
     }
-    setMatricesGame(camera, widenedProjection, view);
+    setMatricesGame(camera, widenedProjection, position);
     return;
   }
-  setMatricesGame(camera, projection, view);
+  setMatricesGame(camera, projection, position);
 }
 
 // Renderer_BindTarget, overridden: the touch screen's pass goes on the top screen's buffer while it
@@ -226,11 +298,12 @@ void bindTarget(void *renderer, uint32_t target) {
 void transferTarget(void *renderer, uint32_t target) {
   if (guest::read<uint8_t>(renderer, kRendererStereo) != 0) {
     transferTargetGame(renderer, target);
-    return;
-  }
-  if (target == kRendererTargetTouch) {
+  } else if (target == kRendererTargetTouch) {
     transferTargetGame(renderer, kRendererTargetTop);
     touchPass.end();
+  }
+  if (target == kRendererTargetTouch) {
+    nextPicture();
   }
 }
 
@@ -241,8 +314,8 @@ void fillBlack(void *renderer) {
   }
 }
 
-// TouchScreen2D_BeginLayer0, overridden: the backdrop left out where the picture shows, or spread
-// over x -40 to 360 instead of 0 to 320.
+// TouchScreen2D_BeginLayer0, overridden: the backdrop left out where the picture shows, or covering
+// the view about its middle: at 5:3 spread over x -40 to 360 instead of 0 to 320.
 void drawTouchLayer() {
   const Page &page = touchPass.page();
   if (page.kind != Page::Kind::Whole || page.overPicture) {
@@ -257,25 +330,32 @@ void drawTouchLayer() {
     touchLayerGame();
     return;
   }
-  const auto scale = guest::read<float>(backdrop + kScaleX);
-  const auto offset = guest::read<float>(backdrop + kOffsetX);
-  guest::write(backdrop + kScaleX, scale * kTopWidth / kTouchWidth);
-  guest::write(backdrop + kOffsetX, offset - kWideMargin);
+  const float cover = view().cover();
+  const ScaledAxis across(backdrop, kScaleX, kOffsetX, cover * kTopWidth / kTouchWidth,
+                          kTouchWidth / 2.0F);
+  const ScaledAxis down(backdrop, kScaleY, kOffsetY, cover, kTouchHeight / 2.0F);
   touchLayerGame();
-  guest::write(backdrop + kScaleX, scale);
-  guest::write(backdrop + kOffsetX, offset);
 }
 
 // Hud_Draw, overridden: the touch screen's HUD, which the app draws its own of (hud.toml).
 void drawHud() {
 }
 
-// ScreenFill_Queue, overridden: the touch screen's fills reach over a whole page's picture, and
-// with no such page up there is nothing of theirs to fill.
+// ScreenFill_Queue, overridden. The top screen's fills, whole or a cutscene's two bars, are spread
+// over the view with the picture they lie on. The touch screen's reach on from its edges over a
+// whole page's picture, and with no such page up there is nothing of theirs to fill.
 __attribute__((pcs("aapcs-vfp"))) void *queueFill(void *queue, uint32_t lane, const float *rgba,
                                                   const float *rect, uint32_t order, float angle) {
+  const View &shown = view();
   if (lane < kScreenFillTouchLane) {
-    return queueFillGame(queue, lane, rgba, rect, order, angle);
+    const auto spread = [](float at, float side, float squeeze) {
+      return side / 2.0F + (at - side / 2.0F) / squeeze;
+    };
+    const float filled[] = {spread(rect[kFillTop], kCanvasHeight, shown.squeezeY()),
+                            spread(rect[kFillBottom], kCanvasHeight, shown.squeezeY()),
+                            spread(rect[kFillLeft], kCanvasWidth, shown.squeezeX()),
+                            spread(rect[kFillRight], kCanvasWidth, shown.squeezeX())};
+    return queueFillGame(queue, lane, rgba, filled, order, angle);
   }
   if (!wholePageUp()) {
     return nullptr;
@@ -284,12 +364,10 @@ __attribute__((pcs("aapcs-vfp"))) void *queueFill(void *queue, uint32_t lane, co
   for (int edge = 0; edge < kFillEdges; ++edge) {
     filled[edge] = rect[edge];
   }
-  if (filled[kFillLeft] <= 0.0F) {
-    filled[kFillLeft] -= kWideMargin;
-  }
-  if (filled[kFillRight] >= kTouchWidth) {
-    filled[kFillRight] += kWideMargin;
-  }
+  filled[kFillTop] -= filled[kFillTop] <= 0.0F ? shown.marginY() : 0.0F;
+  filled[kFillBottom] += filled[kFillBottom] >= kTouchHeight ? shown.marginY() : 0.0F;
+  filled[kFillLeft] -= filled[kFillLeft] <= 0.0F ? sideMargin() : 0.0F;
+  filled[kFillRight] += filled[kFillRight] >= kTouchWidth ? sideMargin() : 0.0F;
   return queueFillGame(queue, lane, rgba, filled, order, angle);
 }
 
@@ -330,8 +408,12 @@ void initFileChooseQuads() {
   const auto batch = guest::read<uintptr_t>(kFileChoose + kFileChooseQuads);
   const QuadTables tables{kFileChoose + kFileChooseQuadPositions, kFileChooseQuadSizes};
   trimCells(batch, tables, {kFileChooseQuadUvs, kFileChooseQuadUvSizes}, kFileChooseQuadCount);
-  shiftQuads(batch, tables, {kFileChooseQuadBack, kBackQuads}, kCorneredBack);
-  shiftQuads(batch, tables, {kFileChooseQuadBackLit, kBackLitQuads}, kCorneredBack);
+  fileChooseBack.build(
+      batch, tables, {{kFileChooseQuadBack, kBackQuads}, {kFileChooseQuadBackLit, kBackLitQuads}});
+}
+
+void followFileChooseBack() {
+  fileChooseBack.follow(guest::read<uintptr_t>(kFileChoose + kFileChooseQuads));
 }
 
 // Dialog_InitQuads, overridden (hooks.s dialog_init_quads): what is said over a screen ("Save
@@ -344,10 +426,15 @@ void initDialogQuads() {
   const QuadTables tables{kDialogQuadPositions, kDialogQuadSizes};
   trimCells(batch, tables, {kDialogQuadUvs, kDialogQuadUvSizes}, kDialogQuadCount);
   if (!wholePageUp()) {
+    dialogBack = {};
     return;
   }
-  shiftQuads(batch, tables, {kDialogQuadBack, kBackQuads}, kCorneredBack);
-  shiftQuads(batch, tables, {kDialogQuadBackLit, kBackLitQuads}, kCorneredBack);
+  dialogBack.build(batch, tables,
+                   {{kDialogQuadBack, kBackQuads}, {kDialogQuadBackLit, kBackLitQuads}});
+}
+
+void followDialogBack() {
+  dialogBack.follow(guest::read<uintptr_t>(kDialogBatches + sizeof(uint32_t)));
 }
 
 } // namespace z3dmods::oot3d

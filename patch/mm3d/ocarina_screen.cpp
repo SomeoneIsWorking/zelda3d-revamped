@@ -14,6 +14,7 @@
 #include "pause_menu.hpp"
 #include "symbols.hpp"
 #include "touch_page.hpp"
+#include "pad_commands.hpp"
 #include "ui_widget.hpp"
 
 #include <stdint.h>
@@ -185,6 +186,20 @@ bool ocarinaPlays(const uint8_t *screen) {
 bool ocarinaSongList(const uint8_t *screen) {
   return guest::read<uint8_t>(screen, kOcarinaScreenPlayPage) == 0 &&
          guest::read<uint8_t>(screen, kOcarinaScreenTurning) == 0;
+}
+
+void turnOcarinaPage(uint8_t *screen, bool freePlay) {
+  if (!padTurnsOcarina()) {
+    return;
+  }
+  const bool list = ocarinaSongList(screen);
+  if (!list && !(freePlay && ocarinaPlays(screen))) {
+    return;
+  }
+  // As the pages' own buttons turn them (OcarinaScreen_Update).
+  guest::write<uint8_t>(screen, kOcarinaScreenTurning, 1);
+  guest::function<void (*)(void *)>(list ? kOcarinaListLayoutClose : kOcarinaPlayLayoutClose)(
+      guest::read<void *>(screen, list ? kOcarinaScreenListLayout : kOcarinaScreenPlayLayout));
 }
 
 bool songListPlayed(void *play, uint8_t *screen, bool learned) {

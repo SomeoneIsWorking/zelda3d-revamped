@@ -1,7 +1,7 @@
 // The in-window title picker: each game's item, from the player's dump (title_item.hpp), side by
 // side. The selected game's turns, in colour and larger, over the game's title; the other's is
-// still, grey and unnamed. Left and right (or a click on the other side) select; A, Start or a
-// click on the selected side picks. No game runs until it is picked. X opens the selected game's
+// still, grey and unnamed. Left and right (or a click on its side) select; A, Start or a
+// click on the hint line's Play picks. No game runs until it is picked. X opens the selected game's
 // options, whose last row asks for the games and mods folders again. A game whose set is missing
 // is set up from the player's dump when picked (set_install.hpp). It draws on the canvas it is
 // given (menu_canvas.hpp).
@@ -18,6 +18,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <span>
@@ -28,6 +29,7 @@ namespace z3d::app {
 
 class AppUpdate;
 class GameWindow;
+class Language;
 class PadInput;
 class SetInstall;
 
@@ -38,7 +40,10 @@ public:
     // None when the app does not look for its new versions.
     AppUpdate *update = nullptr;
     // What the games' options list.
+    Language *language = nullptr;
     const AchievementBook *achievements = nullptr;
+    // The report of a last run that did not end in order (run_mark.hpp), or empty.
+    std::filesystem::path lastRun;
   };
   // `options` holds one entry per game of the library, in its order; the library has one or two.
   TitlePicker(const MenuCanvas &canvas, GameWindow &window, PadInput &pad,
@@ -83,7 +88,7 @@ private:
   [[nodiscard]] size_t sideAt(SDL_FPoint window, SDL_FPoint at) const;
   // What the bottom line says about the game the picker is on.
   [[nodiscard]] std::vector<Hint> hints() const;
-  // The line at the top about a new version of the app.
+  // The line at the top: how the last run ended, or a new version of the app.
   void drawNotice(SDL_FPoint window) const;
   // A line of hints at the bottom, for the device the player used last.
   void hintLine(SDL_FPoint window, std::span<const Hint> line) const;
@@ -98,7 +103,9 @@ private:
   std::vector<GameOptions> &options_;
   SetInstall &install_;
   AppUpdate *update_;
+  Language *language_;
   const AchievementBook *achievements_;
+  std::filesystem::path lastRun_;
   std::vector<Side> sides_;
   size_t selected_ = 0;
   uint64_t ticks_ = 0;

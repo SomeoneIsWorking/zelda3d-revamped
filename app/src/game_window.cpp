@@ -1,6 +1,7 @@
 #include "game_window.hpp"
 
 #include "pad_input.hpp"
+#include "run_mark.hpp"
 #include "game_screens.hpp"
 
 #include "common/settings.h"
@@ -31,6 +32,9 @@ std::runtime_error sdlError(const char *what) {
 
 // The first window takes this much of the display, in the frame's shape.
 constexpr float kDisplayShare = 0.85F;
+// How far a menu's pointer goes, in window points, before the prompts are the keyboard's: a nudged
+// table is no move.
+constexpr float kPointerMoved = 16.0F;
 // The app works once its events were read this many times.
 constexpr uint32_t kWorkingPumps = 60;
 
@@ -139,6 +143,9 @@ GameWindow::GameWindow(const AppConfig &config, PadInput &pad)
 #ifdef SDL_PLATFORM_ANDROID
   // Until a pad or a key is pressed.
   pad_.setDevice(HostDevice::Touch);
+#else
+  // A hidden window has no player: the tools say whose prompts they want.
+  pad_.setDevice(hidden_ || SDL_HasGamepad() ? HostDevice::Pad : HostDevice::Keyboard);
 #endif
   displayLoss_.watch(window_info.type == Frontend::WindowSystemType::Wayland
                          ? window_info.display_connection
@@ -241,7 +248,6 @@ void GameWindow::relayout() {
 
 Prompt GameWindow::menuPrompt() {
   Prompt prompt;
-  prompt.pad = kMenuButton;
   prompt.key = kMenuKey;
   return prompt;
 }
@@ -259,6 +265,7 @@ void GameWindow::listKeys(std::ostream &out) {
 void GameWindow::setAway(bool away) {
   lucent::info("z3d", "window {}", away ? "away" : "back");
   away_ = away;
+  RunMark::front(!away);
   if (!away) {
     takeSurface();
   }
@@ -356,17 +363,15 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
       break;
     case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
       pad_.wentDown(event.gbutton.which, static_cast<SDL_GamepadButton>(event.gbutton.button));
-      if (event.gbutton.button == kMenuButton) {
-        menuRequested_ = true;
-      } else if (event.gbutton.button == kSettingsButton &&
-                 !SDL_GetGamepadButton(SDL_GetGamepadFromID(event.gbutton.which),
-                                       PadInput::kChord)) {
+      pointerWay_ = 0.0F;
+      if (event.gbutton.button == kSettingsButton &&
+          !SDL_GetGamepadButton(SDL_GetGamepadFromID(event.gbutton.which), PadInput::kChord)) {
         settingsRequested_ = true;
         settingsByKey_ = false;
       }
       break;
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
-      if (pad_.lastDevice() == HostDevice::Touch) {
+      if (event.button.which != SDL_TOUCH_MOUSEID) {
         pad_.setDevice(HostDevice::Keyboard);
       }
       if (event.button.button == SDL_BUTTON_LEFT && !mouseCaptured_) {
@@ -387,8 +392,18 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
       if (mouseCaptured_) {
         mouseMotion_.x += event.motion.xrel;
         mouseMotion_.y += event.motion.yrel;
-      } else if (touching_ && !touchingByFinger_) {
+        break;
+      }
+      if (touching_ && !touchingByFinger_) {
         stylus(pixels(event.motion.x, event.motion.y));
+      }
+      if (event.motion.which != SDL_TOUCH_MOUSEID) {
+        // A menu's pointer: the prompts become the keyboard's once it is really moved.
+        pointerWay_ += std::abs(event.motion.xrel) + std::abs(event.motion.yrel);
+        if (pointerWay_ >= kPointerMoved) {
+          pointerWay_ = 0.0F;
+          pad_.setDevice(HostDevice::Keyboard);
+        }
       }
       break;
     case SDL_EVENT_FINGER_DOWN:
@@ -531,7 +546,7 @@ void GameWindow::clicked(SDL_FPoint at) {
   });
   if (target == tapTargets_.end()) {
     clicks_.push_back(at);
-  } else if (target->presses.pad == kMenuButton) {
+  } else if (target->presses.key == kMenuKey) {
     menuRequested_ = true;
   } else if (target->presses.pad) {
     pad_.tapped(*target->presses.pad);
@@ -577,17 +592,19 @@ void GameWindow::updateLayout() {
                                  static_cast<unsigned>(std::max(height, 1)));
 }
 
-void GameWindow::touchScreen(std::optional<TouchPoint> at) {
+void GameWindow::touchScreen(std::optional<SDL_FPoint> at) {
   if (!at) {
     TouchReleased();
     touching_ = false;
     return;
   }
+  pressedAt_ = *at;
+  const TouchPoint point = nearestTouch(*at);
   const auto &screen = GetFramebufferLayout().bottom_screen;
   // The middle of the touched pixel.
-  const auto px = screen.left + (static_cast<unsigned>(at->x) * 2 + 1) * screen.GetWidth() /
+  const auto px = screen.left + (static_cast<unsigned>(point.x) * 2 + 1) * screen.GetWidth() /
                                     (Core::kScreenBottomWidth * 2);
-  const auto py = screen.top + (static_cast<unsigned>(at->y) * 2 + 1) * screen.GetHeight() /
+  const auto py = screen.top + (static_cast<unsigned>(point.y) * 2 + 1) * screen.GetHeight() /
                                    (Core::kScreenBottomHeight * 2);
   if (touching_) {
     TouchMoved(px, py);
@@ -618,7 +635,7 @@ void GameWindow::stylus(std::optional<SDL_FPoint> at) {
     return;
   }
   const auto [width, height] = pixelSize();
-  const std::optional<TouchPoint> point = screenTouch({{width, height}, view_}, screen_, *at);
+  const std::optional<SDL_FPoint> point = screenTouch({{width, height}, view_}, screen_, *at);
   if (point || touching_) {
     touchScreen(point);
   }

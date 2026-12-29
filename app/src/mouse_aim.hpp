@@ -1,16 +1,17 @@
-// The mouse, or a finger dragged on the free side, in play, and the pad's sticks while the game's
-// look follows the gyroscope (first person, an aimed item). There the app turns the 3DS for them,
-// so a mouse count turns the view by kDegreesPerCount times the game's mouse sensitivity
-// (PadInput::mouseScale), and a stick at its own rate (stick_aim.hpp), all at once. The game adds
-// the SDK gyroscope reader's direction to the look (decomp docs/motion.md); here the reader is set
-// to integrate our samples as they are, and each sample is one turn around the 3DS's x (pitch) or
-// around world up (yaw). Otherwise in play the mouse turns the patch's free camera by the same
-// angle per count, through the slot link.
+// The mouse, or a finger dragged on the free side, in play, and the pad's sticks and the gyroscope
+// in the player's hands while the game's look follows the 3DS's own (first person, an aimed item).
+// There the app turns the 3DS for them, so a mouse count turns the view by kDegreesPerCount times
+// the game's mouse sensitivity (PadInput::mouseScale), a stick at its own rate (stick_aim.hpp), and
+// a gyroscope by the angle it turned (gyro_aim.hpp), all at once. The game adds the SDK gyroscope
+// reader's direction to the look (decomp docs/motion.md); here the reader is set to integrate our
+// samples as they are, and each sample is one turn around the 3DS's x (pitch) or around world up
+// (yaw). Otherwise in play the mouse turns the patch's free camera by the same angle per count,
+// through the slot link.
 //
 // The game takes the 3DS's turn once a tick, and a tick holds three samples or four, so a stick's
 // turn is not a rate per sample: each tick gets the turn for its time whole, as the game has read
-// the one before. The game's circle pad is centred meanwhile: off centre it takes a new base for
-// the look every tick and drops what the 3DS turned.
+// the one before, and so it gets a gyroscope's. The game's circle pad is centred meanwhile: off
+// centre it takes a new base for the look every tick and drops what the 3DS turned.
 #pragma once
 
 #include "emulator.hpp"
@@ -116,8 +117,9 @@ private:
   [[nodiscard]] std::optional<uint32_t> playerActor(const Layout &layout) const;
   // Turns the view by degrees, right and down, for the 3DS's next samples.
   void turnView(const std::array<double, 2> &degrees);
-  // Once the game has read the 3DS: both sticks' turn for the time since it last did.
-  void turnBySticks(const Layout &layout, uint32_t reader);
+  // Once the game has read the 3DS: both sticks' turn for the time since it last did, and the
+  // gyroscope's.
+  void turnByPad(const Layout &layout, uint32_t reader);
   // View degrees per mouse count now.
   [[nodiscard]] double degreesPerCount() const;
   // How far the 3DS has turned past each of the look's limits, in its own degrees: pitch, yaw.
@@ -154,11 +156,12 @@ private:
   std::array<double, 3> up_{0.0, 1.0, 0.0};
   // What rounding to the gyroscope's unit left over, per axis, in that unit.
   std::array<double, 3> carry_{};
-  bool yawNext_ = false;
   // The reader's place in its samples as last seen, which moves as the game reads them, and the
   // shown frame that was at.
   std::optional<uint32_t> readTo_;
   uint64_t readFrame_ = 0;
+  // The gyroscope's turn of the view not handed to the 3DS yet: degrees right and down.
+  std::array<double, 2> gyroTurn_{};
   // Samples since the last one that turned the 3DS.
   uint32_t still_ = 0;
   Emulator::Observation frameObservation_;

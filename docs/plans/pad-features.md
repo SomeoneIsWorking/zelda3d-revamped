@@ -3,7 +3,7 @@ id: 0027
 title: Pad features: right-stick free camera (OoT3D and MM3D)
 status: in-progress
 created: 2026-11-13
-updated: 2026-12-05
+updated: 2026-12-29
 ---
 
 # Pad features: right-stick free camera (OoT3D and MM3D)
@@ -86,12 +86,15 @@ Replaced by our own item slots, where LB with A, B, X and Y are slots 8 to 11
 ([pc-controls-hud.md](pc-controls-hud.md)); `chord_items.cpp` is gone from both patches.
 
 ## Gyro aim, mouse and controller apart
-User (2026-11-25): gyro aim is to be an option toggled separately for the mouse and the controller.
-Two options, both on by default: the mouse turning the game's gyroscope look (`MouseAim`, today
-always on) and a controller's own gyroscope doing the same. The pad's gyroscope is not read yet:
-it needs SDL's gamepad sensor (`SDL_SetGamepadSensorEnabled`, `SDL_SENSOR_GYRO`) turned into
-`PadState::gyro` on the core's axes (docs/app.md, the `gyro` command). The game's own Motion
-Controls stays held on (`patch/mm3d/common_options.cpp`); these two pick what feeds it. Not started.
+Asked for (2026-11-25): gyro aim as an option toggled separately for the mouse and the controller.
+- The controller's: built 2026-12-29 (`app/src/gyro_aim.*`, `gyro_turn.*`; docs/app.md, "Gyro aim"), with the phone's own
+  on Android: "Gyro aiming", its sensitivity and an invert, in both games. RecompLauncher report 233391, GitHub 6.
+- The mouse's own switch: not built. The mouse turns the look always, as before.
+- The game's own Motion Controls stays held on in MM3D (`patch/mm3d/common_options.cpp`); in OoT3D the look follows
+  neither the mouse nor the gyroscope while the player has it off.
+- To be confirmed by hand: a real DualSense, DualShock 4, Switch Pro pad or Steam Deck (axes, a real sensor's noise against
+  the 0.5 degrees a second of a still hand), a phone each way round, and Android's sensor rate (SDL asks
+  for 60 a second, which may show as an uneven turn).
 
 ## When
 After the title picker; free camera first (OoT3D), then the chord buttons, then the glyphs.

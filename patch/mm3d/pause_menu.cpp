@@ -19,6 +19,10 @@
 #include "ui_screens.hpp"
 
 namespace z3dmods::mm3d {
+
+// The game's UiScreenContext_StepChange, from hooks.s.
+void stepScreensGame(void *context);
+
 namespace {
 
 // options.toml's menu_layout choices, in order.
@@ -208,6 +212,14 @@ void openTab(uint8_t *play, int32_t tab) {
   }
 }
 
+int32_t tabOf(MenuTab tab) {
+  int32_t index = 0;
+  while (index < kTabHostCount - 1 && kTabHosts[index].tab != tab) {
+    ++index;
+  }
+  return index;
+}
+
 // The header's tab under the point, or -1.
 int32_t tabAt(const MenuPoint &at) {
   if (at.y < kMenuTabTop || at.y >= kMenuTabTop + kAtlasTabOn.height || at.x < kMenuTabLeft) {
@@ -332,6 +344,11 @@ void updateMenuTabs() {
   }
   // A press is one tab: buttonsPressed2 repeats while the button is held.
   const uint32_t pressed = guest::read<uint32_t>(play, kPlayInputPressed);
+  if ((pressed & kButtonSelect) != 0 && kTabHosts[tab].tab == MenuTab::Notebook) {
+    dropItem();
+    openTab(play, tabOf(MenuTab::Map));
+    return;
+  }
   const int32_t step = (pressed & kButtonR) != 0 ? 1 : (pressed & kButtonL) != 0 ? -1 : 0;
   // Taken here, so the screen's own L and R (Items and Masks swap) do not run.
   guest::write(play, kPlayInputPressed,
@@ -347,6 +364,50 @@ void updateMenuTabs() {
   }
   dropItem();
   openTab(play, next);
+}
+
+namespace screens {
+constinit const uint8_t *heldChange = nullptr;
+} // namespace screens
+
+namespace {
+
+using ScreenFn = void (*)(const uint8_t *screen, void *context);
+
+void callScreen(const uint8_t *screen, uint32_t slot, void *context) {
+  const auto *vtable = guest::read<const void *>(screen, 0);
+  guest::read<ScreenFn>(vtable, slot * sizeof(uint32_t))(screen, context);
+}
+
+} // namespace
+
+// UiScreenContext_StepChange, overridden (hooks.s). Game_Loop calls it alone, then changes the
+// screen if the next one is ready and updates the active one. The menus' step belongs between
+// those two, so the change is made here as the loop makes it, and one asked for in the step waits
+// for the next: the loop would make it at once, with the screen not loaded.
+void stepScreens(void *context) {
+  if (screens::heldChange != nullptr) {
+    if (guest::read<const uint8_t *>(context, kUiNextScreen) == nullptr) {
+      guest::write(context, kUiNextScreen, screens::heldChange);
+    }
+    screens::heldChange = nullptr;
+  }
+  stepScreensGame(context);
+  if (guest::read<uint8_t>(context, kUiReady) == 0 || guest::read<uint8_t>(context, kUiOpen) == 0) {
+    return;
+  }
+  if (const auto *next = guest::read<const uint8_t *>(context, kUiNextScreen); next != nullptr) {
+    if (const auto *left = guest::read<const uint8_t *>(context, kUiActiveScreen);
+        left != nullptr) {
+      callScreen(left, kUiScreenCloseSlot, context);
+    }
+    guest::write(context, kUiActiveScreen, next);
+    callScreen(next, kUiScreenOpenSlot, context);
+    guest::write<const uint8_t *>(context, kUiNextScreen, nullptr);
+  }
+  updateMenuTabs();
+  screens::heldChange = guest::read<const uint8_t *>(context, kUiNextScreen);
+  guest::write<const uint8_t *>(context, kUiNextScreen, nullptr);
 }
 
 namespace {

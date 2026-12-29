@@ -66,6 +66,12 @@ every scene, and where the install laid no lawn the core had nothing to put in i
 the marker itself. The install now marks lawn scenes in `scenes.bin` (`vine_walls.HAS_LAWN`), and
 `lawn_grass.cpp` draws the marker only there. Mido's house shows no tuft (`grass1/13-mido.png`).
 
+### The cards are an option (2026-12-29)
+The option "3D grass" (Display, World) turns the lawn off, so the cards have to be there to come back. The setup no
+longer drops them: `grass::withCardsApart` moves them to a mesh entry of their own, its model named `z3d_grass_cards`,
+and the patch's call in `Room_Draw` leaves that model out while the lawn shows. Every scene setup of the 15 rooms shares
+one mesh header, so the entry is there in all of them.
+
 ## Spread grass: built (2026-12-02)
 
 Tufts of 40 blades also stand over each room's repeating green ground (an opaque floor mapped by

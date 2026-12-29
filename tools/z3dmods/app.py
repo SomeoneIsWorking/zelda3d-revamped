@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 UI_FONT = Path("app") / "fonts" / "OpenSans-Bold.ttf"
 
 # The fork's z3d-harness branch the app is built against.
-AZAHAR_REVISION = "0a2ad08af"
+AZAHAR_REVISION = "ce5949e1e"
 TOOLCHAIN = "clang"
 COMPILERS = ["-DCMAKE_C_COMPILER=clang", "-DCMAKE_CXX_COMPILER=clang++"]
 AZAHAR_OPTIONS = {

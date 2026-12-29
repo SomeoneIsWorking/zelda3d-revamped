@@ -245,7 +245,7 @@ public:
         clickSchedule(at);
       }
     }
-    if ((pressed & kButtonX) != 0) {
+    if ((pressed & (kButtonX | kButtonY)) != 0) {
       view_ = view_ == View::Events ? View::Schedule : View::Events;
     } else if (view_ == View::Events) {
       updateEvents(screen, pressed);

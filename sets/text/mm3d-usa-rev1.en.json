@@ -36,7 +36,7 @@
       "put": "{3A:3}Items {3A:0}{3A:3}screen"
     },
     {
-      "why": "View opens the Map Screen (Project Restoration's ZR and Select); the map zooms and pans by mouse on the touch screen, at the right of the split layout.",
+      "why": "View opens the Map Screen; the map zooms and pans by mouse on the touch screen, at the right of the split layout.",
       "only": [
         "003E"
       ],
@@ -132,7 +132,7 @@
       "put": "press\nthe slot's button to use it."
     },
     {
-      "why": "Pause opens the Gear screen: LB and Menu (Project Restoration's ZR and Start), Esc on the keyboard (icon 0x0E).",
+      "why": "Pause opens the Gear screen: LB and Menu, Esc on the keyboard (icon 0x0E).",
       "only": [
         "0270"
       ],

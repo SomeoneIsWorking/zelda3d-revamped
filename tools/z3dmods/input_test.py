@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import math
 import os
 import shlex
 import shutil
@@ -100,8 +101,9 @@ class Session:
         log = (self.out / "gamescope.log").open("wb")
         self._gamescope = subprocess.Popen(
             ["gamescope", "--backend", "headless", "-W", str(self._size[0]), "-H", str(self._size[1]),
-             # Gamescope gives what it starts SDL settings of its own, for its Xwayland.
-             *(["--expose-wayland", "--", "env", "SDL_VIDEO_DRIVER=wayland"] if self._wayland else ["--"]), *args],
+             # Gamescope gives what it starts SDL settings of its own, for its Xwayland, and a Vulkan layer that
+             # stands in for the driver's own Wayland code, which other compositors get (0138).
+             *(["--expose-wayland", "--", "env", "SDL_VIDEO_DRIVER=wayland", "DISABLE_GAMESCOPE_WSI=1"] if self._wayland else ["--"]), *args],
             env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
         self._env = self._wait_for_app()
         return self
@@ -124,6 +126,17 @@ class Session:
             except subprocess.TimeoutExpired:
                 os.killpg(self._gamescope.pid, signal.SIGKILL)
                 self._gamescope.wait()
+
+    def crash(self, number: signal.Signals) -> None:
+        """Sends the app a signal that ends it, and waits for its end."""
+        assert self._gamescope and self._app is not None
+        os.kill(self._app, number)
+        self._gamescope.wait(timeout=30)
+
+    def again(self, folder: str) -> Session:
+        """The same app started anew on the same files, its output in a folder of its own."""
+        return Session(self.out / folder, self._args, self._keys, self._extra_env, self._program, self._size,
+                       self._unpaced, self._wayland)
 
     def _wait_for_app(self) -> dict[str, str]:
         assert self._gamescope
@@ -249,7 +262,8 @@ class Session:
         path = self.out / f"{self._shots:02d}-{label}.png"
         subprocess.run(["gamescopectl", "screenshot", str(path)], env=self._env, check=True, timeout=20)
         deadline = time.monotonic() + 10
-        while not path.exists() and time.monotonic() < deadline:
+        # Gamescope writes it after it has answered: whole once its last chunk is there.
+        while not (path.exists() and b"IEND" in path.read_bytes()[-12:]) and time.monotonic() < deadline:
             time.sleep(0.2)
         return path
 
@@ -353,10 +367,11 @@ class Gamepad(TestInput):
         super().__init__(session)
         self._attached = False
 
-    def attach(self, held: str = "") -> str:
-        """Connects the pad, with a button already down where one is `held`; the app's line on opening it."""
+    def attach(self, held: str = "", gyro: bool = False) -> str:
+        """Connects the pad, with a button already down where one is `held` and with motion sensors for
+        `gyro`; the app's line on opening it."""
         self._attached = True
-        self._send("attach", **({"held": PAD_BUTTONS[held]} if held else {}))
+        self._send("attach", **({"held": PAD_BUTTONS[held]} if held else {}), **({"gyro": 1} if gyro else {}))
         _, attached = self._session.logged("test pad: attached", 10)
         return self._session.logged("[pad] opened", 10, attached)[0]
 
@@ -402,6 +417,12 @@ class Gamepad(TestInput):
         self._post("axis", name=f"{side}x", value=x)
         self._post("axis", name=f"{side}y", value=y)
 
+    def turn(self, rate: tuple[float, float, float], seconds: float, lean: int = 0) -> None:
+        """The gyroscope of a pad attached with one reads `rate` for `seconds`: degrees a second about x
+        right, y up and z to the player, the pad held with its far edge raised by `lean` degrees."""
+        x, y, z = (round(axis * 1000) for axis in rate)
+        self._post("turn", x=x, y=y, z=z, lean=lean, ms=round(seconds * 1000))
+
 
 class Fingers(TestInput):
     """Fingers on the app's window. Places are shares of the window; a touch button is pressed by
@@ -439,6 +460,11 @@ class Fingers(TestInput):
     def tap_top(self, x: float, y: float) -> None:
         """A tap at a point of the top screen's 400x240."""
         self.tap(*self._session.top_share(x, y))
+
+    def tap_corner(self, x: float, y: float) -> None:
+        """A tap at a point of the top screen's height from the window's left edge, which a wide picture reaches."""
+        _, width, height = self._session.window()
+        self.tap(x * height / TOP_SCREEN[1] / width, y / TOP_SCREEN[1])
 
     def buttons(self) -> dict[str, tuple[float, float]]:
         """The touch buttons that are up now, and where."""
@@ -803,24 +829,53 @@ def _hum(session: Session, pad: Gamepad, first: Callable[[Session], None]) -> No
         session.shot(f"song-{shot}")
 
 
+def _mm3d_first_name(session: Session, offered: str) -> None:
+    """From the boot of a player without files to the first one's name, however long the title takes to come."""
+    deadline = time.monotonic() + FILE_1_WITHIN
+    while time.monotonic() < deadline:
+        for key in ("start", "a"):
+            session.key("name", key)
+            with contextlib.suppress(RuntimeError):
+                session.expect(f"offers {offered}", 3)
+                session.wait(1)
+                return
+    raise RuntimeError(f"no file's name was asked for within {FILE_1_WITHIN}s")
+
+
 def _mm3d(session: Session, pad: Gamepad) -> None:
-    """The single screen: keys reach file select, a tap on slot 2 makes a file, Start skips the opening."""
-    session.wait(30)
-    session.key("name", "start")
-    session.wait(12)
-    session.shot("title")
-    session.key("name", "a")
-    session.wait(5)
-    session.shot("files")
-    session.click_top(*MM3D_SLOT_2)
-    session.wait(4)
-    session.shot("tapped-slot-2")
+    """The single screen: a new file takes the name it is offered, Link, and starts, and Start skips its opening. After
+    the next start a tap on slot 2 makes a file that is offered Lonk."""
+    session.wait(20)
+    _mm3d_first_name(session, "Link")
+    session.shot("offered-link")
+    session.press(["Return"])
+    session.expect("keyboard: closed", 5)
+    session.wait(6)
     session.key("name", "a")
     session.wait(6)
     session.shot("narration")
     session.key("name", "start")
     session.wait(5)
     session.shot("skipped-to-woods")
+    session.crash(signal.SIGTERM)
+    with session.again("second-file") as second:
+        second.wait(20)
+        # A tap on an empty slot asks for its name at once; Start brings the files on whenever the title takes it.
+        deadline = time.monotonic() + FILE_1_WITHIN
+        while True:
+            second.key("name", "start")
+            second.wait(5)
+            second.shot("before-the-tap")
+            second.click_top(*MM3D_SLOT_2)
+            try:
+                second.expect("offers Lonk", 5)
+                break
+            except RuntimeError:
+                second.shot("after-the-tap")
+                if time.monotonic() > deadline:
+                    raise
+        second.wait(1)
+        second.shot("offered-lonk")
 
 
 # The ocarina screen's song list button on the touch screen, and the place and scale the patch has
@@ -1055,16 +1110,14 @@ def _map_zoom_mm3d(session: Session, pad: Gamepad) -> None:
 
 
 SETUP_GAME = "mm3d"
-# A game whose set stands on no mod.
-MODLESS_GAME = "oot3d"
 
 
-def _without_set(cfg: Config, user: Path, out: Path, name: str = SETUP_GAME) -> None:
-    """The test's user folder with a load/ of its own that lacks `name`'s set: the other
+def _without_set(cfg: Config, user: Path, out: Path) -> None:
+    """The test's user folder with a load/ of its own that lacks SETUP_GAME's set: the other
     games' folders are links to the installed ones."""
     load = user / "Azahar" / "load"
     load.unlink()
-    missing = GameSet.named(cfg.repo, name).title_id
+    missing = GameSet.named(cfg.repo, SETUP_GAME).title_id
     for kind in ("mods", "textures"):
         (load / kind).mkdir(parents=True)
         for folder in (cfg.azahar_data / "load" / kind).iterdir():
@@ -1391,25 +1444,6 @@ def _setup_refused(session: Session, pad: Gamepad) -> None:
     session.shot("back")
 
 
-def _setup_download(session: Session, pad: Gamepad) -> None:
-    """A game whose base mod the mods folder has no right copy of: the setup downloads it, shows
-    so, and the game boots on the set it made."""
-    session.expect("picker: on")
-    session.wait(2)
-    pad.stick(32767, 0, 0.3)
-    session.expect("picker: on Majora")
-    pad.button("a")
-    session.expect("Downloading", 120)
-    session.wait(1)
-    session.shot("downloading")
-    session.expect("the set is in place", 1200)
-    session.expect("booting")
-    session.wait(40)
-    session.key("name", "start")
-    session.wait(12)
-    session.shot("booted")
-
-
 def _wrong_dump(cfg: Config, out: Path) -> Config:
     """SETUP_GAME's dump with nothing after its ExeFS and one byte of its code changed: the
     game's title and icon, not the revision the set is made for."""
@@ -1429,48 +1463,27 @@ def _wrong_dump(cfg: Config, out: Path) -> Config:
     return replace(cfg, roms={tid: wrong if tid == title_id else wrong.parent / rom.name for tid, rom in cfg.roms.items()})
 
 
-def _base_mod(cfg: Config) -> Path:
-    """The folder of SETUP_GAME's base mod among the downloads."""
-    base = GameSet.named(cfg.repo, SETUP_GAME).base
-    return next(p for p in cfg.mod_sources.rglob(base["code_patch"]) if p.is_file()).parent
-
-
-def _missing_mod(cfg: Config, out: Path) -> Config:
-    """A mods folder with nothing in it: no texture pack, the base mod to be downloaded."""
+def _no_mods(cfg: Config, out: Path) -> Config:
+    """A mods folder with nothing in it, so no texture pack."""
     (out / "mods").mkdir(parents=True)
     return replace(cfg, mod_sources=out / "mods")
 
 
-def _different_mod(cfg: Config, out: Path) -> Config:
-    """A mods folder whose copy of SETUP_GAME's base mod has one file that is not the set's."""
-    base = GameSet.named(cfg.repo, SETUP_GAME).base
-    shutil.copytree(_base_mod(cfg), out / "mods" / "base")
-    with (out / "mods" / "base" / base["exheader"]).open("ab") as stream:
-        stream.write(b"changed")
-    return replace(cfg, mod_sources=out / "mods")
-
-
-def _without_modless_set(cfg: Config, user: Path, out: Path) -> None:
-    _without_set(cfg, user, out, MODLESS_GAME)
-
-
-def _archived_mod(cfg: Config, out: Path) -> Config:
-    """A mods folder as a player has it after downloading: SETUP_GAME's base mod still the
-    archive its site gives, its texture pack unpacked. Both are links to the checkout's copies."""
-    game = GameSet.named(cfg.repo, SETUP_GAME)
+def _archived_pack(cfg: Config, out: Path) -> Config:
+    """A mods folder as a player has it after downloading: SETUP_GAME's texture pack still its archive, a link to the
+    checkout's."""
     mods = out / "mods"
     mods.mkdir(parents=True)
-    unpacked = _base_mod(cfg)
+    folder = GameSet.named(cfg.repo, SETUP_GAME).textures["folder"]
+    unpacked = next(p for p in cfg.mod_sources.rglob(folder) if p.is_dir())
     download = next(p for p in cfg.mod_sources.iterdir() if unpacked.is_relative_to(p))
     (archive,) = (p for p in download.iterdir() if p.is_file() and p.name.endswith((".zip", ".tar", ".tar.gz", ".7z")))
     os.link(archive, mods / archive.name)
-    pack = next(p for p in cfg.mod_sources.rglob(Path(game.textures["folder"]).name) if p.is_dir())
-    shutil.copytree(pack, mods / "textures" / pack.name, copy_function=os.link)
     return replace(cfg, mod_sources=mods)
 
 
 def _setup_archive(session: Session, pad: Gamepad) -> None:
-    """A base mod left as its downloaded archive: the setup unpacks it and the game boots on it."""
+    """A texture pack left as its downloaded archive: the setup unpacks it and the game boots with it."""
     session.expect("picker: on")
     session.wait(2)
     pad.stick(32767, 0, 0.3)
@@ -1487,21 +1500,9 @@ def _setup_archive(session: Session, pad: Gamepad) -> None:
     session.shot("booted")
 
 
-def _setup_modless(session: Session, pad: Gamepad) -> None:
-    """MODLESS_GAME set up from the player's dump alone, with an empty mods folder: no mod is
-    looked for or downloaded, and the game boots on its own files."""
-    session.expect("picker: on Ocarina")
-    session.wait(2)
-    session.shot("not-set-up")
-    pad.button("a")
-    session.expect("the set is in place", 1200)
-    if "Downloading" in (session.out / "gamescope.log").read_text(errors="replace"):
-        raise RuntimeError("the setup downloaded a mod")
-    session.expect("booting")
-    session.wait(30)
-    session.key("name", "start")
-    session.wait(10)
-    session.shot("booted")
+def _setup_plain(session: Session, pad: Gamepad) -> None:
+    """A game set up from the player's dump alone, with an empty mods folder: it boots on its own files."""
+    _setup(session, pad)
 
 
 # The home folder the first run's browser opens in (_first_run_home), by row.
@@ -1509,11 +1510,14 @@ FIRST_RUN_FOLDERS = ("Empty", "Mods", "ROM")
 
 
 def _first_run_home(cfg: Config, out: Path) -> Path:
-    """A home folder for the first run: an empty folder, one with a mod's file and ROM/3DS with the
+    """A home folder for the first run: an empty folder, one with a texture pack's and ROM/3DS with the
     player's dumps beside a file that is none."""
     home = out / "home"
     (home / "Empty").mkdir(parents=True)
-    shutil.copytree(_base_mod(cfg), home / "Mods" / "base")
+    # A texture pack's folder, by its name alone.
+    pack = home / "Mods" / GameSet.named(cfg.repo, SETUP_GAME).textures["folder"]
+    pack.mkdir(parents=True)
+    (pack / "pack.json").write_text("{}\n")
     dumps = home / "ROM" / "3DS"
     dumps.mkdir(parents=True)
     for rom in cfg.roms.values():
@@ -1622,6 +1626,15 @@ def _older_desktop(session: Session, pad: Gamepad) -> None:
     session.shot("picker-second")
 
 
+def _to_titles(session: Session, pad: Gamepad) -> None:
+    """Out of a game by the pad alone: View's options, System, back to the picker."""
+    pad.button("select")
+    session.expect("options: open for", 10)
+    option_category(session, "titles", pad.dpad)
+    session.wait(0.25)
+    pad.button("a")
+
+
 def _menu_pad(session: Session, pad: Gamepad) -> None:
     """The menus read the pad by its own button names whatever game was played last: after
     OoT3D, whose set trades X and Y on their way to the game, X still opens the options and
@@ -1631,7 +1644,7 @@ def _menu_pad(session: Session, pad: Gamepad) -> None:
     pad.button("a")
     session.expect("booting")
     session.wait(15)
-    pad.button("guide")
+    _to_titles(session, pad)
     session.expect("picker: on Ocarina")
     session.wait(2)
     pad.button("y")
@@ -1661,10 +1674,21 @@ def _hotswap(session: Session, pad: Gamepad) -> None:
 
 
 def _picker(session: Session, pad: Gamepad) -> None:
-    """The shortcut's picker: keys boot OoT3D and the menu key returns; the pad boots MM3D and Guide
-    returns; a click boots OoT3D again."""
+    """The shortcut's picker: keys boot OoT3D and the menu key returns; the pad boots MM3D and its
+    options return; a click selects OoT3D and a second one does not start it, A does."""
     session.wait(8)
     session.shot("picker")
+    # The hint line's prompts are the pad's after its press and the mouse's once it moves.
+    pad.stick(32767, 0, 0.3)
+    session.expect("picker: on Majora", 5)
+    session.wait(1)
+    session.shot("prompts-pad")
+    session.mouse(60, 10)
+    session.wait(1)
+    session.shot("prompts-mouse")
+    session.key("menu", "left")
+    session.expect("picker: on Ocarina", 5)
+    session.wait(1)
     session.key("menu", "a")
     session.wait(20)
     session.shot("oot3d")
@@ -1677,12 +1701,47 @@ def _picker(session: Session, pad: Gamepad) -> None:
     pad.button("a")
     session.wait(30)
     session.shot("mm3d")
-    pad.button("guide")
+    _to_titles(session, pad)
     session.wait(4)
     session.shot("picker-after-mm3d")
     session.click(0.3, 0.5)
+    session.expect("picker: on Ocarina", 5)
+    session.wait(1)
+    session.click(0.3, 0.5)
+    session.quiet("picker: picked", 3)
+    session.key("menu", "a")
+    session.expect("picker: picked Ocarina", 5)
     session.wait(20)
-    session.shot("oot3d-from-click")
+    session.shot("oot3d-again")
+
+
+def _ended(session: Session, _pad: Gamepad) -> None:
+    """How the app ended (docs/plans/0141): a crash is named on the next start's title screen, with a report that
+    holds that run's logs; so is a run killed outright; one asked to end leaves nothing to say."""
+    user = session.out / "user"
+    mark, reports = user / "running.txt", user / "bug-reports"
+    session.expect("picker: on ")
+    session.wait(2)
+    session.shot("nothing-to-say")
+    session.crash(signal.SIGSEGV)
+    if "a crash: SIGSEGV in the thread z3d" not in (said := mark.read_text()):
+        raise RuntimeError(f"the crash left these words: {said!r}")
+    with session.again("after-crash") as second:
+        second.expect("the last run ended unexpectedly: a crash: SIGSEGV")
+        second.wait(4)
+        second.shot("title")
+        second.crash(signal.SIGKILL)
+    with session.again("after-kill") as third:
+        third.expect("the last run ended unexpectedly: It was ended from outside")
+        third.expect("picker: on ")
+    if left := mark.read_text():
+        raise RuntimeError(f"a run asked to end left {left!r}")
+    kept = sorted(reports.iterdir())
+    names = [sorted(path.name for path in report.iterdir()) for report in kept]
+    if names != [["README.md", "report.json", "z3d.last.log", "z3d_core.last.log"]] * 2:
+        raise RuntimeError(f"the reports hold {names}")
+    if "picker: on " not in (kept[0] / "z3d.last.log").read_text():
+        raise RuntimeError(f"{kept[0]} does not hold the log of the run that crashed")
 
 
 def _stage(session: Session, pad: Gamepad) -> None:
@@ -1813,6 +1872,35 @@ def _options_oot3d(session: Session, pad: Gamepad) -> None:
     session.wait(10)
     session.shot("house")
     session.expect("frame interpolation on")
+
+
+def _language(session: Session, pad: Gamepad) -> None:
+    """The Language row from the picker, and over the running game: each game started after a choice speaks it."""
+    def menu(way: str) -> None:
+        session.wait(0.2)
+        session.key("menu", way)
+
+    session.expect("picker: on ")
+    session.wait(PICKER_LOADED)
+    session.key("menu", "x")
+    for language, shot in (("Français", "french"), ("Español", "spanish")):
+        option_category(session, "language", menu)
+        menu("a")
+        session.expect(f"options: language = {language}")
+        session.shot(f"option-{shot}")
+        menu("b")
+        session.expect("options: closed")
+        if shot == "spanish":
+            session.key("window", "menu")
+            session.expect("picker: on ")
+            session.wait(PICKER_LOADED)
+        session.key("menu", "a")
+        session.wait(20)
+        session.key("name", "start")
+        session.wait(5)
+        session.shot(f"files-{shot}")
+        if shot == "french":
+            session.key("window", "settings")
 
 
 # What the achievement scenarios' player has of each game: earned on two days, with the Debug menu, had earlier.
@@ -2205,18 +2293,10 @@ def _name_mm3d(session: Session, pad: Gamepad) -> None:
     """A new MM3D file: the game's name request opens the app's keyboard screen, a typed name is
     taken, and the file starts with it. In play the item screen opens and Escape closes it, without
     the app's options."""
-    session.wait(30)
-    session.key("name", "a")
-    session.wait(6)
-    session.key("name", "start")
-    session.wait(8)
-    session.key("name", "start")
-    session.wait(6)
-    session.shot("files")
-    session.key("name", "a")
-    session.expect("keyboard: open", 15)
-    session.wait(1)
+    session.wait(20)
+    _mm3d_first_name(session, "Link")
     session.shot("keyboard")
+    # Link is filled in: the first letter typed takes his place, as over a selected word.
     session.type("Mira")
     session.wait(0.5)
     session.shot("typed")
@@ -2234,8 +2314,17 @@ def _name_mm3d(session: Session, pad: Gamepad) -> None:
     session.key("name", "start")
     session.wait(5)
     session.shot("play")
-    session.key("play", "item_screen")
-    session.wait(2)
+    # The scene's last lines take no Menu key: the screen is up when the mouse is let go.
+    deadline = time.monotonic() + 30
+    while True:
+        session.key("play", "item_screen")
+        try:
+            session.expect("mouse released", 3)
+            break
+        except RuntimeError:
+            if time.monotonic() > deadline:
+                raise
+    session.wait(1)
     session.shot("items")
     session.key("window", "settings")
     session.quiet("options: open", 2)
@@ -2502,6 +2591,87 @@ def _aim_stick(session: Session, pad: Gamepad, game: str, file_1: Callable[[Sess
         _steady(session, f"item in hand, {side} stick up", [y for _, y in picture_shift.shifts(shown, item)], False)
 
 
+# What the pad's gyroscope reads lying still, in degrees a second.
+GYRO_BIAS = (0.6, -0.8, 0.4)
+# A turn of the view by the mouse (counts at 0.05 degrees each) and the same one by the pad: its
+# rate about x, y and z, for a second, and how far its far edge is raised. The second turns the
+# leaning pad about the way up, which its y and its z share.
+LEANT = math.radians(45)
+GYRO_TURNS = (("right-20", (400, 0), (0, -20, 0), 0),
+              ("right-20-leant", (400, 0), (0, -20 * math.cos(LEANT), 20 * math.sin(LEANT)), 45),
+              ("down-15", (0, 300), (-15, 0, 0), 0))
+# The part of the picture without the HUD, by which two views are compared.
+BARE_VIEW = (0.12, 0.10, 0.50, 0.75)
+# The steady turn that is judged present by present, in degrees a second.
+GYRO_PAN = 40
+
+
+def _apart(before: Path, after: Path) -> float:
+    """How different two views are, in the difference that a turn by one pixel makes: the same view is
+    under 1, a view 15 degrees away is above 7."""
+    def bare(shot: Path) -> Image.Image:
+        with Image.open(shot) as image:
+            return image.convert("L").crop([round(at * of) for at, of in zip(BARE_VIEW, image.size * 2, strict=True)])
+
+    def difference(a: Image.Image, b: Image.Image) -> float:
+        return ImageStat.Stat(ImageChops.difference(a, b)).mean[0]
+
+    a, b = bare(before), bare(after)
+    return difference(a, b) / max(difference(a, ImageChops.offset(a, 1, 0)), difference(a, ImageChops.offset(a, 0, 1)))
+
+
+def _same_view(session: Session, name: str, before: Path, after: Path) -> None:
+    apart = _apart(before, after)
+    with (session.out / "views.txt").open("a") as kept:
+        kept.write(f"{name}: {apart:.2f} pixels apart\n")
+    if apart >= 1:
+        raise RuntimeError(f"{name}: the views are {apart:.2f} pixels apart")
+
+
+def _aim_gyro(session: Session, pad: Gamepad, file_1: Callable[[Session], None]) -> None:
+    """The first-person view by the gyroscope of a pad with a bias: lying still it does not turn the
+    view, turned it takes it where the mouse takes it for the same angle, and turned back, back."""
+    session.expect("frame interpolation on", 60)
+    pad.attach(gyro=True)
+    file_1(session)
+
+    def turn(rate: tuple[float, float, float], seconds: float, lean: int = 0) -> None:
+        pad.turn(tuple(axis + bias for axis, bias in zip(rate, GYRO_BIAS, strict=True)), seconds, lean)
+
+    still = (0.0, 0.0, 0.0)
+    turn(still, 3)
+    session.key("play", "first_person")
+    session.expect("mouse aim:")
+    session.wait(1.5)
+    start = session.shot("start")
+    turn(still, 6)
+    _same_view(session, "still", start, session.shot("still"))
+    for name, counts, rate, lean in GYRO_TURNS:
+        # Of now: the light changes with the hour.
+        start = session.shot(f"{name}-start")
+        session.mouse(*counts)
+        session.wait(1)
+        by_mouse = session.shot(f"{name}-mouse")
+        if _apart(start, by_mouse) < 4:
+            raise RuntimeError(f"{name}: the mouse did not turn the view")
+        session.mouse(*(-count for count in counts))
+        session.wait(1)
+        # The pad comes to its lean before it turns.
+        turn(still, 2, lean)
+        turn(rate, 1, lean)
+        session.wait(1)
+        by_pad = session.shot(f"{name}-pad")
+        _same_view(session, name, by_mouse, by_pad)
+        turn(tuple(-axis for axis in rate), 1, lean)
+        session.wait(1)
+        _same_view(session, f"{name}, back", start, session.shot(f"{name}-back"))
+    first = len(_presents(session))
+    turn((0, -GYRO_PAN, 0), STICK_AIM_SECONDS)
+    shown = _presents(session)[first:]
+    _steady(session, "pan by the pad", [x for x, _ in picture_shift.shifts(shown[len(shown) // 4:-IN_WRITING], LOOK_VIEW)],
+            True)
+
+
 # Fast turns of an aimed item, (x, y) counts a move and how many moves: up, down over the whole
 # pitch, each way round and both at once. One move a game tick or so.
 FAST_AIM = ((0, -60, 8), (0, 60, 16), (0, -60, 8), (300, 0, 12), (-300, 0, 12), (200, -80, 8), (-200, 80, 14),
@@ -2740,6 +2910,77 @@ def _debug(session: Session, pad: Gamepad, game: str, file_1: Callable[[Session]
         session.expect(" tufts in ", 5)
     session.wait(2)
     session.shot("state-loaded")
+
+
+# How often a saved state is loaded in a row, and the wait before each load in turn, in seconds.
+STATE_LOADS = 12
+STATE_WAITS = (0.1, 0.6, 2.5)
+
+
+def _state_loads(session: Session, file_1: Callable[[Session], None]) -> None:
+    """A state saved from Esc's options in play and loaded many times over, soon after the last load and later,
+    Link walking between (0138); then the pause menu's Save once and one load more."""
+    file_1(session)
+    _debug_open(session, "save_state")
+    session.key("menu", "a")
+    session.expect("debug: state saved", 30)
+    session.expect("options: closed", 5)
+
+    def load(wait: float) -> None:
+        session.wait(wait)
+        _debug_open(session, "load_state")
+        session.wait(0.25)
+        session.key("menu", "a")
+        session.expect("debug: state loaded", 30)
+        session.expect("options: closed", 5)
+
+    for number in range(STATE_LOADS):
+        load(STATE_WAITS[number % len(STATE_WAITS)])
+        session.key("stick", "up", 0.4)
+    session.wait(2)
+    session.shot("loaded")
+    session.key("play", "item_screen")
+    session.wait(2)
+    session.shot("menu")
+    session.key("name", "start")
+    session.wait(3)
+    session.shot("saved")
+    session.key("menu", "b")
+    session.wait(2)
+    load(0.6)
+    session.wait(3)
+    session.shot("end")
+
+
+# The places a game's stored pipelines are gathered in, (area, place) as the Debug menu lists them.
+PIPELINE_WARPS = {"oot3d": (("Towns", "Kakariko Village"), ("Overworld", "Lake Hylia")),
+                  "mm3d": (("Overworld", "Termina Field"), ("Towns", "West Clock Town"))}
+PIPELINES_STORED_SECONDS = 60
+
+
+def _pipelines_stored(session: Session, game: str, file_1: Callable[[Session], None]) -> None:
+    """File 1 and two warps: the driver's compiled pipelines reach the disk while the game runs, since a phone ends
+    an app without closing it (0139). waits.txt is every wait of a draw for its pipeline the core logged."""
+    file_1(session)
+    for area, place in PIPELINE_WARPS[game]:
+        _debug_open(session, "warp")
+        session.wait(0.4)
+        _debug_warp(session, area, place, False)
+        session.expect(f"debug: warp to {place}", 5)
+        session.expect("options: closed", 5)
+        session.wait(12)
+        session.key("stick", "up", 2.0)
+    core = session.out / "user" / "Azahar"
+    title = GameSet.named(config.REPO, game).title_id.upper()
+    end = time.monotonic() + PIPELINES_STORED_SECONDS
+    while not (stored := [path for path in (core / "shaders" / "vulkan" / "pipeline").glob(f"{title}-*.bin")
+                          if path.stat().st_size > 1024]):
+        if time.monotonic() > end:
+            raise AssertionError("the driver's pipeline cache was not stored while the game ran")
+        session.wait(1)
+    log = (core / "log" / "z3d_core.log").read_text(errors="replace").splitlines()
+    waits = [line for line in log if "waited" in line and "pipeline" in line]
+    (session.out / "waits.txt").write_text("\n".join([f"{stored[0].stat().st_size} bytes stored", *waits]) + "\n")
 
 
 # The Market's shooting gallery as a child: its door, a place at the owner's counter, the shots of a round
@@ -2995,7 +3236,7 @@ def _touch(session: Session, pad: Gamepad) -> None:
         fingers.tap_top(*TOUCH_FILE_1)
         session.wait(3)
         page = _picture_change(files, session.shot(f"page-{shot}"))
-        fingers.tap_top(*place)
+        fingers.tap_corner(*place)
         session.wait(3)
         back = _picture_change(files, session.shot(f"back-{shot}"))
         # The sky moves behind both.
@@ -3268,9 +3509,13 @@ def _touch_name_mm3d(session: Session, pad: Gamepad) -> None:
     raise RuntimeError("the new file did not reach play")
 
 
+# Play in the hint line, a share of the window, when touch leaves it Play and Options.
+PICKER_PLAY = (0.44, 0.92)
+
+
 def _touch_picker(session: Session, pad: Gamepad) -> None:
-    """The title picker by touch: a tap on the other game moves to it, a tap on the game that is
-    selected plays it, and its options open from its own hint."""
+    """The title picker by touch: a tap on the other game moves to it, another on it does no
+    more, and Play in the hint line plays it."""
     fingers = Fingers(session)
     session.expect("picker: on Ocarina")
     session.wait(PICKER_LOADED)
@@ -3279,6 +3524,8 @@ def _touch_picker(session: Session, pad: Gamepad) -> None:
     session.wait(1.5)
     session.shot("mm3d-selected")
     fingers.tap(0.7, 0.5)
+    session.quiet("picker: picked", 2)
+    fingers.tap(*PICKER_PLAY)
     session.expect("picker: picked Majora", 5)
     session.expect("booting", 20)
     session.wait(5)
@@ -3338,6 +3585,8 @@ DIRECT = {"touch-ocarina": lambda session, pad: _touch_ocarina(session, pad, "oo
           "aim-smooth": lambda session, pad: _aim_smooth(session, _oot3d_file_1),
           "aim-turns": lambda session, pad: _aim_turns_fast(session, _oot3d_file_1),
           "aim-turns-mm3d": lambda session, pad: _aim_turns_fast(session, _mm3d_file_1),
+          "aim-gyro": lambda session, pad: _aim_gyro(session, pad, _oot3d_file_1),
+          "aim-gyro-mm3d": lambda session, pad: _aim_gyro(session, pad, _mm3d_file_1),
           "aim-stick": lambda session, pad: _aim_stick(session, pad, "oot3d", _oot3d_file_1),
           "aim-stick-mm3d": lambda session, pad: _aim_stick(session, pad, "mm3d", _mm3d_file_1),
           "report": _report,
@@ -3352,6 +3601,11 @@ DIRECT = {"touch-ocarina": lambda session, pad: _touch_ocarina(session, pad, "oo
           "interp-turn-mm3d": lambda session, pad: _interp_turn(session, _mm3d_file_1),
           "debug": lambda session, pad: _debug(session, pad, "oot3d", _oot3d_file_1),
           "debug-mm3d": lambda session, pad: _debug(session, pad, "mm3d", _mm3d_file_1),
+          "state-loads": lambda session, pad: _state_loads(session, _oot3d_file_1),
+          "state-loads-mm3d": lambda session, pad: _state_loads(session, _mm3d_file_1),
+          "state-loads-wayland": lambda session, pad: _state_loads(session, _oot3d_file_1),
+          "pipelines-stored": lambda session, pad: _pipelines_stored(session, "oot3d", _oot3d_file_1),
+          "pipelines-stored-mm3d": lambda session, pad: _pipelines_stored(session, "mm3d", _mm3d_file_1),
           "interp-scenes": lambda session, pad: _interp_scenes(session, pad, _oot3d_file_1, "oot3d-kokiri.json"),
           "interp-scenes-mm3d": lambda session, pad: _interp_scenes(session, pad, _mm3d_file_1,
                                                                     "mm3d-clock-town.json")}
@@ -3365,20 +3619,21 @@ DIRECT_GAME = {"touch-ocarina": "oot3d", "touch-ocarina-mm3d": "mm3d", "touch-ta
                "camera-fast": "oot3d", "camera-mq": "oot3d", "fire": "oot3d", "fire-mm3d": "mm3d", "bubble-mm3d": "mm3d", "fins-mm3d": "mm3d",
                "interp": "oot3d", "interp-off": "oot3d", "interp-mm3d": "mm3d", "interp-textures": "oot3d",
                "interp-textures-mm3d": "mm3d", "interp-turn": "oot3d", "interp-turn-mm3d": "mm3d", "aim-smooth": "oot3d", "aim-turns": "oot3d",
-               "aim-turns-mm3d": "mm3d", "aim-stick": "oot3d", "aim-stick-mm3d": "mm3d", "report": "oot3d", "settings": "oot3d", "file-fade": "oot3d", "gallery": "oot3d", "pause-wide": "oot3d", "files-mm3d": "mm3d",
-               "menus-keys": "oot3d", "menus-mm3d": "mm3d", "menus-old-mm3d": "mm3d", "interp-scenes": "oot3d", "interp-scenes-mm3d": "mm3d", "debug": "oot3d", "debug-mm3d": "mm3d"}
+               "aim-turns-mm3d": "mm3d", "aim-gyro": "oot3d", "aim-gyro-mm3d": "mm3d", "aim-stick": "oot3d", "aim-stick-mm3d": "mm3d", "report": "oot3d", "settings": "oot3d", "file-fade": "oot3d", "gallery": "oot3d", "pause-wide": "oot3d", "files-mm3d": "mm3d",
+               "menus-keys": "oot3d", "menus-mm3d": "mm3d", "menus-old-mm3d": "mm3d", "interp-scenes": "oot3d", "interp-scenes-mm3d": "mm3d", "debug": "oot3d", "debug-mm3d": "mm3d", "state-loads": "oot3d", "state-loads-wayland": "oot3d", "state-loads-mm3d": "mm3d",
+               "pipelines-stored": "oot3d", "pipelines-stored-mm3d": "mm3d"}
 # The direct scenarios that record every present into presents/ (app --record).
 # Scenarios that judge states by log lines and shots alone, not by how far the game ran in a time:
 # the app runs them as fast as it can.
-UNPACED = ("achievements", "achievements-mm3d", "report", "settings", "options", "options-oot3d", "options-kept", "menu-pad", "picker", "setup", "setup-archive", "setup-modless",
-           "setup-different-mod", "setup-missing-mod", "setup-wrong-dump", "first-run", "hotswap",
+UNPACED = ("achievements", "achievements-mm3d", "report", "settings", "options", "options-oot3d", "options-kept", "language", "menu-pad", "picker", "setup", "setup-archive", "setup-plain",
+           "setup-wrong-dump", "first-run", "hotswap",
            "oot3d", "mm3d", "pause-wide", "menus-keys", "menus-mm3d", "menus-old-mm3d",
            "notebook-mm3d")
 RECORDED = ("interp-textures", "interp-textures-mm3d", "interp-turn", "interp-turn-mm3d", "aim-smooth", "aim-turns",
-            "aim-turns-mm3d", "aim-stick", "aim-stick-mm3d", "interp-scenes",
+            "aim-turns-mm3d", "aim-gyro", "aim-gyro-mm3d", "aim-stick", "aim-stick-mm3d", "interp-scenes",
             "interp-scenes-mm3d")
 # The scenarios whose window is on Wayland.
-WAYLAND = ("display-gone-wayland",)
+WAYLAND = ("display-gone-wayland", "state-loads-wayland")
 # The window of a scenario that is not WIDTH by HEIGHT.
 SIZES = {"touch-phone": PHONE, "touch-phone-mm3d": PHONE, "slots-small": SMALL, "slots-mm3d-small": SMALL}
 # The options a direct scenario runs with, over the player's (`--option`): the games' own pause screens.
@@ -3422,6 +3677,7 @@ PREPARE = {"gallery": _gallery_file, "touch-skip": _oot3d_slots_file, "touch-ski
            "aim-smooth": lambda cfg, user, out: _oot3d_slots_file(cfg, user, out, aimed_on_y=True),
            "aim-turns": lambda cfg, user, out: _oot3d_slots_file(cfg, user, out, aimed_on_y=True),
            "aim-turns-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, aimed_on_y=True),
+           "aim-gyro": _oot3d_slots_file, "aim-gyro-mm3d": _mm3d_slots_file,
            "aim-stick": lambda cfg, user, out: _oot3d_slots_file(cfg, user, out, aimed_on_y=True),
            "aim-stick-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, aimed_on_y=True),
            "interp-scenes-mm3d": _mm3d_slots_file,
@@ -3429,16 +3685,17 @@ PREPARE = {"gallery": _gallery_file, "touch-skip": _oot3d_slots_file, "touch-ski
                                             _store_options(cfg, user, "oot3d", {"autosave": 1})),
            "debug-mm3d": lambda cfg, user, out: (_mm3d_slots_file(cfg, user, out),
                                                  _store_options(cfg, user, "mm3d", {"autosave": 1})),
+           "state-loads": _oot3d_slots_file, "state-loads-wayland": _oot3d_slots_file, "state-loads-mm3d": _mm3d_slots_file,
+           "pipelines-stored": _oot3d_slots_file, "pipelines-stored-mm3d": _mm3d_slots_file,
            "options-kept": _options_kept_files,
            "setup": _without_set,
-           "setup-wrong-dump": _without_set, "setup-missing-mod": _without_set, "setup-different-mod": _without_set,
-           "setup-archive": _without_set, "setup-modless": _without_modless_set}
+           "setup-wrong-dump": _without_set, "setup-archive": _without_set,
+           "setup-plain": _without_set}
 # Scenarios on the picker as `z3dmods play` starts it, on the test's own user folder.
-PICKER = {"options-kept": _options_kept, "touch-picker": _touch_picker, "achievements": _achievements, "menu-pad": _menu_pad, "stage": _stage, "held-pad": _held_pad, "setup": _setup, "setup-wrong-dump": _setup_refused, "setup-missing-mod": _setup_download,
-          "setup-different-mod": _setup_download, "setup-archive": _setup_archive, "setup-modless": _setup_modless}
+PICKER = {"options-kept": _options_kept, "ended": _ended, "touch-picker": _touch_picker, "language": _language, "achievements": _achievements, "menu-pad": _menu_pad, "stage": _stage, "held-pad": _held_pad, "setup": _setup, "setup-wrong-dump": _setup_refused, "setup-archive": _setup_archive,
+          "setup-plain": _setup_plain}
 # The player's files a picker scenario runs on, when they are not the config's.
-FILES = {"setup-wrong-dump": _wrong_dump, "setup-missing-mod": _missing_mod, "setup-different-mod": _different_mod,
-         "setup-archive": _archived_mod, "setup-modless": _missing_mod}
+FILES = {"setup-wrong-dump": _wrong_dump, "setup-archive": _archived_pack, "setup-plain": _no_mods}
 # Scenarios on the package `z3dmods package` built, started with nothing known: by the folder's
 # launcher, and as the AppImage.
 PACKAGE = {"first-run": _first_run, "first-run-appimage": _first_run, "appimage-older-desktop": _older_desktop}

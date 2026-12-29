@@ -357,6 +357,9 @@ maintainer's:
   downloads included; harness runs `nopack`/`nopack3` on that OoT3D set show the HUD's and the
   pause map's pad prompts drawn on the game's own art.
 
+- 2026-12-29: no set has a base mod any more, so nothing is downloaded, and the mod tests above are gone; `setup-archive`
+  has a texture pack's archive and `setup-plain` an empty mods folder.
+
 ## Not built
 Hotswap of `romfs/` files and of a pack changed on disk needs the core to drop what it listed at
 load.

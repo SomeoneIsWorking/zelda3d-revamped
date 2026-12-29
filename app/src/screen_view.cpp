@@ -44,7 +44,8 @@ ScreenView::ScreenView(GameWindow &window, Emulator &emulator, const GameOptions
   if (!link || !link->has("view")) {
     return;
   }
-  const Fields fields{link->at("view"), link->at("view_safe"), link->at("view_drawn")};
+  const Fields fields{link->at("view"), link->at("view_safe"), link->at("view_drawn"),
+                      link->at("stylus")};
   ask(fields);
   // A game that has drawn already, behind the options, goes on as it was.
   window_.showView(drawn(fields));
@@ -89,6 +90,8 @@ ViewSize ScreenView::drawn(const Fields &fields) const {
 
 void ScreenView::update(const Fields &fields) {
   ask(fields);
+  const SDL_FPoint &pressed = window_.pressedAt();
+  writeFloats(emulator_, fields.stylus, std::array{pressed.x, pressed.y});
   if (const ViewSize view = drawn(fields); view != window_.view()) {
     lucent::info("z3d", "the picture is {:.1f}x{:.1f}", view.width, view.height);
     window_.showView(view);

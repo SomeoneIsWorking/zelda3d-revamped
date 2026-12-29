@@ -35,7 +35,7 @@ constexpr const char *kTitle = "Zelda3D: Revamped";
 constexpr const char *kMessage = "Where are your games?";
 constexpr const char *kLabel = "One folder with your game dumps (.3ds or .cci)";
 constexpr const char *kHint =
-    "Folders in it are looked through too. Texture packs and mods there are found as well, "
+    "Folders in it are looked through too. A texture pack there is found as well, "
     "unpacked or as a .zip, .7z or .tar.";
 constexpr const char *kPlays =
     "Plays these, from your own dumps (CRC32 of the whole decrypted file):";

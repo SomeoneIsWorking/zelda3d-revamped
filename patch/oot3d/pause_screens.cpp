@@ -1,10 +1,10 @@
 // The pause screens our way (pause_quads.hpp). Each screen's builder is overridden: the game's
 // own runs (hooks.s, the builder's first instruction and a branch back into it), then its quads
-// are placed ours: BACK cornered, the tabs' bar off the screen, the tabs along the bottom moved
-// right of BACK, and on the item screen the panel and the button column off the screen for ours.
-// Touch_InRect is ours too, so that while one of them is open BACK and the tabs answer where we
-// draw them; the rest of it is the game's: the stylus's point inside the rect, edges in, once its
-// flag for the phase is up.
+// are placed ours: BACK in the view's corner, the tabs' bar off the screen, the tabs along the
+// bottom moved right of BACK, and on the item screen the panel and the button column off the screen
+// for ours. Touch_InRect is ours too, so that while one of them is open BACK and the tabs answer
+// where we draw them; the rest of it is the game's: the stylus's point inside the rect, edges in,
+// once its flag for the phase is up.
 #include "pause_screens.hpp"
 
 #include "../common/guest.hpp"
@@ -68,6 +68,7 @@ constinit PauseQuads itemQuads;
 constinit PauseQuads gearQuads;
 constinit PauseQuads mapQuads;
 constinit PauseQuads otherMapQuads;
+constinit CorneredBack saveBack;
 // Whether the built map's quads are placed, and whether its tabs and BACK went off the screen.
 constinit bool mapPlaced = false;
 constinit bool mapHidden = false;
@@ -78,25 +79,22 @@ bool pauseScreenOpen() {
          guest::read<int32_t>(kMapMenuState) != kMenuScreenClosed;
 }
 
-// Where an open pause screen draws what `asked` hit-tests, or `asked` itself. Both map layouts
-// and every screen's BACK are at the same places.
-Rect drawnRect(const Rect &asked) {
+// Whether an open pause screen draws what `asked` hit-tests in a place of ours, and then where, in
+// `drawn`. Both map layouts and every screen's BACK are at the same places.
+bool drawnElsewhere(const Rect &asked, Box &drawn) {
   if (!pauseScreenOpen()) {
-    return asked;
+    return false;
   }
-  Box drawn{};
   if (asked.x == kPauseBackTouchX && asked.width == kPauseBackTouchWidth &&
       asked.height == kPauseBackTouchHeight) {
     drawn = itemQuads.back();
-  } else if (!itemQuads.tab(asked, drawn) && !gearQuads.tab(asked, drawn) &&
-             !mapQuads.tab(asked, drawn)) {
-    return asked;
+    return true;
   }
-  // The part on the touch screen; the app touches its edge for a press beside it.
-  const float left = drawn.x > 0.0F ? drawn.x : 0.0F;
-  const float right = drawn.x + drawn.width > 0.0F ? drawn.x + drawn.width : 0.0F;
-  return {static_cast<int32_t>(left), static_cast<int32_t>(drawn.y),
-          static_cast<int32_t>(right - left), static_cast<int32_t>(drawn.height)};
+  return itemQuads.tab(asked, drawn) || gearQuads.tab(asked, drawn) || mapQuads.tab(asked, drawn);
+}
+
+bool on(const Box &box, const PagePoint &at) {
+  return at.x >= box.x && at.x <= box.x + box.width && at.y >= box.y && at.y <= box.y + box.height;
 }
 
 float tableValue(uintptr_t table, uint32_t quad, uint32_t axis) {
@@ -135,6 +133,7 @@ void drawItemMenu() {
   if (guest::read<int32_t>(kItemMenuState) == kMenuScreenClosed || drawItemsTab()) {
     return;
   }
+  itemQuads.follow(guest::read<uintptr_t>(kItemMenu + kItemMenuQuads));
   drawInventoryScreen();
   drawModel(itemMenuField<uintptr_t>(kItemMenuDrawn));
   if (itemMenuField<int32_t>(kItemMenuCloseTimer) != 0) {
@@ -185,8 +184,8 @@ void initItemMenu() {
   trimMapTabCell(batch);
   itemQuads.build(batch, {tables, kItemMenuQuadTabs, kItemMenuQuadTabFrames, kItemMenuQuadTabBar,
                           kItemMenuQuadBack, kItemMenuQuadBackLit, kBackLitQuads});
-  shiftQuads(batch, tables, {kItemMenuQuadPanel, kPanelQuads}, kOffScreen);
-  shiftQuads(batch, tables, {kItemMenuQuadColumn, kColumnQuads}, kOffScreen);
+  shiftQuads(batch, tables, {kItemMenuQuadPanel, kPanelQuads}, {kOffScreen, 0.0F});
+  shiftQuads(batch, tables, {kItemMenuQuadColumn, kColumnQuads}, {kOffScreen, 0.0F});
   buildInventoryScreen();
   buildSlotColumn();
   buildPauseMenu();
@@ -204,10 +203,20 @@ void initGearMenu() {
                    kBackLitQuads});
 }
 
+void followGearQuads() {
+  gearQuads.follow(guest::read<uintptr_t>(kGearMenu + kGearMenuQuads));
+}
+
+void followSaveBack() {
+  saveBack.follow(guest::read<uintptr_t>(kSaveMenu + kSaveMenuQuads));
+}
+
 void placeMapMenu() {
   // The single-screen menus' Map tab has the header's tabs and B for the map's own.
   const bool hidden = singleScreenMenus();
   if (mapPlaced && hidden == mapHidden) {
+    mapQuads.follow(guest::read<uintptr_t>(kMapMenu + kMapMenuQuads));
+    otherMapQuads.follow(guest::read<uintptr_t>(kMapMenu + kMapMenuOtherQuads));
     return;
   }
   mapPlaced = true;
@@ -262,8 +271,8 @@ void initSaveMenu() {
   saveMenuGame();
   const auto batch = guest::read<uintptr_t>(kSaveMenu + kSaveMenuQuads);
   const QuadTables tables{kSaveMenuQuadPositions, kSaveMenuQuadSizes};
-  shiftQuads(batch, tables, {kSaveMenuQuadBack, kBackQuads}, kCorneredBack);
-  shiftQuads(batch, tables, {kSaveMenuQuadBackLit, kBackLitQuads}, kCorneredBack);
+  saveBack.build(batch, tables,
+                 {{kSaveMenuQuadBack, kBackQuads}, {kSaveMenuQuadBackLit, kBackLitQuads}});
 }
 
 // NOLINTNEXTLINE(bugprone-easily-swappable-parameters): Touch_InRect's own arguments.
@@ -283,11 +292,14 @@ int touchInRect(int x, int y, int width, int height, int phase) {
       guest::read<uint16_t>(kTouch + kPhaseFlags[phase]) == 0) {
     return 0;
   }
-  const Rect rect = drawnRect({x, y, width, height});
-  const auto left = static_cast<uint32_t>(rect.x);
-  const auto top = static_cast<uint32_t>(rect.y);
-  auto [touchX, touchY] = ocarinaPagePoint(
-      {guest::read<uint16_t>(kTouch + kTouchX), guest::read<uint16_t>(kTouch + kTouchY)});
+  const StylusPoint stylus{guest::read<uint16_t>(kTouch + kTouchX),
+                           guest::read<uint16_t>(kTouch + kTouchY)};
+  if (Box drawn{}; drawnElsewhere({x, y, width, height}, drawn)) {
+    return static_cast<int>(on(drawn, pressedAt(stylus)));
+  }
+  const auto left = static_cast<uint32_t>(x);
+  const auto top = static_cast<uint32_t>(y);
+  auto [touchX, touchY] = ocarinaPagePoint(stylus);
   // The Map tab scales the map: a touch on it is where it would be at the game's size.
   if (ScreenScale placing; mapTabScale(placing)) {
     const float atX = placing.undoX(static_cast<float>(touchX));
@@ -295,8 +307,8 @@ int touchInRect(int x, int y, int width, int height, int phase) {
     touchX = atX > 0.0F ? static_cast<uint32_t>(atX) : 0;
     touchY = atY > 0.0F ? static_cast<uint32_t>(atY) : 0;
   }
-  return static_cast<int>(touchX >= left && left + static_cast<uint32_t>(rect.width) >= touchX &&
-                          touchY >= top && top + static_cast<uint32_t>(rect.height) >= touchY);
+  return static_cast<int>(touchX >= left && left + static_cast<uint32_t>(width) >= touchX &&
+                          touchY >= top && top + static_cast<uint32_t>(height) >= touchY);
 }
 
 } // namespace z3dmods::oot3d

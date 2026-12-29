@@ -4,9 +4,12 @@ the decomp's names and the glyphs drawn, so the app needs no compiler, decomp or
 
 from __future__ import annotations
 
+import contextlib
+import fcntl
 import json
 import shutil
 import tomllib
+from collections.abc import Iterator
 from pathlib import Path
 
 from z3dmods import (
@@ -82,6 +85,17 @@ def current(cfg: Config) -> Path:
     made = folder(cfg)
     whole = all((made / config.PREBUILT / name / options.MANIFEST).exists() for name in games.TITLES)
     return made if whole else write(cfg, made)
+
+
+@contextlib.contextmanager
+def held(cfg: Config) -> Iterator[None]:
+    """The checkout's kit for this process alone: an install that starts meanwhile waits, as it would write the kit
+    anew under this one."""
+    lock = folder(cfg).with_suffix(".lock")
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    with lock.open("w") as file:
+        fcntl.flock(file, fcntl.LOCK_EX)
+        yield
 
 
 def write(cfg: Config, out: Path, keys: str | None = None) -> Path:

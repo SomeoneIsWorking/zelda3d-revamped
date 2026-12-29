@@ -136,7 +136,7 @@ void placeScreens(const ViewPlace &place, const ScreenMode &mode) {
   values.custom_bottom_pieces.clear();
 }
 
-std::optional<TouchPoint> screenTouch(const ViewPlace &place, const ScreenMode &mode,
+std::optional<SDL_FPoint> screenTouch(const ViewPlace &place, const ScreenMode &mode,
                                       SDL_FPoint point) {
   if (!mode.touch) {
     return std::nullopt;
@@ -149,15 +149,16 @@ std::optional<TouchPoint> screenTouch(const ViewPlace &place, const ScreenMode &
   if (ux < view.x || ux >= view.x + view.w || uy < to.y + view.y || uy >= to.y + to.h - view.y) {
     return std::nullopt;
   }
-  const float tx = (ux - to.x) * static_cast<float>(Core::kScreenBottomWidth) / to.w;
-  const float ty = (uy - to.y) * static_cast<float>(Core::kScreenBottomHeight) / to.h;
-  // What a patch moves past the touch screen's edge (BACK, in the view's corner) is still pressed
-  // at that edge, and the games' own boxes begin some pixels inside it: 4 for BACK.
+  return SDL_FPoint{(ux - to.x) * static_cast<float>(Core::kScreenBottomWidth) / to.w,
+                    (uy - to.y) * static_cast<float>(Core::kScreenBottomHeight) / to.h};
+}
+
+TouchPoint nearestTouch(SDL_FPoint place) {
   constexpr float kInset = 6.0F;
   constexpr float kRight = static_cast<float>(Core::kScreenBottomWidth) - 1.0F - kInset;
   constexpr float kFoot = static_cast<float>(Core::kScreenBottomHeight) - 1.0F - kInset;
-  return TouchPoint{static_cast<uint16_t>(std::clamp(tx, kInset, kRight)),
-                    static_cast<uint16_t>(std::clamp(ty, kInset, kFoot))};
+  return {static_cast<uint16_t>(std::clamp(place.x, kInset, kRight)),
+          static_cast<uint16_t>(std::clamp(place.y, kInset, kFoot))};
 }
 
 GameScreens::GameScreens(GameWindow &window, Emulator &emulator,

@@ -23,17 +23,28 @@ Box PauseQuads::tableQuad(const PauseLayout &layout, uint32_t quad) {
 
 void PauseQuads::build(uintptr_t batch, const PauseLayout &layout, bool hidden) {
   layout_ = layout;
-  const float back = hidden ? kOffScreen : kCorneredBack;
-  const float tabs = hidden ? kOffScreen : kTabsShift;
+  hidden_ = hidden;
+  corner_ = backShift();
+  constexpr Shift kOff{kOffScreen, 0.0F};
+  const Shift back = hidden ? kOff : corner_;
+  // Their open sides stay on the picture's foot.
+  const Shift tabs = hidden ? kOff : Shift{kTabsShift, corner_.y};
   shiftQuads(batch, layout.tables, {layout.back, kBackQuads}, back);
   shiftQuads(batch, layout.tables, {layout.backLit, layout.backLitQuads}, back);
-  shiftQuads(batch, layout.tables, {layout.bar, kBarQuads}, kOffScreen);
+  shiftQuads(batch, layout.tables, {layout.bar, kBarQuads}, kOff);
   shiftQuads(batch, layout.tables, {layout.faces, kTabs}, tabs);
   shiftQuads(batch, layout.tables, {layout.frames, kTabs * kTabFrames}, tabs);
   for (uint32_t index = 0; index < kTabs; ++index) {
     Box face = tableQuad(layout, layout.faces + index);
-    face.x += tabs;
+    face.x += tabs.x;
+    face.y += tabs.y;
     tabs_[index] = face;
+  }
+}
+
+void PauseQuads::follow(uintptr_t batch) {
+  if (!hidden_ && !(corner_ == backShift())) {
+    build(batch, layout_);
   }
 }
 
@@ -54,7 +65,7 @@ bool PauseQuads::tab(const Rect &asked, Box &drawn) const {
 Box PauseQuads::back() const {
   const Box back = tableQuad(layout_, layout_.back);
   const Box end = tableQuad(layout_, layout_.back + 1);
-  return {back.x + kCorneredBack, back.y, end.x + end.width - back.x, back.height};
+  return {back.x + corner_.x, back.y + corner_.y, end.x + end.width - back.x, back.height};
 }
 
 } // namespace z3dmods::oot3d

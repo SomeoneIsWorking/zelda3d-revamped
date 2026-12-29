@@ -25,7 +25,7 @@
       "put": "{25:4},\\1{25:2},\\2{25:18}\\3{25:1B}"
     },
     {
-      "why": "View opens the Map Screen (Project Restoration's ZR and Select); the map zooms by mouse, at the right of the split layout.",
+      "why": "View opens the Map Screen; the map zooms by mouse, at the right of the split layout.",
       "only": [
         "003E"
       ],
@@ -33,7 +33,7 @@
       "put": "Appuyez sur {25:9} pour afficher\nl'"
     },
     {
-      "why": "View opens the Map Screen (Project Restoration's ZR and Select); the map zooms by mouse, at the right of the split layout.",
+      "why": "View opens the Map Screen; the map zooms by mouse, at the right of the split layout.",
       "only": [
         "003E"
       ],
@@ -177,7 +177,7 @@
       "put": "{3A:1}non grisés{3A:B}\nseront"
     },
     {
-      "why": "View opens the Map Screen (Project Restoration's ZR and Select); the map zooms by mouse, at the right of the split layout.",
+      "why": "View opens the Map Screen; the map zooms by mouse, at the right of the split layout.",
       "only": [
         "1D18"
       ],
@@ -185,7 +185,7 @@
       "put": "Tu peux {3A:1}cliquer{3A:B} sur la carte à droite\npour alterner"
     },
     {
-      "why": "View opens the Map Screen (Project Restoration's ZR and Select); the map zooms by mouse, at the right of the split layout.",
+      "why": "View opens the Map Screen; the map zooms by mouse, at the right of the split layout.",
       "only": [
         "1D18"
       ],

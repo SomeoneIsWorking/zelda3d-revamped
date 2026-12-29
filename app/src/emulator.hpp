@@ -62,7 +62,9 @@ struct Pacing {
 class Emulator {
 public:
   // The core's log (core_log.hpp) outlives every Emulator.
-  Emulator(const std::filesystem::path &rom, GameWindow &window);
+  // `language`: the console's system language as the game reads it; the user folder's own without.
+  Emulator(const std::filesystem::path &rom, GameWindow &window,
+           std::optional<uint8_t> language = std::nullopt);
   ~Emulator();
   Emulator(const Emulator &) = delete;
   Emulator &operator=(const Emulator &) = delete;

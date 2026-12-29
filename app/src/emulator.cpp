@@ -129,7 +129,8 @@ private:
   std::vector<WriteHit> hits_;
 };
 
-Emulator::Emulator(const std::filesystem::path &rom, GameWindow &window)
+Emulator::Emulator(const std::filesystem::path &rom, GameWindow &window,
+                   std::optional<uint8_t> language)
     : owned_(std::make_unique<Core::System>()), system_(*owned_), window_(window),
       presence_(window.presence().watch([this](SurfaceChange change) {
         if (change != SurfaceChange::RendererRemade) {
@@ -145,6 +146,11 @@ Emulator::Emulator(const std::filesystem::path &rom, GameWindow &window)
     const std::string details = system_.GetStatusDetails();
     throw std::runtime_error("cannot load " + rom.string() + " (status " +
                              std::to_string(static_cast<int>(status)) + ") " + details);
+  }
+  if (language) {
+    // Before the game's first instruction; not written to the NAND.
+    Service::CFG::GetModule(system_)->SetSystemLanguage(
+        static_cast<Service::CFG::SystemLanguage>(*language));
   }
   system_.RegisterCoreLoopThreadId();
   watches_ = std::make_unique<WriteWatches>(system_);

@@ -26,9 +26,11 @@ struct Option {
   // What the value picks from; a switch has "Off" and "On".
   std::vector<std::string> choices;
   uint8_t value = 0;
-  // An app option on the pad (mouse_scale); empty for the others.
+  // An app option on the pad (mouse_scale, gyro_aim, gyro_scale, gyro_invert); empty for the
+  // others.
   std::string pad;
-  // What each choice is, for an option that picks a scale (mouse_scale); empty for a switch.
+  // What each choice is, for an option that picks a scale (mouse_scale, gyro_scale); empty for a
+  // switch.
   std::vector<double> scales;
   // Folders of replacement game files: choice n + 1 layers in the nth, choice 0 none; empty for
   // the others.

@@ -1,10 +1,12 @@
-// The minimap's place on the top screen: the bottom right corner, where the game's own A button
+// The minimap's place on the picture: the bottom right corner, where the game's own A button
 // was; the game has it at the left, under the rupees.
 #pragma once
 
+#include "../common/view.hpp"
+
 namespace z3dmods::oot3d {
 
-// How far across the map on show, and the markers on it, are moved from the game's place.
-float minimapShift();
+// How far the map on show, and the markers on it, are moved from the game's place.
+Shift minimapShift();
 
 } // namespace z3dmods::oot3d

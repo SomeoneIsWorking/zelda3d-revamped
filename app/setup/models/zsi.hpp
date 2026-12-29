@@ -27,7 +27,9 @@ inline constexpr size_t kRoomGrowth = 0x100000;
 // The same of a path that is a room's; throws when it is not.
 [[nodiscard]] std::string sceneOfRoom(std::string_view path);
 
-// A mesh entry added to a room, culled on its own: the game draws its model moved to its centre.
+// A radius around 0 that holds a whole room.
+inline constexpr double kEverywhere = 10000.0;
+// A mesh entry added to a room: the game draws its model moved to its centre.
 struct Entry {
   Vec3 centre{};
   double radius = 0.0;

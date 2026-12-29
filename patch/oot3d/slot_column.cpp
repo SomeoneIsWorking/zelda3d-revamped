@@ -1,15 +1,15 @@
 // The item slots' column, drawn by the game where a screen assigns them: the item screen and the
 // ocarina's song list. Its layouts are of the game's own kind, built after the item screen's: the
-// item screen's column of stone at the top screen's right edge and, for each slot, the play HUD's
-// ring (or the D-pad's arm) with the slot's item, its count and its label, at hud.toml's place for
-// the slot on the device in use (slot_places.hpp). The ring and the labels are of our own prompt
-// sheet (prompts.hpp). On the item screen the column replaces
-// the game's own and its four buttons, whose quads go off the screen (pause_screens.cpp) with the
-// items on them, their counts and their letters; the cursor stays on the grid (item_grid.cpp).
-// Decomp docs/pause.md.
+// item screen's column of stone at the view's right edge, as tall as the view, and, for each slot,
+// the play HUD's ring (or the D-pad's arm) with the slot's item, its count and its label, at
+// hud.toml's place for the slot on the device in use (slot_places.hpp). The ring and the labels are
+// of our own prompt sheet (prompts.hpp). On the item screen the column replaces the game's own and
+// its four buttons, whose quads go off the screen (pause_screens.cpp) with the items on them, their
+// counts and their letters; the cursor stays on the grid (item_grid.cpp). Decomp docs/pause.md.
 #include "slot_column.hpp"
 
 #include "../common/guest.hpp"
+#include "../common/view.hpp"
 #include "game.hpp"
 #include "inventory_screen.hpp"
 #include "item_menu_nodes.hpp"
@@ -40,6 +40,15 @@ inline constexpr int32_t kButtonNodes[] = {kItemMenuNodeI, kItemMenuNodeX, kItem
 // pack's copy carries a neighbouring sprite's edge in the cell's first texels, which drew as a
 // light line down the column.
 inline constexpr float kColumnInset = 0.5F;
+// And this far inside its top and foot, whose neighbours' edges drew as a line where its copies
+// join.
+inline constexpr float kColumnJoinInset = 2.0F;
+// The column goes on above and below the canvas as copies of itself, every other one mirrored, so
+// that they join, and to the right, under what a cutout covers, as its stone mirrored.
+inline constexpr int32_t kColumnCopies = 2;
+inline constexpr uint32_t kColumnRows = 2 * kColumnCopies + 1;
+inline constexpr uint32_t kColumnPieces = 2 * kColumnRows;
+inline constexpr float kStoneWidth = 48.0F;
 // A slot's icon in its ring, as the play HUD draws it: this percent of the ring, centred.
 inline constexpr int32_t kIconPercent = 68;
 // A slot's label, as wide as this percent of its ring, hangs a quarter of its side off the
@@ -76,7 +85,7 @@ class SlotColumn {
 public:
   // After ItemMenu_Init has built the item screen's layouts.
   void build() {
-    column_.create(1);
+    column_.create(kColumnPieces);
     rings_.create(kPlates + kSlotCount);
     items_.create(kSlotCount, MenuLayout::Counts::With);
     labels_.create(kLabelQuads);
@@ -88,11 +97,18 @@ public:
                   screenSize[0], screenSize[1]);
     const auto *cells = reinterpret_cast<const float *>(kItemMenuQuadUvs);
     const auto *sizes = reinterpret_cast<const float *>(kItemMenuQuadUvSizes);
-    column_.cell(
-        0, {cells[2 * kItemMenuQuadColumn] + kColumnInset, cells[2 * kItemMenuQuadColumn + 1]},
-        {sizes[2 * kItemMenuQuadColumn] - kColumnInset, sizes[2 * kItemMenuQuadColumn + 1]});
-    columnWidth_ = static_cast<int32_t>(sizes[2 * kItemMenuQuadColumn]);
-    columnHeight_ = static_cast<int32_t>(sizes[2 * kItemMenuQuadColumn + 1]);
+    const float cellLeft = cells[2 * kItemMenuQuadColumn];
+    const float cellTop = cells[2 * kItemMenuQuadColumn + 1];
+    columnWidth_ = sizes[2 * kItemMenuQuadColumn];
+    columnHeight_ = sizes[2 * kItemMenuQuadColumn + 1];
+    for (uint32_t row = 0; row < kColumnRows; ++row) {
+      const bool mirrored = row % 2 != kColumnCopies % 2;
+      const float inside = columnHeight_ - 2.0F * kColumnJoinInset;
+      const float top = cellTop + kColumnJoinInset + (mirrored ? inside : 0.0F);
+      const float height = mirrored ? -inside : inside;
+      column_.cell(row, {cellLeft + kColumnInset, top}, {columnWidth_ - kColumnInset, height});
+      column_.cell(kColumnRows + row, {cellLeft + columnWidth_, top}, {-kStoneWidth, height});
+    }
     void *prompts = promptSheet();
     usePromptSheet(rings_, prompts);
     usePromptSheet(labels_, prompts);
@@ -107,13 +123,13 @@ public:
   }
 
   // Each frame of a screen it is on: every slot at its place with what it holds, at `alpha`;
-  // `left` is the top screen's left edge in that screen's pixels.
+  // `left` is the canvas's left edge in that screen's pixels. It lies in the view's right corner
+  // as the canvas has it in its own.
   void update(float alpha, float left) {
     const volatile SlotLink &link = slotLink();
     const HostDevice device = deviceInUse();
-    const auto offset = static_cast<int32_t>(left);
-    column_.place(0, static_cast<int32_t>(left + kTopWidth) - columnWidth_, 0, columnWidth_,
-                  columnHeight_);
+    const auto offset = static_cast<int32_t>(left + view().toRight());
+    placeColumn(static_cast<float>(offset) + kTopWidth);
     for (uint32_t node = 0; node < kSlotCount; ++node) {
       // A slot the device has no place for is drawn past the edge.
       const SlotPlace *place = nullptr;
@@ -163,9 +179,9 @@ public:
     labels_.fade(alpha);
   }
 
-  // The top screen's width left of the column.
-  [[nodiscard]] float spaceLeft() const {
-    return kTopWidth - static_cast<float>(columnWidth_);
+  // Its left edge, on the canvas.
+  [[nodiscard]] float edge() const {
+    return kTopWidth + view().toRight() - columnWidth_;
   }
 
   // Bottom to top: the column, the plates and rings, the items and their counts, the labels.
@@ -177,12 +193,24 @@ public:
   }
 
 private:
+  // `right` is the column's right edge.
+  void placeColumn(float right) const {
+    // The view past it; the pixel more is what the slots' whole pixels leave.
+    const float covered = view().marginX() - view().toRight() + 1.0F;
+    for (uint32_t row = 0; row < kColumnRows; ++row) {
+      const float top =
+          static_cast<float>(static_cast<int32_t>(row) - kColumnCopies) * columnHeight_;
+      column_.place(row, right - columnWidth_, top, columnWidth_, columnHeight_);
+      column_.place(kColumnRows + row, right, top, covered, columnHeight_);
+    }
+  }
+
   MenuLayout column_;
   MenuLayout rings_;
   MenuLayout items_;
   MenuLayout labels_;
-  int32_t columnWidth_ = 0;
-  int32_t columnHeight_ = 0;
+  float columnWidth_ = 0.0F;
+  float columnHeight_ = 0.0F;
 };
 
 constinit SlotColumn slotColumn;
@@ -231,9 +259,8 @@ void drawSongListSlots() {
   slotColumn.draw();
 }
 
-// The song list centres in the space left of the column (ocarina_touch.cpp).
-float songListWidth() {
-  return slotColumn.spaceLeft();
+float songListRight() {
+  return slotColumn.edge();
 }
 
 } // namespace z3dmods::oot3d

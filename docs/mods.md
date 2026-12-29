@@ -33,16 +33,13 @@ From `src/core/file_sys/ncch_container.cpp` and `src/core/loader/ncch.cpp` at ta
   launch of a game with a per-game Single Screen layout makes every game single screen. So the sets
   never write per-game files; a set names its Azahar settings in `azahar_global`.
 
-So two code mods cannot both be patches, but a base mod can be baked into a locally built `code.bin`
-(the vanilla code with its patch applied, never committed) and one more mod can ride on top as
-`code.ips`. That is how our MM3D patch stacks on its base without linking its code. A set without a
-base (`"base"` left out of `sets/<game>.json`: OoT3D) has the dump's own code as `code.bin`, our patch
-as `code.ips` and the dump's exheader with a larger `.bss`.
+So two code mods cannot both be patches. A set of ours is the dump's own code as `code.bin`, our patch as `code.ips`
+and the dump's exheader with a larger `.bss`; no mod of anyone else's is under it.
 
 ## Installed sets
 
 `uv run --frozen z3dmods install oot3d mm3d` installs from `sets/<game>.json`. A set names each
-third-party source by its SHA-256 and where to get it, not by a path: the install finds the copies
+texture pack by its SHA-256 and where to get it, not by a path: the install finds the copies
 with those hashes under `env-assets/downloads/` (`source_check.py`; a package's setup looks in
 the player's mods folder the same way, and `Z3D_MOD_SOURCES` names another folder for a test). It checks the ROM's
 `code.bin` hash, writes `z3dmods-install.json` beside the files it wrote, and on reinstall removes
@@ -52,13 +49,15 @@ images) are kept in the app's data folder (`cache/rooms/`, `room_cache.py`), one
 digest of the set, its stairs layers, the decomp's tables and the tools; an install whose digest
 matches reuses them (a patch-only change: about 1 minute, against 6 with the rooms made again).
 
-### OoT3D: no base mod
-Everything of ours for OoT3D is our own patch on the game as it is in the dump: one screen, the pad's
-shortcuts, the menus and the HUD ([plans/single-screen-overrides.md](plans/single-screen-overrides.md)).
-Its payload is at 0x5C8000, the page after the game's `.bss` (`.data` ends at 0x55B000, `.bss` is
-0x6C3E8 bytes); the setup refuses a patch built for another place. No file of the game's is replaced
-but the ones listed under "Our own patches". A set made with an older package, which stood on The One
-Screen, is made again at the next start, because the kit's digest is another.
+### No base mod
+Everything of ours is our own patch on the game as it is in the dump: one screen, the pad's shortcuts, the menus and
+the HUD ([plans/single-screen-overrides.md](plans/single-screen-overrides.md)), and for MM3D the features players know
+from Project Restoration, written anew from the decomp. A patch's payload is at the page after the game's `.bss`; the
+setup refuses one built for another place. No file of the game's is replaced but the ones listed under "Our own
+patches". A set made with an older package, which stood on a mod, is made again at the next start, because the kit's
+digest is another.
+
+### OoT3D: Henriko's 4K pack
 
 | | |
 |---|---|
@@ -66,7 +65,7 @@ Screen, is made again at the next start, because the kit's digest is another.
 | Licence | None stated; free, "as is" |
 | Layout | `user/load/textures/0004000000033500/` (2162 files, legacy hash: `pack.json` `use_new_hash: false`, `flip_png_files: true`) into `load/textures/0004000000033500/`. The zip also carries its own `load/mods` (code and romfs for RTG's single-screen mod); not installed |
 | Needs | `[Utility] custom_textures=true` (the set's `azahar_global`); the pack's guide says to keep Preload Custom Textures off, which the player's config already has |
-| Fixed | Images drawn off the game's layout, moved back onto it at install (`sets/pack-fixes/henriko-oot3d-5.0a.toml`, `pack_fixes.py`) under `z3dmods-pack-fixes/`: the treasure chest, small and big, its rims painted as pale wood |
+| Fixed | Images drawn off the game's layout, moved back onto it at install (`sets/pack-fixes/henriko-oot3d-5.0a.toml`, `pack_fixes.py`) under `z3dmods-pack-fixes/`: the treasure chest, small and big, its rims painted as pale wood. Two Spanish sheets with English words (the map's place names, the file select's titles) are left out (`left_out`): the game's own show |
 | Shown | Harness, same state with textures on and off at 3x: the house sign and wood are the pack's |
 
 ### Azahar settings both sets change
@@ -80,15 +79,6 @@ Applets stay at Azahar's default (`lle_applets=true`). The player's NAND has no 
 new file's name keyboard (`00040030/0000C802`) fails to load and Azahar falls back to its own keyboard
 dialog (`apt/applet_manager.cpp`); shown 2026-11-13, a new MM3D file named that way reached "Save
 completed.". In the tools' headless session that dialog waits for `type:<text>`.
-
-### MM3D: Project Restoration v110
-
-| | |
-|---|---|
-| Source | github.com/leoetlino/project-restoration v1.5.9, `mm3d_project_restoration_v1.5.9-0-ge099fcc.7z`, sha256 `c575c1beeae8f7c68fc1126061b0f70d29cd9d0f5dd5697f53b83835638eca32` |
-| Licence | GPL-2.0 |
-| Gives | Zora fast swim, Deku hops, D-pad transformations, instant Bomber's Notebook, Song of Time saving option, boss rebalances, Inverted Song of Time at 1/3 speed, fewer song replays, Bombers no longer interrupting, softlock fixes |
-| Layout | `v110/citra/code.bps` and `v110/citra/exheader.bin` for the player's Rev 1 (1.1) dump; the BPS source and target CRCs check against it. The patched code it outputs is laid out like 1.0 (PR rebuilds 1.1 into its 1.0-based code), so our MM3D hooks use 1.0/mm3d-decomp addresses; the installer checks each hook's original word against this bake (0x174374 `bl 0x1846B4` there, not in vanilla 1.1). |
 
 ### MM3D: Henriko's 4K pack
 
@@ -104,18 +94,13 @@ with the pack, so every texture in the folder, ours included, is named that way.
 
 The button prompts are our own: `sets/hud/mm3d-usa-rev1.json` draws port-assets' Xbox glyphs over
 the 3DS prompts on the pack's copies of eight menu textures (plans/xbox-glyphs.md), installed under
-`load/textures/0004000000125500/z3dmods-hud/`. Project Restoration edits no texture, so each of ours
-has the name of the pack's copy, which the install leaves out: Azahar keeps one texture per hash.
-
-MM3D single screen is not installed yet. DekUI and Majora ReMasked are GPL-2 forks of Azahar, not
-mods for the player's Azahar 2126.2; DekUI draws its single-screen menus in the emulator and builds
-only with Qt, which the player declined. Our MIT patch is planned in
-[plans/mm3d-single-screen.md](plans/mm3d-single-screen.md).
+`load/textures/0004000000125500/z3dmods-hud/`. Each of ours has the name of the pack's copy, which the install leaves out: Azahar keeps one texture per hash.
 
 ## Everything else considered
 
 | Mod | Game | Source, version | Licence | Layout | Status |
 |---|---|---|---|---|---|
+| Project Restoration | MM3D | github.com/leoetlino/project-restoration v1.5.9 | GPL-2.0 | `code.bps` + `exheader.bin` | Was the MM3D set's base until 2026-12-29; patch/mm3d has its features, written from the decomp |
 | The One Screen | OoT3D | github.com/toadalle/The-One-Screen, alpha 1.1.12 (commit `891b60e`); GameBanana 724248 | MIT for its own code and tools; game-derived assets and inherited headers excluded | `code.ips` + `exheader.bin` + `romfs/` | Was the OoT3D set's base until 2026-12-25; the overrides in patch/oot3d replaced it |
 | Ocarina ReFramed | OoT3D | github.com/OTPR26/OOT3DHud v2.5.1 (2026-10-29), Single and Dual | GPL-3.0-or-later; free-cam base from Roberto-Nessy with no licence | `code.ips` + `exheader.bin` + `romfs/`, or an xdelta ROM patch | Not used |
 | OoT3D: Single Screen Experience | OoT3D | GameBanana 695893 v3.2.2 | CC BY-NC-ND 4.0, no source | `exheader.bin` + `romfs/` (+ code) | Not used |
@@ -131,7 +116,7 @@ only with Qt, which the player declined. Our MIT patch is planned in
 | Zeldocto/MM3D-PC | MM3D | v0.1.9 | GPL-3.0 | native PC port | Not an Azahar mod |
 
 No existing mod skips a cutscene on a button press. The randomizers set story flags at save creation;
-Project Restoration skips only the Stone Tower statue cutscene.
+Project Restoration skipped only the Stone Tower statue cutscene.
 
 ## Our own patches
 

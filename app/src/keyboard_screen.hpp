@@ -1,6 +1,8 @@
 // The name a game asks for (keyboard_applet.hpp), typed on the keyboard, or picked from a grid of
 // keys with the pad or the mouse. On the pad A types, B deletes and cancels when nothing is left,
 // X is Shift, Y a space and Start confirms; on the keyboard Enter confirms and Esc cancels.
+// It opens with the name it is given filled in (offered_name.hpp), which OK takes and the first
+// letter typed replaces.
 #pragma once
 
 #include <SDL3/SDL_rect.h>
@@ -21,7 +23,7 @@ class PadInput;
 class KeyboardScreen {
 public:
   KeyboardScreen(const MenuCanvas &canvas, GameWindow &window, const PadInput &pad,
-                 KeyboardApplet &applet);
+                 KeyboardApplet &applet, const std::string &offered);
   ~KeyboardScreen();
   KeyboardScreen(const KeyboardScreen &) = delete;
   KeyboardScreen &operator=(const KeyboardScreen &) = delete;
@@ -61,6 +63,8 @@ private:
   KeyboardApplet &applet_;
   // The text's characters, each in UTF-8.
   std::vector<std::string> characters_;
+  // They are the name it opened with, untouched.
+  bool offered_ = true;
   std::string status_;
   Place at_{1, 0};
   // For the next letter of the grid; a name starts with a capital.

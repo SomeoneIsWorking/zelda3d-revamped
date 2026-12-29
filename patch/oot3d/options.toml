@@ -92,6 +92,16 @@ field = "skipOwl"
 label = "Skip Kaepora Gaebora's talks"
 default = false
 
+# Our lawn over the rooms' grass (docs/plans/3d-vegetation.md); off, the game's own grass cards in its
+# place, which the install keeps beside it (patch/oot3d/lawn_grass.cpp, app/setup/models/grass.hpp).
+[[option]]
+id = "grass"
+category = "Display"
+group = "World"
+field = "grass"
+label = "3D grass"
+default = true
+
 # The climbing vine walls (docs/plans/3d-vegetation.md): the pack's card alone with its joins
 # fixed, or leafy ivy grown over the card with its painting hidden (app/setup/vegetation/ivy.hpp). Both are
 # installed side by side, so a change shows at once (patch/oot3d/vine_walls.cpp and
@@ -145,6 +155,33 @@ pad = "mouse_scale"
 label = "Mouse sensitivity"
 scales = [0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0]
 default = 1.0
+
+# The gyroscope of the pad, or of the phone, turns the view in first person and with an item aimed
+# (app/src/gyro_aim.hpp). At 1x the view turns by the angle the pad turned.
+[[option]]
+id = "gyro_aim"
+category = "Controls"
+group = "Gyro"
+pad = "gyro_aim"
+label = "Gyro aiming"
+default = true
+
+[[option]]
+id = "gyro_sensitivity"
+category = "Controls"
+group = "Gyro"
+pad = "gyro_scale"
+label = "Gyro sensitivity"
+scales = [0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0]
+default = 1.0
+
+[[option]]
+id = "gyro_invert"
+category = "Controls"
+group = "Gyro"
+pad = "gyro_invert"
+label = "Gyro: invert up and down"
+default = false
 
 # Each size's rise in N64 units: Medium is about the painted steps' own. The stone layers are our
 # own square steps in our stone texture; the others fold the game's painted steps.

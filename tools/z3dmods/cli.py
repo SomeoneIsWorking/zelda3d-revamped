@@ -56,12 +56,13 @@ def rominfo(args: argparse.Namespace) -> None:
 
 def install_set(args: argparse.Namespace) -> None:
     cfg = config.load()
-    kit.write(cfg, kit.folder(cfg))
-    if args.host:
-        harness_host.RemoteHost(cfg, args.host).install(cfg, args.games)
-        return
-    for name in args.games:
-        print(f"{name}: installed into {install.install(cfg, name)}")
+    with kit.held(cfg):
+        kit.write(cfg, kit.folder(cfg))
+        if args.host:
+            harness_host.RemoteHost(cfg, args.host).install(cfg, args.games)
+            return
+        for name in args.games:
+            print(f"{name}: installed into {install.install(cfg, name)}")
 
 
 def run_steps(args: argparse.Namespace) -> None:
