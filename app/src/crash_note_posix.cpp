@@ -113,7 +113,10 @@ void watch() {
   std::array<void *, 1> call{};
   backtrace(call.data(), static_cast<int>(call.size()));
 #endif
-  const stack_t apart{.ss_sp = stack.data(), .ss_flags = 0, .ss_size = stack.size()};
+  // Field by field: their order is not the same on every system.
+  stack_t apart{};
+  apart.ss_sp = stack.data();
+  apart.ss_size = stack.size();
   sigaltstack(&apart, nullptr);
   struct sigaction action{};
   action.sa_sigaction = crashed;
