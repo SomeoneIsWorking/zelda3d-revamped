@@ -19,6 +19,7 @@ happened to print). Asked for 2026-12-29.
   was killed leaves it as it was.
 - A start that finds one saves a report of the last run with its two logs under `bug-reports` and says where on the title
   screen until a game is played. Nothing is sent by itself. The tools' hidden runs leave no mark.
-- Test: `inputtest ended` (a crash, a kill, an orderly end). Left: seen on Windows and on the phone.
+- Test: `inputtest ended` (a crash, a kill, an orderly end). Seen with the Windows package under Wine (a run
+  ended from outside, its report and the notice). Left: a real Windows PC and the phone.
 - macOS orders `stack_t`'s fields otherwise than Linux, so the first package build there failed on it (2026-12-29): they are
   set one by one.

@@ -22,4 +22,11 @@ setup-ui's to mend, for every port with it.
 
 For v0.14.1, `--roms "D:\folder"` on the command line should name the folder without the list; not tried on Windows.
 
-Left: choosing a folder on a second drive seen on Windows; setup-ui's list offering the drives.
+setup-ui 38dcec3 lets its list go up to the drives. Its pin moves after v0.15.0; `ChooserText` then has a new word,
+`drives`.
+
+Seen 2026-12-29 with v0.15.0's Windows package under Wine, in KWin: the system's folder window opened, `D:\3DS` was taken
+and both games were found. Inside Gamescope the same window takes neither mouse nor keys (Wine's, so a Windows build
+in a Steam Deck's game mode); why is not known.
+
+Left: a real Windows PC, which the player can say; the new pin.
