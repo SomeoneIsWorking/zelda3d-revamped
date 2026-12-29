@@ -21,7 +21,7 @@ bool goesWithout(const std::string &folder) {
                                0, "Close"},
       SDL_MessageBoxButtonData{0, 1, "Start without them"},
   };
-  const std::string text = "Your saves and settings are in " + folder +
+  const std::string text = "The saves and settings are in " + folder +
                            ", which is not there now. If it is on another drive, connect it and "
                            "start again. Started without them, the app begins anew.";
   const SDL_MessageBoxData box{

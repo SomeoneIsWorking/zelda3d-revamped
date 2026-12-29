@@ -77,7 +77,7 @@ them. Since 2026-12-22 the app makes the sets itself, in C++, and no package hol
   (`Azahar/load/mods/<title id>/z3d-options.json`) is missing from the user folder, or names
   other inputs than the kit does ("A set made by another package" below). It runs `setup::setUp`
   on a thread of its own.
-- The picker's bottom line for such a game reads "A  Set up from your game", or "A  Set up
+- The picker's bottom line for such a game reads "A  Set up from the game", or "A  Set up
   again for this version". A opens a screen of its own, "Setting up <title>" over the setup's
   stage; when it ends with the set in place the game boots with its options read again,
   otherwise the screen says "Setup failed" over the refusal until A.

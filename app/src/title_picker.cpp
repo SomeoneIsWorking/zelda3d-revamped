@@ -25,13 +25,13 @@ constexpr Rgb kText = kMenuText;
 constexpr Rgb kDim = kMenuDim;
 
 constexpr const char *kPlay = "Play";
-constexpr const char *kSetUp = "Set up from your game";
+constexpr const char *kSetUp = "Set up from the game";
 constexpr const char *kUpdate = "Set up again for this version";
 constexpr const char *kOptions = "Options";
 constexpr const char *kReturn = "Back here from a game";
 constexpr const char *kBack = "Back";
 constexpr const char *kSetUpHeading = "Setting up ";
-constexpr const char *kSetUpStarting = "Reading your game";
+constexpr const char *kSetUpStarting = "Reading the game";
 constexpr const char *kSetUpFailed = "Setup failed";
 // Text size as a share of the window's height.
 constexpr float kTitleShare = 1.0F / 22.0F;

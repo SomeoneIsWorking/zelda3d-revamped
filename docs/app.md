@@ -868,7 +868,7 @@ run the package's app. Re-run it after a change.
   folder taken with X comes back as "No dump of Ocarina of Time 3D or Majora's Mask 3D is in
   ..." in red; ROM/3DS shows the two dumps under its rows and is taken; the mods question
   follows, answered with Return, the stick and a click on "Use this folder"; the picker then
-  shows both games, each "A  Set up from your game". `folders.json` holds both folders. Then
+  shows both games, each "A  Set up from the game". `folders.json` holds both folders. Then
   X and the options' last row ask again, each question under "Now:" and its folder: B keeps
   the dump folder, another mods folder is taken, and `folders.json` names it.
 

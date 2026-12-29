@@ -57,7 +57,7 @@ constexpr const char *kTouch = "touch";
 Dump dumpOf(const GameSet &set, const PlayerFiles &player) {
   const auto found = player.dumps().find(set.titleId);
   if (found == player.dumps().end()) {
-    throw Refused("Your folder has no dump of " + set.dump);
+    throw Refused("The folder has no dump of " + set.dump);
   }
   return readDump(set, found->second);
 }
@@ -159,7 +159,7 @@ fs::path manifestOf(const std::string &titleId) {
 void setUp(const Kit &kit, const GameName &game, const PlayerFiles &player, const fs::path &user,
            const AppKeys &keys, const Say &say) {
   const HeapGivenBack heap;
-  say("Reading your game");
+  say("Reading the game");
   const GameSet set = GameSet::load(kit, game);
   const Dump dump = dumpOf(set, player);
   unpackPacks(player, say, user);

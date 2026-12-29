@@ -16,9 +16,9 @@ namespace z3d::app {
 namespace {
 
 constexpr std::string_view kUsage =
-    "usage: z3d [--roms <folder of your game dumps>] [--mods <folder of your mod downloads>] | "
-    "z3d --play <oot3d|mm3d> [--oot3d <your dump>] [--mm3d <your dump>] [--mods <dir>] | "
-    "z3d --prepare [--oot3d <your dump>] [--mm3d <your dump>] [--mods <dir>] | "
+    "usage: z3d [--roms <folder of game dumps>] [--mods <folder of mod downloads>] | "
+    "z3d --play <oot3d|mm3d> [--oot3d <dump>] [--mm3d <dump>] [--mods <dir>] | "
+    "z3d --prepare [--oot3d <dump>] [--mm3d <dump>] [--mods <dir>] | "
     "z3d --help | z3d --keys | z3d --set-up <oot3d|mm3d> --kit <dir> --user <dir> [--roms <dir>] "
     "[--mods <dir>] | z3d --user <dir> (--rom <3ds> [--textures] [--options "
     "<json>] [--option <id>=<value>]... [--menu-font <file beside --font>] | "

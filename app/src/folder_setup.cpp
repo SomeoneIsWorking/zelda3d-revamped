@@ -32,18 +32,18 @@ namespace z3d::app {
 namespace {
 
 constexpr const char *kTitle = "Zelda3D: Revamped";
-constexpr const char *kMessage = "Where are your games?";
-constexpr const char *kLabel = "One folder with your game dumps (.3ds or .cci)";
+constexpr const char *kMessage = "Where are the games?";
+constexpr const char *kLabel = "One folder with the game dumps (.3ds or .cci)";
 constexpr const char *kHint =
     "Folders in it are looked through too. A texture pack there is found as well, "
     "unpacked or as a .zip, .7z or .tar.";
 constexpr const char *kPlays =
-    "Plays these, from your own dumps (CRC32 of the whole decrypted file):";
+    "Plays these dumps (CRC32 of the whole decrypted file):";
 constexpr const char *kNow = "Now: ";
 constexpr const char *kNowMods = "Mods also from: ";
 constexpr const char *kLooking = "Looking through the folder";
 #ifndef __ANDROID__
-constexpr const char *kFolderHeading = "Your games folder";
+constexpr const char *kFolderHeading = "Games folder";
 #endif
 constexpr const char *kBrowse = "Choose the folder";
 constexpr const char *kAgain = "Choose another folder";
@@ -51,7 +51,7 @@ constexpr const char *kFooter = "A or Enter: choose the folder";
 constexpr const char *kFooterAgain =
     "A or Enter: choose the folder. B or Esc: keep the one you have.";
 constexpr const char *kDataPlace = "Keep them elsewhere (Tab or Y)";
-constexpr const char *kDataHeading = "Your saves and settings go to";
+constexpr const char *kDataHeading = "Saves and settings go to";
 // On touch the button says it.
 constexpr const char *kFooterAgainTouch = "Back: keep the folder you have.";
 // Each game's edition with the CRC32 of its dump, a line each.

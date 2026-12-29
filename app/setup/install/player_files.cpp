@@ -43,7 +43,7 @@ fs::path folderOf(const json::Value &folders, std::string_view key) {
     names += (names.empty() ? "" : " or ") + std::string(game.title);
   }
   throw Refused("No dump of " + names + " is in " + shownFolder(folder) +
-                "\nChoose the folder that holds your .3ds or .cci files");
+                "\nChoose the folder that holds the .3ds or .cci files");
 }
 
 Dumps dumpsOf(const json::Value &folders, std::string_view key) {
