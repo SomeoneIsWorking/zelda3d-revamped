@@ -7,7 +7,7 @@ created: 2026-12-29
 
 # PlayStation button pictures in the prompts
 
-A player's request (GitHub issue 6): with a PlayStation pad the prompts show an Xbox pad's buttons. The controls
+Asked for by two players (GitHub issue 6; RecompLauncher report 242801): with a PlayStation pad the prompts show an Xbox pad's buttons. The controls
 themselves are right, for SDL names the buttons by where they sit. Not scheduled; when it is built is the user's to say.
 
 ## Today
