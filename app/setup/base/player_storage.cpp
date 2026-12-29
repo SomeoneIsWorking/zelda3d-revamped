@@ -12,7 +12,7 @@ bool isChosen(const std::filesystem::path &path) {
 }
 
 std::string shownFolder(const std::filesystem::path &folder) {
-  return isChosen(folder) ? "the folder you chose" : lucent::text::utf8(folder);
+  return isChosen(folder) ? "the chosen folder" : lucent::text::utf8(folder);
 }
 
 PlayerFile openPlayerFile(const std::filesystem::path &path) {

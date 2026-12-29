@@ -144,7 +144,7 @@ when = [
 number = 113
 id = "mm3d.majora-three-hearts"
 title = "Three Hearts, Three Days"
-text = "Defeat Majora with no more than three hearts to your name."
+text = "Defeat Majora with no more than three hearts in all."
 art = "heart_1"
 points = 50
 kind = "bonus"
@@ -349,7 +349,7 @@ when = [{ at = ["gCommonData", "CommonData.save", "SaveData.items", "SLOT_MASK_G
 number = 134
 id = "mm3d.masks"
 title = "A Face for Everyone"
-text = "Hold all twenty masks that do not change your form."
+text = "Hold all twenty masks that do not change Link's form."
 art = "ITEM_MASK_KEATON"
 points = 50
 when = [
@@ -397,7 +397,7 @@ when = [{ at = ["gCommonData", "CommonData.save", "SaveData.doubleMagicAcquired"
 number = 137
 id = "mm3d.double-defense"
 title = "Fairy-Tough"
-text = "Have the damage you take halved."
+text = "Have the damage taken halved."
 art = 22
 points = 10
 when = [{ at = ["gCommonData", "CommonData.save", "SaveData.doubleDefense"], bytes = 1, least = 1 }]

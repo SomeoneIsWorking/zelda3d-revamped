@@ -49,11 +49,11 @@ constexpr const char *kBrowse = "Choose the folder";
 constexpr const char *kAgain = "Choose another folder";
 constexpr const char *kFooter = "A or Enter: choose the folder";
 constexpr const char *kFooterAgain =
-    "A or Enter: choose the folder. B or Esc: keep the one you have.";
+    "A or Enter: choose the folder. B or Esc: keep the current one.";
 constexpr const char *kDataPlace = "Keep them elsewhere (Tab or Y)";
 constexpr const char *kDataHeading = "Saves and settings go to";
 // On touch the button says it.
-constexpr const char *kFooterAgainTouch = "Back: keep the folder you have.";
+constexpr const char *kFooterAgainTouch = "Back: keep the current folder.";
 // Each game's edition with the CRC32 of its dump, a line each.
 std::string knownDumps(const setup::Kit &kit) {
   std::string lines;

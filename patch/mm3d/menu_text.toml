@@ -346,7 +346,7 @@ entries = [
     { page_of = 0x1B9F },
     { page_of = 0x1BA0 },
     { page_of = 0x1BA1 },
-    { en = "A song that calls the four giants\nto your aid.", fr = "Un chant qui appelle les quatre\ngéants à votre aide.", es = "Una canción que llama a los cuatro\ngigantes en tu ayuda." },
+    { en = "A song that calls the four giants\nto help.", fr = "Un chant qui appelle les quatre\ngéants à l'aide.", es = "Una canción que llama a los cuatro\ngigantes en ayuda." },
     { en = "Slows the flow of time.", fr = "Ralentit le cours du temps.", es = "Ralentiza el paso del tiempo." },
     { en = "Skips ahead to the next dawn\nor nightfall.", fr = "Avance jusqu'à la prochaine aube\nou tombée de la nuit.", es = "Avanza hasta el próximo amanecer\no anochecer." },
 ]

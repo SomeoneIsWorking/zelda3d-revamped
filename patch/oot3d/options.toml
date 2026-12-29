@@ -56,7 +56,7 @@ id = "resume_where_saved"
 category = "Gameplay"
 group = "Saving"
 field = "resumeWhereSaved"
-label = "Resume where you saved"
+label = "Resume at the saved place"
 default = true
 
 [[option]]

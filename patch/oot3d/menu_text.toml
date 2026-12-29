@@ -213,17 +213,17 @@ name = "SongDoes"
 first = 0x9320
 entries = [
     { en = "A melody of the royal family. It opens\nthe way where the Triforce is marked.", fr = "Une mélodie de la famille royale. Elle\nouvre la voie où figure la Triforce.", es = "Una melodía de la familia real. Abre\nel paso donde está la Trifuerza." },
-    { en = "Malon's song. Play it to call Epona\nto your side.", fr = "La chanson de Malon. Jouez-la pour\nappeler Epona.", es = "La canción de Malon. Tócala para\nllamar a Epona." },
-    { en = "Saria's song. Play it to talk with\nher wherever you are.", fr = "La chanson de Saria. Jouez-la pour\nlui parler où que vous soyez.", es = "La canción de Saria. Tócala para\nhablar con ella desde donde estés." },
+    { en = "Malon's song. Play it to call Epona.", fr = "La chanson de Malon. Elle appelle\nEpona.", es = "La canción de Malon. Llama\na Epona." },
+    { en = "Saria's song. Play it to talk with\nher from anywhere.", fr = "La chanson de Saria. Elle permet\nde lui parler de partout.", es = "La canción de Saria. Sirve para\nhablar con ella desde cualquier lugar." },
     { en = "Turns night into day and day into\nnight. Some foes fear its light.", fr = "Change la nuit en jour et le jour en\nnuit. Certains ennemis craignent sa lumière.", es = "Convierte la noche en día y el día en\nnoche. Algunos enemigos temen su luz." },
-    { en = "A song of the royal family. Play it\nbefore the Door of Time.", fr = "Un chant de la famille royale. Jouez-le\ndevant la porte du Temps.", es = "Una canción de la familia real. Tócala\nante la Puerta del Tiempo." },
-    { en = "A song that calls the rain. Play it\nto stir up a storm.", fr = "Un chant qui appelle la pluie. Jouez-le\npour lever une tempête.", es = "Una canción que llama a la lluvia.\nTócala para desatar una tormenta." },
-    { en = "Warps you to the Sacred Forest\nMeadow.", fr = "Vous transporte à la clairière sacrée\nde la forêt.", es = "Te lleva a la Pradera Sagrada del\nBosque." },
-    { en = "Warps you to the crater of Death\nMountain.", fr = "Vous transporte au cratère du mont\nde la Mort.", es = "Te lleva al cráter de la Montaña de\nla Muerte." },
-    { en = "Warps you to Lake Hylia.", fr = "Vous transporte au lac Hylia.", es = "Te lleva al Lago Hylia." },
-    { en = "Warps you to the Desert Colossus.", fr = "Vous transporte au Colosse du désert.", es = "Te lleva al Coloso del Desierto." },
-    { en = "Warps you to the Kakariko graveyard.", fr = "Vous transporte au cimetière de\nCocorico.", es = "Te lleva al cementerio de Kakariko." },
-    { en = "Warps you to the Temple of Time.", fr = "Vous transporte au temple du Temps.", es = "Te lleva al Templo del Tiempo." },
+    { en = "A song of the royal family. Play it\nbefore the Door of Time.", fr = "Un chant de la famille royale. À jouer\ndevant la porte du Temps.", es = "Una canción de la familia real. Tócala\nante la Puerta del Tiempo." },
+    { en = "A song that calls the rain. Play it\nto stir up a storm.", fr = "Un chant qui appelle la pluie. À jouer\npour lever une tempête.", es = "Una canción que llama a la lluvia.\nTócala para desatar una tormenta." },
+    { en = "Warps to the Sacred Forest\nMeadow.", fr = "Transporte à la clairière sacrée\nde la forêt.", es = "Lleva a la Pradera Sagrada del\nBosque." },
+    { en = "Warps to the crater of Death\nMountain.", fr = "Transporte au cratère du mont\nde la Mort.", es = "Lleva al cráter de la Montaña de\nla Muerte." },
+    { en = "Warps to Lake Hylia.", fr = "Transporte au lac Hylia.", es = "Lleva al Lago Hylia." },
+    { en = "Warps to the Desert Colossus.", fr = "Transporte au Colosse du désert.", es = "Lleva al Coloso del Desierto." },
+    { en = "Warps to the Kakariko graveyard.", fr = "Transporte au cimetière de\nCocorico.", es = "Lleva al cementerio de Kakariko." },
+    { en = "Warps to the Temple of Time.", fr = "Transporte au temple du Temps.", es = "Lleva al Templo del Tiempo." },
 ]
 
 # Each row's notes as the game's prompt icons: the ocarina's notes 0 to 4 are L, R, Y, X and A

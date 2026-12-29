@@ -1,4 +1,4 @@
-// Resume where you saved: every save from play keeps Link's scene, room, place and facing in the
+// Resume at the saved place: every save from play keeps Link's scene, room, place and facing in the
 // file's unused bytes (SaveContext.unused_EA4), and loading that file starts him there through the
 // game's own respawn, the one a grotto's exit takes. Off, or wherever the game's state would not match
 // the place, the game's own restart rule (Sram_OpenSave) stands. RE: decomp/oot3d docs/save.md.

@@ -147,7 +147,7 @@ when = [
 number = 13
 id = "oot3d.ganon-three-hearts"
 title = "No Room for Error"
-text = "Defeat Ganon with no more than three hearts to your name."
+text = "Defeat Ganon with no more than three hearts in all."
 art = "heart_1"
 points = 50
 kind = "bonus"
@@ -291,7 +291,7 @@ when = [{ at = ["gSaveContext", "SaveContext.doubleMagic"], bytes = 1, least = 1
 number = 27
 id = "oot3d.double-defense"
 title = "Thicker Skin"
-text = "Have the damage you take halved."
+text = "Have the damage taken halved."
 art = "heart_4"
 points = 10
 when = [{ at = ["gSaveContext", "SaveContext.doubleDefense"], bytes = 1, least = 1 }]

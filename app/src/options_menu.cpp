@@ -39,7 +39,7 @@ constexpr const char *kUpdateWait = "Wait";
 constexpr float kUpdateGap = 3.0F;
 constexpr const char *kAchievements = "Achievements";
 constexpr const char *kSecret = "Secret";
-constexpr const char *kSecretText = "It is told once you have earned it.";
+constexpr const char *kSecretText = "It is told once it is earned.";
 // What the selected one asks for, above the footer: two lines.
 constexpr float kAskHeight = 26.0F;
 constexpr float kIconSize = 13.0F;
