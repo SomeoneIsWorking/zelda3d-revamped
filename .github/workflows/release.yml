@@ -1,10 +1,9 @@
-# The Linux and macOS packages, built the way the maintainer builds them (`z3dmods package`), from
+# The Linux, Windows and macOS packages, built the way the maintainer builds them (`z3dmods package`), from
 # public sources only: no game data and no mod is fetched or needed. Started by hand it keeps them
 # as run artifacts; from a release tag it attaches them to that tag's draft release, skipping each
 # one the draft already holds (a package from the maintainer's build). The maintainer makes the draft
 # before the tag is pushed and publishes it once every file is there: one made or published here would
-# notify everyone who watches the repository. The Windows package is cross-built on the maintainer's
-# Linux machine and attached from there (release skill).
+# notify everyone who watches the repository.
 name: release
 
 on:
@@ -34,6 +33,7 @@ jobs:
     outputs:
       linux: ${{ steps.release.outputs.linux }}
       macos: ${{ steps.release.outputs.macos }}
+      windows: ${{ steps.release.outputs.windows }}
     steps:
       - id: release
         env:
@@ -46,7 +46,8 @@ jobs:
               exit 1
             fi
           fi
-          for pair in linux=zelda3d-revamped-x86_64.AppImage macos=zelda3d-revamped-macos-arm64.zip; do
+          for pair in linux=zelda3d-revamped-x86_64.AppImage macos=zelda3d-revamped-macos-arm64.zip \
+              windows=zelda3d-revamped-windows-x86_64.zip; do
             held=false
             if printf '%s\n' "$assets" | grep -qx "${pair#*=}"; then
               held=true
@@ -109,6 +110,60 @@ jobs:
             build/package/zelda3d-revamped-x86_64.AppImage.sha256
           if-no-files-found: error
 
+  windows:
+    needs: published
+    if: needs.published.outputs.windows != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.7"
+      - name: Build tools
+        run: |
+          # Clang 22 from apt.llvm.org for the patches, as packaging/Containerfile takes it for the app.
+          curl -fsSL --retry 5 --retry-all-errors -o llvm.key https://apt.llvm.org/llvm-snapshot.gpg.key
+          echo "8b2a587ffd672c4687e7581dad4b2f6c1bb2ad6b480cd9771ba2ff48e0b8c75d  llvm.key" | sha256sum -c -
+          sudo gpg --dearmor -o /usr/share/keyrings/llvm.gpg llvm.key
+          rm llvm.key
+          echo "deb [signed-by=/usr/share/keyrings/llvm.gpg] https://apt.llvm.org/noble/ llvm-toolchain-noble-22 main" \
+              | sudo tee /etc/apt/sources.list.d/llvm.list
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-22 lld-22 podman ninja-build wine wine64 fontconfig fonts-noto-core
+          mkdir -p "$HOME/.local/bin"
+          ln -s /usr/bin/clang++-22 "$HOME/.local/bin/clang++"
+          ln -s /usr/bin/ld.lld-22 "$HOME/.local/bin/ld.lld"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: ImageMagick 7 for the glyphs
+        run: |
+          # The runner's Ubuntu packages ImageMagick 6. The checkout and port-assets are both under work/.
+          podman build -t localhost/z3d-glyphs -f packaging/Containerfile.glyphs packaging
+          work=$(dirname "$RUNNER_WORKSPACE")
+          printf '#!/bin/sh\nexec podman run --rm --userns=keep-id -v "%s:%s" localhost/z3d-glyphs "$@"\n' \
+              "$work" "$work" > "$HOME/.local/bin/magick"
+          chmod +x "$HOME/.local/bin/magick"
+      - name: Sources
+        run: uv run --frozen z3dmods sources
+      - name: Package
+        run: uv run --frozen z3dmods package --windows
+      - name: Checksum
+        working-directory: build/package/windows
+        run: |
+          cat zelda3d-revamped/SOURCE.txt
+          if grep -q "uncommitted changes" zelda3d-revamped/SOURCE.txt; then exit 1; fi
+          sha256sum zelda3d-revamped-windows-x86_64.zip | tee zelda3d-revamped-windows-x86_64.zip.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zelda3d-revamped-windows-x86_64
+          path: |
+            build/package/windows/zelda3d-revamped-windows-x86_64.zip
+            build/package/windows/zelda3d-revamped-windows-x86_64.zip.sha256
+          if-no-files-found: error
+
   macos:
     needs: published
     if: needs.published.outputs.macos != 'true'
@@ -152,7 +207,7 @@ jobs:
           if-no-files-found: error
 
   attach:
-    needs: [published, package, macos]
+    needs: [published, package, windows, macos]
     # A package job is skipped when the release holds its file, and one that fails fails the run;
     # what the others built is attached either way.
     if: always() && github.ref_type == 'tag' && needs.published.result == 'success'

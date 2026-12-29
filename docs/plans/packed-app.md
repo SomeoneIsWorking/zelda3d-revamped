@@ -205,12 +205,11 @@ maintainer's:
 - `v0.1.0` was published from the maintainer's build: a clean worktree of the tagged commit,
   `z3dmods package`, then `gh release create`.
 - `.github/workflows/release.yml` runs the same `z3dmods package` on a hosted runner, started
-  by hand (the AppImage is the run's artifact) or by a `v*` tag (it attaches the AppImage and the
-  macOS zip to the tag's draft release and builds neither when the draft holds it; without a draft it
+  by hand (the AppImage is the run's artifact) or by a `v*` tag (it attaches the AppImage, the
+  Windows zip and the macOS zip to the tag's draft release and builds none the draft already holds; without a draft it
   fails). It never makes or publishes a release, which would send everyone who watches the repository a
   notice. The order: commit and tag locally, push the commit, `gh release create v<version> --draft
-  --title "Zelda3D: Revamped v<version>" --notes-file docs/releases/v<version>.md`, push the tag, attach
-  the Windows zip and its `.sha256`, sign (below), and once all eight files are there `gh release edit v<version>
+  --title "Zelda3D: Revamped v<version>" --notes-file docs/releases/v<version>.md`, push the tag, sign (below), and once all eight files are there `gh release edit v<version>
   --draft=false`. `z3dmods sources` gives the runner the
   checkouts at the revisions `sources.py` pins, so bump those to what a release's `SOURCE.txt`
   names. It needs no game data and no mod: a package is made of none. The runner's Ubuntu has
@@ -218,12 +217,10 @@ maintainer's:
   (`packaging/Containerfile.glyphs`).
 - The notes begin with what is new, each item one line without breaks: the app shows the first lines under
   Options, System, Updates and leaves headings, tables and pictures out. What the app is and which file is whose come after.
-- The app updates itself to a signed release alone (0107). The Windows package is built by self-update's
-  `release_signing.py build --tree <repo> --output build/package/windows/zelda3d-revamped-windows-x86_64.zip -- uv run
-  --frozen z3dmods package --windows` at the commit that gets the tag. Once the workflow has attached the
-  other two, they are downloaded and tried, then `release_signing.py sign <folder> --built-here
-  windows-x86_64=<zip> linux-x86_64=<AppImage> macos-arm64=<zip>` with `--repository`, `--product zelda3d-revamped`,
-  `--version`, `--commit` and `--workflow .github/workflows/release.yml` makes `self-update.json` and its `.minisig`; both go on the draft,
+- The app updates itself to a signed release alone (0107). Once the workflow has attached the
+  three packages (the Windows one from v0.15.0 on; before, it was built here), they are downloaded and tried, then
+  `release_signing.py sign <folder> windows-x86_64=<zip> linux-x86_64=<AppImage> macos-arm64=<zip>` with `--repository`,
+  `--product zelda3d-revamped`, `--version`, `--commit` and `--workflow .github/workflows/release.yml` makes `self-update.json` and its `.minisig`; both go on the draft,
   and it is published only when `compare` exits 0. Afterwards the release before it updates itself from the public
   page: `z3dmods updatetest linux|windows --live <version> --old <package>`.
 - Not run on a runner: anything that needs a dump (the setup, the input tests, the harness).
