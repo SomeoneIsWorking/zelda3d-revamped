@@ -11,7 +11,7 @@ updated: 2026-12-29
 
 # The games stutter now and then
 
-Reported by a player on RecompLauncher (234183). To be measured by the count of presents over 1.5 and 2 times the target
+Seen in play on the maintainer's own phone, in Majora's Mask 3D, and reported by a player on Windows (RecompLauncher 234183). To be measured by the count of presents over 1.5 and 2 times the target
 interval in play, and named by its thread and operation (shader and pipeline builds on first sight, texture loads, autosave).
 
 Found so far, on the phone (Honor VKJ-NX9, 0.14.1, MM3D):
@@ -22,3 +22,8 @@ Found so far, on the phone (Honor VKJ-NX9, 0.14.1, MM3D):
 - A draw whose pipeline waited in the queue behind the start's others waited for them all. It is built at once now.
 - Still there: a pipeline never seen on the device is compiled as it is first drawn. The core logs each wait of 4 ms
   or more ("A draw waited N ms for its pipeline").
+
+Not measured yet: how many late presents a minute there are in play, before and after, on any machine; on Windows nothing at all.
+The stored pipelines were checked by the log alone: on the computer, MM3D's second start waited once, 15 ms. In 0113 one
+present of 400 ms on the phone (OoT3D) was never explained, and OoT3D was the only game profiled there. It stays open
+until it is played and judged.
