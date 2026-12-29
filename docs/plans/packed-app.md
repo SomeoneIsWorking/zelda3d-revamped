@@ -226,6 +226,13 @@ maintainer's:
 - Not run on a runner: anything that needs a dump (the setup, the input tests, the harness).
   Those stay on the maintainer's machines.
 
+### Seen (2026-12-30)
+- `v0.15.1` (commit a84eeb0, core 9f19b02df), signed, `compare` 0, for the stutter (0139). Before it was published, with the packages of a
+  trial run (823e44b, only docs differ): both games set up and started from the Windows zip under Wine, and run on the Ally with
+  the AppImage, 0 to 5 late pictures in 10 s, all without a press. The player's copy on the Ally is the AppImage's content,
+  saves unchanged. The public v0.14.1 then updated itself to it on
+  Linux (`updatetest --live`), the chosen folders, options and saves unchanged. The macOS app was not started, nor the update under Wine tried.
+
 ### Seen (2026-12-29)
 - `v0.15.0` (commit 63c1dd6), signed, `compare` 0, all three packages built by the workflow, the Windows one for the first time.
   Before it was published, with the packages of a trial run (26066e0, only docs differ): both games set up and played from the

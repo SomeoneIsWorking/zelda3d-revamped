@@ -115,7 +115,15 @@ def _player_files(cfg: Config, user: Path) -> dict[Path, str]:
 
 
 def _hashes(user: Path, files: list[Path]) -> dict[Path, str]:
-    return {file.relative_to(user): hashlib.sha256(file.read_bytes()).hexdigest() for file in files}
+    return {file.relative_to(user): hashlib.sha256(_player_part(file)).hexdigest() for file in files}
+
+
+def _player_part(file: Path) -> bytes:
+    """What of the file is the player's: the app adds the dumps it found to the folders they chose."""
+    data = file.read_bytes()
+    if file.name != config.FOLDERS:
+        return data
+    return json.dumps({key: value for key, value in json.loads(data).items() if key != "found"}, sort_keys=True).encode()
 
 
 def _wine(out: Path, program: Path) -> tuple[list[str], dict[str, str]]:

@@ -156,11 +156,27 @@ class Session:
                 found = dict(item.decode().split("=", 1) for item in items if b"=" in item)
                 if "DISPLAY" not in found:  # Read as the process was being started.
                     continue
+                self._own_display(found["DISPLAY"])
                 self._app = int(entry.name)
                 return {**os.environ, "DISPLAY": found["DISPLAY"],
                         "GAMESCOPE_WAYLAND_DISPLAY": found["GAMESCOPE_WAYLAND_DISPLAY"]}
             time.sleep(0.5)
         raise RuntimeError(f"{self._program} did not start inside gamescope")
+
+    def _own_display(self, display: str) -> None:
+        """Refuses a display that is not this Gamescope's own X server: the keys sent to it would reach other programs."""
+        assert self._gamescope
+        for entry in Path("/proc").iterdir():
+            if not entry.name.isdigit():
+                continue
+            try:
+                words = (entry / "cmdline").read_bytes().decode(errors="replace").split("\0")
+                if (Path(words[0]).name == "Xwayland" and display in words
+                        and os.getpgid(int(entry.name)) == self._gamescope.pid):
+                    return
+            except (ProcessLookupError, FileNotFoundError, PermissionError):
+                continue
+        raise RuntimeError(f"display {display} is not this run's own: no key is sent")
 
     def wait(self, seconds: float) -> None:
         assert self._gamescope
