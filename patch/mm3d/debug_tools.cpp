@@ -86,6 +86,19 @@ void setTime(void *play, uint16_t clock, uint16_t day) {
   warp(play, static_cast<uint16_t>(guest::read<uint32_t>(kCommonData + kCommonEntrance)));
 }
 
+// File select's own load, from the title. It takes file select's game state, of which it reads the
+// file's number and the save buffer (here play's own) and writes what follows this state.
+void loadFile(void *play, int32_t file) {
+  alignas(8) uint8_t state[kFileSelectStateFileNum + sizeof(uint32_t)];
+  guest::write<int16_t>(state, kFileSelectStateFileNum, static_cast<int16_t>(file));
+  guest::write<uint32_t>(state, kFileSelectStateWriter + kSaveWriterBuffer,
+                         guest::read<uint32_t>(play, kPlaySaveWriter + kSaveWriterBuffer));
+  guest::function<void (*)(void *)>(kFileSelectLoadGame)(state);
+  guest::write<uint32_t>(play, kPlayNextInit, guest::read<uint32_t>(state, kPlayNextInit));
+  guest::write<uint32_t>(play, kPlayNextSize, guest::read<uint32_t>(state, kPlayNextSize));
+  guest::write<uint8_t>(play, kPlayRunning, 0);
+}
+
 } // namespace
 
 void updateDebugTools(void *play) {
@@ -99,6 +112,12 @@ void updateDebugTools(void *play) {
   // The menu refuses an ask outside plain play; one that finds the game out of it anyway (its
   // play update held since the state was written) is dropped, not kept for later.
   link.debug_ask = static_cast<uint8_t>(DebugAsk::None);
+  if (ask == DebugAsk::File) {
+    if (guest::read<int32_t>(kCommonData + kGameMode) == kGameModeTitle) {
+      loadFile(play, link.debug_value[0]);
+    }
+    return;
+  }
   if (state != DebugState::Ready) {
     return;
   }
@@ -112,6 +131,7 @@ void updateDebugTools(void *play) {
   case DebugAsk::Time:
     setTime(play, link.debug_value[0], link.debug_value[1]);
     break;
+  case DebugAsk::File:
   case DebugAsk::None:
     break;
   }

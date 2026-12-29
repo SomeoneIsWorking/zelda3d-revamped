@@ -5,7 +5,9 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import json
+import shutil
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 from z3dmods import (
@@ -65,6 +67,11 @@ def install_set(args: argparse.Namespace) -> None:
             print(f"{name}: installed into {install.install(cfg, name)}")
 
 
+def _with_card(card: Path | None) -> Callable[[Path], None] | None:
+    """What puts a kept card's files (sdmc/, a test's saves) over a run's own copy of the player's."""
+    return None if card is None else lambda user: shutil.copytree(card, user / "Azahar" / "sdmc", dirs_exist_ok=True)
+
+
 def run_steps(args: argparse.Namespace) -> None:
     cfg = config.load()
     game = GameSet.named(cfg.repo, args.game)
@@ -75,7 +82,7 @@ def run_steps(args: argparse.Namespace) -> None:
         app.current_binary(cfg, app.HOST)
         with harness.HarnessSession(cfg, game, args.game, out / "harness.log", args.textures,
                                     args.dump_textures, args.resolution, args.option, args.language,
-                                    args.host) as session:
+                                    args.host, _with_card(args.card)) as session:
             steps.run(session, args.steps, out, games.layout(cfg.repo, args.game))
             print(f"{session.frames()} frames")
         return
@@ -189,6 +196,8 @@ def main() -> None:
                      help="harness only: every texture the game uploads, as PNG under scratch/harness/<game>/Azahar/dump/textures/")
     run.add_argument("--option", action="append", metavar="ID=VALUE",
                      help="harness only: a game option set before boot (repeatable), e.g. stair_steps=0")
+    run.add_argument("--card", type=Path,
+                     help="harness only: a folder of card files (sdmc/) laid over the run's copy, as a test's saves")
     run.add_argument("--language", choices=sorted(system_config.LANGUAGES),
                      help="harness only: the system language the game boots in (default: the player's)")
     run.add_argument("--resolution", type=int, default=harness.RESOLUTION,

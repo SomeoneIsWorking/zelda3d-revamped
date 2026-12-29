@@ -49,7 +49,7 @@ FIELDS = (
     Field("vine_style", "uint8_t", 1, 1, "patch: how the climbing vines are drawn, the player's choice (VineStyle, app/src/vine_host.hpp): 0 the card alone, 1 ivy"),
     Field("debug_state", "uint8_t", 1, 1, "patch: the DebugState of the last play update: whether the Debug menu's requests can be carried out now, or why not"),
     Field("debug_ask", "uint8_t", 1, 1, "app: the DebugAsk the Debug menu wants carried out; the patch does it in its next update if it can and writes 0"),
-    Field("debug_value", "uint16_t", 2, 2, "app: the ask's values: a warp's entrance; a time's clock, then its day (0 keeps the day)"),
+    Field("debug_value", "uint16_t", 2, 2, "app: the ask's values: a warp's entrance; a time's clock, then its day (0 keeps the day); a file's number, from 0"),
     Field("song_table", "uint32_t", 4, 1, "patch: the game's song table, SONG_ROW bytes a row: a count, then the notes, 0 to 4 low to high"),
     Field("learned_songs", "uint32_t", 4, 1, "patch: while the ocarina takes the player's notes, the table's rows that are learned songs, bit n for row n; 0 otherwise"),
     Field("grave_songs", "uint32_t", 4, 1, "patch: the rows whose song does what cannot be undone, so the app has to be surer of them"),
@@ -74,7 +74,7 @@ DEVICES = ("Pad", "Keyboard", "Touch")
 # DebugState and DebugAsk, in the app's order (app/src/debug_tools.hpp). NotInPlay is 0, what the
 # block holds before any play update.
 DEBUG_STATES = ("NotInPlay", "Ready", "Cutscene", "SceneChange", "Busy", "Down")
-DEBUG_ASKS = ("None", "Warp", "Refill", "Time")
+DEBUG_ASKS = ("None", "Warp", "Refill", "Time", "File")
 
 
 def _offsets() -> dict[str, int]:

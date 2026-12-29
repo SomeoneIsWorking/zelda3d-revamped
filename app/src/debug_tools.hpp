@@ -22,7 +22,7 @@ class Emulator;
 // In slot_link.py's DEBUG_STATES order.
 enum class DebugState : uint8_t { NotInPlay, Ready, Cutscene, SceneChange, Busy, Down };
 // In slot_link.py's DEBUG_ASKS order.
-enum class DebugAsk : uint8_t { None, Warp, Refill, Time };
+enum class DebugAsk : uint8_t { None, Warp, Refill, Time, File };
 
 struct DebugPlace {
   std::string name;
@@ -72,6 +72,9 @@ public:
   bool warp(const DebugPlace &place);
   bool refill();
   bool setTime(const DebugTime &time);
+  // Loads file `number` (from 0) through the game's own file select code, for the tools: asked of
+  // the title, false while a file is loaded. The patch does it in the title's next update.
+  bool loadFile(uint16_t number);
 
   // The saved state: when it was saved ("12-08 22:14"), or nothing.
   [[nodiscard]] std::optional<std::string> savedState() const;
@@ -85,6 +88,7 @@ public:
 
 private:
   bool ask(DebugAsk what, uint16_t first, uint16_t second);
+  bool send(DebugAsk what, uint16_t first, uint16_t second);
 
   Emulator &emulator_;
   std::optional<LinkFields> link_;

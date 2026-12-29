@@ -79,6 +79,13 @@ void refill() {
                         static_cast<int16_t>(walletCapacity()));
 }
 
+// File select's own load, from the title: the three files read as it opens, then the one started.
+// An empty slot changes nothing.
+void loadFile(void *play, int32_t file) {
+  guest::function<void (*)()>(kFileSelectReadSlots)();
+  guest::function<void (*)(void *, int32_t)>(kFileSelectLoadSlot)(play, file);
+}
+
 } // namespace
 
 void updateDebugTools(void *play) {
@@ -92,6 +99,12 @@ void updateDebugTools(void *play) {
   // The menu refuses an ask outside plain play; one that finds the game out of it anyway (its
   // play update held since the state was written) is dropped, not kept for later.
   link.debug_ask = static_cast<uint8_t>(DebugAsk::None);
+  if (ask == DebugAsk::File) {
+    if (guest::read<int32_t>(kSaveContext + kSaveGameMode) == kGameModeTitle) {
+      loadFile(play, link.debug_value[0]);
+    }
+    return;
+  }
   if (state != DebugState::Ready) {
     return;
   }
@@ -113,6 +126,7 @@ void updateDebugTools(void *play) {
     warp(play, static_cast<uint16_t>(guest::read<int32_t>(kSaveContext + kSaveEntranceIndex)));
     break;
   }
+  case DebugAsk::File:
   case DebugAsk::None:
     break;
   }

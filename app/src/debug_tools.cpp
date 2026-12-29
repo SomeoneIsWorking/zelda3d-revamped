@@ -121,6 +121,10 @@ bool DebugTools::ask(DebugAsk what, uint16_t first, uint16_t second) {
     lucent::info("menu", "debug: refused: {}", refusal(now));
     return false;
   }
+  return send(what, first, second);
+}
+
+bool DebugTools::send(DebugAsk what, uint16_t first, uint16_t second) {
   const uint32_t both = first | static_cast<uint32_t>(second) << 16U;
   const std::array<uint8_t, 4> values{static_cast<uint8_t>(both), static_cast<uint8_t>(both >> 8U),
                                       static_cast<uint8_t>(both >> 16U),
@@ -153,6 +157,14 @@ bool DebugTools::setTime(const DebugTime &time) {
     return false;
   }
   lucent::info("menu", "debug: time {}", time.label);
+  return true;
+}
+
+bool DebugTools::loadFile(uint16_t number) {
+  if (!link_ || state() != DebugState::NotInPlay || !send(DebugAsk::File, number, 0)) {
+    return false;
+  }
+  lucent::info("menu", "debug: file {}", number);
   return true;
 }
 

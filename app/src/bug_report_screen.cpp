@@ -134,7 +134,9 @@ std::optional<std::filesystem::path> BugReportScreen::run() {
     return std::nullopt;
   }
   bug::Draft &draft = *draft_;
-  bug_report::Form form(host_.context(), draft, {.fontFamily = RmlHost::kFontFamily});
+  bug_report::FormOptions options;
+  options.fontFamily = RmlHost::kFontFamily;
+  bug_report::Form form(host_.context(), draft, options);
   lucent::info("report", "open");
   std::optional<std::filesystem::path> saved;
   MenuPad before = pad_.padMenu();

@@ -27,7 +27,8 @@ touch:<x>,<y>[,<s>] (the stylus on the 320x240 touch screen),
 patch:<on|off> and textures:<on|off> (the running game's mods, docs/app.md "Hotswap"),
 pace:<on|off> (frames in real time, or as fast as they run) and pacing (vblanks and ticks a
 second of real time since the last pacing), debug:state, debug:warp,<entrance>, debug:refill and
-debug:time,<clock>,<day> (the Debug menu's asks, refused as the menu refuses them).
+debug:time,<clock>,<day> (the Debug menu's asks, refused as the menu refuses them),
+load:<n> (file n, 0 to 2, from the title by the game's own load, until it is played).
 """
 
 from __future__ import annotations
@@ -40,6 +41,10 @@ from pathlib import Path
 from typing import Protocol
 
 from z3dmods.games import TRANSITION_START, Layout
+
+
+# The title has to be up before it loads a file: the companies' logos come first.
+LOAD_SECONDS = 60
 
 
 class Session(Protocol):
@@ -62,6 +67,16 @@ def _player(session: Session, layout: Layout) -> int:
     if layout.player is None:
         raise RuntimeError("no player actor layout for this game")
     return session.u32(_play(session, layout) + layout.player)
+
+
+def _played(session: Session) -> str:
+    """Waits until the loaded file is played, whatever its scene opens with; how long that took."""
+    for tries in range(LOAD_SECONDS * 4):
+        state = session.debug("state")
+        if state != "not-in-play":
+            return f"{state} after {tries / 4:g} s"
+        session.wait(0.25)
+    raise RuntimeError(f"no file is played {LOAD_SECONDS} s after it was asked for")
 
 
 def _address(session: Session, layout: Layout, text: str) -> int:
@@ -345,6 +360,9 @@ def run(session: Session, steps: list[str], out: Path, layout: Layout) -> None:
             trigger = struct.unpack("<b", session.read(play + layout.transition_trigger, 1))[0]
             log(f"play 0x{play:08X} scene {scene} state/frames {_cutscene(session, layout)} "
                 f"trigger {trigger} script 0x{script:08X} head {head.hex()}")
+        elif kind == "load":
+            session.debug("file", arg)
+            log(f"load {arg}: {_played(session)}")
         elif kind == "save":
             data = session.read(layout.save_context, layout.save_size)
             (out / f"{arg}.save.bin").write_bytes(data)

@@ -9,6 +9,7 @@ namespace z3dmods::mm3d {
 
 // CommonData.setup: 1 on the title screen (whose demo is a play-state cutscene), 0 in play.
 inline constexpr int32_t kGameModeNormal = 0;
+inline constexpr int32_t kGameModeTitle = 1;
 
 // transitionTrigger: 20 asks for an outgoing scene transition (the interpreter's end check).
 inline constexpr int8_t kTransitionStart = 20;

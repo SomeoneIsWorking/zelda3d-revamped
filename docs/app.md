@@ -419,8 +419,9 @@ The options' last category, Debug, is in every build (`debug_tools`, `options_me
 - Not offered: Child and adult. The game's own age change swaps the equipment, the C buttons'
   items and Link's model with it (the N64's `Inventory_SwapAgeEquipment`, not yet named in our
   decomp), which writing the age alone leaves wrong; the Temple of Time warp is the way there.
-- The tools reach the same through the REPL: `debug state`, `debug warp <entrance>`,
-  `debug refill`, `debug time <clock> <day>` (hex; the harness's `debug(...)`).
+- The tools reach the same through the REPL, and load a file from the title by the game's own
+  file select code: `debug file <0..2>`, `debug state`, `debug warp <entrance>`, `debug refill`,
+  `debug time <clock> <day>` (hex; the harness's `debug(...)`).
 
 ## Achievements
 

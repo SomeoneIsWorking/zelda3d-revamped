@@ -310,6 +310,15 @@ std::string Repl::execute(const std::string &line) {
       asked = debug_.warp({"entrance", static_cast<uint16_t>(entrance)});
     } else if (what == "refill") {
       asked = debug_.refill();
+    } else if (what == "file") {
+      unsigned number = 0;
+      if (!(args >> number) || number > 2) {
+        return "err debug file 0..2";
+      }
+      if (!debug_.loadFile(static_cast<uint16_t>(number))) {
+        return "err refused: a file is loaded already";
+      }
+      return "ok";
     } else if (what == "time") {
       unsigned clock = 0;
       unsigned day = 0;
@@ -318,7 +327,7 @@ std::string Repl::execute(const std::string &line) {
       }
       asked = debug_.setTime({"time", static_cast<uint16_t>(clock), static_cast<uint16_t>(day)});
     } else {
-      return "err debug state|warp|refill|time";
+      return "err debug state|file|warp|refill|time";
     }
     return asked ? "ok" : "err refused: " + std::string(DebugTools::refusal(state));
   }

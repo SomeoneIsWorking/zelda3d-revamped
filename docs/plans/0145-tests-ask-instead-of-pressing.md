@@ -22,3 +22,11 @@ What breaks it here, and goes; none of it is run any more:
 
 Order: the commands for the release checks first (a file loaded, a warp, a menu page opened and closed, the update asked for),
 then the scenarios that name a fault a player would notice, on those commands; the rest is deleted.
+
+## Done
+
+- A file is loaded from the title by the game's own load (2026-12-30): `z3dmods run --harness <game> <name> load:0 ...`,
+  the REPL's `debug file <n>`. OoT3D reads its three files and starts the one asked for (`FileSelect_ReadSlots`,
+  `FileSelect_LoadSlot`), MM3D calls `FileSelect_LoadGame` with play's own save buffer (`patch/<game>/debug_tools.cpp`). Seen in
+  both games: the file is played about 4 s after the boot, then a warp in MM3D. MM3D stops with an error when the file does not
+  exist, as its loader does not look; `--card FOLDER` lays a test's saves over the run's copy.
