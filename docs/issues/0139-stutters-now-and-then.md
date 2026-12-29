@@ -43,5 +43,5 @@ OoT3D on the Ally: 6 to 238 a window before, 0 to 5 after. Released in v0.15.1 (
 What is left late there is the game's own start and scene loads. A run beside heavy builds is slow in both ways: the late-frame
 line then shows far less processor time than time passed, and such windows are left out.
 
-Not measured yet: the phone, the Mac and a real Windows PC with the new hand-over. A pipeline never seen before still stops a draw. In
+On the phone since 2026-12-30 (0.15.1, core 9f19b02df), not started there yet. Not measured yet: the phone, the Mac and a real Windows PC with the new hand-over. A pipeline never seen before still stops a draw. In
 0113 one present of 400 ms on the phone (OoT3D) was never explained. It stays open until it is played and judged.
