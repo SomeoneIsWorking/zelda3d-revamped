@@ -30,3 +30,8 @@ and both games were found. Inside Gamescope the same window takes neither mouse 
 in a Steam Deck's game mode); why is not known.
 
 Left: a real Windows PC, which the player can say; the new pin.
+
+On Linux the same request was answered by openSU's own folder window (0.7.2-1174, 2026-12-29): a folder chosen there set up both
+games' panels, and closing it stayed on the first page. Seen there: at 1280x800 the first page was drawn far too small, since a
+Gamescope reports a scale of 1 whatever the pixels are, and the window had SDL's heading. setup-ui ccd3744 grows the page with
+the window and takes a heading; both come with the move to its new look (0152).

@@ -28,6 +28,7 @@ Player::Left Player::run() {
                                                                 : FrameInterpolation::Mode::Off);
   lucent::info("z3d", "frame interpolation {}", interpolating && interpolate ? "on" : "off");
   (void)emulator_.takePacing();
+  emulator_.restartFlips();
   auto report = std::chrono::steady_clock::now() + kPacingReport;
   // The core paces itself (frame limit) and reads the pad through the window's event pump.
   Left left = Left::Closed;

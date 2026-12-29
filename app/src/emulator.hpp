@@ -53,6 +53,14 @@ struct Pacing {
   double ticksPerSecond = 0.0;
   double flipsPerSecond = 0.0;
   double inBetweenFlipsPerSecond = 0.0;
+  // Flips more than 1.5 and more than 2 vblanks after the one before, and the longest wait for one.
+  uint32_t lateFlips = 0;
+  uint32_t veryLateFlips = 0;
+  double longestFlipMs = 0.0;
+  // The same of the images as the window system took them, after the queue the core hands them to.
+  uint32_t lateShown = 0;
+  uint32_t veryLateShown = 0;
+  double longestShownMs = 0.0;
   double speed = 0.0;
 
   // `key=value` pairs, ticks a vblank and a flip among them.
@@ -152,6 +160,8 @@ public:
   [[nodiscard]] uint32_t runningThreadTls() const;
   [[nodiscard]] VideoCore::GPU &gpu();
   [[nodiscard]] Pacing takePacing();
+  // The next flip is counted from nothing: the game was held.
+  void restartFlips();
   // Physical memory (FCRAM, VRAM) as the GPU path reads and writes it; empty where unbacked.
   [[nodiscard]] std::span<const uint8_t> physical(uint32_t address, uint32_t size);
 

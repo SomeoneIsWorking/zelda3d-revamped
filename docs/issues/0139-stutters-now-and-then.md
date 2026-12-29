@@ -23,7 +23,23 @@ Found so far, on the phone (Honor VKJ-NX9, 0.14.1, MM3D):
 - Still there: a pipeline never seen on the device is compiled as it is first drawn. The core logs each wait of 4 ms
   or more ("A draw waited N ms for its pipeline").
 
-Not measured yet: how many late presents a minute there are in play, before and after, on any machine; on Windows nothing at all.
-The stored pipelines were checked by the log alone: on the computer, MM3D's second start waited once, 15 ms. In 0113 one
-present of 400 ms on the phone (OoT3D) was never explained, and OoT3D was the only game profiled there. It stays open
-until it is played and judged.
+Found by counting late pictures in play (24a6b19a2 on; walking, camera and warps at real speed, in a hidden window):
+
+- A finished picture was handed to the window only when the next draw sent the queued step on, up to a game tick later.
+- It was handed over when it was done and the frame limiter waited afterwards, so the time a tick took to compute showed as
+  uneven pictures: 30 ms, then 3 ms, while the average stayed near 60 a second.
+
+Both are changed in the core (8e5cb4035): the step is sent on at once, and the picture waits for the limiter's time while the
+GPU draws it. Old and new hand-over in one build, in turns, on the computer, 10 s windows at full speed, pictures the window
+got more than 1.5 vblanks after the one before:
+
+| | old | new |
+|---|---|---|
+| MM3D, in play | 33 to 258 a window | 0 to 4 |
+| OoT3D, File 1 (a minute, start included) | 66 and 130 | 17 and 17 |
+
+What is left late there is the game's own start and scene loads. A run beside heavy builds is slow in both ways: the late-frame
+line then shows far less processor time than time passed, and such windows are left out.
+
+Not measured yet: the phone, the Mac and Windows with the new hand-over. A pipeline never seen before still stops a draw. In
+0113 one present of 400 ms on the phone (OoT3D) was never explained. It stays open until it is played and judged.

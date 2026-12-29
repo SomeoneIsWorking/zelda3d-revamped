@@ -357,12 +357,19 @@ std::string Pacing::text() const {
   return std::format(
       "seconds={:.3f} vblanks_per_second={:.3f} ticks_per_second={:.3f} "
       "ticks_per_vblank={:.3f} flips_per_second={:.3f} in_between_flips_per_second={:.3f} "
-      "ticks_per_flip={:.3f} speed={:.3f}",
+      "ticks_per_flip={:.3f} late_flips={} very_late_flips={} longest_flip_ms={:.1f} "
+      "late_shown={} very_late_shown={} longest_shown_ms={:.1f} speed={:.3f}",
       seconds, vblanksPerSecond, ticksPerSecond, per(ticksPerSecond, vblanksPerSecond),
-      flipsPerSecond, inBetweenFlipsPerSecond, per(ticksPerSecond, flipsPerSecond), speed);
+      flipsPerSecond, inBetweenFlipsPerSecond, per(ticksPerSecond, flipsPerSecond), lateFlips,
+      veryLateFlips, longestFlipMs, lateShown, veryLateShown, longestShownMs, speed);
+}
+
+void Emulator::restartFlips() {
+  system_.perf_stats->RestartPresentIntervals();
 }
 
 Pacing Emulator::takePacing() {
+  constexpr double kMsPerSecond = 1000.0;
   const auto now = std::chrono::steady_clock::now();
   const Core::PerfStats::Results stats = system_.GetAndResetPerfStats();
   Pacing pacing{
@@ -371,6 +378,12 @@ Pacing Emulator::takePacing() {
       .ticksPerSecond = stats.game_fps,
       .flipsPerSecond = stats.window_present_fps,
       .inBetweenFlipsPerSecond = stats.in_between_present_fps,
+      .lateFlips = stats.late_presents,
+      .veryLateFlips = stats.very_late_presents,
+      .longestFlipMs = stats.longest_present_interval * kMsPerSecond,
+      .lateShown = stats.late_shown,
+      .veryLateShown = stats.very_late_shown,
+      .longestShownMs = stats.longest_shown_interval * kMsPerSecond,
       .speed = stats.emulation_speed,
   };
   pacedSince_ = now;
