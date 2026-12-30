@@ -224,7 +224,12 @@ maintainer's:
 - Not run on a runner: anything that needs a dump (the setup, the input tests, the harness).
   Those stay on the maintainer's machines.
 
-### Seen (2026-12-30)
+### Seen (2026-12-30 and 31)
+- `v0.16.1` (commit 745c69b), signed, `compare` 0. Before it was published, with the draft's own packages:
+  `first-run-appimage` on the Ally, both games into play from the Windows zip under Wine over games already set up, and on the
+  Mac both games set up from the dumps, played, and started again without a new setup. The public v0.16.0 then updated itself to it
+  on Linux (`updatetest --live`). The player's copy on the Ally is the AppImage's content. Not tried with the packages: a pack
+  copied by hand (seen with a build of this commit, 0162), the update on Windows and macOS.
 - `v0.16.0` (commit d4e3237), signed, `compare` 0. A first draft at 4ac698a was thrown away unpublished: the Mac's try of it found 0159.
   Before it was published, with the draft's own packages: `first-run-appimage` on the Ally (the AppImage unpacking itself, the
   sandbox there has no FUSE), both games into play from the Windows zip under Wine, and on the Mac both games with the language
