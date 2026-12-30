@@ -96,6 +96,8 @@ void loadFile(void *play, int32_t file) {
   guest::write<uint32_t>(state, kFileSelectStateWriter + kSaveWriterBuffer,
                          guest::read<uint32_t>(play, kPlaySaveWriter + kSaveWriterBuffer));
   guest::function<void (*)(void *)>(kFileSelectLoadGame)(state);
+  // File select starts the reading of ZL, ZR and the C-stick; without it Select is a second Start.
+  guest::function<int32_t (*)()>(kExtraPadStart)();
   guest::write<uint32_t>(play, kPlayNextInit, guest::read<uint32_t>(state, kPlayNextInit));
   guest::write<uint32_t>(play, kPlayNextSize, guest::read<uint32_t>(state, kPlayNextSize));
   guest::write<uint8_t>(play, kPlayRunning, 0);

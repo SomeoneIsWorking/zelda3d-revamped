@@ -2994,11 +2994,14 @@ def _boot_options(session: Session, game: str, file_1: Callable[[Session], None]
             session.wait(0.4)
         session.wait(3)
         session.shot(f"{shot}-after")
-        session.key("name", "start")
-        session.wait(2)
+        # The menus still open: their screens take the stylus.
+        session.key("play", "item_screen")
+        session.expect("the screen is for stylus", 5)
+        session.wait(1.5)
         session.shot(f"{shot}-paused")
         session.key("name", "b")
-        session.wait(2)
+        session.expect("the screen is for play", 5)
+        session.wait(1)
         if _debug_save_file(session, game) != card:
             raise RuntimeError("the file on the card was written")
 
