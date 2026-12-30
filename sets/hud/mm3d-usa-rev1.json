@@ -47,8 +47,8 @@
     {"chord": ["rb", "face_x"], "box": [481, 81, 495, 95]},
     {"chord": ["rb", "face_y"], "box": [497, 81, 511, 95]},
     {"glyph": "lb", "box": [442, 119, 458, 135], "badge": true},
-    {"chord": ["rb", "start"], "box": [352, 24.5, 368, 40.5], "badge": true},
-    {"chord": ["rb", "back"], "box": [409, 25, 425, 41], "badge": true},
+    {"chord": ["rb", "menu"], "box": [352, 24.5, 368, 40.5], "badge": true},
+    {"chord": ["rb", "view"], "box": [409, 25, 425, 41], "badge": true},
     {"glyph": "view", "box": [366, 157, 382, 173], "badge": true},
     {"glyph": "face_x", "box": [482, 100, 494, 112]},
     {"glyph": "face_y", "box": [498, 100, 510, 112]}
