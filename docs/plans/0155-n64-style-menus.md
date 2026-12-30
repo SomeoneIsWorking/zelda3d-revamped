@@ -1,7 +1,7 @@
 ---
 id: 0155
 title: "The N64 games' pause menus as an option"
-status: planned
+status: in-progress
 created: 2026-12-30
 ---
 
@@ -24,3 +24,25 @@ dumps on the development PC are the reference to match; the pictures are drawn a
 - What the 3DS games added (more item slots, the notebook, songs played from the list) needs a place on the four pages.
 - It is a second look over the same pages and the same input, drawn by the patch's menu canvas, not a second menu.
 - Order: after issue 0135, plan 0137 and their release. First pictures of the N64 menus as the reference, then one page turning into the next in the game, before the others are drawn.
+
+## The reference (2026-12-31)
+Ocarina's N64 menu runs hidden here (mupen64plus unpacked into `scratch/n64`, a made save with every item, `shots.py oot`): the four
+pages and the turns between them are pictured in `scratch/n64/shots/oot`. Majora's is still to be made.
+
+Read in zeldaret/oot `z_kaleido_scope.c`, and as the pictures show it:
+- A page is a wall 240 by 160, scaled by 0.78, its middle 93.55 from the room's: items at -z, map at +x, quest status at +z, equipment
+  at -x, each facing the middle. The eye is 64 from the middle on the far side and looks at it, 60 degrees high: a page takes 69% of the
+  height, and the edges of its two neighbours show.
+- A turn moves the eye in 16 equal steps along the straight line to the next page's place, looking at the middle all the while.
+- Opening and closing, all four pages tip by 1.6 radians about their lower edge while the pictures' opacity rises.
+- Items blue, map red, quest status olive, equipment green, each darker at its sides, over the game's darkened picture. The panel with the
+  item's name, and the Z and R tabs at the sides, stand still before the room; the tabs draw back during a turn.
+
+## How it can be drawn
+The single-screen menus' canvas already draws under a projection the patch sets (`patch/oot3d/one_screen.cpp`, where the Map tab is
+scaled). A page drawn flat as today, under a matrix that puts the touch screen's plane on its wall and then through the eye, is that wall:
+the graphics unit divides by depth itself. `MenuCanvas::split` hands over what is drawn so far, so a turn draws two or three pages, each
+under its own matrix. So the first step is today's pages on the walls of a room that turns; the N64 frames, colours and places follow page
+by page.
+
+To be settled: where a touch lands on a page while it stands square on (a scale and a shift), and none taken during a turn.
