@@ -3,6 +3,8 @@
 // answers with the console's user name at once, which the tools' hidden runs keep.
 #pragma once
 
+#include "asked_name.hpp"
+
 #include <core/frontend/applets/swkbd.h>
 
 #include <cstdint>
@@ -10,7 +12,7 @@
 
 namespace z3d::app {
 
-class KeyboardApplet : public Frontend::SoftwareKeyboard {
+class KeyboardApplet final : public Frontend::SoftwareKeyboard, public AskedName {
 public:
   void Execute(const Frontend::KeyboardConfig &asked) override {
     SoftwareKeyboard::Execute(asked);
@@ -20,27 +22,28 @@ public:
     error_ = error;
   }
 
-  // The game waits for an answer.
-  [[nodiscard]] bool waiting() const {
+  [[nodiscard]] bool waiting() override {
     return waiting_;
   }
-  [[nodiscard]] const Frontend::KeyboardConfig &asked() const {
-    return config;
+  [[nodiscard]] size_t longest() const override {
+    return config.max_text_length;
   }
-  // Why the game refused the last answer, or empty.
-  [[nodiscard]] const std::string &error() const {
+  [[nodiscard]] std::string error() const override {
     return error_;
   }
-  [[nodiscard]] bool cancellable() const {
+  [[nodiscard]] bool cancellable() const override {
     return config.button_config == Frontend::ButtonConfig::Dual ||
            config.button_config == Frontend::ButtonConfig::Triple;
   }
-  // The text with the keyboard's last button, its OK; the game waits on when it breaks a rule.
-  [[nodiscard]] Frontend::ValidationError confirm(const std::string &text) {
-    const bool none = config.button_config == Frontend::ButtonConfig::None;
-    return answer(text, none ? uint8_t{0} : static_cast<uint8_t>(config.button_config));
+  [[nodiscard]] uint32_t firstFile() const override {
+    return 0;
   }
-  void cancel() {
+  // With the keyboard's last button, its OK.
+  [[nodiscard]] std::string confirm(const std::string &text) override {
+    const bool none = config.button_config == Frontend::ButtonConfig::None;
+    return refusal(answer(text, none ? uint8_t{0} : static_cast<uint8_t>(config.button_config)));
+  }
+  void cancel() override {
     (void)answer({}, 0);
   }
 
@@ -52,6 +55,25 @@ private:
       error_.clear();
     }
     return refused;
+  }
+
+  static std::string refusal(Frontend::ValidationError error) {
+    using Frontend::ValidationError;
+    switch (error) {
+    case ValidationError::None:
+      return {};
+    case ValidationError::EmptyInputNotAllowed:
+    case ValidationError::BlankInputNotAllowed:
+      return "Enter at least one letter";
+    case ValidationError::MaxLengthExceeded:
+      return "That is too long";
+    case ValidationError::FixedLengthRequired:
+      return "That is too short";
+    case ValidationError::MaxDigitsExceeded:
+      return "That has too many digits";
+    default:
+      return "The game does not take that";
+    }
   }
 
   bool waiting_ = false;

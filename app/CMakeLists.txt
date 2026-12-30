@@ -75,6 +75,7 @@ target_sources(z3d PRIVATE
   src/core_settings.cpp
   src/core_log.cpp
   src/run_mark.cpp
+  src/asked_name.cpp
   src/offered_name.cpp
   src/game_library.cpp
   src/game_options.cpp

@@ -2,6 +2,7 @@
 // or, with --hidden, runs one frame by frame from stdin lines for the tools (repl.hpp).
 // Flags: app_config.hpp.
 #include "achievement_book.hpp"
+#include "asked_name.hpp"
 #include "achievements.hpp"
 #include "app_config.hpp"
 #include "app_update.hpp"
@@ -173,6 +174,10 @@ std::optional<BootAgain> play(const AppConfig &config, GameWindow &window, PadIn
   if (!config.font.empty()) {
     emulator.setKeyboard(keyboard);
   }
+  LinkName named(emulator, manifest);
+  // Without a font there is no screen to ask on, and the game keeps its own.
+  AskedName &name =
+      named.asks() && !config.font.empty() ? static_cast<AskedName &>(named) : *keyboard;
   PlayKeeper keeper(emulator, debug, manifest);
   const BootOptions booted = bootOptions(language, options);
   BootAgain again;
@@ -192,8 +197,7 @@ std::optional<BootAgain> play(const AppConfig &config, GameWindow &window, PadIn
     const MouseAim aim(window, emulator, pad, link, manifest);
     const OcarinaListener listener(emulator, link, options, config, manifest);
     FrameInterpolation interpolation(emulator, manifest);
-    Player player(emulator, window, mods, options, pad, link, interpolation, *keyboard,
-                  config.record);
+    Player player(emulator, window, mods, options, pad, link, interpolation, name, config.record);
     if (unseen != nullptr) {
       if (kept) {
         (void)keeper.goBack(*kept, window);
@@ -226,8 +230,9 @@ std::optional<BootAgain> play(const AppConfig &config, GameWindow &window, PadIn
         const ReportedRun run{title, game, options, mods.patchOn(), mods.texturesOn()};
         (void)BugReportScreen(canvas, window, pad, emulator, config, run).run();
       } else if (left == Player::Left::Keyboard) {
-        KeyboardScreen(canvas, window, pad, *keyboard,
-                       offeredName(config.userDir, manifest.parent_path().filename().string()))
+        KeyboardScreen(canvas, window, pad, name,
+                       offeredName(config.userDir, manifest.parent_path().filename().string(),
+                                   name.firstFile()))
             .run();
       } else {
         const GameSetup before = options.setup();

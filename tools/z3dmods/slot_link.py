@@ -13,6 +13,8 @@ SLOTS = 11
 TRAIL = 16
 # The words of a play the app carries over a boot besides its file (patch/<game>/kept_play.cpp).
 KEPT_WORDS = 96
+# The letters of a file's name (SaveContext.playerName).
+NAME = 8
 
 
 @dataclass(frozen=True)
@@ -61,14 +63,17 @@ FIELDS = (
     Field("view_safe", "float", 4, 4, "app: what cutouts and system bars cover of the view, in its pixels: from the left, the top, the right and the foot"),
     Field("view_drawn", "float", 4, 2, "patch: the view the last picture was made with"),
     Field("stylus", "float", 4, 2, "app: where the stylus is, in the touch screen's pixels, also past its edges, where the game's own is kept inside"),
+    Field("name_screen", "uint8_t", 1, 1, "app: 1 when it asks for a new file's name on a screen of its own, so the game's keyboard stays away"),
+    Field("name_asked", "uint8_t", 1, 1, "patch: while the game waits for a new file's name, the first of the three files that may not share it plus one: 1, or 4 for Master Quest's"),
+    Field("name_answer", "uint8_t", 1, 1, "app: the NameAnswer; the patch takes it and writes 0"),
+    Field("name", "uint16_t", 2, NAME, "app: with NameAnswer Given, the name in UTF-16, 0 after its end"),
     Field("kept_file", "uint32_t", 4, 1, "patch: where the played file's bytes go through (kept_play.cpp): a Keep leaves them there, a Return takes them from there; 0 before any play update"),
     Field("kept_size", "uint32_t", 4, 1, "patch: how many bytes a Keep left at kept_file; the app writes 0 before it asks, and 0 after says it could not be done yet"),
     Field("kept_place", "uint32_t", 4, KEPT_WORDS, "patch: with kept_file, what of the play the file does not hold, for the patch alone: the app only carries it"),
 )
-# The fields of the picture's shape, and the games whose patch draws it: the app offers Picture shape for a manifest
-# that has them.
-SHAPE_FIELDS = ("view", "view_safe", "view_drawn", "stylus")
-SHAPE_GAMES = ("oot3d",)
+# Fields only OoT3D's patch uses, left out of the other manifests: the app offers Picture shape where it finds the shape's,
+# and asks for a new file's name through the link where it finds the name's (MM3D asks the console's keyboard).
+OOT3D_FIELDS = ("view", "view_safe", "view_drawn", "stylus", "name_screen", "name_asked", "name_answer", "name")
 # A row of either game's song table (OCARINA_SONG_BUTTONS_SIZE).
 SONG_ROW = 9
 
@@ -79,6 +84,8 @@ DEVICES = ("Pad", "Keyboard", "Touch")
 # DebugState and DebugAsk, in the app's order (app/src/debug_tools.hpp). NotInPlay is 0, what the
 # block holds before any play update.
 DEBUG_STATES = ("NotInPlay", "Ready", "Cutscene", "SceneChange", "Busy", "Down")
+# NameAnswer, in the app's order (app/src/asked_name.hpp).
+NAME_ANSWERS = ("None", "Given", "Cancelled")
 DEBUG_ASKS = ("None", "Warp", "Refill", "Time", "File", "Keep", "Return")
 
 
@@ -101,6 +108,7 @@ def generate(out: Path) -> Path:
              "enum class PadMode : uint8_t { " + ", ".join(MODES) + " };",
              "enum class HostDevice : uint8_t { " + ", ".join(DEVICES) + " };",
              "enum class DebugState : uint8_t { " + ", ".join(DEBUG_STATES) + " };",
+             "enum class NameAnswer : uint8_t { " + ", ".join(NAME_ANSWERS) + " };",
              "enum class DebugAsk : uint8_t { " + ", ".join(DEBUG_ASKS) + " };", "", "struct SlotLink {"]
     for field in FIELDS:
         array = f"[{field.count}]" if field.count > 1 else ""

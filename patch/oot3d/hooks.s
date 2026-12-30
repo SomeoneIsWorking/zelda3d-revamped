@@ -321,11 +321,11 @@
     bl boss_gallery_stylus
 .section .expect.boss_gallery_stylus, "", %progbits
     .word 0xE5870008 @ str r0, [r7, #8]
-@ Dialog_Update, where it copies Link into the name of a new file (new_name.cpp).
-.section .patch.default_name, "ax", %progbits
-    bl _ZN7z3dmods5oot3d9offerNameEPt
-.section .expect.default_name, "", %progbits
-    .word 0xEBFB3285 @ bl FUN_002f48d4
+@ Dialog_Update overridden: a new file's name is asked of the app (asked_name.cpp).
+.section .patch.dialog_update, "ax", %progbits
+    b _ZN7z3dmods5oot3d12updateDialogEPv
+.section .expect.dialog_update, "", %progbits
+    .word 0xE92D43F0 @ push {r4-r9, lr}
 @ PadMgr_FoldSelect overridden: Select stays apart from Start (hud_buttons.cpp).
 .section .patch.fold_select, "ax", %progbits
     b _ZN7z3dmods5oot3d10foldSelectEv
@@ -616,6 +616,10 @@ _ZN7z3dmods5oot3d21ocarinaScreenDrawGameEv:
 _ZN7z3dmods5oot3d18fileChooseDrawGameEv:
     push {r4, r5, r6, lr}
     b kFileChooseDraw + 4
+.global _ZN7z3dmods5oot3d16dialogUpdateGameEPv
+_ZN7z3dmods5oot3d16dialogUpdateGameEPv:
+    push {r4, r5, r6, r7, r8, r9, lr}
+    b kDialogUpdate + 4
 .global _ZN7z3dmods5oot3d14dialogDrawGameEv
 _ZN7z3dmods5oot3d14dialogDrawGameEv:
     push {r4, r5, r6, lr}

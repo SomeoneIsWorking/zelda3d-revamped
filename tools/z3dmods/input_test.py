@@ -525,6 +525,44 @@ def _oot3d(session: Session, pad: Gamepad) -> None:
     session.shot("pad-moved-link")
 
 
+def _name_oot3d(session: Session, _pad: Gamepad) -> None:
+    """A new OoT3D file beside File 1: the app's keyboard asks for its name in place of the game's, offers Lonk beside
+    a Link, Escape leaves the file empty, and a typed name is written and starts."""
+    session.wait(20)
+    session.key("name", "start")
+    session.wait(3)
+    session.key("name", "down")
+    session.wait(0.5)
+    session.key("name", "a")
+    session.expect("offers Lonk", 5)
+    session.wait(0.5)
+    session.shot("offered-lonk")
+    session.key("window", "settings")
+    session.expect("keyboard: closed", 5)
+    session.wait(1)
+    session.shot("cancelled")
+    session.key("name", "down")
+    session.wait(0.5)
+    session.key("name", "a")
+    session.expect("offers Lonk", 5)
+    session.type("Mira")
+    session.wait(0.5)
+    session.shot("typed")
+    session.press(["Return"])
+    session.expect("keyboard: closed", 5)
+    for _ in range(8):
+        session.shot("writes")
+        session.wait(0.15)
+    session.wait(3)
+    session.shot("made")
+    session.key("name", "a")
+    session.wait(2)
+    session.shot("files")
+    session.key("name", "a")
+    session.wait(8)
+    session.shot("starts")
+
+
 def _display_gone(session: Session, _pad: Gamepad) -> None:
     """Gamescope ends under the running game: the app ends for it, by no crash (issue 0103)."""
     session.wait(20)
@@ -3632,7 +3670,7 @@ DIRECT = {"touch-ocarina": lambda session, pad: _touch_ocarina(session, pad, "oo
           "ocarina-keys-mm3d": lambda session, pad: _ocarina_keys(session, pad, "mm3d", _mm3d_file_1),
           "ocarina-list": lambda session, pad: _ocarina_list(session, pad, "oot3d", _oot3d_file_1),
           "ocarina-list-mm3d": lambda session, pad: _ocarina_list(session, pad, "mm3d", _mm3d_file_1),
-          "ocarina-mouse-mm3d": lambda session, pad: _ocarina_mouse(session, pad, "mm3d", _mm3d_file_1), "options-mm3d": _options_mm3d, "name-mm3d": _name_mm3d, "oot3d": _oot3d, "mm3d": _mm3d, "verbs-mm3d": _verbs_mm3d, "map-first-mm3d": _map_first_mm3d, "gaps": _gaps, "notebook-mm3d": _notebook_mm3d, "map-zoom-mm3d": _map_zoom_mm3d, "masks-mm3d": _masks_mm3d, "autosave-mm3d": _mm3d_reload, "camera": _camera, "camera-mm3d": _camera_mm3d, "hotswap": _hotswap, "slots": _slots, "slots-small": _slots,
+          "ocarina-mouse-mm3d": lambda session, pad: _ocarina_mouse(session, pad, "mm3d", _mm3d_file_1), "options-mm3d": _options_mm3d, "name-mm3d": _name_mm3d, "name-oot3d": _name_oot3d, "oot3d": _oot3d, "mm3d": _mm3d, "verbs-mm3d": _verbs_mm3d, "map-first-mm3d": _map_first_mm3d, "gaps": _gaps, "notebook-mm3d": _notebook_mm3d, "map-zoom-mm3d": _map_zoom_mm3d, "masks-mm3d": _masks_mm3d, "autosave-mm3d": _mm3d_reload, "camera": _camera, "camera-mm3d": _camera_mm3d, "hotswap": _hotswap, "slots": _slots, "slots-small": _slots,
           "slots-mm3d": _slots_mm3d, "slots-mm3d-small": _slots_mm3d, "aim": _aim, "view-hold": _view_hold, "shield-key": _shield_key, "aim-mm3d": _aim_mm3d,
           "aim-fast": _aim_fast, "camera-fast": _camera_fast, "camera-mq": _camera, "fire": _fire,
           "fire-mm3d": _fire_mm3d, "bubble-mm3d": _bubble_mm3d, "fins-mm3d": _bubble_mm3d, "interp": lambda session, pad: _interp(session, "on", _oot3d_file_1),
@@ -3674,7 +3712,7 @@ DIRECT = {"touch-ocarina": lambda session, pad: _touch_ocarina(session, pad, "oo
 DIRECT_GAME = {"touch-ocarina": "oot3d", "touch-ocarina-mm3d": "mm3d", "touch-tabs": "oot3d", "touch-tabs-mm3d": "mm3d",
                "touch-skip": "oot3d", "touch-skip-mm3d": "mm3d", "touch-name-mm3d": "mm3d", "touch": "oot3d", "touch-mm3d": "mm3d", "touch-phone": "oot3d", "touch-phone-mm3d": "mm3d",
                "achievements-mm3d": "mm3d", "display-gone": "oot3d", "display-gone-mm3d": "mm3d", "display-gone-wayland": "oot3d", "hum": "oot3d", "hum-mm3d": "mm3d", "ocarina-mouse": "oot3d", "ocarina-keys": "oot3d", "ocarina-keys-mm3d": "mm3d", "ocarina-list": "oot3d", "ocarina-list-mm3d": "mm3d",
-               "ocarina-mouse-mm3d": "mm3d", "options-mm3d": "mm3d", "name-mm3d": "mm3d", "hotswap": "mm3d", "slots": "oot3d", "slots-small": "oot3d", "slots-mm3d": "mm3d", "slots-mm3d-small": "mm3d",
+               "ocarina-mouse-mm3d": "mm3d", "options-mm3d": "mm3d", "name-mm3d": "mm3d", "name-oot3d": "oot3d", "hotswap": "mm3d", "slots": "oot3d", "slots-small": "oot3d", "slots-mm3d": "mm3d", "slots-mm3d-small": "mm3d",
                "aim": "oot3d", "view-hold": "oot3d", "shield-key": "oot3d", "aim-mm3d": "mm3d", "verbs-mm3d": "mm3d", "map-first-mm3d": "mm3d", "gaps": "oot3d", "notebook-mm3d": "mm3d", "map-zoom-mm3d": "mm3d", "masks-mm3d": "mm3d",
                "autosave-mm3d": "mm3d", "camera": "oot3d", "camera-mm3d": "mm3d", "aim-fast": "oot3d",
                "camera-fast": "oot3d", "camera-mq": "oot3d", "fire": "oot3d", "fire-mm3d": "mm3d", "bubble-mm3d": "mm3d", "fins-mm3d": "mm3d",

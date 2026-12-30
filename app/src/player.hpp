@@ -18,11 +18,11 @@
 
 namespace z3d::app {
 
+class AskedName;
 class Emulator;
 class FrameInterpolation;
 class GameOptions;
 class GameWindow;
-class KeyboardApplet;
 class ModSwap;
 class PadInput;
 class SlotLink;
@@ -32,10 +32,10 @@ inline constexpr std::chrono::seconds kPacingReport{10};
 class Player {
 public:
   Player(Emulator &emulator, GameWindow &window, ModSwap &mods, const GameOptions &options,
-         PadInput &pad, SlotLink &link, FrameInterpolation &interpolation,
-         const KeyboardApplet &keyboard, std::filesystem::path record)
+         PadInput &pad, SlotLink &link, FrameInterpolation &interpolation, AskedName &name,
+         std::filesystem::path record)
       : emulator_(emulator), window_(window), mods_(mods), options_(options), pad_(pad),
-        link_(link), interpolation_(interpolation), keyboard_(keyboard) {
+        link_(link), interpolation_(interpolation), name_(name) {
     if (!record.empty()) {
       recorder_.emplace(std::move(record));
     }
@@ -48,7 +48,7 @@ public:
     boots_ = std::move(boots);
   }
   // Until the window closes, the menu or the options are asked for (by the player or the game,
-  // slot_link.hpp), the game asks for a text (keyboard_applet.hpp), or a bug report (whose frame,
+  // slot_link.hpp), the game asks for a text (asked_name.hpp), or a bug report (whose frame,
   // both screens, is then the emulator's frame()).
   [[nodiscard]] Left run();
 
@@ -62,7 +62,7 @@ private:
   PadInput &pad_;
   SlotLink &link_;
   FrameInterpolation &interpolation_;
-  const KeyboardApplet &keyboard_;
+  AskedName &name_;
   std::optional<FrameRecorder> recorder_;
   std::function<bool()> boots_;
 };

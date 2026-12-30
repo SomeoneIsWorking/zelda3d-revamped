@@ -47,7 +47,7 @@ SECTIONS {
   .patch.model_heap_make kMainInit + kModelHeapMake : { KEEP(*(.patch.model_heap_make)) }
   .patch.state_destroy kGameStateDestroy : { KEEP(*(.patch.state_destroy)) }
   .patch.boss_gallery_stylus kBossGalleryUpdate + kBossGalleryUpdateStylus : { KEEP(*(.patch.boss_gallery_stylus)) }
-  .patch.default_name kDialogUpdate + kDialogUpdateDefaultName : { KEEP(*(.patch.default_name)) }
+  .patch.dialog_update kDialogUpdate : { KEEP(*(.patch.dialog_update)) }
   .patch.touch_layer kTouchLayer0 : { KEEP(*(.patch.touch_layer)) }
   .patch.file_choose_draw kFileChooseDraw : { KEEP(*(.patch.file_choose_draw)) }
   .patch.gear_menu_update kGearMenuUpdate : { KEEP(*(.patch.gear_menu_update)) }

@@ -1,9 +1,9 @@
 #include "player.hpp"
 
+#include "asked_name.hpp"
 #include "emulator.hpp"
 #include "game_options.hpp"
 #include "game_window.hpp"
-#include "keyboard_applet.hpp"
 #include "mod_swap.hpp"
 #include "pad_input.hpp"
 #include "slot_link.hpp"
@@ -51,7 +51,7 @@ Player::Left Player::run() {
       left = Left::Boot;
       break;
     }
-    if (keyboard_.waiting()) {
+    if (name_.waiting()) {
       left = Left::Keyboard;
       break;
     }

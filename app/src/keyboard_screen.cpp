@@ -1,7 +1,7 @@
 #include "keyboard_screen.hpp"
 
+#include "asked_name.hpp"
 #include "game_window.hpp"
-#include "keyboard_applet.hpp"
 #include "menu_canvas.hpp"
 #include "pad_input.hpp"
 
@@ -61,29 +61,12 @@ bool drawable(uint32_t character) {
   return (character >= kSpace && character < 0x7F) || (character > 0xA0 && character <= 0xFF);
 }
 
-const char *refusal(Frontend::ValidationError error) {
-  using Frontend::ValidationError;
-  switch (error) {
-  case ValidationError::EmptyInputNotAllowed:
-  case ValidationError::BlankInputNotAllowed:
-    return "Enter at least one letter";
-  case ValidationError::MaxLengthExceeded:
-    return "That is too long";
-  case ValidationError::FixedLengthRequired:
-    return "That is too short";
-  case ValidationError::MaxDigitsExceeded:
-    return "That has too many digits";
-  default:
-    return "The game does not take that";
-  }
-}
-
 } // namespace
 
 KeyboardScreen::KeyboardScreen(const MenuCanvas &canvas, GameWindow &window, const PadInput &pad,
-                               KeyboardApplet &applet, const std::string &offered)
-    : canvas_(canvas), window_(window), pad_(pad), applet_(applet), status_(applet.error()) {
-  for (const char character : offered.substr(0, applet_.asked().max_text_length)) {
+                               AskedName &asked, const std::string &offered)
+    : canvas_(canvas), window_(window), pad_(pad), asked_(asked), status_(asked.error()) {
+  for (const char character : offered.substr(0, asked_.longest())) {
     characters_.emplace_back(1, character);
   }
   // The keys are on the screen already: a touch system's own keyboard would cover them.
@@ -109,7 +92,7 @@ void KeyboardScreen::insert(const std::string &character) {
   if (std::exchange(offered_, false)) {
     characters_.clear();
   }
-  if (characters_.size() < applet_.asked().max_text_length) {
+  if (characters_.size() < asked_.longest()) {
     characters_.push_back(character);
     shift_ = false;
   }
@@ -126,14 +109,12 @@ void KeyboardScreen::erase() {
 }
 
 void KeyboardScreen::confirm() {
-  if (const auto refused = applet_.confirm(text()); refused != Frontend::ValidationError::None) {
-    status_ = refusal(refused);
-  }
+  status_ = asked_.confirm(text());
 }
 
 void KeyboardScreen::cancel() {
-  if (applet_.cancellable()) {
-    applet_.cancel();
+  if (asked_.cancellable()) {
+    asked_.cancel();
   }
 }
 
@@ -219,19 +200,18 @@ SDL_FRect KeyboardScreen::area(Place place) const {
 void KeyboardScreen::run() {
   (void)window_.takeMenuRequest();
   (void)window_.takeSettingsRequest();
-  lucent::info("menu", "keyboard: open, {} characters, offers {}", applet_.asked().max_text_length,
-               text());
+  lucent::info("menu", "keyboard: open, {} characters, offers {}", asked_.longest(), text());
   MenuMeter meter(canvas_, "keyboard");
   MenuPad before = pad_.padMenu();
-  while (applet_.waiting() && !window_.closeRequested()) {
+  while (asked_.waiting() && !window_.closeRequested()) {
     const std::vector<SDL_FPoint> clicks = window_.pollMenu([this](const SDL_Event &event) {
-      if (applet_.waiting()) {
+      if (asked_.waiting()) {
         typed(event);
       }
     });
     const MenuPad now = pad_.padMenu();
     const auto pressed = [&](bool MenuPad::*button) {
-      return applet_.waiting() && now.*button && !(before.*button);
+      return asked_.waiting() && now.*button && !(before.*button);
     };
     move({static_cast<int>(pressed(&MenuPad::right)) - static_cast<int>(pressed(&MenuPad::left)),
           static_cast<int>(pressed(&MenuPad::down)) - static_cast<int>(pressed(&MenuPad::up))});
@@ -261,14 +241,14 @@ void KeyboardScreen::run() {
           const Place place{row, column};
           const bool first = row != kWideRow || wideAt(column).column == column;
           const SDL_FRect rect = area(place);
-          if (first && applet_.waiting() && SDL_PointInRectFloat(&click, &rect)) {
+          if (first && asked_.waiting() && SDL_PointInRectFloat(&click, &rect)) {
             press(place);
           }
         }
       }
     }
     const bool escaped = window_.takeSettingsRequest();
-    if ((window_.takeMenuRequest() || escaped) && applet_.waiting()) {
+    if ((window_.takeMenuRequest() || escaped) && asked_.waiting()) {
       cancel();
     }
     draw();
@@ -321,18 +301,18 @@ void KeyboardScreen::draw() {
              {{PadInput::menuPrompt(&MenuPad::x)}, "Shift"},
              {{PadInput::menuPrompt(&MenuPad::y)}, "Space"},
              {{PadInput::menuPrompt(&MenuPad::start)}, "OK"}};
-    if (!characters_.empty() || applet_.cancellable()) {
+    if (!characters_.empty() || asked_.cancellable()) {
       hints.push_back(
           {{PadInput::menuPrompt(&MenuPad::b)}, characters_.empty() ? "Cancel" : "Delete"});
     }
   } else if (pad_.lastDevice() == HostDevice::Touch) {
     // The grid's own keys do the rest.
-    if (applet_.cancellable()) {
+    if (asked_.cancellable()) {
       hints = {{{key(kSettingsKey)}, "Cancel"}};
     }
   } else {
     hints = {{{key(SDL_SCANCODE_RETURN)}, "OK"}, {{key(SDL_SCANCODE_BACKSPACE)}, "Delete"}};
-    if (applet_.cancellable()) {
+    if (asked_.cancellable()) {
       hints.push_back({{key(kSettingsKey)}, "Cancel"});
     }
   }

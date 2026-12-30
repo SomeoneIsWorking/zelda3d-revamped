@@ -34,6 +34,12 @@ struct Layout {
 constexpr std::array kLayouts{Layout{.stem = std::string_view("save00").size(), .name = 0x1C},
                               Layout{.stem = std::string_view("save0").size(), .name = 0x128}};
 
+// The file's number from 0: the stem's last digit.
+uint32_t numberOf(const fs::path &file) {
+  const std::string stem = file.stem().string();
+  return stem.empty() ? 0U : static_cast<uint32_t>(stem.back() - '0');
+}
+
 // Empty for an erased file. A letter outside ASCII makes it none of the names offered.
 std::optional<std::string> nameIn(const fs::path &file) {
   const std::string stem = file.stem().string();
@@ -55,7 +61,7 @@ std::optional<std::string> nameIn(const fs::path &file) {
 
 } // namespace
 
-std::string offeredName(const fs::path &userDir, const std::string &title) {
+std::string offeredName(const fs::path &userDir, const std::string &title, uint32_t firstFile) {
   std::vector<std::string> taken;
   if (title.size() > kTitleHigh) {
     // The core writes the folders' names in small letters.
@@ -66,6 +72,10 @@ std::string offeredName(const fs::path &userDir, const std::string &title) {
     std::error_code none;
     for (const auto &entry : fs::directory_iterator(
              userDir / kTitles / title.substr(0, kTitleHigh) / low / kArchive, none)) {
+      const uint32_t number = numberOf(entry.path());
+      if (number < firstFile || number >= firstFile + kNames.size()) {
+        continue;
+      }
       if (const auto name = nameIn(entry.path())) {
         taken.push_back(*name);
       }

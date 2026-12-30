@@ -1,4 +1,4 @@
-// The name a game asks for (keyboard_applet.hpp), typed on the keyboard, or picked from a grid of
+// The name a game asks for (asked_name.hpp), typed on the keyboard, or picked from a grid of
 // keys with the pad or the mouse. On the pad A types, B deletes and cancels when nothing is left,
 // X is Shift, Y a space and Start confirms; on the keyboard Enter confirms and Esc cancels.
 // It opens with the name it is given filled in (offered_name.hpp), which OK takes and the first
@@ -15,15 +15,15 @@ union SDL_Event;
 
 namespace z3d::app {
 
+class AskedName;
 class GameWindow;
-class KeyboardApplet;
 class MenuCanvas;
 class PadInput;
 
 class KeyboardScreen {
 public:
   KeyboardScreen(const MenuCanvas &canvas, GameWindow &window, const PadInput &pad,
-                 KeyboardApplet &applet, const std::string &offered);
+                 AskedName &asked, const std::string &offered);
   ~KeyboardScreen();
   KeyboardScreen(const KeyboardScreen &) = delete;
   KeyboardScreen &operator=(const KeyboardScreen &) = delete;
@@ -60,7 +60,7 @@ private:
   const MenuCanvas &canvas_;
   GameWindow &window_;
   const PadInput &pad_;
-  KeyboardApplet &applet_;
+  AskedName &asked_;
   // The text's characters, each in UTF-8.
   std::vector<std::string> characters_;
   // They are the name it opened with, untouched.
