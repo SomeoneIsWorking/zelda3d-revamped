@@ -89,7 +89,7 @@
         "1036"
       ],
       "find": "(?s)\\A.+\\Z",
-      "put": "{24:1e}, {24:1f}, {24:1c} et chaque direction de {24:1d}\nsont tes {1D:43}emplacements d'objets{1D:00}.{01}\nPour utiliser un nouvel objet, appuie sur {24:0c}\npour afficher l'{1D:43}écran des objets{1D:00}. Va sur\nl'objet, puis appuie sur le bouton d'un\nemplacement pour l'assigner.{01}\nPour utiliser un objet, appuie sur le\nbouton de son emplacement.{01}\nMaintiens {24:02}, et {24:05} sont quatre\nemplacements de plus : chaque objet peut\navoir son bouton. C'est très pratique!{00}"
+      "put": "{24:1e}{24:1f}{24:1c}{24:1d} sont tes\n{1D:43}emplacements d'objets{1D:00}.{01}\nPour utiliser un nouvel objet, appuie sur {24:0c}\npour afficher l'{1D:43}écran des objets{1D:00}. Va sur\nl'objet, puis appuie sur le bouton d'un\nemplacement pour l'assigner.{01}\nPour utiliser un objet, appuie sur le\nbouton de son emplacement.{01}\nMaintiens {24:02}, et {24:05} sont quatre\nemplacements de plus : chaque objet peut\navoir son bouton. C'est très pratique!{00}"
     },
     {
       "why": "The Action Icon is at the top right of the one screen.",
@@ -145,7 +145,7 @@
         "103A"
       ],
       "find": "touche\\ \\{24:1a\\}\\ pour\\ afficher\\ l'\\{1D:43\\}écran\\ des\\ objets\\{1D:00\\}\\.\\\nTouche\\ l'objet\\ en\\ question,\\ puis\\ touche\\ \\{24:1c\\},\\\n\\{24:1e\\},\\ \\{24:1f\\}\\ ou\\ \\{24:1d\\}\\ pour\\ l'assigner\\.",
-      "put": "appuie sur {24:0c} pour afficher l'{1D:43}écran\ndes objets{1D:00}. Va sur l'objet, puis appuie\nsur {24:1e}, {24:1f}, {24:1c} ou {24:1d} pour l'assigner."
+      "put": "appuie sur {24:0c} pour afficher l'{1D:43}écran\ndes objets{1D:00}. Va sur l'objet, puis appuie\nsur {24:1e}{24:1f}{24:1c}{24:1d} pour l'assigner."
     },
     {
       "why": "Saving is the pause screen: LB and Menu, Esc on the keyboard (icon 0x0E).",
@@ -231,9 +231,14 @@
       "put": "{24:08}"
     },
     {
-      "why": "The slots in their order: Y, B, RB, the D-pad.",
-      "find": "\\{24:1c\\},(\\s*)\\{24:1e\\},(\\s*)\\{24:1f\\}(\\s+(?:ou|et)\\s+)\\{24:1d\\}",
-      "put": "{24:1e},\\1{24:1f},\\2{24:1c}\\3{24:1d}"
+      "why": "The slots, Y, B, RB and the D-pad, side by side: with the keyboard the four cells are a range of its keys (docs/issues/0160).",
+      "find": "\\{24:1c\\},? \\{24:1e\\},? \\{24:1f\\},? *(?:ou|et) \\{24:1d\\}",
+      "put": "{24:1e}{24:1f}{24:1c}{24:1d}"
+    },
+    {
+      "why": "The same where a line ended inside the list: the line ends before it.",
+      "find": "[ \\n]?\\{24:1c\\},\\s*\\{24:1e\\},\\s*\\{24:1f\\},?\\s*(?:ou|et)\\s+\\{24:1d\\}",
+      "put": "\n{24:1e}{24:1f}{24:1c}{24:1d}"
     }
   ]
 }

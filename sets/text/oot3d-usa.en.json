@@ -7,7 +7,7 @@
         "1036"
       ],
       "find": "(?s)\\A.+\\Z",
-      "put": "{24:1e}, {24:1f}, {24:1c}, and each direction of {24:1d}\nare your {1D:43}item slots{1D:00}.{01}\nTo use an item you've found, first press {24:0c}\nto open the {1D:43}Items subscreen{1D:00}. Move to the\nitem, and then press a slot's button to\nassign it. It's as easy as that!{01}\nTo use the item, press its slot's button.{01}\nHold {24:02}, and {24:05} are four more\nslots, so every item can have a\nbutton. You'll find it pretty handy!{00}"
+      "put": "{24:1e}{24:1f}{24:1c}{24:1d} are your\n{1D:43}item slots{1D:00}.{01}\nTo use an item you've found, first press {24:0c}\nto open the {1D:43}Items subscreen{1D:00}. Move to the\nitem, and then press a slot's button to\nassign it. It's as easy as that!{01}\nTo use the item, press its slot's button.{01}\nHold {24:02}, and {24:05} are four more\nslots, so every item can have a\nbutton. You'll find it pretty handy!{00}"
     },
     {
       "why": "The sword is X. B stays where the pad is read by name: the ocarina.",
@@ -21,9 +21,14 @@
       "put": "{24:08}"
     },
     {
-      "why": "The slots in their order: Y, B, RB, the D-pad.",
-      "find": "\\{24:1c\\}, \\{24:1e\\}, \\{24:1f\\},(\\s+(?:or|and)\\s+)\\{24:1d\\}",
-      "put": "{24:1e}, {24:1f}, {24:1c},\\1{24:1d}"
+      "why": "The slots, Y, B, RB and the D-pad, side by side: with the keyboard the four cells are a range of its keys (docs/issues/0160).",
+      "find": "\\{24:1c\\},? \\{24:1e\\},? \\{24:1f\\},? *(?:or|and) \\{24:1d\\}",
+      "put": "{24:1e}{24:1f}{24:1c}{24:1d}"
+    },
+    {
+      "why": "The same where a line ended inside the list: the line ends before it.",
+      "find": "[ \\n]?\\{24:1c\\},\\s*\\{24:1e\\},\\s*\\{24:1f\\},?\\s*(?:or|and)\\s+\\{24:1d\\}",
+      "put": "\n{24:1e}{24:1f}{24:1c}{24:1d}"
     },
     {
       "why": "Menu opens the Items subscreen.",
@@ -35,8 +40,8 @@
       "only": [
         "103A"
       ],
-      "find": "tap \\{24:1a\\}\nto open the \\{1D:43\\}Items subscreen\\{1D:00\\}. Tap the item\nyou want to assign, and then tap ",
-      "put": "press {24:0c}\nto open the {1D:43}Items subscreen{1D:00}. Move to the item\nyou want to assign, and then press "
+      "find": "tap \\{24:1a\\}\nto open the \\{1D:43\\}Items subscreen\\{1D:00\\}. Tap the item\nyou want to assign, and then tap",
+      "put": "press {24:0c}\nto open the {1D:43}Items subscreen{1D:00}. Move to the item\nyou want to assign, and then press"
     },
     {
       "why": "A slot is a button.",

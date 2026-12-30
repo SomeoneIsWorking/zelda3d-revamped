@@ -49,7 +49,15 @@ Image drawn(const json::Value &document, const Prompts &prompts, const AppKeys &
   for (const json::Value &entry : entries(document, "prompts")) {
     int across = 0;
     for (const PromptDevice device : kDevices) {
-      put(entry, across, prompts.shown(device, inside, entry, keys));
+      const json::Value *dash = entry.find("dash");
+      if (dash != nullptr && device == PromptDevice::Keyboard) {
+        // Its half reaches the cell's own edge, where the other half goes on.
+        const Size joined{cell - clear, inside.height};
+        put(entry, json::string(*dash) == "start" ? across : across - clear,
+            prompts.shown(device, joined, entry, keys));
+      } else {
+        put(entry, across, prompts.shown(device, inside, entry, keys));
+      }
       across += cell;
     }
   }

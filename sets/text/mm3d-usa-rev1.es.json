@@ -20,9 +20,14 @@
       "put": "{25:3}"
     },
     {
-      "why": "The slots in their order: Y, B, RB, the D-pad.",
-      "find": "\\{25:3\\},(\\s*)\\{25:4\\},(\\s*)\\{25:18\\}(\\s*(?:o)\\s+)\\{25:1B\\}",
-      "put": "{25:4},\\1{25:2},\\2{25:18}\\3{25:1B}"
+      "why": "The slots, Y, B, RB and the D-pad, side by side: with the keyboard the four cells are a range of its keys (docs/issues/0160).",
+      "find": "\\{25:3\\},? \\{25:4\\},? \\{25:18\\},? *(?:o|y) \\{25:1B\\}",
+      "put": "{25:19}{25:1A}{25:18}{25:1B}"
+    },
+    {
+      "why": "The same where a line ended inside the list: the line ends before it.",
+      "find": "[ \\n]?\\{25:3\\},\\s*\\{25:4\\},\\s*\\{25:18\\},?\\s*(?:o|y)\\s+\\{25:1B\\}",
+      "put": "\n{25:19}{25:1A}{25:18}{25:1B}"
     },
     {
       "why": "View opens the Map Screen; the map zooms by mouse, at the right of the split layout.",
@@ -77,8 +82,8 @@
       "only": [
         "0078"
       ],
-      "find": "Toca\\ \\{25:1E\\}\\ en\\ la\\ pantalla\\ táctil\\\npara\\ abrir\\ el\\ \\{3A:2\\}menú\\ de\\ máscaras\\\n\\{3A:B\\}y\\ asígnala\\ a\\ \\{25:4\\},\\ \\{25:2\\},\\ \\{25:18\\}\\ o\\ \\{25:1B\\}\\ \\\nen\\ el\\ lado\\ derecho\\.\\{31:1\\}\\{02\\}\\{3A:B\\}Para\\ ponerte\\ la\\ máscara,\\ toca\\\nel\\ icono\\ correspondiente\\.\\ Si\\ la\\\nhas\\ asignado\\ a\\ \\{25:3\\}\\ o\\ \\{25:4\\},\\ basta\\\ncon\\ que\\ oprimas\\ ese\\ botón\\.",
-      "put": "Oprime {25:7} y luego {25:5} para abrir\nel {3A:2}menú de máscaras{3A:B}. Ve a la máscara\ny oprime {25:4}, {25:2}, {25:18} o una\ndirección de {25:1B} para asignarla.{31:1}{02}{3A:B}Oprime el botón de la casilla para\nponerte la máscara, y otra vez\npara quitártela."
+      "find": "Toca\\ \\{25:1E\\}\\ en\\ la\\ pantalla\\ táctil\\\npara\\ abrir\\ el\\ \\{3A:2\\}menú\\ de\\ máscaras\\\n\\{3A:B\\}y\\ asígnala\\ a\\ \\{25:19\\}\\{25:1A\\}\\{25:18\\}\\{25:1B\\}\\ \\\nen\\ el\\ lado\\ derecho\\.\\{31:1\\}\\{02\\}\\{3A:B\\}Para\\ ponerte\\ la\\ máscara,\\ toca\\\nel\\ icono\\ correspondiente\\.\\ Si\\ la\\\nhas\\ asignado\\ a\\ \\{25:3\\}\\ o\\ \\{25:4\\},\\ basta\\\ncon\\ que\\ oprimas\\ ese\\ botón\\.",
+      "put": "Oprime {25:7} y luego {25:5} para abrir\nel {3A:2}menú de máscaras{3A:B}. Ve a la máscara\ny oprime {25:19}{25:1A}{25:18}{25:1B} para asignarla.{31:1}{02}{3A:B}Oprime el botón de la casilla para\nponerte la máscara, y otra vez\npara quitártela."
     },
     {
       "why": "The item to show is chosen on the Items screen, wherever it is drawn.",
@@ -102,7 +107,7 @@
         "026B"
       ],
       "find": "y\\ asígnalo\\ a\\ \\{3A:5\\}\\{3A:5\\}\\{25:3\\},\\{3A:5\\}\\ \\{25:4\\},\\ \\{25:18\\}\\ o\\ \\{25:1B\\},\\\na\\ la\\ derecha\\.",
-      "put": "y oprime {25:4}, {25:2}, {25:18} o una\ndirección de {25:1B} para asignarlo."
+      "put": "y oprime {25:19}{25:1A}{25:18}{25:1B}\npara asignarlo."
     },
     {
       "why": "No touch screen to slide on.",

@@ -20,9 +20,14 @@
       "put": "{25:3}"
     },
     {
-      "why": "The slots in their order: Y, B, RB, the D-pad.",
-      "find": "\\{25:3\\},(\\s*)\\{25:4\\},(\\s*)\\{25:18\\}(\\s*(?:ou)\\s+)\\{25:1B\\}",
-      "put": "{25:4},\\1{25:2},\\2{25:18}\\3{25:1B}"
+      "why": "The slots, Y, B, RB and the D-pad, side by side: with the keyboard the four cells are a range of its keys (docs/issues/0160).",
+      "find": "\\{25:3\\},? \\{25:4\\},? \\{25:18\\},? *(?:ou|et) \\{25:1B\\}",
+      "put": "{25:19}{25:1A}{25:18}{25:1B}"
+    },
+    {
+      "why": "The same where a line ended inside the list: the line ends before it.",
+      "find": "[ \\n]?\\{25:3\\},\\s*\\{25:4\\},\\s*\\{25:18\\},?\\s*(?:ou|et)\\s+\\{25:1B\\}",
+      "put": "\n{25:19}{25:1A}{25:18}{25:1B}"
     },
     {
       "why": "View opens the Map Screen; the map zooms by mouse, at the right of the split layout.",
@@ -69,8 +74,8 @@
       "only": [
         "0078"
       ],
-      "find": "Touchez\\ \\ \\{25:1E\\}\\ sur\\ l'écran\\ tactile\\\npour\\ ouvrir\\ le\\ \\{3A:2\\}menu\\ des\\ masques\\\n\\{3A:B\\}et\\ assignez\\-le\\ à\\ \\{25:4\\},\\ \\{25:2\\},\\ \\{25:18\\}\\ ou\\ \\{25:1B\\}\\\nà\\ droite\\ de\\ l'écran\\.\\{31:1\\}\\{02\\}\\{3A:B\\}Touchez\\ l'icône\\ à\\ laquelle\\ le\\\nmasque\\ est\\ assigné\\ pour\\ le\\\nporter\\.\\{31:1\\}\\{02\\}\\{3A:B\\}Si\\ vous\\ l'avez\\ assigné\\ à\\ \\{25:3\\}\\ ou\\ \\{25:4\\}\\\nvous\\ pouvez\\ aussi\\ appuyer\\ sur\\\nle\\ bouton\\ correspondant\\ pour\\\nle\\ porter\\.",
-      "put": "Appuyez sur {25:7}, puis {25:5}, pour le\n{3A:2}menu des masques{3A:B}. Sur le masque,\nappuyez sur {25:4}, {25:2}, {25:18} ou une\ndirection de {25:1B} pour l'assigner.{31:1}{02}{3A:B}Appuyez sur le bouton de\nl'emplacement pour porter le\nmasque, et à nouveau pour le retirer."
+      "find": "Touchez\\ \\ \\{25:1E\\}\\ sur\\ l'écran\\ tactile\\\npour\\ ouvrir\\ le\\ \\{3A:2\\}menu\\ des\\ masques\\\n\\{3A:B\\}et\\ assignez\\-le\\ à\\ \\{25:19\\}\\{25:1A\\}\\{25:18\\}\\{25:1B\\}\\\nà\\ droite\\ de\\ l'écran\\.\\{31:1\\}\\{02\\}\\{3A:B\\}Touchez\\ l'icône\\ à\\ laquelle\\ le\\\nmasque\\ est\\ assigné\\ pour\\ le\\\nporter\\.\\{31:1\\}\\{02\\}\\{3A:B\\}Si\\ vous\\ l'avez\\ assigné\\ à\\ \\{25:3\\}\\ ou\\ \\{25:4\\}\\\nvous\\ pouvez\\ aussi\\ appuyer\\ sur\\\nle\\ bouton\\ correspondant\\ pour\\\nle\\ porter\\.",
+      "put": "Appuyez sur {25:7}, puis {25:5}, pour le\n{3A:2}menu des masques{3A:B}. Sur le masque,\nappuyez sur {25:19}{25:1A}{25:18}{25:1B} pour l'assigner.{31:1}{02}{3A:B}Appuyez sur le bouton de\nl'emplacement pour porter le\nmasque, et à nouveau pour le retirer."
     },
     {
       "why": "The item to show is chosen on the Items screen, wherever it is drawn.",
@@ -93,8 +98,8 @@
       "only": [
         "026B"
       ],
-      "find": "et\\ assigne\\-le\\ à\\ \\{25:4\\},\\ \\{25:2\\},\\ \\{25:18\\}\\ ou\\ \\{25:1B\\}\\.",
-      "put": "et appuie sur {25:4}, {25:2}, {25:18} ou\nune direction de {25:1B} pour l'assigner."
+      "find": "et\\ assigne\\-le\\ à\\ \\{25:19\\}\\{25:1A\\}\\{25:18\\}\\{25:1B\\}\\.",
+      "put": "et appuie sur {25:19}{25:1A}{25:18}{25:1B}\npour l'assigner."
     },
     {
       "why": "No touch screen to slide on.",

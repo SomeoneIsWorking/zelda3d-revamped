@@ -16,9 +16,14 @@
       "put": "{25:3}"
     },
     {
-      "why": "The slots in their order: Y, B, RB, the D-pad.",
-      "find": "\\{25:3\\}, \\{25:4\\}, \\{25:18\\} or \\{25:1B\\}",
-      "put": "{25:4}, {25:2}, {25:18} or {25:1B}"
+      "why": "The slots, Y, B, RB and the D-pad, side by side: with the keyboard the four cells are a range of its keys (docs/issues/0160).",
+      "find": "\\{25:3\\},? \\{25:4\\},? \\{25:18\\},? *(?:or|and) \\{25:1B\\}",
+      "put": "{25:19}{25:1A}{25:18}{25:1B}"
+    },
+    {
+      "why": "The same where a line ended inside the list: the line ends before it.",
+      "find": "[ \\n]?\\{25:3\\},\\s*\\{25:4\\},\\s*\\{25:18\\},?\\s*(?:or|and)\\s+\\{25:1B\\}",
+      "put": "\n{25:19}{25:1A}{25:18}{25:1B}"
     },
     {
       "why": "Menu opens the Items screen.",
@@ -88,8 +93,8 @@
       "only": [
         "0078"
       ],
-      "find": "Tap \\{25:1E\\} on the lower screen to\nopen the \\{3A:2\\}Mask Menu\\{3A:B\\}, and slide\nthe mask to \\{25:4\\}, \\{25:2\\}, \\{25:18\\} or \\{25:1B\\}\non the right\\.\\{31:1\\}\\{02\\}\\{3A:B\\}Tap the corresponding icon to\nwear the mask\\. If you set it to \\{25:3\\} or\n\\{25:4\\}, you can also do this by pressing\nthe corresponding button\\.",
-      "put": "Press {25:7}, then {25:5}, to open the\n{3A:2}Masks screen{3A:B}. Move to the mask,\nand press {25:4}, {25:2}, {25:18} or a direction\nof {25:1B} to set it to that slot.{31:1}{02}{3A:B}Press the slot's button to wear the\nmask, and again to take it off."
+      "find": "Tap \\{25:1E\\} on the lower screen to\nopen the \\{3A:2\\}Mask Menu\\{3A:B\\}, and slide\nthe mask to \\{25:19\\}\\{25:1A\\}\\{25:18\\}\\{25:1B\\}\non the right\\.\\{31:1\\}\\{02\\}\\{3A:B\\}Tap the corresponding icon to\nwear the mask\\. If you set it to \\{25:3\\} or\n\\{25:4\\}, you can also do this by pressing\nthe corresponding button\\.",
+      "put": "Press {25:7}, then {25:5}, to open the\n{3A:2}Masks screen{3A:B}. Move to the mask,\nand press {25:19}{25:1A}{25:18}{25:1B} to set it to that slot.{31:1}{02}{3A:B}Press the slot's button to wear the\nmask, and again to take it off."
     },
     {
       "why": "The item to show is chosen on the Items screen, wherever it is drawn.",
@@ -113,7 +118,7 @@
         "026B"
       ],
       "find": "and assign it\nto \\{3A:5\\}\\{25:3\\},\\{3A:5\\} \\{25:4\\}, \\{25:18\\} or \\{25:1B\\} on the right\\.",
-      "put": "and press\n{25:4}, {25:2}, {25:18} or a direction of {25:1B} to\nassign it to that slot."
+      "put": "and press\n{25:19}{25:1A}{25:18}{25:1B} to assign it to that slot."
     },
     {
       "why": "No touch screen to slide on.",

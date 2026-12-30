@@ -21,7 +21,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 from z3dmods import ctxb, pica_texture
 
@@ -280,6 +280,21 @@ def _slot_ring_box(d: ImageDraw.ImageDraw, s: float) -> None:
     _box(d, s, (RING / 2, RING / 2, SLOT_WIDTH + 1.5 * RING, GLYPH_FOOT + 1.5 * RING), 4, None, GOLD, RING)
 
 
+def _grown(shape: Image.Image, by: int) -> Image.Image:
+    """`shape` grown by a square reaching `by` pixels each way: what MaxFilter gives, whose cost rises
+    with the square's size, here from copies moved twice as far each time."""
+    width, height = shape.size
+    for x, y in ((1, 0), (0, 1)):
+        reach = 0
+        while reach < by:
+            step = min(by - reach, 2 * reach + 1)
+            back = shape.crop((-x * step, -y * step, width - x * step, height - y * step))
+            on = shape.crop((x * step, y * step, width + x * step, height + y * step))
+            shape = ImageChops.lighter(ImageChops.lighter(shape, back), on)
+            reach += step
+    return shape
+
+
 def _slot_ring(kind: str) -> Piece:
     """The ring around a slot's cell and the glyph hanging below it, RING outside both."""
     def draw(d: ImageDraw.ImageDraw, s: float) -> None:
@@ -288,7 +303,7 @@ def _slot_ring(kind: str) -> Piece:
         sd = ImageDraw.Draw(shape)
         _box(sd, s, (RING, RING, RING + SLOT_WIDTH, RING + SLOT_HEIGHT), 3, 255)
         _glyph_shape(sd, s, RING + SLOT_WIDTH / 2, RING + GLYPH_Y, kind, 255)
-        grown = shape.filter(ImageFilter.MaxFilter(2 * round(RING * s) + 1))
+        grown = _grown(shape, round(RING * s))
         ring = grown.copy()
         ring.paste(0, mask=shape)
         d.bitmap((0, 0), ring, fill=GOLD)

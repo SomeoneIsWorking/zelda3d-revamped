@@ -58,6 +58,12 @@ constexpr double kRowHeight = 0.3;
 constexpr double kRowGap = 0.06;
 // A symbol's share of the cap's height.
 constexpr double kSymbol = 0.55;
+// A range's dash: how far each half reaches into its cell and its height, as shares of the cell's
+// side, and the parts of that side its outline is one of.
+constexpr double kDashReach = 0.55;
+constexpr double kDashHeight = 0.24;
+constexpr int kDashOutline = 20;
+constexpr Colour kDashEdge{235, 235, 235, 255};
 // A chord's held button takes this much of the cell's height, above the pressed one.
 constexpr double kHeld = 0.5;
 
@@ -110,6 +116,25 @@ Image backspaceSymbol(int side) {
              stroke);
   }
   return resize(layer, {side, side}, Filter::Lanczos);
+}
+
+// Half of the dash between the first and the last of a range of keys: from the cell's middle to the
+// edge at which it meets the other half, dark with a light edge as the D-pad's glyph is, for a
+// light page and a dark box alike.
+Image dashHalf(Size size, bool starts) {
+  const Size large = larger(size);
+  const int side = std::min(large.width, large.height);
+  const double reach = side * kDashReach;
+  const double half = side * kDashHeight / 2;
+  const double middle = large.height / 2.0;
+  Image layer(large, 4);
+  // Past the edge it is cut, so no outline stands where the halves meet.
+  const Edges box =
+      starts ? Edges{large.width - reach, middle - half, large.width + reach, middle + half}
+             : Edges{-reach, middle - half, reach, middle + half};
+  drawRectangle(layer, box,
+                {.fill = kCapInk, .outline = kDashEdge, .width = std::max(1, side / kDashOutline)});
+  return resize(layer, size, Filter::Lanczos);
 }
 
 // A table whose cells are the ocarina's notes.
@@ -243,6 +268,9 @@ Image Prompts::pad(Size size, const json::Value &cell, std::string_view set) con
 
 Image Prompts::key(Size size, const json::Value &cell, const AppKeys &keys) const {
   const bool dimmed = json::boolean(cell, "dimmed", false);
+  if (const json::Value *dash = cell.find("dash")) {
+    return dashHalf(size, json::string(*dash) == "start");
+  }
   const json::Array &bindings = json::array(json::at(cell, "key"));
   const std::string &first = json::string(bindings.at(0));
   if (AppKeys::isMouse(first)) {
