@@ -100,7 +100,7 @@ class Session:
         self._log_path.parent.mkdir(parents=True, exist_ok=True)
         log = self._log_path.open("wb")
         self._gamescope = subprocess.Popen(
-            ["gamescope", "--backend", "headless", "-W", "1280", "-H", "720", "--",
+            [*silent_run.GAMESCOPE, "-W", "1280", "-H", "720", "--",
              str(self._cfg.azahar_appimage), "-f", str(self._rom)],
             env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
         )

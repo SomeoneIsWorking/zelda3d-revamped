@@ -6,6 +6,7 @@ import argparse
 import dataclasses
 import json
 import shutil
+import signal
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -172,7 +173,13 @@ def install_shortcuts(args: argparse.Namespace) -> None:
         print(path)
 
 
+def _told_to_stop(number: int, _frame: object) -> None:
+    raise SystemExit(128 + number)
+
+
 def main() -> None:
+    # A timeout or a full machine ends a command so: what it started is ended with it.
+    signal.signal(signal.SIGTERM, _told_to_stop)
     parser = argparse.ArgumentParser(prog="z3dmods")
     commands = parser.add_subparsers(required=True)
     info = commands.add_parser("rominfo", help="print title, revision and code hashes of a .3ds")

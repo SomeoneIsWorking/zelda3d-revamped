@@ -14,6 +14,10 @@ SILENT = {config.SILENT_ENV: "1", config.TEST_PAD_ENV: "1"}
 AZAHAR_SILENT = {"Audio": {"output_type": 1, "input_type": 1}}
 
 
+# Gamescope on no desktop. It ends with the tool's process however that ends: killed outright, it cleans nothing up.
+GAMESCOPE = ("setpriv", "--pdeathsig", "TERM", "gamescope", "--backend", "headless")
+
+
 def environment(extra: dict[str, str] | None = None) -> dict[str, str]:
     """This process's environment without the player's display, `extra` added; silence is not
     `extra`'s to undo."""
