@@ -384,11 +384,36 @@ void fadePrimitive(void *queue, uint32_t lane, const float *rgba, uint32_t order
 }
 
 // ModeSelect_QueueSprite, overridden: the title's choice of quest without its background, over the
-// title.
+// title. PRESS START, which had a screen to itself, goes from the picture's middle to between the
+// logo's last line and the copyright's, small enough to clear both and the sword's point.
 void queueModeSelectSprite(void *owner, void *sprite, void *texture, const float *rgba) {
-  if (sprite != static_cast<uint8_t *>(owner) + kModeSelectBackground) {
-    queueSpriteGame(owner, sprite, texture, rgba);
+  constexpr float kPromptDown = 64.0F;
+  constexpr float kPromptScale = 0.7F;
+  if (sprite == static_cast<uint8_t *>(owner) + kModeSelectBackground) {
+    return;
   }
+  if (sprite != static_cast<uint8_t *>(owner) + kModeSelectPrompt ||
+      guest::read<uint8_t>(owner, kModeSelectChoosing) == 1) {
+    queueSpriteGame(owner, sprite, texture, rgba);
+    return;
+  }
+  // It shrinks towards its pivot, so its middle is brought back.
+  const auto shrunk = [sprite](uint32_t size, uint32_t pivot) {
+    return (guest::read<float>(sprite, size) / 2.0F - guest::read<float>(sprite, pivot)) *
+           (1.0F - kPromptScale);
+  };
+  const auto x = guest::read<float>(sprite, kModeSelectSpriteX);
+  const auto y = guest::read<float>(sprite, kModeSelectSpriteY);
+  const auto scale = guest::read<float>(sprite, kModeSelectSpriteScale);
+  guest::write<float>(sprite, kModeSelectSpriteX,
+                      x + shrunk(kModeSelectSpriteWidth, kModeSelectSpritePivotX));
+  guest::write<float>(sprite, kModeSelectSpriteY,
+                      y + shrunk(kModeSelectSpriteHeight, kModeSelectSpritePivotY) + kPromptDown);
+  guest::write<float>(sprite, kModeSelectSpriteScale, scale * kPromptScale);
+  queueSpriteGame(owner, sprite, texture, rgba);
+  guest::write<float>(sprite, kModeSelectSpriteX, x);
+  guest::write<float>(sprite, kModeSelectSpriteY, y);
+  guest::write<float>(sprite, kModeSelectSpriteScale, scale);
 }
 
 // MovieScreen_DrawTouch, overridden: the list of films takes the whole picture; a film is the top
