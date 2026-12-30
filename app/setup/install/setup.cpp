@@ -10,6 +10,7 @@
 #include "imaging/menu_text.hpp"
 #include "imaging/pack_fixes.hpp"
 #include "imaging/prompt_sheet.hpp"
+#include "imaging/room_maps.hpp"
 #include "imaging/text.hpp"
 #include "install/code_layer.hpp"
 #include "install/copied_pack.hpp"
@@ -257,6 +258,7 @@ void setUp(const Kit &kit, const GameName &game, const PlayerFiles &player, cons
   Files drawn = std::move(atlas.images);
   PromptSheet prompts = promptSheet(kit, game.name, keys, newHash);
   add(others, std::move(prompts.files));
+  add(others, roomMaps(files.game()));
   add(drawn, std::move(prompts.images));
   if (set.ivy) {
     add(drawn, vegetation::ivyPackImages(newHash));
