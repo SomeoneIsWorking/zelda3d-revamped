@@ -16,6 +16,9 @@ dumps on the development PC are the reference to match; the pictures are drawn a
 - It is to look like the N64 menus, side by side with pictures of them running: page layout, colours, frames, cursor, titles,
   the turn's speed and its sounds where the 3DS game has them. Nothing taken out of an N64 dump goes into git or a package:
   frames and page backgrounds are our own SVGs, icons and models the 3DS games' own from the player's dump.
+- The numbers come from the N64 decompilations (zeldaret/oot and zeldaret/mm, `src/overlays/misc/ovl_kaleido_scope`): the
+  pages' corners and places in the room, the camera's way round, the frames a turn takes, the cursor's moves and colours.
+  The pictures of the games running are the check. The decomps' extracted art is the N64 games' and is not used.
 - What the 3DS games added (more item slots, the notebook, songs played from the list) needs a place on the four pages.
 - It is a second look over the same pages and the same input, drawn by the patch's menu canvas, not a second menu.
 - Order: after issue 0135, plan 0137 and their release. First pictures of the N64 menus as the reference, then one page turning into the next in the game, before the others are drawn.
