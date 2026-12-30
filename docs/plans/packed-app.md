@@ -225,6 +225,10 @@ maintainer's:
   Those stay on the maintainer's machines.
 
 ### Seen (2026-12-30 and 31)
+- `v0.17.0` (commit 3ce90ba), signed, `compare` 0. Before it was published, with the draft's own packages:
+  `first-run-appimage` on the Ally, and both games into play from the Windows zip under Wine over games already set up. The public
+  v0.16.1 then updated itself to it on Linux (`updatetest --live`). The player's copy on the Ally is the AppImage's content. Not
+  tried: the macOS app, the update on Windows and macOS, a real Steam Deck.
 - `v0.16.1` (commit 745c69b), signed, `compare` 0. Before it was published, with the draft's own packages:
   `first-run-appimage` on the Ally, both games into play from the Windows zip under Wine over games already set up, and on the
   Mac both games set up from the dumps, played, and started again without a new setup. The public v0.16.0 then updated itself to it
