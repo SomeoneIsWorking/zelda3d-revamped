@@ -64,8 +64,8 @@ inline constexpr std::array kPadGlyphs{
     std::pair{SDL_GAMEPAD_BUTTON_DPAD_RIGHT, std::string_view("dpad_right")},
     std::pair{SDL_GAMEPAD_BUTTON_DPAD_DOWN, std::string_view("dpad_down")},
     std::pair{SDL_GAMEPAD_BUTTON_DPAD_LEFT, std::string_view("dpad_left")},
-    std::pair{SDL_GAMEPAD_BUTTON_START, std::string_view("start")},
-    std::pair{SDL_GAMEPAD_BUTTON_BACK, std::string_view("back")},
+    std::pair{SDL_GAMEPAD_BUTTON_START, std::string_view("menu")},
+    std::pair{SDL_GAMEPAD_BUTTON_BACK, std::string_view("view")},
     std::pair{SDL_GAMEPAD_BUTTON_GUIDE, std::string_view("guide")}};
 
 // Empty for a button without one.
