@@ -260,7 +260,7 @@ GameSetup GameOptions::setup() const {
     if (item.id == kResolutionId && item.value != 0) {
       result.resolution = item.value;
     } else if (item.id == kTexturesId) {
-      result.customTextures = item.value != 0;
+      result.texturePack = item.value != 0;
     } else if (!item.layers.empty() && item.value != 0) {
       result.romfsLayers.push_back(item.layers.at(item.value - 1));
     }

@@ -77,6 +77,7 @@ void applyGameSettings(const GameSetup &game) {
   placeScreens({{Core::kScreenTopWidth * scale, Core::kScreenTopHeight * scale}, {}},
                kCentredTouch);
   Settings::values.custom_textures = game.customTextures;
+  Settings::values.custom_texture_pack = game.texturePack;
   Settings::values.romfs_layers = game.romfsLayers;
 }
 

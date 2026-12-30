@@ -49,6 +49,11 @@ constexpr const char *kMenuImages = "z3dmods-hud";
 constexpr const char *kStairImages = "z3dmods-stairs";
 constexpr const char *kTextImages = "z3dmods-text";
 constexpr const char *kFixedImages = "z3dmods-pack-fixes";
+// The player's pack and what is made from its images: the core shows these while the pack is on,
+// and every other image always (custom_texture_pack).
+constexpr const char *kPack = "pack";
+// How the pack names textures; the core reads it for ours too, so it stands beside them.
+constexpr const char *kPackConfig = "pack.json";
 // Images the app chooses to show: variants/<name>.
 constexpr const char *kVariants = "variants";
 constexpr const char *kKeyboard = "keyboard";
@@ -143,12 +148,15 @@ void writeTextures(const PlacedFolder &textures, const TexturePack *pack, const 
         menus.insert(name);
       }
     }
-    textures.copy(pack->root(), {}, menus);
+    textures.copy(pack->root(), kPack, menus);
+    if (const fs::path config = pack->root() / kPackConfig; fs::exists(config)) {
+      textures.write(kPackConfig, readFile(config));
+    }
   }
-  textures.write(kFixedImages, images.fixed);
+  textures.write(fs::path(kPack) / kFixedImages, images.fixed);
   textures.write(fs::path(kVariants) / vegetation::kIvyVariant, rooms.hiddenVines);
   textures.write(kTextImages, images.text);
-  textures.write(kStairImages, rooms.stone);
+  textures.write(fs::path(kPack) / kStairImages, rooms.stone);
 }
 
 } // namespace

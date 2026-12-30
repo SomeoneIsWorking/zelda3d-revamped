@@ -518,8 +518,9 @@ RecompLauncher installs a release, asks for the player's dumps and starts the ap
   the bytes either patch changes below the patch's own pages, writes those pages whole (they
   start at the options block, and their `.bss` starts over), and clears the CPU's translated
   code. The options are applied again afterwards.
-- The textures: `textures on|off` sets the core's custom-texture switch; its cache is dropped and
-  refilled from the next frame. The core lists a pack's files once, so a pack changed on disk
+- The textures: `textures on|off`, F7 and the option "Texture pack" turn the player's pack on and off (the core's
+  `custom_texture_pack`: the files under `pack/` in the game's textures folder); the app's own images, beside it, are always
+  used. The core's cache is dropped and refilled from the next frame. The core lists a pack's files once, so a pack changed on disk
   still needs a reboot.
 - In the window: F5 reads the patch again, F6 takes it out or puts it back, F7 turns the textures
   off or on. Run steps: `patch:<on|off>`, `textures:<on|off>`.
@@ -533,7 +534,7 @@ RecompLauncher installs a release, asks for the player's dumps and starts the ap
 Seen on the chord patch before the slots (`mm-swap1`, South Clock Town's owl statue): `patch
 off` and 0x317000 reads the game's own instruction; `patch on` and the hook is back and the
 statue still saves.
-`textures off` draws the 3DS's A on the action button, `textures on` the green A. In the window
+In the window
 (`z3dmods inputtest hotswap`, real F7, F6 and F5 keys): the log names each swap ("patch out: 4112
 bytes written", "patch in") and the Lost Woods cutscene plays on through them.
 
@@ -741,7 +742,8 @@ games.
    `variants/<name>/` are a second set of replacements, by the same names and hashes, used over
    the pack's own while `<name>` is selected. A change drops only the cached textures some
    variant replaces (`RasterizerCache::UnregisterVariantSurfaces`); their next use uploads the
-   selected image.
+   selected image. `Settings::values.custom_texture_pack` turns the files under `pack/` on and off,
+   dropping every cached surface; a selected variant comes before them, the others after.
 9. `renderer_vulkan`: the lawn (`video_core/lawn.h`, `RasterizerInterface::SetLawn`, `LawnPass`).
    An accelerated draw that loads its first attribute from the scene's marker array is drawn once a
    tuft: its pipeline adds an instance binding (`LAWN_BINDING`, inputs 16 and 17) and gives the

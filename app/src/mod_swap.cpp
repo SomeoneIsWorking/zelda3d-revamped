@@ -86,11 +86,11 @@ bool ModSwap::setPatch(bool on) {
 }
 
 bool ModSwap::texturesOn() const {
-  return Settings::values.custom_textures.GetValue();
+  return Settings::values.custom_textures.GetValue() && Settings::values.custom_texture_pack;
 }
 
 void ModSwap::setTextures(bool on) {
-  Settings::values.custom_textures = on;
+  Settings::values.custom_texture_pack = on;
 }
 
 } // namespace z3d::app

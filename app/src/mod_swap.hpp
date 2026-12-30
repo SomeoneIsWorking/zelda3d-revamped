@@ -26,7 +26,8 @@ public:
 
   [[nodiscard]] bool texturesOn() const;
   // The core drops its texture cache and loads the pack's textures, or the game's own, from the
-  // next frame. A pack changed on disk needs a reboot: the core lists its files once.
+  // next frame; the app's own images stay. A pack changed on disk needs a reboot: the core lists
+  // its files once.
   void setTextures(bool on);
 
 private:

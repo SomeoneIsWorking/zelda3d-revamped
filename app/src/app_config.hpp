@@ -21,7 +21,11 @@ struct GameSetup {
   // Its set's name (setup::kGames); empty for a direct launch.
   std::string name;
   std::filesystem::path rom;
+  // Whether the images in the game's textures folder stand in for its own: the menus' at least are
+  // ours, with a texture pack or without.
   bool customTextures = false;
+  // Whether the player's texture pack is among them.
+  bool texturePack = true;
   // The installed patch's z3d-options.json (game_options.hpp), relative to the user folder.
   std::filesystem::path options;
   // What the set would be made from now (the kit's options manifest, tools/z3dmods/set_inputs.py).

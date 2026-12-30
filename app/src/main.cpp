@@ -107,7 +107,7 @@ Language gamesLanguage(const AppConfig &config) {
 
 // Whether the screens around the game must be made again for `after`.
 bool screensChanged(const GameSetup &before, const GameSetup &after) {
-  return before.resolution != after.resolution || before.customTextures != after.customTextures;
+  return before.resolution != after.resolution || before.texturePack != after.texturePack;
 }
 
 // The Debug menu's saved state for a game, kept in the user folder under the dump's name.
