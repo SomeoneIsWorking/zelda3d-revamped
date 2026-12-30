@@ -22,6 +22,17 @@ public:
   [[nodiscard]] const std::filesystem::path &root() const {
     return root_;
   }
+  // The pack without its images: only how it names textures. What is drawn with it is drawn from
+  // the game's own art, for a pack whose menus are not known.
+  [[nodiscard]] TexturePack naming() const {
+    TexturePack pack = *this;
+    pack.files_.clear();
+    return pack;
+  }
+  // Whether it has any image.
+  [[nodiscard]] bool empty() const {
+    return files_.empty();
+  }
   // Whether the pack names a texture by its bytes and not by its pixels (pica_texture.hpp).
   [[nodiscard]] bool newHash() const {
     return newHash_;

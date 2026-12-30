@@ -520,7 +520,8 @@ RecompLauncher installs a release, asks for the player's dumps and starts the ap
   code. The options are applied again afterwards.
 - The textures: `textures on|off`, F7 and the option "Texture pack" turn the player's pack on and off (the core's
   `custom_texture_pack`: the files under `pack/` in the game's textures folder); the app's own images, beside it, are always
-  used. The core's cache is dropped and refilled from the next frame. The core lists a pack's files once, so a pack changed on disk
+  used. A pack copied into that folder by hand is taken in by the next setup, which the title screen then offers
+  (`app/setup/install/copied_pack.hpp`, issue 0162). The core's cache is dropped and refilled from the next frame. The core lists a pack's files once, so a pack changed on disk
   still needs a reboot.
 - In the window: F5 reads the patch again, F6 takes it out or puts it back, F7 turns the textures
   off or on. Run steps: `patch:<on|off>`, `textures:<on|off>`.

@@ -412,7 +412,7 @@ Texture Menus::texture(const std::string &path) const {
   Texture texture;
   texture.vanilla = ctxb::image(textureFile(read_, path));
   const Image &vanilla = texture.vanilla.image;
-  if (pack_ == nullptr) {
+  if (pack_ == nullptr || pack_->empty()) {
     texture.hires =
         resize(vanilla, {vanilla.size.width * kNoPackScale, vanilla.size.height * kNoPackScale},
                Filter::Bicubic);

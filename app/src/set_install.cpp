@@ -6,6 +6,7 @@
 
 #include "base/refused.hpp"
 #include "base/work.hpp"
+#include "install/copied_pack.hpp"
 #include "install/setup.hpp"
 
 #include <lucent/json.h>
@@ -35,6 +36,11 @@ setup::AppKeys appKeys() {
   return setup::AppKeys(listing.str());
 }
 
+// The set's options manifest lies in the mods folder of its title.
+std::string titleOf(const GameSetup &game) {
+  return std::filesystem::path(game.options).parent_path().filename().string();
+}
+
 } // namespace
 
 SetInstall::SetInstall(const setup::Kit &kit, const setup::PlayerFiles &player,
@@ -58,17 +64,20 @@ SetInstall::State SetInstall::state(const GameSetup &game) const {
   std::string error;
   const auto manifest = lucent::json::parse(text, error);
   const lucent::json::Value *made = manifest ? manifest->find(kInputs) : nullptr;
-  return made != nullptr && made->string() != nullptr && *made->string() == game.inputs
+  return made != nullptr && made->string() != nullptr && *made->string() == game.inputs &&
+                 !setup::copiedPackChanged(textures(game),
+                                           setup::copiedPackOf(userDir_, titleOf(game)))
              ? State::Ready
              : State::Outdated;
 }
 
+std::filesystem::path SetInstall::textures(const GameSetup &game) const {
+  return setup::texturesOf(userDir_, titleOf(game));
+}
+
 bool SetInstall::plain(const GameSetup &game) const {
-  // The set's mods/<title>/ and textures/<title>/ lie side by side; a pack brings its pack.json.
-  const std::filesystem::path mods = (userDir_ / game.options).parent_path();
-  return state(game) != State::Missing &&
-         !std::filesystem::exists(mods.parent_path().parent_path() / "textures" / mods.filename() /
-                                  "pack.json");
+  // A pack is placed in a folder of its own.
+  return state(game) != State::Missing && !std::filesystem::exists(textures(game) / "pack");
 }
 
 void SetInstall::say(const std::string &line) {

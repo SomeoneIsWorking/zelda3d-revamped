@@ -12,6 +12,7 @@
 #include "imaging/prompt_sheet.hpp"
 #include "imaging/text.hpp"
 #include "install/code_layer.hpp"
+#include "install/copied_pack.hpp"
 #include "install/debug_places.hpp"
 #include "install/dump.hpp"
 #include "install/game_files.hpp"
@@ -148,7 +149,7 @@ void writeTextures(const PlacedFolder &textures, const TexturePack *pack, const 
         menus.insert(name);
       }
     }
-    textures.copy(pack->root(), kPack, menus);
+    textures.copy(pack->root(), pack->empty() ? kCopiedPlace : kPack, menus);
     if (const fs::path config = pack->root() / kPackConfig; fs::exists(config)) {
       textures.write(kPackConfig, readFile(config));
     }
@@ -165,6 +166,10 @@ fs::path manifestOf(const std::string &titleId) {
   return fs::path(kModsFolder) / titleId / kOptions;
 }
 
+fs::path texturesOf(const fs::path &user, const std::string &titleId) {
+  return user / kTexturesFolder / titleId;
+}
+
 void setUp(const Kit &kit, const GameName &game, const PlayerFiles &player, const fs::path &user,
            const AppKeys &keys, const Say &say) {
   const HeapGivenBack heap;
@@ -172,12 +177,20 @@ void setUp(const Kit &kit, const GameName &game, const PlayerFiles &player, cons
   const GameSet set = GameSet::load(kit, game);
   const Dump dump = dumpOf(set, player);
   unpackPacks(player, say, user);
-  const auto packFolder = playerPack(set, player, say, user);
+  // A pack copied into the textures folder comes before one the app finds: it is what they put
+  // there.
+  CopiedPack copied(texturesOf(user, set.titleId), copiedPackOf(user, set.titleId));
+  copied.keep();
+  const auto copiedFolder = copied.folder();
+  const auto packFolder = copiedFolder ? std::nullopt : playerPack(set, player, say, user);
   const std::string prebuilt = "prebuilt/" + std::string(game.name) + "/";
   const GameFiles files(dump.game.romfs());
   std::optional<TexturePack> textures;
   if (packFolder) {
     textures.emplace(*packFolder);
+  } else if (copiedFolder) {
+    say("Taking in the textures that were copied");
+    textures.emplace(TexturePack(*copiedFolder).naming());
   }
   const TexturePack *const pack = textures ? &*textures : nullptr;
   // How a texture is named where the player has no pack: by its pixels.
@@ -213,7 +226,7 @@ void setUp(const Kit &kit, const GameName &game, const PlayerFiles &player, cons
 
   say("Drawing the menus");
   // Written as they are made: held together they are hundreds of megabytes.
-  PlacedFolder shown(user / kTexturesFolder / set.titleId);
+  PlacedFolder shown(texturesOf(user, set.titleId));
   std::set<std::string> menus;
   std::mutex naming;
   const PutImage menu = [&](const std::string &name, const Bytes &png) {
@@ -263,10 +276,13 @@ void setUp(const Kit &kit, const GameName &game, const PlayerFiles &player, cons
   writeMods(mods, rooms, others);
   mods.record({{"patch", std::string(game.name)}, {"stairs", set.stairs ? "yes" : "no"}});
   writeTextures(shown, pack, images, std::move(menus), rooms);
-  shown.record({{"textures", packFolder && set.textures ? set.textures->name : ""},
+  shown.record({{"textures", copiedFolder                 ? "copied"
+                             : packFolder && set.textures ? set.textures->name
+                                                          : ""},
                 {"hud", set.hud},
                 {"text", set.text}});
-  // Every refusal comes before the first file is taken out.
+  copied.takeOut();
+  // Every refusal comes before the first file of the last set is taken out.
   const std::vector<fs::path> oldMods = mods.placed();
   const std::vector<fs::path> oldTextures = shown.placed();
   mods.replace(oldMods);

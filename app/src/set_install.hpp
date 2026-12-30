@@ -32,7 +32,8 @@ public:
   enum class State : uint8_t {
     Ready,
     Missing,
-    // A set made from other inputs than the setup makes it from now (GameSetup::inputs).
+    // A set made from other inputs than the setup makes it from now (GameSetup::inputs), or with a
+    // texture pack copied beside it since.
     Outdated,
   };
   [[nodiscard]] State state(const GameSetup &game) const;
@@ -65,6 +66,8 @@ public:
   }
 
 private:
+  // The textures folder of the game.
+  [[nodiscard]] std::filesystem::path textures(const GameSetup &game) const;
   void work(const std::string &name);
   void say(const std::string &line);
 

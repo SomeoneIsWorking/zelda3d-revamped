@@ -31,6 +31,4 @@ Seen on macOS, 2026-12-30, in both games, with their packs and without: v0.15.1 
 the Items tab is the same to the pixel with it on and off, through the options, F7 and from the start, and the world's textures
 change. A v0.15.1 set with a pack was made again with all of the pack under `pack/`.
 
-Not known: whether the option was off for the reporter, who says textures are on; their picture is also whiter than ours. With it on,
-the same look comes only when `pack.json` in the game's textures folder names textures by another hash than the set was made with,
-which was done by hand. A pack copied into that folder instead of being chosen in the app could do it.
+The reporter of issue 7 had copied a pack into that folder instead: issue 0162.

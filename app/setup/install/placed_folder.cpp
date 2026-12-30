@@ -147,6 +147,29 @@ std::vector<fs::path> PlacedFolder::placed() const {
   return files;
 }
 
+std::vector<fs::path> PlacedFolder::others(const fs::path &folder) {
+  std::map<fs::path, std::string> placed;
+  const fs::path record = folder / kRecord;
+  if (fs::exists(record)) {
+    const json::Value table = json::load(record);
+    for (const auto &[name, digest] : json::object(json::at(table, "files"))) {
+      placed.emplace((folder / pathOf(name)).lexically_normal(), json::string(digest));
+    }
+  }
+  const std::vector<fs::path> files = filesUnder(folder);
+  const std::vector<uint8_t> theirs = each(files, [&](const fs::path &file) -> uint8_t {
+    const auto ours = placed.find(file.lexically_normal());
+    return file != record && (ours == placed.end() || sha256File(file) != ours->second) ? 1 : 0;
+  });
+  std::vector<fs::path> out;
+  for (size_t i = 0; i < files.size(); ++i) {
+    if (theirs[i] != 0) {
+      out.push_back(files[i]);
+    }
+  }
+  return out;
+}
+
 void PlacedFolder::replace(const std::vector<fs::path> &old) {
   for (const fs::path &file : old) {
     fs::remove(file);

@@ -36,6 +36,9 @@ public:
   // The files the last setup placed. Throws when the folder has files of someone else's, or one of
   // ours was changed: neither is ours to take away.
   [[nodiscard]] std::vector<std::filesystem::path> placed() const;
+  // The files of `folder` that no setup placed there, or that were written over one it placed.
+  [[nodiscard]] static std::vector<std::filesystem::path>
+  others(const std::filesystem::path &folder);
   // Takes `old` out and moves the new contents in.
   void replace(const std::vector<std::filesystem::path> &old);
 

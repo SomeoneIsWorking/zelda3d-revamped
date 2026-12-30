@@ -26,7 +26,7 @@ constexpr Rgb kDim = kMenuDim;
 
 constexpr const char *kPlay = "Play";
 constexpr const char *kSetUp = "Set up and play";
-constexpr const char *kUpdate = "Set up again for this version";
+constexpr const char *kUpdate = "Set up again";
 constexpr const char *kOptions = "Options";
 constexpr const char *kReturn = "Back here from a game";
 constexpr const char *kBack = "Back";
