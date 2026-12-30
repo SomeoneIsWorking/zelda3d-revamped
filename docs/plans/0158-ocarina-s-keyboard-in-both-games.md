@@ -1,7 +1,7 @@
 ---
 id: 0158
 title: "Ocarina's own keyboard asks for a file's name in both games"
-status: planned
+status: done
 created: 2026-12-30
 ---
 
@@ -23,6 +23,17 @@ Ocarina's too, as it has none (it asks the console for one).
   stays in sight behind the keyboard in both games.
 - To be settled first by looking: whether Majora's is drawn by its patch or by the app over the held game.
 - The app's plain screen goes once both work, unless something else still asks through it.
+
+## Built (2026-12-31)
+- Ocarina: the game's own keyboard is back and opens with the offered name (`patch/oot3d/new_name.cpp`). A real keyboard types on it
+  (`typed_name.cpp` in the app and the patch: a character an update through the link block; Enter is OK or Yes, Escape Cancel or No).
+- Majora: `NameKeyboard` in the app draws the same keyboard over the running game (`Hud::setOver`), from port-assets' `stone-keyboard`
+  set. The patch asks for the name instead of the console (`patch/mm3d/asked_name.cpp`) and draws only file select's background
+  meanwhile, so that the keyboard stands on its background, as Ocarina's does. It is the app's and not the patch's, as a real
+  keyboard, the fingers and any screen shape reach it there.
+- The app's plain screen is gone.
+- Shown by `inputtest name-oot3d`, `name-mm3d` and `touch-name-mm3d`, and Majora's by the pad (both pages, Shift, Caps, Delete, Cancel, OK) in windows of 21:9, 4:3 and
+  9:16. Ocarina's by the pad was seen in the harness only. Not tried: Master Quest's files, a real touch screen.
 
 ## Known
 - Ocarina: `menu/<language>/name_entry00_parts00.ctxb` and `parts01` hold the keyboard's pictures, a pair for each language.

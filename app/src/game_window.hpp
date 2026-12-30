@@ -100,6 +100,11 @@ public:
   [[nodiscard]] float takeMenuDrag() {
     return std::exchange(menuDrag_, 0.0F);
   }
+  // Gives a running game's events to `each` too, which types with the keyboard: the letters and
+  // Escape ask the window for nothing meanwhile. Empty ends it.
+  void listen(std::function<void(const SDL_Event &)> each) {
+    listener_ = std::move(each);
+  }
   // A game's title on the window and the window in its layout's shape (core_settings.hpp).
   void boot(const std::string &title);
   // The screens placed again for the core's layout setting, at the window's size, after it
@@ -192,6 +197,10 @@ public:
   [[nodiscard]] bool closeRequested() const {
     return closeRequested_;
   }
+  // As if the player had closed the window.
+  void close() {
+    closeRequested_ = true;
+  }
 
 private:
   void pump(bool inGame, const std::function<void(const SDL_Event &)> &each);
@@ -231,6 +240,7 @@ private:
   WindowPresence presence_;
   bool away_ = false;
   bool menuPumps_ = false;
+  std::function<void(const SDL_Event &)> listener_;
   bool closeRequested_ = false;
   bool menuRequested_ = false;
   bool reportRequested_ = false;

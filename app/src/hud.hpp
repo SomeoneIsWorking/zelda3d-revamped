@@ -18,6 +18,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <set>
 #include <string>
@@ -29,6 +30,15 @@ namespace z3d::app {
 
 class Achievements;
 class GameWindow;
+
+// What draws over the game in the HUD's place (name_keyboard.hpp): its art, and what cutouts and
+// system bars leave of the window, in pixels.
+struct HudOver {
+  HudAtlas &atlas;
+  SDL_FRect safe;
+  // A sprite at window pixels.
+  std::function<void(const HudSprite &, const ViewRect &, float opacity)> quad;
+};
 
 class Hud {
 public:
@@ -50,6 +60,14 @@ public:
   Hud(GameWindow &window, Emulator &emulator, PadInput &pad, const Shown &shown,
       const GameOptions &options, const Files &files);
   ~Hud();
+  // It has its art, and the game elements to draw.
+  [[nodiscard]] bool draws() const {
+    return atlas_.has_value();
+  }
+  // Draws each frame in place of everything the HUD shows and presses, until it is empty.
+  void setOver(std::function<void(const HudOver &)> over) {
+    over_ = std::move(over);
+  }
   Hud(const Hud &) = delete;
   Hud &operator=(const Hud &) = delete;
   Hud(Hud &&) = delete;
@@ -178,6 +196,8 @@ private:
   // Whether the game has the item button `lane` of its status array disabled.
   [[nodiscard]] bool laneDisabled(uint32_t lane) const;
   void update();
+  // The elements, the touch buttons and the notice of an achievement.
+  void showGame();
   // Which of the elements are up.
   enum class View : uint8_t { None, Play, Assign, Outside };
   [[nodiscard]] View view();
@@ -218,6 +238,7 @@ private:
   const GameOptions &options_;
   HudLook look_;
   std::optional<HudAtlas> atlas_;
+  std::function<void(const HudOver &)> over_;
   std::vector<Element> elements_;
   TouchPlaces places_;
   std::vector<TouchZone> zones_;

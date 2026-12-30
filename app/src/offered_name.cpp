@@ -5,11 +5,9 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
-#include <cstdint>
 #include <fstream>
 #include <optional>
 #include <string_view>
-#include <system_error>
 #include <vector>
 
 namespace z3d::app {
@@ -25,31 +23,15 @@ constexpr const char *kArchive = "data/00000001";
 constexpr std::size_t kTitleHigh = 8;
 constexpr std::size_t kNameLength = 8;
 
-// The name's place in a file, eight UTF-16 characters: OoT3D's SaveContext.playerName in save00.bin
-// and MM3D's in save0.bin (decomp, docs/save.md).
-struct Layout {
-  std::size_t stem;
-  std::streamoff name;
-};
-constexpr std::array kLayouts{Layout{.stem = std::string_view("save00").size(), .name = 0x1C},
-                              Layout{.stem = std::string_view("save0").size(), .name = 0x128}};
-
-// The file's number from 0: the stem's last digit.
-uint32_t numberOf(const fs::path &file) {
-  const std::string stem = file.stem().string();
-  return stem.empty() ? 0U : static_cast<uint32_t>(stem.back() - '0');
-}
+// The name's place in a file, save0.bin to save2.bin, eight UTF-16 characters (decomp,
+// docs/save.md).
+constexpr std::streamoff kName = 0x128;
 
 // Empty for an erased file. A letter outside ASCII makes it none of the names offered.
 std::optional<std::string> nameIn(const fs::path &file) {
-  const std::string stem = file.stem().string();
-  const auto layout = std::ranges::find(kLayouts, stem.size(), &Layout::stem);
-  if (!stem.starts_with("save") || layout == kLayouts.end()) {
-    return std::nullopt;
-  }
   std::ifstream in(file, std::ios::binary);
   std::array<char, 2 * kNameLength> raw{};
-  if (!in.seekg(layout->name) || !in.read(raw.data(), raw.size())) {
+  if (!in.seekg(kName) || !in.read(raw.data(), raw.size())) {
     return std::nullopt;
   }
   std::string name;
@@ -61,7 +43,7 @@ std::optional<std::string> nameIn(const fs::path &file) {
 
 } // namespace
 
-std::string offeredName(const fs::path &userDir, const std::string &title, uint32_t firstFile) {
+std::string offeredName(const fs::path &userDir, const std::string &title) {
   std::vector<std::string> taken;
   if (title.size() > kTitleHigh) {
     // The core writes the folders' names in small letters.
@@ -69,14 +51,9 @@ std::string offeredName(const fs::path &userDir, const std::string &title, uint3
     std::ranges::transform(low, low.begin(), [](char digit) {
       return digit >= 'A' && digit <= 'F' ? static_cast<char>(digit - 'A' + 'a') : digit;
     });
-    std::error_code none;
-    for (const auto &entry : fs::directory_iterator(
-             userDir / kTitles / title.substr(0, kTitleHigh) / low / kArchive, none)) {
-      const uint32_t number = numberOf(entry.path());
-      if (number < firstFile || number >= firstFile + kNames.size()) {
-        continue;
-      }
-      if (const auto name = nameIn(entry.path())) {
+    const fs::path files = userDir / kTitles / title.substr(0, kTitleHigh) / low / kArchive;
+    for (std::size_t file = 0; file < kNames.size(); ++file) {
+      if (const auto name = nameIn(files / ("save" + std::to_string(file) + ".bin"))) {
         taken.push_back(*name);
       }
     }

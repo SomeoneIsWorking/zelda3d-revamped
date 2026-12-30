@@ -14,7 +14,7 @@ only. It links the core's shared library, so it is GPL-2.0-or-later as linked. T
   left/right on the pad or keyboard, or a click on its side, select, and a click on a game does no more; A, Start or a click on
   Play in the hint line picks it and the game loads. X opens the selected
   game's options. F10, or "Choose another game" in a game's options (System), shuts it down and returns to the
-  picker; closing the window quits. While a game plays, the log has a `pacing` line every 10 s
+  picker. Closing the window quits, and so do "Quit" at the end of the options' System tab, and Esc or B on the picker (0165). While a game plays, the log has a `pacing` line every 10 s
   (`Player`, the fields of the `pacing` command below).
 - `--hidden` (the tools): the window is never mapped, there is no sound and no pacing, and custom
   textures load before the frame that needs them (asynchronous loading falls behind an unpaced run); the game

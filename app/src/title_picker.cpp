@@ -28,6 +28,7 @@ constexpr const char *kPlay = "Play";
 constexpr const char *kSetUp = "Set up and play";
 constexpr const char *kUpdate = "Set up again";
 constexpr const char *kOptions = "Options";
+constexpr const char *kQuit = "Quit";
 constexpr const char *kReturn = "Back here from a game";
 constexpr const char *kBack = "Back";
 constexpr const char *kFirstFolder = "Choose the games folder";
@@ -87,9 +88,10 @@ struct Held {
   bool right = false;
   bool choose = false;
   bool options = false;
+  bool quit = false;
 
   static Held from(const MenuPad &pad) {
-    return {pad.left, pad.right, pad.a || pad.start, pad.x};
+    return {pad.left, pad.right, pad.a || pad.start, pad.x, pad.b};
   }
 };
 
@@ -150,6 +152,9 @@ TitlePicker::~TitlePicker() {
 
 std::vector<Hint> TitlePicker::hints() const {
   const Hint options{{PadInput::menuPrompt(&MenuPad::x)}, kOptions};
+  Prompt leave = PadInput::menuPrompt(&MenuPad::b);
+  leave.key = kSettingsKey;
+  const Hint quit{{leave}, kQuit};
   const auto choose = [](const char *words) {
     return Hint{{PadInput::menuPrompt(&MenuPad::a)}, words};
   };
@@ -157,21 +162,21 @@ std::vector<Hint> TitlePicker::hints() const {
     return {choose(note_.refused              ? kOtherFolder
                    : library_.games().empty() ? kFirstFolder
                                               : kItsFolder),
-            options};
+            options, quit};
   }
   switch (install_.state(game().setup)) {
   case SetInstall::State::Missing:
-    return {choose(kSetUp), options};
+    return {choose(kSetUp), options, quit};
   case SetInstall::State::Outdated:
-    return {choose(kUpdate), options};
+    return {choose(kUpdate), options, quit};
   case SetInstall::State::Ready:
     break;
   }
   if (pad_.lastDevice() != HostDevice::Keyboard) {
     // The options over a game have the way back.
-    return {choose(kPlay), options};
+    return {choose(kPlay), options, quit};
   }
-  return {choose(kPlay), options, Hint{{GameWindow::menuPrompt()}, kReturn}};
+  return {choose(kPlay), options, Hint{{GameWindow::menuPrompt()}, kReturn}, quit};
 }
 
 void TitlePicker::hintLine(SDL_FPoint window, std::span<const Hint> line) const {
@@ -250,6 +255,7 @@ OptionsMenu::Left TitlePicker::openOptions() {
 
 std::optional<TitlePicker::Picked> TitlePicker::run() {
   (void)window_.takeMenuRequest();
+  (void)window_.takeSettingsRequest();
   // What is held when the picker opens (the A that chose it, say) is not a press.
   Held before = Held::from(pad_.menu());
   select(selected_);
@@ -259,6 +265,8 @@ std::optional<TitlePicker::Picked> TitlePicker::run() {
   while (!window_.closeRequested()) {
     const std::vector<SDL_FPoint> clicks = window_.pollMenu();
     (void)window_.takeMenuRequest();
+    // Esc, or Android's Back; the pad's button for a game's options is not one.
+    const bool left = window_.takeSettingsRequest() && window_.settingsByKey();
     if (picking_) {
       if (static_cast<float>(SDL_GetTicks() - pickedAt) / 1000.0F >= kPickSeconds) {
         return Picked{sides_[selected_].known};
@@ -278,6 +286,11 @@ std::optional<TitlePicker::Picked> TitlePicker::run() {
       }
     }
     const Held now = Held::from(pad_.menu());
+    if (left || (now.quit && !before.quit)) {
+      lucent::info("menu", "picker: quit");
+      window_.close();
+      break;
+    }
     if (now.left && !before.left) {
       select(0);
     }
@@ -304,13 +317,13 @@ std::optional<TitlePicker::Picked> TitlePicker::run() {
     }
     if (now.options && !before.options && !chosen) {
       meter.reset();
-      const OptionsMenu::Left left = openOptions();
-      if (left == OptionsMenu::Left::ForRestart) {
+      const OptionsMenu::Left closed = openOptions();
+      if (closed == OptionsMenu::Left::ForRestart) {
         return std::nullopt;
       }
-      if (left == OptionsMenu::Left::ForFolders) {
+      if (closed == OptionsMenu::Left::ForFolders) {
         asks = For::Folder;
-      } else if (left == OptionsMenu::Left::ForData) {
+      } else if (closed == OptionsMenu::Left::ForData) {
         asks = For::Data;
       }
       before = Held::from(pad_.menu());

@@ -538,6 +538,23 @@ void Hud::update() {
   }
   screen_ = {{{width, height}, window_.view()}, window_.safeArea(), window_.point()};
   look_ = look;
+  if (over_) {
+    over_(
+        {atlas(), screen_.safe, [this](const HudSprite &sprite, const ViewRect &at, float opacity) {
+           if (sprite.w > 0.0F) {
+             quads_.push_back(
+                 {sprite.x, sprite.y, sprite.w, sprite.h, at.x, at.y, at.w, at.h, opacity});
+           }
+         }});
+  } else {
+    showGame();
+  }
+  Settings::values.overlay_image = atlas().image();
+  Settings::values.overlay_quads = quads_;
+  selectTextureVariant(TextureVariantOwner::Hud, variantFor(pad_.inUse()));
+}
+
+void Hud::showGame() {
   const View view = this->view();
   if (view != View::None) {
     const HostDevice device = pad_.lastDevice();
@@ -553,9 +570,6 @@ void Hud::update() {
   }
   layTouch(view);
   notice();
-  Settings::values.overlay_image = atlas().image();
-  Settings::values.overlay_quads = quads_;
-  selectTextureVariant(TextureVariantOwner::Hud, variantFor(pad_.inUse()));
 }
 
 // A screen that assigns slots shows the slots; play shows the rest.

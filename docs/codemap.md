@@ -76,7 +76,7 @@
   - `app_config`: the typed command line; a game's setup (ROM, layout, textures).
   - `core_settings`: the core's settings and user path from the config, applied first; a game's settings before it loads.
   - `core_log`: the core's log backend for the app's lifetime.
-  - `asked_name`: a text a game waits for, by the console's keyboard applet or the link block (OoT3D's new file).
+  - `asked_name`: a text a game waits for, by the console's keyboard applet or the link block (MM3D's new file).
   - `offered_name`: the name a new file is offered, one no file has.
   - `run_mark`, `crash_note`: how a run ended, on the disk, and the next start's report of one that ended badly.
   - `game_library`: the picker's games: the player's dumps we have a set for, titles from each dump's SMDH.
@@ -98,7 +98,8 @@
   - `chosen_folders`: Android's folder picker for the first run's questions, and the picked folders' files for the setup and the core.
   - `mod_swap`: the running game's patch put in, taken out or read again from disk, and its texture pack turned on and off.
   - `options_menu`: one game's options screen, its categories down the left, on the picker and over a game.
-  - `keyboard_applet`, `keyboard_screen`: the console's software keyboard held for the player, and the screen that asks for the text (a file's name), typed or picked from a grid of keys.
+  - `keyboard_applet`, `name_keyboard`: the console's software keyboard held for the player, and Ocarina's keyboard drawn in stone over a game that has none, which asks for the text (a file's name).
+  - `typed_name`, `typed_text`: a real keyboard typing on OoT3D's own keyboard, and the characters of SDL's text input.
   - `debug_tools`: the options' Debug category over a running game: the warp's places and times from the manifest asked of the patch through the link block, and one saved emulator state a game.
   - `achievements`: a running game watched for its achievements every frame: earned when their conditions turn true in play.
   - `achievement_book`: the games' lists (`patch/<game>/achievements.toml`), what the player has earned of them, and openSU's file.

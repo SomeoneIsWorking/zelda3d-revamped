@@ -672,3 +672,25 @@ _ZN7z3dmods4mm3d19setPlayerActionGameEPvS1_jj:
 _ZN7z3dmods4mm3d18setSoundOutputGameEPvj:
     push {r4, r5, r6, r7, r8, lr}
     b kSoundSetOutputMode + 4
+@ FileSelectScreen_AskName overridden, and its call of the console's keyboard: a new file's name asked of the app
+@ (asked_name.cpp).
+.section .patch.ask_name, "ax", %progbits
+    b _ZN7z3dmods4mm3d7askNameEPvS1_
+.section .expect.ask_name, "", %progbits
+    .word 0xE92D47F0 @ push {r4, r5, r6, r7, r8, r9, r10, lr}
+.section .patch.name_keyboard, "ax", %progbits
+    bl name_keyboard
+.section .expect.name_keyboard, "", %progbits
+    .word 0xEB005BFD @ bl FUN_005d000c
+.text
+.global _ZN7z3dmods4mm3d11askNameGameEPvS1_
+_ZN7z3dmods4mm3d11askNameGameEPvS1_:
+    push {r4, r5, r6, r7, r8, r9, r10, lr}
+    b kFileSelectScreenAskName + 4
+name_keyboard:
+    push {r0, r1, r2, r3, r4, lr}
+    bl answerName
+    cmp r0, #0
+    pop {r0, r1, r2, r3, r4, lr}
+    beq kSwkbdLaunch
+    bx lr

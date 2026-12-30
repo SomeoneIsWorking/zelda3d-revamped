@@ -529,30 +529,30 @@ def _oot3d(session: Session, pad: Gamepad) -> None:
 
 
 def _name_oot3d(session: Session, _pad: Gamepad) -> None:
-    """A new OoT3D file beside File 1: the app's keyboard asks for its name in place of the game's, offers Lonk beside
-    a Link, Escape leaves the file empty, and a typed name is written and starts."""
+    """A new OoT3D file beside File 1: the game's own keyboard offers Lonk beside a Link, Escape leaves the file
+    empty, and a typed name is written and starts."""
     session.wait(20)
     session.key("name", "start")
     session.wait(3)
     session.key("name", "down")
     session.wait(0.5)
     session.key("name", "a")
-    session.expect("offers Lonk", 5)
+    session.expect("the game's keyboard: takes letters", 5)
     session.wait(0.5)
     session.shot("offered-lonk")
     session.key("window", "settings")
-    session.expect("keyboard: closed", 5)
+    session.expect("the game's keyboard: done", 5)
     session.wait(1)
     session.shot("cancelled")
     session.key("name", "down")
     session.wait(0.5)
     session.key("name", "a")
-    session.expect("offers Lonk", 5)
+    session.expect("the game's keyboard: takes letters", 5)
     session.type("Mira")
     session.wait(0.5)
     session.shot("typed")
     session.press(["Return"])
-    session.expect("keyboard: closed", 5)
+    session.expect("the game's keyboard: done", 5)
     for _ in range(8):
         session.shot("writes")
         session.wait(0.15)
@@ -1907,7 +1907,7 @@ def _to_titles(session: Session, pad: Gamepad) -> None:
 def _menu_pad(session: Session, pad: Gamepad) -> None:
     """The menus read the pad by its own button names whatever game was played last: after
     OoT3D, whose set trades X and Y on their way to the game, X still opens the options and
-    closes them, and Y does neither."""
+    closes them, and Y does neither; Esc quits from the picker."""
     session.expect("picker: on Ocarina")
     session.wait(2)
     pad.button("a")
@@ -1928,6 +1928,8 @@ def _menu_pad(session: Session, pad: Gamepad) -> None:
     session.expect("options: closed", 5)
     session.wait(1)
     session.shot("picker-by-x")
+    session.key("window", "settings")
+    session.expect("picker: quit", 5)
 
 
 def _hotswap(session: Session, pad: Gamepad) -> None:
@@ -1944,7 +1946,7 @@ def _hotswap(session: Session, pad: Gamepad) -> None:
 
 def _picker(session: Session, pad: Gamepad) -> None:
     """The shortcut's picker: keys boot OoT3D and the menu key returns; the pad boots MM3D and its
-    options return; a click selects OoT3D and a second one does not start it, A does."""
+    options return; a click selects OoT3D and a second one does not start it, A does; its options quit."""
     session.wait(8)
     session.shot("picker")
     # The hint line's prompts are the pad's after its press and the mouse's once it moves.
@@ -1982,6 +1984,13 @@ def _picker(session: Session, pad: Gamepad) -> None:
     session.expect("picker: picked Ocarina", 5)
     session.wait(20)
     session.shot("oot3d-again")
+    pad.button("select")
+    session.expect("options: open for", 10)
+    option_category(session, "quit", pad.dpad)
+    session.wait(0.5)
+    session.shot("quit-row")
+    pad.button("a")
+    session.expect("options: quit", 5)
 
 
 def _ended(session: Session, _pad: Gamepad) -> None:
@@ -2599,7 +2608,7 @@ def _options_mm3d(session: Session, pad: Gamepad) -> None:
 
 
 def _name_mm3d(session: Session, pad: Gamepad) -> None:
-    """A new MM3D file: the game's name request opens the app's keyboard screen, a typed name is
+    """A new MM3D file: the game's name request opens the stone keyboard over its files, a typed name is
     taken, and the file starts with it. In play the item screen opens and Escape closes it, without
     the app's options."""
     session.wait(20)
@@ -3822,16 +3831,22 @@ def _touch_skip(session: Session, pad: Gamepad, game: str) -> None:
         raise RuntimeError(f"play did not go on after Skip; up are {sorted(fingers.buttons())}")
 
 
-def _touch_name_key(fingers: Fingers, session: Session, row: int, column: float) -> None:
-    """A key of the app's keyboard screen (app/src/keyboard_screen.cpp): its rows are a tenth of the
-    window's height apart, and so are its ten columns."""
+# Keys of the stone keyboard's first page and its OK, by their middles on its 320x240 screen
+# (app/src/name_keyboard.cpp).
+STONE_KEYS = {"m": (212, 156), "i": (212, 104), "r": (108, 104), "a": (43, 130), "OK": (268, 220)}
+
+
+def _touch_name_key(fingers: Fingers, session: Session, key: str) -> None:
+    """The stone keyboard stands in the middle of the window, as large as its panel's width and its height let it."""
     _, width, height = session.window()
-    fingers.tap(0.5 + (column - 4.5) * 0.1 * height / width, 0.38 + (row + 0.5) * 0.1)
+    scale = min(width / 326, height / 240)
+    x, y = STONE_KEYS[key]
+    fingers.tap(0.5 + (x - 160) * scale / width, 0.5 + (y - 120) * scale / height)
     session.wait(0.2)
 
 
 def _touch_name_mm3d(session: Session, pad: Gamepad) -> None:
-    """A new MM3D file by touch: its name on the app's keyboard screen, then its opening, skipped
+    """A new MM3D file by touch: its name on the stone keyboard, then its opening, skipped
     and tapped through to play."""
     fingers = Fingers(session)
     _touch_files(session, fingers)
@@ -3839,10 +3854,10 @@ def _touch_name_mm3d(session: Session, pad: Gamepad) -> None:
     session.expect("keyboard: open", 15)
     session.wait(1)
     session.shot("keyboard")
-    for row, column in ((3, 6), (1, 7), (1, 3), (2, 0)):
-        _touch_name_key(fingers, session, row, column)
+    for key in "mira":
+        _touch_name_key(fingers, session, key)
     session.shot("typed")
-    _touch_name_key(fingers, session, 4, 8.5)
+    _touch_name_key(fingers, session, "OK")
     session.expect("keyboard: closed", 5)
     session.wait(5)
     session.shot("named")
@@ -3866,7 +3881,7 @@ def _touch_name_mm3d(session: Session, pad: Gamepad) -> None:
 
 
 # Play in the hint line, a share of the window, when touch leaves it Play and Options.
-PICKER_PLAY = (0.44, 0.92)
+PICKER_PLAY = (0.35, 0.92)
 
 
 def _touch_picker(session: Session, pad: Gamepad) -> None:

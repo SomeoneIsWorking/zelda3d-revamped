@@ -24,3 +24,5 @@ Quest's three files apart. Without the app (the set played in Azahar) the game's
 
 Shown by `inputtest name-oot3d` (Lonk offered beside a Link, cancelled, typed over, the file made and chosen) and `name-mm3d`.
 Not tried: a new Master Quest file, and OoT3D's by pad or touch, which the screen handles as for MM3D.
+
+Replaced by plan 0158: OoT3D's own keyboard is back, and MM3D's is one that matches it.

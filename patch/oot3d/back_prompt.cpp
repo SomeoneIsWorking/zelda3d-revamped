@@ -100,12 +100,7 @@ void drawFileChoose() {
 
 // Dialog_Draw, overridden (hooks.s dialog_draw). BACK is in its second batch.
 void drawDialog() {
-  const int32_t state = guest::read<int32_t>(kDialogState);
-  // Held there with nothing made yet while the app asks for a name (asked_name.cpp).
-  if (state == kDialogStateOpens) {
-    return;
-  }
-  const bool up = state != 0;
+  const bool up = guest::read<int32_t>(kDialogState) != 0;
   if (up) {
     followDialogBack();
   }

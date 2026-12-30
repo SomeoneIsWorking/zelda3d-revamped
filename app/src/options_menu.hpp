@@ -76,6 +76,8 @@ private:
       Dump,
       // Leaves the game for the title picker.
       Titles,
+      // Closes the app.
+      Quit,
       // Opens the updates' page: its state, with A's action, and whether it looks by itself.
       Updates,
       Update,

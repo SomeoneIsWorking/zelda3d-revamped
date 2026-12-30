@@ -166,7 +166,7 @@ GameWindow::~GameWindow() {
 void GameWindow::PollEvents() {
   ++frames_;
   if (!menuPumps_) {
-    pump(true, {});
+    pump(true, listener_);
   }
 }
 
@@ -323,6 +323,8 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
       self_update::confirm_started();
     }
   }
+  // The keys are a listener's to type with.
+  const bool typing = inGame && listener_ != nullptr;
   SDL_Event event;
   // SDL gives the app one more turn before it waits for its return: nothing is drawn in it.
   while (SDL_PollEvent(&event) || (away_ && !closeRequested_ && SDL_WaitEvent(&event))) {
@@ -350,10 +352,10 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
         setFullscreen(!mode_.fullscreen());
       } else if (event.key.scancode == kMenuKey) {
         menuRequested_ = true;
-      } else if (event.key.scancode == kReportKey && inGame) {
+      } else if (event.key.scancode == kReportKey && inGame && !typing) {
         reportRequested_ = true;
       } else if (event.key.scancode == kSettingsKey || event.key.scancode == kBackKey) {
-        settingsRequested_ = true;
+        settingsRequested_ = !typing;
         settingsByKey_ = true;
       } else if (const auto *mod =
                      std::ranges::find(kModKeys, event.key.scancode, &ModKeyBinding::key);

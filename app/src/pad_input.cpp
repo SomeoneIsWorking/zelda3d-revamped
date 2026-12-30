@@ -254,6 +254,11 @@ float axis(SDL_Gamepad *pad, SDL_GamepadAxis which) {
   return std::clamp(static_cast<float>(SDL_GetGamepadAxis(pad, which)) / kAxisFull, -1.0F, 1.0F);
 }
 
+bool isArrow(SDL_Scancode key) {
+  return key == SDL_SCANCODE_UP || key == SDL_SCANCODE_DOWN || key == SDL_SCANCODE_LEFT ||
+         key == SDL_SCANCODE_RIGHT;
+}
+
 // The larger of two deflections, so keyboard and pads add up without overflowing.
 float stronger(float a, float b) {
   return std::abs(a) >= std::abs(b) ? a : b;
@@ -547,7 +552,7 @@ void PadInput::readHost() {
     staleKeys_[key] = staleKeys_[key] && keys[key];
   }
   const auto keyDown = [&](SDL_Scancode key) {
-    return keys[key] && !staleKeys_[key];
+    return keys[key] && !staleKeys_[key] && (!typing_ || isArrow(key));
   };
   // Alt with a key is the window's (Alt+Enter), never the game's.
   const bool windowChord = (SDL_GetModState() & SDL_KMOD_ALT) != 0;
@@ -661,7 +666,7 @@ void PadInput::readHost() {
   keysDown_.reset();
   auto &circle = state.sticks[Settings::NativeAnalog::CirclePad];
   for (const StickKey &binding : kStickKeys) {
-    if (keys[binding.key]) {
+    if (keys[binding.key] && !typing_) {
       keyHeld = true;
       circle[binding.axis] += binding.push;
     }
@@ -787,7 +792,7 @@ void PadInput::readHost() {
     state.buttons[i] = ((held >> i) & 1U) != 0;
   }
   gameHeld_ = held != 0 || slots != 0;
-  if (mode_ == PadMode::None) {
+  if (mode_ == PadMode::None || withheld_) {
     gameHeld_ = false;
     state.buttons = {};
     state.sticks = {};

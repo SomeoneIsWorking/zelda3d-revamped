@@ -22,7 +22,7 @@
 #include "game_window.hpp"
 #include "hud.hpp"
 #include "keyboard_applet.hpp"
-#include "keyboard_screen.hpp"
+#include "name_keyboard.hpp"
 #include "kept_play.hpp"
 #include "language.hpp"
 #include "lawn_host.hpp"
@@ -48,6 +48,7 @@
 #include "slot_link.hpp"
 #include "term_signal.hpp"
 #include "test_pad.hpp"
+#include "typed_name.hpp"
 #include "title_picker.hpp"
 
 #include "base/refused.hpp"
@@ -171,13 +172,13 @@ std::optional<BootAgain> play(const AppConfig &config, GameWindow &window, PadIn
   DebugTools debug(emulator, {.manifest = manifest, .state = debugState(config, game)});
   const Achievements achievements(emulator, debug, book, manifest);
   const auto keyboard = std::make_shared<KeyboardApplet>();
-  if (!config.font.empty()) {
+  // Without the art there is no keyboard to ask on, and the core's stand-in answers.
+  const bool asks = !config.assets.empty();
+  if (asks) {
     emulator.setKeyboard(keyboard);
   }
   LinkName named(emulator, manifest);
-  // Without a font there is no screen to ask on, and the game keeps its own.
-  AskedName &name =
-      named.asks() && !config.font.empty() ? static_cast<AskedName &>(named) : *keyboard;
+  AskedName &name = named.asks() && asks ? static_cast<AskedName &>(named) : *keyboard;
   PlayKeeper keeper(emulator, debug, manifest);
   const BootOptions booted = bootOptions(language, options);
   BootAgain again;
@@ -192,8 +193,9 @@ std::optional<BootAgain> play(const AppConfig &config, GameWindow &window, PadIn
     const GameScreens screens(window, emulator, manifest);
     const ScreenView view(window, emulator, options, mods, manifest);
     SlotLink link(emulator, pad, manifest);
-    const Hud hud(window, emulator, pad, {link, screens, achievements}, options,
-                  {config.assets, manifest});
+    Hud hud(window, emulator, pad, {link, screens, achievements}, options,
+            {config.assets, manifest});
+    const TypedName typed(emulator, window, pad, manifest);
     const MouseAim aim(window, emulator, pad, link, manifest);
     const OcarinaListener listener(emulator, link, options, config, manifest);
     FrameInterpolation interpolation(emulator, manifest);
@@ -213,6 +215,12 @@ std::optional<BootAgain> play(const AppConfig &config, GameWindow &window, PadIn
       if (left == Player::Left::Closed || left == Player::Left::Menu) {
         return std::nullopt;
       }
+      if (left == Player::Left::Keyboard) {
+        NameKeyboard({emulator, window, pad, hud}, name,
+                     offeredName(config.userDir, manifest.parent_path().filename().string()))
+            .run();
+        continue;
+      }
       // A save on its way to the card gets there first.
       if (left == Player::Left::Boot) {
         lucent::info("z3d", "booting again, {}", again.kept ? "to the same place" : "to the title");
@@ -229,11 +237,6 @@ std::optional<BootAgain> play(const AppConfig &config, GameWindow &window, PadIn
       if (left == Player::Left::Report) {
         const ReportedRun run{title, game, options, mods.patchOn(), mods.texturesOn()};
         (void)BugReportScreen(canvas, window, pad, emulator, config, run).run();
-      } else if (left == Player::Left::Keyboard) {
-        KeyboardScreen(canvas, window, pad, name,
-                       offeredName(config.userDir, manifest.parent_path().filename().string(),
-                                   name.firstFile()))
-            .run();
       } else {
         const GameSetup before = options.setup();
         const OptionsMenu::Left closed =

@@ -161,7 +161,7 @@ def manifest(repo: Path, game: str, address: int, layers: set[str], link: int | 
         document["interpolation"] = layout.interpolation
     if link is not None:
         document["link"] = {name: field for name, field in slot_link.manifest(link).items()
-                            if game == "oot3d" or name not in slot_link.OOT3D_FIELDS}
+                            if name not in (slot_link.MM3D_FIELDS if game == "oot3d" else slot_link.OOT3D_FIELDS)}
     if debug is not None:
         document["debug"] = debug
     return json.dumps(document, indent=2) + "\n"

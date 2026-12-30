@@ -1,6 +1,6 @@
-// A text a game waits for, which keyboard_screen.hpp asks the player: a new file's name. The
-// console's keyboard applet (keyboard_applet.hpp) is one; a game that draws a keyboard of its own
-// hands the question over in the link block instead (LinkName; patch/oot3d/asked_name.cpp).
+// A text a game waits for, which name_keyboard.hpp asks the player: a new file's name. MM3D's patch
+// asks through the link block and the game goes on behind (LinkName; patch/mm3d/asked_name.cpp);
+// without it the game asks the console's keyboard (keyboard_applet.hpp).
 #pragma once
 
 #include "link_fields.hpp"
@@ -28,12 +28,8 @@ public:
   [[nodiscard]] virtual bool waiting() = 0;
   [[nodiscard]] virtual size_t longest() const = 0;
   [[nodiscard]] virtual bool cancellable() const = 0;
-  // Why the game refused the last answer, or empty.
-  [[nodiscard]] virtual std::string error() const = 0;
-  // The first of the three files that are listed with the new one.
-  [[nodiscard]] virtual uint32_t firstFile() const = 0;
-  // Empty when the text is taken, else why it is not; the game then waits on.
-  [[nodiscard]] virtual std::string confirm(const std::string &text) = 0;
+  // Whether the text is taken; the game waits on otherwise.
+  [[nodiscard]] virtual bool confirm(const std::string &text) = 0;
   virtual void cancel() = 0;
 };
 
@@ -53,13 +49,7 @@ public:
   [[nodiscard]] bool cancellable() const override {
     return true;
   }
-  [[nodiscard]] std::string error() const override {
-    return {};
-  }
-  [[nodiscard]] uint32_t firstFile() const override {
-    return firstFile_;
-  }
-  [[nodiscard]] std::string confirm(const std::string &text) override;
+  [[nodiscard]] bool confirm(const std::string &text) override;
   void cancel() override;
 
 private:
@@ -67,7 +57,6 @@ private:
 
   Emulator &emulator_;
   std::optional<LinkFields> link_;
-  uint32_t firstFile_ = 0;
 };
 
 } // namespace z3d::app

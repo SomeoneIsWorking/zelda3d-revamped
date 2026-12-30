@@ -58,6 +58,10 @@ constexpr float kLockedShare = 0.3F;
 constexpr size_t kAchievementStride = 6;
 constexpr const char *kTitles = "Choose another game";
 constexpr const char *kTitlesRow = "titles";
+constexpr const char *kQuit = "Quit";
+constexpr const char *kQuitRow = "quit";
+// Beside the rows that leave a game under way.
+constexpr const char *kLeaves = "Unsaved progress is lost";
 constexpr const char *kFullscreen = "Fullscreen";
 constexpr const char *kFullscreenRow = "fullscreen";
 constexpr const char *kLanguage = "Language";
@@ -204,6 +208,7 @@ OptionsMenu::OptionsMenu(const MenuCanvas &canvas, GameWindow &window, PadInput 
   if (extra.titles) {
     add(kSystem, {Row::Kind::Titles, 0});
   }
+  add(kSystem, {Row::Kind::Quit});
   if (debug_ != nullptr) {
     if (debug_->asks()) {
       if (!debug_->areas().empty()) {
@@ -268,6 +273,8 @@ std::string OptionsMenu::rowId(const Row &row) const {
     return "achievement:" + achievements_->list[row.option].id;
   case Row::Kind::Titles:
     return kTitlesRow;
+  case Row::Kind::Quit:
+    return kQuitRow;
   case Row::Kind::Warp:
     return "warp";
   case Row::Kind::Area:
@@ -339,7 +346,10 @@ std::pair<std::string, std::string> OptionsMenu::rowText(const Row &row) const {
                                       : localTime(static_cast<std::time_t>(have->at), "%Y-%m-%d")};
   }
   case Row::Kind::Titles:
-    return {kTitles, {}};
+    return {kTitles, kLeaves};
+  case Row::Kind::Quit:
+    // The debug tools are a running game's.
+    return {kQuit, debug_ != nullptr ? kLeaves : ""};
   case Row::Kind::Warp:
     return {"Warp", {}};
   case Row::Kind::Area: {
@@ -380,6 +390,7 @@ std::string OptionsMenu::changeWord() const {
   case Row::Kind::Time:
     return kDebugSet;
   case Row::Kind::Titles:
+  case Row::Kind::Quit:
   case Row::Kind::Place:
   case Row::Kind::Refill:
   case Row::Kind::SaveState:
@@ -495,6 +506,7 @@ bool OptionsMenu::act() {
   case Row::Kind::UpdateCheck:
   case Row::Kind::Achievement:
   case Row::Kind::Titles:
+  case Row::Kind::Quit:
     return false;
   }
   status_ = done ? std::string() : "Not now: " + std::string(DebugTools::refusal(debug_->state()));
@@ -548,6 +560,11 @@ OptionsMenu::Did OptionsMenu::press() {
   }
   if (row().kind == Row::Kind::Titles) {
     return Did::Titles;
+  }
+  if (row().kind == Row::Kind::Quit) {
+    lucent::info("menu", "options: quit");
+    window_.close();
+    return Did::Close;
   }
   // Debug's rows act on A; the Time row's choice is stepped by left and right alone.
   if (opens(row()) || (debug_ != nullptr && categories_[category_].name == kDebug)) {
@@ -611,6 +628,7 @@ void OptionsMenu::step(int direction) {
   case Row::Kind::Data:
   case Row::Kind::Dump:
   case Row::Kind::Titles:
+  case Row::Kind::Quit:
   case Row::Kind::Update:
     return;
   case Row::Kind::UpdateCheck:

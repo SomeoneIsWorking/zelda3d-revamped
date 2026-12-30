@@ -37,17 +37,16 @@ bool LinkName::waiting() {
       !emulator_.read(link_->at("name_asked"), asked) || asked[0] == 0) {
     return false;
   }
-  firstFile_ = asked[0] - 1U;
   return true;
 }
 
-std::string LinkName::confirm(const std::string &text) {
+bool LinkName::confirm(const std::string &text) {
   if (std::ranges::all_of(text, [](char letter) {
         return letter == ' ';
       })) {
-    return "Enter at least one letter";
+    return false;
   }
-  // The screen takes Latin-1's characters alone, each one unit of UTF-16.
+  // The keyboard types Latin-1's characters alone, each one unit of UTF-16.
   std::array<uint8_t, 2 * kLetters> letters{};
   const char *rest = text.c_str();
   for (size_t at = 0; at < letters.size() && *rest != '\0'; at += 2) {
@@ -59,7 +58,7 @@ std::string LinkName::confirm(const std::string &text) {
     (void)emulator_.write(link_->at("name"), letters);
   }
   answer(NameAnswer::Given);
-  return {};
+  return true;
 }
 
 void LinkName::cancel() {

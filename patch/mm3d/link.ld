@@ -68,6 +68,8 @@ SECTIONS {
   .patch.schedule_update kScheduleScreenUpdate : { KEEP(*(.patch.schedule_update)) }
   .patch.lap_time_draw kLapTimeDraw : { KEEP(*(.patch.lap_time_draw)) }
   .patch.file_start_update kFileSelectScreenUpdateStart : { KEEP(*(.patch.file_start_update)) }
+  .patch.ask_name kFileSelectScreenAskName : { KEEP(*(.patch.ask_name)) }
+  .patch.name_keyboard kFileSelectScreenAskName + kAskNameKeyboardCall : { KEEP(*(.patch.name_keyboard)) }
   .patch.file_select_draw kFileSelectScreenDraw : { KEEP(*(.patch.file_select_draw)) }
   .patch.file_select_init kFileSelectScreenInit : { KEEP(*(.patch.file_select_init)) }
   .patch.present_item_draw kPresentItemDraw : { KEEP(*(.patch.present_item_draw)) }

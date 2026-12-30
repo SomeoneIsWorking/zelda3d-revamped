@@ -210,6 +210,15 @@ public:
   void pressBack() {
     backUntil_ = SDL_GetTicks() + kBackPress;
   }
+  // The keyboard types text: of its keys only the arrows go on to the game.
+  void typeText(bool typing) {
+    typing_ = typing;
+    staleKeys_.set();
+  }
+  // The game gets nothing of what is held, which a keyboard over it reads as a menu does.
+  void withhold(bool withheld) {
+    withheld_ = withheld;
+  }
   // The slots held now, bit n for slot n.
   [[nodiscard]] uint16_t slotsHeld() const {
     return slots_;
@@ -359,6 +368,8 @@ private:
   // How long pressBack holds B, in milliseconds: three of the game's 30 Hz updates.
   static constexpr uint64_t kBackPress = 100;
   uint64_t backUntil_ = 0;
+  bool typing_ = false;
+  bool withheld_ = false;
   uint16_t slots_ = 0;
   bool chord_ = false;
   HostDevice lastDevice_ = HostDevice::Pad;

@@ -6,6 +6,7 @@
 
 #include "../common/guest.hpp"
 #include "choice_menu.hpp"
+#include "slot_link.hpp"
 #include "symbols.hpp"
 
 #include <stddef.h>
@@ -181,7 +182,14 @@ void drawTitleScreen(void *a, void *b, void *c, void *d) {
   within(holder(a), kTitleSites, drawTitleScreenGame, a, b, c, d);
 }
 
+// File select, or its background alone while the app's keyboard asks for a file's name over it
+// (asked_name.cpp).
 void drawFileSelectScreen(void *a, void *b, void *c, void *d) {
+  if (slotLink().name_asked != 0) {
+    drawLayoutGame(guest::function<void *(*)()>(kLayoutDrawManagerGet)(),
+                   guest::read<void *>(a, kFileSelectBackground), kDrawQueueTopBack, 1);
+    return;
+  }
   within(holder(a), kFileSites, drawFileSelectScreenGame, a, b, c, d);
 }
 

@@ -64,8 +64,10 @@ FIELDS = (
     Field("view_safe", "float", 4, 4, "app: what cutouts and system bars cover of the view, in its pixels: from the left, the top, the right and the foot"),
     Field("view_drawn", "float", 4, 2, "patch: the view the last picture was made with"),
     Field("stylus", "float", 4, 2, "app: where the stylus is, in the touch screen's pixels, also past its edges, where the game's own is kept inside"),
-    Field("name_screen", "uint8_t", 1, 1, "app: 1 when it asks for a new file's name on a screen of its own, so the game's keyboard stays away"),
-    Field("name_asked", "uint8_t", 1, 1, "patch: while the game waits for a new file's name, the first of the three files that may not share it plus one: 1, or 4 for Master Quest's"),
+    Field("name_entry", "uint8_t", 1, 1, "patch: the NameEntry: what file select takes from a real keyboard for a new file's name"),
+    Field("name_typed", "uint16_t", 2, 1, "app: a character typed for name_entry in UTF-16, Backspace, Enter and Escape among them; the patch takes it and writes 0"),
+    Field("name_screen", "uint8_t", 1, 1, "app: 1 when it draws the keyboard for a new file's name, so the console's stays away"),
+    Field("name_asked", "uint8_t", 1, 1, "patch: 1 while file select waits for a new file's name"),
     Field("name_answer", "uint8_t", 1, 1, "app: the NameAnswer; the patch takes it and writes 0"),
     Field("name", "uint16_t", 2, NAME, "app: with NameAnswer Given, the name in UTF-16, 0 after its end"),
     Field("kept_file", "uint32_t", 4, 1, "patch: where the played file's bytes go through (kept_play.cpp): a Keep leaves them there, a Return takes them from there; 0 before any play update"),
@@ -74,8 +76,10 @@ FIELDS = (
 )
 # Fields only OoT3D's patch uses, left out of the other manifests: the app offers Picture shape where it finds the shape's,
 # says whose buttons a pad has where the patch draws its prompts by it,
-# and asks for a new file's name through the link where it finds the name's (MM3D asks the console's keyboard).
-OOT3D_FIELDS = ("pad_art", "view", "view_safe", "view_drawn", "stylus", "name_screen", "name_asked", "name_answer", "name")
+# and types on the game's own keyboard for a new file's name where it finds that keyboard's.
+OOT3D_FIELDS = ("pad_art", "view", "view_safe", "view_drawn", "stylus", "name_entry", "name_typed")
+# And MM3D's: the app draws the keyboard for a new file's name where it finds these (the game asks the console's).
+MM3D_FIELDS = ("name_screen", "name_asked", "name_answer", "name")
 # A row of either game's song table (OCARINA_SONG_BUTTONS_SIZE).
 SONG_ROW = 9
 
@@ -88,6 +92,8 @@ PAD_ARTS = ("Xbox", "PlayStation")
 # DebugState and DebugAsk, in the app's order (app/src/debug_tools.hpp). NotInPlay is 0, what the
 # block holds before any play update.
 DEBUG_STATES = ("NotInPlay", "Ready", "Cutscene", "SceneChange", "Busy", "Down")
+# NameEntry, in the app's order (app/src/typed_name.hpp): nothing, letters, or a question's answer.
+NAME_ENTRIES = ("None", "Letters", "Answer")
 # NameAnswer, in the app's order (app/src/asked_name.hpp).
 NAME_ANSWERS = ("None", "Given", "Cancelled")
 DEBUG_ASKS = ("None", "Warp", "Refill", "Time", "File", "Keep", "Return")
@@ -113,6 +119,7 @@ def generate(out: Path) -> Path:
              "enum class HostDevice : uint8_t { " + ", ".join(DEVICES) + " };",
              "enum class PadArt : uint8_t { " + ", ".join(PAD_ARTS) + " };",
              "enum class DebugState : uint8_t { " + ", ".join(DEBUG_STATES) + " };",
+             "enum class NameEntry : uint8_t { " + ", ".join(NAME_ENTRIES) + " };",
              "enum class NameAnswer : uint8_t { " + ", ".join(NAME_ANSWERS) + " };",
              "enum class DebugAsk : uint8_t { " + ", ".join(DEBUG_ASKS) + " };", "", "struct SlotLink {"]
     for field in FIELDS:
