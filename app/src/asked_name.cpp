@@ -55,7 +55,9 @@ std::string LinkName::confirm(const std::string &text) {
     letters.at(at) = static_cast<uint8_t>(letter);
     letters.at(at + 1) = static_cast<uint8_t>(letter >> 8U);
   }
-  (void)emulator_.write(link_->at("name"), letters);
+  if (link_) {
+    (void)emulator_.write(link_->at("name"), letters);
+  }
   answer(NameAnswer::Given);
   return {};
 }
@@ -65,6 +67,9 @@ void LinkName::cancel() {
 }
 
 void LinkName::answer(NameAnswer how) {
+  if (!link_) {
+    return;
+  }
   constexpr std::array<uint8_t, 1> kNone{};
   const std::array<uint8_t, 1> kind{static_cast<uint8_t>(how)};
   (void)emulator_.write(link_->at("name_answer"), kind);

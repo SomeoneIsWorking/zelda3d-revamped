@@ -26,8 +26,8 @@ std::vector<uint8_t> readFile(const std::filesystem::path &path) {
 
 } // namespace
 
-ModSwap::ModSwap(Emulator &emulator, std::filesystem::path folder, uint32_t payload)
-    : emulator_(emulator), patch_(std::move(folder) / kPatchFile), payload_(payload),
+ModSwap::ModSwap(Emulator &emulator, const std::filesystem::path &folder, uint32_t payload)
+    : emulator_(emulator), patch_(folder / kPatchFile), payload_(payload),
       base_(emulator.unpatchedImage()), applied_(readFile(patch_)) {
 }
 

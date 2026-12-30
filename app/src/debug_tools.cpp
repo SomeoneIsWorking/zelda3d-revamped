@@ -125,6 +125,9 @@ bool DebugTools::ask(DebugAsk what, uint16_t first, uint16_t second) {
 }
 
 bool DebugTools::send(DebugAsk what, uint16_t first, uint16_t second) {
+  if (!link_) {
+    return false;
+  }
   const uint32_t both = first | static_cast<uint32_t>(second) << 16U;
   const std::array<uint8_t, 4> values{static_cast<uint8_t>(both), static_cast<uint8_t>(both >> 8U),
                                       static_cast<uint8_t>(both >> 16U),

@@ -178,18 +178,22 @@ FolderSetup::Answer FolderSetup::askGames(const MenuCanvas &canvas, const setup:
 
 FolderSetup::Answer FolderSetup::askData(const MenuCanvas &canvas, const Behind &behind) {
   why_.clear();
+  if (!config_.dataPlace) {
+    return Answer::Kept;
+  }
+  const setup_ui::DataPlace &place = *config_.dataPlace;
   lucent::info("menu", "folders: asking for the data");
   const auto folder = choose(canvas, kDataHeading, config_.userDir.parent_path(), behind);
   if (!folder) {
     lucent::info("menu", "folders: kept");
     return Answer::Kept;
   }
-  why_ = config_.dataPlace->choose(*folder);
+  why_ = place.choose(*folder);
   if (!why_.empty()) {
     lucent::info("menu", "folders: refused");
     return Answer::Refused;
   }
-  if (!config_.dataPlace->chosen()) {
+  if (!place.chosen()) {
     return Answer::Kept;
   }
   // Its files are open here: it moves between this run and the next.

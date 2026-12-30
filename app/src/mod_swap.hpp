@@ -14,7 +14,7 @@ class ModSwap {
 public:
   // `folder` is the game's installed set (the options manifest's folder) and `payload` the guest
   // address where the patch's own pages start (the options block; 0 without a manifest).
-  ModSwap(Emulator &emulator, std::filesystem::path folder, uint32_t payload);
+  ModSwap(Emulator &emulator, const std::filesystem::path &folder, uint32_t payload);
 
   [[nodiscard]] bool patchOn() const {
     return !applied_.empty();

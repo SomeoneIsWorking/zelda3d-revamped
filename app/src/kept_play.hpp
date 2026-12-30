@@ -44,7 +44,7 @@ public:
   bool goBack(const Kept &kept, const GameWindow &window);
 
 private:
-  bool request(DebugAsk what);
+  bool request(const LinkFields &link, DebugAsk what);
 
   Emulator &emulator_;
   const DebugTools &debug_;
