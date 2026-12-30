@@ -225,6 +225,12 @@ maintainer's:
   Those stay on the maintainer's machines.
 
 ### Seen (2026-12-30)
+- `v0.16.0` (commit d4e3237), signed, `compare` 0. A first draft at 4ac698a was thrown away unpublished: the Mac's try of it found 0159.
+  Before it was published, with the draft's own packages: `first-run-appimage` on the Ally (the AppImage unpacking itself, the
+  sandbox there has no FUSE), both games into play from the Windows zip under Wine, and on the Mac both games with the language
+  changed in play and the menu opened after it. The public v0.15.1 then updated itself to it on Linux (`updatetest --live`). The
+  player's copy on the Ally is the AppImage's content, saves unchanged. Not tried: a real PlayStation controller, the update
+  under Wine and on the Mac, a phone.
 - `v0.15.1` (commit a84eeb0, core 9f19b02df), signed, `compare` 0, for the stutter (0139). Before it was published, with the packages of a
   trial run (823e44b, only docs differ): both games set up and started from the Windows zip under Wine, and run on the Ally with
   the AppImage, 0 to 5 late pictures in 10 s, all without a press. The player's copy on the Ally is the AppImage's content,
