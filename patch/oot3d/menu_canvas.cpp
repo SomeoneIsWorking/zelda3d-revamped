@@ -17,6 +17,9 @@ namespace z3dmods::oot3d {
 namespace {
 
 using SetIconFn = void (*)(void *layout, int32_t node, int32_t item);
+// An item's picture in the game's sheet of them (decomp docs/hud.md "Item icons").
+inline constexpr uint32_t kItemColumns = 12;
+inline constexpr uint32_t kItemCell = 42;
 using QmFindFn = const uint8_t *(*)(const void *file, uint32_t number);
 using QmAtFn = const uint8_t *(*)(const void *file, uint32_t offset);
 
@@ -256,6 +259,14 @@ void MenuCanvas::item(uint8_t item, float x, float y, float size) {
   const MenuLayout &at = layouts_[layout];
   guest::function<SetIconFn>(kHudItemButtonsSetIcon)(reinterpret_cast<void *>(at.address()),
                                                      static_cast<int32_t>(quad), item);
+  if (item != kItemNone) {
+    // Half a pixel in from the cell's edges: drawn larger, the smoothing there reads the next
+    // cell's picture, a thin line beside this one.
+    at.cell(quad,
+            {static_cast<float>(item % kItemColumns * kItemCell) + 0.5F,
+             static_cast<float>(item / kItemColumns * kItemCell) + 0.5F},
+            {kItemCell - 1.0F, kItemCell - 1.0F});
+  }
   const float left = atX(x - size / 2.0F - kWideMargin);
   const float top = atY(y - size / 2.0F);
   // Square: the one tab that is scaled draws no items.

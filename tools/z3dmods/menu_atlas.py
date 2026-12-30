@@ -21,6 +21,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 from z3dmods import ctxb, pica_texture
@@ -473,7 +474,27 @@ def image(atlas: Atlas, scale: float, look: str = "draw") -> Image.Image:
         edge = round(PAD / 2 * scale)
         left, top = round(at.x * scale) - edge, round(at.y * scale) - edge
         out.alpha_composite(_bled(piece, edge), (max(left, 0), max(top, 0)), (max(-left, 0), max(-top, 0)))
-    return out
+    return _clear_coloured(out)
+
+
+def _clear_coloured(image: Image.Image) -> Image.Image:
+    """The image with each clear pixel beside a drawn one in that one's colour. A texture's filter
+    mixes a pixel's colour in whatever its alpha, so black there darkens every edge that is drawn
+    at another size than the sheet's."""
+    pixels = np.array(image)
+    # Two pixels out: the filter reads one, and the pack's image is drawn down to a quarter.
+    for _ in range(2):
+        drawn = pixels[..., :3].any(axis=2) | (pixels[..., 3] > 0)
+        total = np.zeros((*drawn.shape, 3), np.uint16)
+        count = np.zeros(drawn.shape, np.uint16)
+        for axis, step in ((0, 1), (0, -1), (1, 1), (1, -1)):
+            # Rolled round the sheet's border, whose pixels are clear on both sides.
+            near = np.roll(drawn, step, axis)
+            total += np.roll(pixels[..., :3], step, axis) * near[..., None]
+            count += near
+        reached = ~drawn & (count > 0)
+        pixels[reached, :3] = total[reached] // count[reached][:, None]
+    return Image.fromarray(pixels, "RGBA")
 
 
 def _bled(piece: Image.Image, edge: int) -> Image.Image:

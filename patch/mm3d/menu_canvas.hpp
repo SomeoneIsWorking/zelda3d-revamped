@@ -86,6 +86,8 @@ private:
   uint32_t order_ = 0;
   void *pictures_[kPictures] = {};
   void *icons_[kIcons] = {};
+  // Each one's picture's place in the sheet as last drawn.
+  float areas_[kIcons][4] = {};
   Face faces_[kFaces] = {};
   size_t usedPictures_ = 0;
   size_t usedIcons_ = 0;

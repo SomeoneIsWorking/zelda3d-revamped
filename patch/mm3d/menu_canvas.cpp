@@ -107,6 +107,29 @@ void writeRect(uint8_t *at, uint32_t offset, float a, float b, float c, float d)
   guest::write(at, offset + 12, d);
 }
 
+// Takes the icon's picture half a pixel of the game's sheet in from its cell's edges: drawn larger,
+// the smoothing there reads the next cell's picture, a thin line beside this one. `within` is the
+// area it was last given, which the game writes anew only as the icon changes.
+void insideCell(void *icon, float (&within)[4]) {
+  uint8_t *picture = element(icon, kPicturePane);
+  float area[4];
+  bool given = true;
+  for (uint32_t i = 0; i < 4; ++i) {
+    area[i] = guest::read<float>(picture, kPictureUv + i * sizeof(float));
+    given = given && area[i] == within[i];
+  }
+  if (given) {
+    return;
+  }
+  // The sheet has a pixel a point.
+  constexpr float kHalf = 0.5F / kIconSize;
+  within[0] = area[0] + area[2] * kHalf;
+  within[1] = area[1] + area[3] * kHalf;
+  within[2] = area[2] * (1.0F - 2.0F * kHalf);
+  within[3] = area[3] * (1.0F - 2.0F * kHalf);
+  writeRect(picture, kPictureUv, within[0], within[1], within[2], within[3]);
+}
+
 } // namespace
 
 // The default is over the item screens' title bar, which queue 3 holds at orders 0 and 1.
@@ -217,6 +240,7 @@ void MenuCanvas::icon(uint8_t frame, float x, float y, float size) {
   guest::function<void (*)(void *, uint32_t)>(kItemIconShowCount)(icon, 0);
   ui::place(ui::root(icon), x, y, size / kIconSize);
   ui::calc(icon, 0.0F);
+  insideCell(icon, areas_[usedIcons_ - 1]);
   queue(icon);
 }
 
@@ -234,6 +258,7 @@ void MenuCanvas::item(uint8_t item, float x, float y, float size, bool count) {
   }
   ui::place(ui::root(icon), x, y, size / kIconSize);
   ui::calc(icon, 0.0F);
+  insideCell(icon, areas_[usedIcons_ - 1]);
   queue(icon);
 }
 
