@@ -42,7 +42,9 @@ Read in zeldaret/oot `z_kaleido_scope.c`, and as the pictures show it:
 The single-screen menus' canvas already draws under a projection the patch sets (`patch/oot3d/one_screen.cpp`, where the Map tab is
 scaled). A page drawn flat as today, under a matrix that puts the touch screen's plane on its wall and then through the eye, is that wall:
 the graphics unit divides by depth itself. `MenuCanvas::split` hands over what is drawn so far, so a turn draws two or three pages, each
-under its own matrix. So the first step is today's pages on the walls of a room that turns; the N64 frames, colours and places follow page
+under its own matrix. Tried 2026-12-31: with the matrix's
+row for across added to its row for depth, today's Items, Gear and Quest pages stood as one tilted wall in true perspective, text and icons too.
+So the first step is today's pages on the walls of a room that turns; the N64 frames, colours and places follow page
 by page.
 
 To be settled: where a touch lands on a page while it stands square on (a scale and a shift), and none taken during a turn.
