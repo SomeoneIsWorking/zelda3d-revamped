@@ -237,7 +237,7 @@ std::optional<BootAgain> play(const AppConfig &config, GameWindow &window, PadIn
       } else {
         const GameSetup before = options.setup();
         const OptionsMenu::Left closed =
-            OptionsMenu(canvas, window, pad, options, title, game.menuFont,
+            OptionsMenu(canvas, window, pad, &options, title, game.menuFont,
                         {.titles = !config.game,
                          .language = &language,
                          .debug = &debug,
@@ -349,9 +349,15 @@ int straight(const AppConfig &config, PadInput &pad) {
   takeHanded(kit, player, config);
   GameWindow window(config, pad);
   const std::unique_ptr<TestPad> test = testPad(config);
-  if (player.dumps().empty() &&
-      !FolderSetup(window, pad, config, player).run(FolderSetup::Asking::First)) {
-    return 0;
+  SetInstall install(kit, player, config.userDir);
+  FolderSetup folders(window, config, player);
+  while (player.dumps().empty()) {
+    const MenuCanvas canvas(window, config);
+    std::vector<GameOptions> none;
+    if (!TitlePicker(canvas, window, pad, GameLibrary(), none, install, {.folders = &folders})
+             .run()) {
+      return 0;
+    }
   }
   const GameLibrary library = GameLibrary::load(kit, player);
   const auto game = std::ranges::find(library.games(), config.play, [](const Game &known) {
@@ -361,7 +367,6 @@ int straight(const AppConfig &config, PadInput &pad) {
     throw setup::Refused("No dump of " + std::string(setup::gameNamed(config.play).title));
   }
   const auto index = static_cast<size_t>(game - library.games().begin());
-  SetInstall install(kit, player, config.userDir);
   std::vector<GameOptions> options = loadAll(config, library, install);
   if (install.wanted(game->setup)) {
     const MenuCanvas canvas(window, config);
@@ -412,14 +417,10 @@ int picker(const AppConfig &config, PadInput &pad, const std::filesystem::path &
   takeFolders(player, config);
 #ifdef __ANDROID__
   HandedDumps handed(player, config.userDir);
-  const std::string refused = handed.take();
+  std::string refused = handed.take();
 #else
-  const std::string refused;
+  std::string refused;
 #endif
-  if (player.dumps().empty() &&
-      !FolderSetup(window, pad, config, player).run(FolderSetup::Asking::First, refused)) {
-    return 0;
-  }
   GameLibrary library = GameLibrary::load(kit, player);
   SetInstall install(kit, player, config.userDir);
   std::vector<GameOptions> options = loadAll(config, library, install);
@@ -439,25 +440,28 @@ int picker(const AppConfig &config, PadInput &pad, const std::filesystem::path &
 #endif
   // Said until a game is played.
   std::filesystem::path lastRun = ended;
+  FolderSetup folders(window, config, player);
+  std::string on;
   while (true) {
     std::optional<TitlePicker::Picked> picked;
     {
       const MenuCanvas canvas(window, config);
       TitlePicker picker(canvas, window, pad, library, options, install,
                          {.update = update ? &*update : nullptr,
+                          .folders = &folders,
                           .language = &language,
                           .achievements = &book,
-                          .lastRun = lastRun});
+                          .lastRun = lastRun,
+                          .on = on,
+                          .refused = std::exchange(refused, {})});
       picked = picker.run();
+      on = picker.on();
     }
     if (!picked) {
       return 0;
     }
     const std::optional<size_t> chosen = picked->game;
     if (!chosen) {
-      if (!FolderSetup(window, pad, config, player).run(FolderSetup::Asking::Again)) {
-        return 0;
-      }
       library = GameLibrary::load(kit, player);
       options = loadAll(config, library, install);
       book = achievementBook(config, setupsOf(library));

@@ -28,6 +28,15 @@ SDL_Surface *loadSetArt(const std::filesystem::path &assets, std::string_view se
   return surface;
 }
 
+SDL_Surface *drawnSvg(const std::string &art, int width, int height) {
+  SDL_IOStream *stream = SDL_IOFromConstMem(art.data(), art.size());
+  SDL_Surface *surface = stream != nullptr ? IMG_LoadSizedSVG_IO(stream, width, height) : nullptr;
+  if (stream != nullptr) {
+    SDL_CloseIO(stream);
+  }
+  return surface;
+}
+
 SDL_Surface *loadPicture(const std::filesystem::path &file, int width, int height) {
   SDL_Surface *loaded = IMG_Load(lucent::text::utf8(file).c_str());
   if (loaded == nullptr) {

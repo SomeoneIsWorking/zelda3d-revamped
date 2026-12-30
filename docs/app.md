@@ -60,42 +60,44 @@ Setup (`app/setup/`, [plans/setup-in-app.md](plans/setup-in-app.md)):
   user folder, or when its `"inputs"` is not the kit's (a set made by another package,
   plans/packed-app.md), and makes it on a thread of its own. Until a wanted set is made the picker
   keeps that game on default options and does not read its manifest, which an older package may have
-  written in another format. The picker shows the setup's stage until it ends, then boots the game;
-  when it fails it shows the refusal, shrunk until it fits, until A. A window closed meanwhile ends the
-  setup at its next piece of work, the last set as it was.
+  written in another format. The picker shows the setup's stage under the game's turning item until it
+  ends, then boots the game; when it fails the reason stands there, and A asks for another folder when
+  the dump was refused, else tries again. A window closed
+  meanwhile ends the setup at its next piece of work, the last set as it was.
 - `--set-up <game>` with `--kit` and `--user` makes the set without a window, a line a stage
   (`z3dmods install`).
-- With no dump known the picker opens `FolderSetup` (`src/folder_setup`) first: the
-  shared setup screen (`shared/setup-ui`, drawn with the picker's renderer and fed the window's
-  events) asks for the player's one folder, of dumps and texture packs
-  alike (plan 0131). Its button opens the system's own folder
-  window, whatever pressed it (setup-ui's `View::choose`; plan 0129). Where the system has none, setup-ui's list opens on
-  the screen instead: the folders of one place as rows with its files listed under them; Up
+- The picker is the first run too (plan 0152). A game whose dump is not known is a turning box with question
+  marks (`TitleItem`'s other constructor), and A or a click on it asks for the player's one folder, of dumps and
+  texture packs alike (plan 0131), in the system's own folder window (`FolderSetup`, `src/folder_setup`; plan
+  0129). Where the system has none, setup-ui's list opens
+  instead: the folders of one place as rows with its files listed under them; Up
   and Down pick a row, A or Enter opens it, B or Backspace goes to the parent, X, Start or Space takes the folder shown, a
   click opens a row, Y or Escape gives up. A name too long for its line loses its middle. A folder
-  without a dump of either game stays on the screen with the reason. `setup::PlayerFiles` keeps the
-  answers in `<user>/folders.json`. Under the question the screen lists each game's edition with the CRC32 of its
+  without the dump is refused under the game. One that has it is taken beside the dumps known already, and the
+  picker opens again with the game's own item. `setup::PlayerFiles` keeps the
+  answers in `<user>/folders.json`.
+- The options' System page "Dumps that work" lists each game's edition with the CRC32 of its
   whole decrypted dump, for the player to compare; the app never computes it, and judges a dump by its title
   and its code's SHA-256 (`setup/install/dump`), so a trimmed file plays too. The CRC32s are `dumps` in
   `sets/<game>.json`; the README and `recomplauncher.json` repeat them, and a package is refused when either
   differs (`tools/z3dmods/launcher_file.py`).
-- On Android the button opens the system's folder picker instead (`src/chosen_folders`), and the
+- On Android it is the system's folder picker instead (`src/chosen_folders`), and the
   folder is known by a `content://chosen/` path that only the setup's `player_storage` and the core
   open. There a texture pack counts only as an archive file; one the
   player has already unpacked into a folder need not work.
 - A computer can hand an Android device its dumps with nothing to tap (plan 0130): `android_port.py set-up --serial <s>
   --package <id> --apk <apk> --file <name>.3ds=<dump>` for each, with `--start --seconds 600`. At its start the app
   moves the dumps of games it has none of into `<user>/dumps` (`src/handed_dumps_android`), sets those games up by itself, and
-  only then removes `handed/`, on which the tool closes it. What went wrong is told to the tool, and shown on the setup screen
-  when no dump is known. A dump folder the player chose is left alone.
+  only then removes `handed/`, on which the tool closes it. What went wrong is told to the tool, and shown on the picker. A dump folder the player chose is left alone.
 - On Android the options' Auto resolution is 4x, the launch's `--resolution` (`AppFiles.java`).
 - The options' rows scroll to keep the selected one above the footer. Display ends with
   "Fullscreen" (`WindowMode`, `<user>/window.json`, on unless the player turned it off), the
   same switch F11 and Alt+Enter flip anywhere in the window.
-- The options' System category, "Games folder", runs `FolderSetup` again: B or Escape
-  keeps the folder, another choice makes the sets again, and the picker reopens on the library. The
-  question shows the folder set now ("Now: ..."), which `<tools> folders --user <user> --kept
-  roms|mods` prints.
+- The options' System category, "Games folder", asks for the folder again: given up it stays, and another choice makes
+  the sets again and opens the picker again on the library. The row shows the folder set now under the rows, which
+  `<tools> folders --user <user> --kept roms|mods` prints. "Saves and settings", where the place is the player's to
+  choose, moves them (`setup_ui::DataPlace`) with the app starting itself again. A game without a dump has the
+  options that are no game's own: Fullscreen and System.
 - The options' System category, "Updates", opened from the picker alone (`AppUpdate`, `src/app_update`, on
   the shared `self-update`): its first row says what is known of a newer version and what A does (check, update,
   restart), the text under the rows what is new in it, and the second row turns the check at the start off
@@ -477,7 +479,7 @@ RecompLauncher installs a release, asks for the player's dumps and starts the ap
 (`tools/z3dmods/launcher_file.py`). On Linux it runs the unpacked AppImage's `AppRun`, without `APPIMAGE`.
 
 - `--play <oot3d|mm3d>` goes straight into that game, without the picker; its set is made first, on
-  the picker's setup screen, when it is missing. Leaving the game ends the app.
+  the picker's screen, when it is missing; with no dump known the picker asks first. Leaving the game ends the app.
   `--title <oot3d|mm3d>` alone does the same: openSU lists the two games by the entry's `X-OpenSU-Games`
   (`tools/z3dmods/shortcut.py`) and starts each that way.
 - `--oot3d <file>` and `--mm3d <file>` hand over a dump, wherever it lies. It is checked against its set
@@ -881,16 +883,12 @@ app's saves (copied from here only when the host has none). `user/` without the 
 downloads is copied to `~/Games/z3d-backups/user-<time>.tar` first, of which the newest five stay. Its menu and Desktop entries
 run the package's app. Re-run it after a change.
 
-- First run, 2026-11-14, `z3dmods inputtest first-run` (the package's program on an empty data
-  folder, a pad, a key and a click) and `first-run-appimage` (the same from the AppImage): the
-  screen asks "Where are your 3DS games?"; A opens setup-ui's list on the home folder (a test run has no
-  folder window of the system's, `SDL_FILE_DIALOG_DRIVER=none`); an empty
-  folder taken with X comes back as "No dump of Ocarina of Time 3D or Majora's Mask 3D is in
-  ..." in red; ROM/3DS shows the two dumps under its rows and is taken; the mods question
-  follows, answered with Return, the stick and a click on "Use this folder"; the picker then
-  shows both games, each "A  Set up from the game". `folders.json` holds both folders. Then
-  X and the options' last row ask again, each question under "Now:" and its folder: B keeps
-  the dump folder, another mods folder is taken, and `folders.json` names it.
+- First run, 2026-12-30, `z3dmods inputtest title-setup` (the app as built, on an empty data folder; `first-run` and
+  `first-run-appimage` are the same on the packages): a box for each game; A opens setup-ui's list on the home folder (a
+  test run has no folder window of the system's, `SDL_FILE_DIALOG_DRIVER=none`); an empty folder is refused under the
+  game; one with OoT3D alone shows the ocarina beside MM3D's box; that box, clicked, refuses the same folder and takes
+  another, and both games stand there. The options ask again: given up, the folder stays; one with mods alone is taken
+  beside it. `title-setup-tall` looks at the boxes, a refusal and the options in a 720x1280 window.
 
 - Picker, 2026-11-13, `z3dmods inputtest picker` (the installed shortcut's Exec line in a headless
   Gamescope, `Z3D_APP_DATA` on a fresh copy of the player's data): both icons and titles from the

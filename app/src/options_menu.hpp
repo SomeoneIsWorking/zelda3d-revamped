@@ -6,14 +6,14 @@
 // that opens their page (GameOptions' `group`; one alone is listed itself). B goes back a page, and
 // from the tab leaves, as Esc, View or F10 do from anywhere. The mouse picks a tab or a row,
 // and changes the row it is on already. Changes are saved as they are made. Display also holds a
-// Fullscreen row (game_window.hpp); with `folders`, System holds a row that leaves to change the
-// games and mods folders (folder_setup.hpp), and with `update` one that opens the app's own updates
-// (app_update.hpp): what is new, and A to install it. With `achievements`, System opens their page:
-// each one's art and title, faded until it is earned, and what the selected one asks for. With
-// `debug` (over a running game) a Debug category follows: Warp opens a page of areas and each a
-// page of its places, B going back a page; a place, Refill, Time (left and right pick it, A sets
-// it) and the state rows act with A and close the menu, or say why the game refuses
-// (debug_tools.hpp).
+// Fullscreen row (game_window.hpp); with `folders`, System holds rows that leave to change the
+// games folder and the place of the saves (folder_setup.hpp) and a page of the dumps that work, and
+// with `update` one that opens the app's own updates (app_update.hpp): what is new, and A to
+// install it. With `achievements`, System opens their page: each one's art and title, faded until
+// it is earned, and what the selected one asks for. With `debug` (over a running game) a Debug
+// category follows: Warp opens a page of areas and each a page of its places, B going back a page;
+// a place, Refill, Time (left and right pick it, A sets it) and the state rows act with A and close
+// the menu, or say why the game refuses (debug_tools.hpp).
 #pragma once
 
 #include "achievement_book.hpp"
@@ -29,6 +29,7 @@ namespace z3d::app {
 
 class AppUpdate;
 class DebugTools;
+class FolderSetup;
 class GameOptions;
 class GameWindow;
 class Language;
@@ -37,7 +38,7 @@ class OptionsMenu {
 public:
   // What it holds beside the game's options, each where it is given.
   struct Extra {
-    bool folders = false;
+    const FolderSetup *folders = nullptr;
     // With `folders`: the game has no texture pack, and Picture says how to add one.
     bool plain = false;
     // Over a game that was picked: it can be left for the title picker.
@@ -48,11 +49,12 @@ public:
     DebugTools *debug = nullptr;
     const AchievementBook::Game *achievements = nullptr;
   };
+  // `options` is null for a game whose dump is not known: what is not a game's own is left.
   OptionsMenu(const MenuCanvas &canvas, GameWindow &window, const PadInput &pad,
-              GameOptions &options, std::string title, std::string face, const Extra &extra);
+              GameOptions *options, std::string title, std::string face, const Extra &extra);
 
-  enum class Left { Back, ForFolders, ForTitles, ForRestart };
-  // Until the player goes back, asks for the folders or for the title picker, updates the app, or
+  enum class Left { Back, ForFolders, ForData, ForTitles, ForRestart };
+  // Until the player goes back, asks for a folder or for the title picker, updates the app, or
   // the window closes.
   [[nodiscard]] Left run();
 
@@ -65,6 +67,11 @@ private:
       Fullscreen,
       Language,
       Folders,
+      // Where the saves are kept.
+      Data,
+      // Opens the page of the dumps that work, one of each to a row.
+      Dumps,
+      Dump,
       // Leaves the game for the title picker.
       Titles,
       // Opens the updates' page: its state, with A's action, and whether it looks by itself.
@@ -84,7 +91,7 @@ private:
     };
     Kind kind = Kind::Option;
     // The option's index in GameOptions::items(); an area's in DebugTools::areas(); an
-    // achievement's in its game's list.
+    // achievement's in its game's list; a dump's in dumps_.
     size_t option = 0;
     // A place's index in its area.
     size_t place = 0;
@@ -137,7 +144,7 @@ private:
   // Whether it opens a page.
   [[nodiscard]] static bool opens(const Row &row);
   // A on the selected row: what it changes or does.
-  enum class Did { Stay, Close, Folders, Titles };
+  enum class Did { Stay, Close, Folders, Data, Titles };
   [[nodiscard]] Did press();
   // The tab or row under each click.
   [[nodiscard]] Did click(SDL_FPoint at);
@@ -149,7 +156,8 @@ private:
   // Words over the paper's width, from `top` down to `bottom`.
   void drawWords(const Screen &screen, const std::string &words, float top, float bottom);
   [[nodiscard]] bool onUpdates() const;
-  [[nodiscard]] bool onAchievements() const;
+  // What the selected row says under the rows, or nothing.
+  [[nodiscard]] std::string wordsBelow() const;
   // What the player has of the row's one; null while it is locked.
   [[nodiscard]] const Earned *earned(const Row &row) const;
   void drawRow(const Screen &screen, const Row &row, const SDL_FRect &box, bool selected);
@@ -163,12 +171,15 @@ private:
   SDL_Renderer *renderer_;
   GameWindow &window_;
   const PadInput &pad_;
-  GameOptions &options_;
+  GameOptions *options_;
   std::string title_;
   // The font file the words are in (MenuCanvas::font).
   std::string face_;
   std::vector<Category> categories_;
   std::vector<Group> groups_;
+  const FolderSetup *folders_;
+  // Each edition that works, with its dump's CRC32.
+  std::vector<std::pair<std::string, std::string>> dumps_;
   Language *language_;
   AppUpdate *update_;
   // The updates' row as it was logged last.

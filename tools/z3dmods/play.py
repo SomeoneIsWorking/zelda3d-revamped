@@ -20,11 +20,15 @@ MENU_FONTS = {"oot3d": "Arimo-Medium.ttf", "mm3d": "Jost-SemiBold.ttf"}
 DESKTOP_ID = config.PRODUCT
 
 
-def picker_args(cfg: Config, user: Path, roms: Path, mods: Path) -> list[str]:
+def picker_args(cfg: Config, user: Path, roms: Path | None, mods: Path | None) -> list[str]:
     """The title picker on the user folder `user`, over the dumps in `roms`; a game's set is made from
-    them and the downloads in `mods`."""
-    return [str(app.binary(cfg)), "--kit", str(kit.current(cfg)), "--font", str(cfg.repo / app.UI_FONT), "--assets",
-            str(cfg.port_assets), "--user", str(user), "--roms", str(roms), "--mods", str(mods)]
+    them and the downloads in `mods`. Without them it knows what the user folder says."""
+    args = [str(app.binary(cfg)), "--kit", str(kit.current(cfg)), "--font", str(cfg.repo / app.UI_FONT), "--assets",
+            str(cfg.port_assets), "--user", str(user)]
+    for option, folder in (("--roms", roms), ("--mods", mods)):
+        if folder is not None:
+            args += [option, str(folder)]
+    return args
 
 
 def launch_args(cfg: Config, name: str | None, user: Path) -> list[str]:

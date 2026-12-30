@@ -53,7 +53,7 @@ SOURCES = (
     Source("azahar", "https://github.com/SomeoneIsWorking/azahar", app.AZAHAR_REVISION, _azahar, submodules=True),
     Source("lucent", "https://github.com/SomeoneIsWorking/lucent", "ce746087a2bbf9296a3b5d63a9c92d4cf00f89eb",
            _home("lucent")),
-    Source("setup-ui", "https://github.com/SomeoneIsWorking/setup-ui", "bf1a268750eb63d62adebb7c4de68d8e2c6c2fea",
+    Source("setup-ui", "https://github.com/SomeoneIsWorking/setup-ui", "aa609e726045ee46bf80991af8689797448644dc",
            _home("setup-ui")),
     Source("bug-report", "https://github.com/SomeoneIsWorking/bug-report", "4a591b099954f22098ab1a01f626e0d1133342bd",
            _home("bug-report")),

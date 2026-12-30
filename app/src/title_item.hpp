@@ -1,5 +1,6 @@
 // The item that stands for a game on the title picker, turning: its model, read from the player's
-// dump. OoT3D's is the Ocarina of Time, MM3D's Majora's Mask.
+// dump. OoT3D's is the Ocarina of Time, MM3D's Majora's Mask. A game without a dump has a box with
+// question marks on its sides.
 #pragma once
 
 #include "imaging/image.hpp"
@@ -25,6 +26,8 @@ public:
   // are gone.
   TitleItem(SDL_Renderer *renderer, WindowPresence &window, std::string_view game,
             const std::filesystem::path &dump);
+  // The box.
+  TitleItem(SDL_Renderer *renderer, WindowPresence &window, std::string_view game);
   ~TitleItem();
   TitleItem(const TitleItem &) = delete;
   TitleItem &operator=(const TitleItem &) = delete;
@@ -47,6 +50,7 @@ public:
   void draw(SDL_FPoint centre, float radius, const Look &look, float alpha);
 
 private:
+  TitleItem(SDL_Renderer *renderer, WindowPresence &window, const SDL_FColor &light);
   using Vector = std::array<float, 3>;
   struct Vertex {
     // Its middle at the origin, its farthest point 1 from it.
@@ -63,6 +67,8 @@ private:
     size_t skin;
   };
 
+  // Its middle to the origin and its farthest point 1 from it.
+  void settle();
   void render(int side, const Look &look);
   void makeTextures();
   void dropTextures();
@@ -73,8 +79,10 @@ private:
   // The skins' pictures in colour, for textures made again.
   std::vector<setup::Image> images_;
   std::vector<Skin> skins_;
-  SDL_FColor light_{};
+  SDL_FColor light_;
   float front_ = 0.0F;
+  // How far it leans toward the player.
+  float lean_ = 0.0F;
   SDL_Texture *halo_ = nullptr;
   // The item drawn at twice its size, kept while nothing about it changes.
   SDL_Texture *drawn_ = nullptr;

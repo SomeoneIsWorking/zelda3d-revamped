@@ -38,16 +38,6 @@ constexpr const char *kGold = "#FFD23C";
 constexpr double kPlateRim = 0.05;
 constexpr double kPlateRound = 0.22;
 
-// `art`, an SVG's text, at that size; null with SDL's error when it cannot be drawn.
-SDL_Surface *drawnSvg(const std::string &art, int width, int height) {
-  SDL_IOStream *stream = SDL_IOFromConstMem(art.data(), art.size());
-  SDL_Surface *surface = stream != nullptr ? IMG_LoadSizedSVG_IO(stream, width, height) : nullptr;
-  if (stream != nullptr) {
-    SDL_CloseIO(stream);
-  }
-  return surface;
-}
-
 // The rows and columns of `surface` (RGBA32) that hold ink; empty when it has none.
 SDL_Rect inkBounds(const SDL_Surface *surface) {
   int left = surface->w;

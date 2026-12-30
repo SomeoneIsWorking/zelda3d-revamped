@@ -17,7 +17,8 @@ Your computer needs a graphics card with Vulkan (on a Mac, Apple silicon is enou
    - **macOS 26 or later**, Apple silicon: `zelda3d-revamped-macos-arm64.zip`. Unzip it and open
      `zelda3d-revamped.app`. Apple has not checked the app (it is not notarized), so macOS refuses it the first
      time: then open System Settings, Privacy & Security, scroll down to Security and choose Open Anyway.
-2. Choose the folder that holds your dumps; folders inside it are looked through too. To check a dump first, compare its CRC32, taken of the whole
+2. The title screen shows a box with question marks for a game it has no dump of. Press A or Enter on it, or click
+   it, and choose the folder that holds your dumps; folders inside it are looked through too. One game is enough. To check a dump first, compare its CRC32, taken of the whole
    decrypted `.3ds` or `.cci` file:
    - Ocarina of Time 3D (USA): `2AC8AA30`
    - Majora's Mask 3D (USA) (Rev 1): `391E9FBE`
@@ -98,7 +99,8 @@ Your games' dumps are read where they are, on any drive; nothing is copied from 
 (about 200 MB a game). Settings, saves and the sets are in `%APPDATA%\z3d` on Windows and in
 `~/.local/share/z3d` on Linux and macOS.
 
-The setup screen has a button to keep them in a folder of your choice, and moves what is there.
+"Saves and settings" in the options (X on the title screen, System) keeps them in a folder of your choice, and moves
+what is there.
 
 To keep everything beside the program instead (portable, or on another drive), make an empty folder named `user`
 next to `zelda3d-revamped.exe` before the first start. If you have played already, copy the contents of

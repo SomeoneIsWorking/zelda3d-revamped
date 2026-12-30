@@ -54,9 +54,6 @@ SMALL = (854, 480)
 # A phone held across: 890x412 density-independent points of two pixels each, which SDL takes the display for.
 PHONE = (1780, 824)
 PHONE_ENV = {"SDL_VIDEO_X11_SCALING_FACTOR": "2"}
-# The key the shared setup screen (setup-ui) takes a folder question's answer on: its own, not
-# one of the app's tables.
-SETUP_UI_CONFIRM = "Return"
 # The log channel the app names its touch buttons' places on (app/src/hud.cpp).
 ZONES_CHANNEL = "touch-zones"
 # The top screen, which the window fits whole.
@@ -100,12 +97,16 @@ class Session:
         self.out.mkdir(parents=True, exist_ok=True)
         log = (self.out / "gamescope.log").open("wb")
         self._gamescope = subprocess.Popen(
-            ["gamescope", "--backend", "headless", "-W", str(self._size[0]), "-H", str(self._size[1]),
+            [*silent_run.GAMESCOPE, "-W", str(self._size[0]), "-H", str(self._size[1]),
              # Gamescope gives what it starts SDL settings of its own, for its Xwayland, and a Vulkan layer that
              # stands in for the driver's own Wayland code, which other compositors get (0138).
              *(["--expose-wayland", "--", "env", "SDL_VIDEO_DRIVER=wayland", "DISABLE_GAMESCOPE_WSI=1"] if self._wayland else ["--"]), *args],
             env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
-        self._env = self._wait_for_app()
+        try:
+            self._env = self._wait_for_app()
+        except BaseException:
+            self.__exit__()
+            raise
         return self
 
     def __exit__(self, *exc: object) -> None:
@@ -1166,12 +1167,12 @@ def _map_zoom_mm3d(session: Session, pad: Gamepad) -> None:
 SETUP_GAME = "mm3d"
 
 
-def _without_set(cfg: Config, user: Path, out: Path) -> None:
-    """The test's user folder with a load/ of its own that lacks SETUP_GAME's set: the other
+def _without_set(cfg: Config, user: Path, out: Path, game: str = SETUP_GAME) -> None:
+    """The test's user folder with a load/ of its own that lacks `game`'s set: the other
     games' folders are links to the installed ones."""
     load = user / "Azahar" / "load"
     load.unlink()
-    missing = GameSet.named(cfg.repo, SETUP_GAME).title_id
+    missing = GameSet.named(cfg.repo, game).title_id
     for kind in ("mods", "textures"):
         (load / kind).mkdir(parents=True)
         for folder in (cfg.azahar_data / "load" / kind).iterdir():
@@ -1483,19 +1484,20 @@ def _bubble_mm3d(session: Session, pad: Gamepad) -> None:
 
 
 def _setup_refused(session: Session, pad: Gamepad) -> None:
-    """A dump the setup refuses: the picker shows why, and A goes back to the tiles."""
+    """A dump the setup refuses: the picker says why under the game, and A asks for another folder."""
     session.expect("picker: on")
     session.wait(2)
     pad.stick(32767, 0, 0.3)
     session.expect("picker: on Majora")
     pad.button("a")
     session.expect("refused:", 300)
+    session.expect("picker: on Majora")
     session.wait(1)
     session.shot("refused")
     pad.button("a")
-    session.expect("picker: on Majora")
-    session.wait(1)
-    session.shot("back")
+    session.expect("folders: in")
+    pad.button("y")
+    session.expect("folders: kept")
 
 
 def _wrong_dump(cfg: Config, out: Path) -> Config:
@@ -1560,12 +1562,12 @@ def _setup_plain(session: Session, pad: Gamepad) -> None:
 
 
 # The home folder the first run's browser opens in (_first_run_home), by row.
-FIRST_RUN_FOLDERS = ("Empty", "Mods", "ROM")
+FIRST_RUN_FOLDERS = ("Empty", "Mods", "One", "ROM")
 
 
 def _first_run_home(cfg: Config, out: Path) -> Path:
-    """A home folder for the first run: an empty folder, one with a texture pack's and ROM/3DS with the
-    player's dumps beside a file that is none."""
+    """A home folder for the first run: an empty folder, one with a texture pack's, one with OoT3D's dump alone and
+    ROM/3DS with the player's dumps beside a file that is none."""
     home = out / "home"
     (home / "Empty").mkdir(parents=True)
     # A texture pack's folder, by its name alone.
@@ -1577,6 +1579,9 @@ def _first_run_home(cfg: Config, out: Path) -> Path:
     for rom in cfg.roms.values():
         (dumps / rom.name).symlink_to(rom)
     (dumps / "notes.txt").write_text("not a dump\n")
+    (home / "One").mkdir()
+    ocarina = cfg.rom(GameSet.named(cfg.repo, "oot3d").title_id)
+    (home / "One" / ocarina.name).symlink_to(ocarina)
     return home
 
 
@@ -1598,13 +1603,19 @@ def _browse_to(session: Session, pad: Gamepad, *names: str, opened: bool = True)
 
 
 def _first_run(session: Session, pad: Gamepad) -> None:
-    """A package started with nothing known: the window asks for one folder, chosen in the screen's
-    own list, and the picker opens over the dumps found in a folder inside it. A folder without a
-    dump is refused on the screen. The options then ask again: the folder is kept, and one with
-    mods alone is taken beside it."""
-    session.expect("folders: asking")
+    """The app started with nothing known: the title screen shows a box for each game, and A asks for the folder. One
+    without a dump is refused under the game; one with OoT3D alone gives the ocarina, and MM3D's box then asks for
+    another folder, which keeps the first. The options ask again: the folder is kept, and one with mods alone is taken
+    beside it."""
+    session.expect("picker: on Ocarina of Time 3D, without a dump", 60)
     session.wait(2)
-    session.shot("ask-roms")
+    session.shot("nothing-known")
+    pad.stick(32767, 0, 0.3)
+    session.expect("picker: on Majora's Mask 3D, without a dump")
+    session.wait(1)
+    session.shot("nothing-known-second")
+    pad.stick(-32767, 0, 0.3)
+    session.expect("picker: on Ocarina")
     pad.button("a")
     session.expect("folders: in")
     session.wait(1)
@@ -1613,39 +1624,68 @@ def _first_run(session: Session, pad: Gamepad) -> None:
     pad.button("x")
     session.expect("folders: refused")
     session.wait(1)
-    session.shot("roms-refused")
+    session.shot("refused")
     pad.button("a")
     # It opens in the folder just refused.
     session.expect("Empty (")
     pad.button("b")
     session.expect("folders: row Empty")
-    _browse_to(session, pad, "ROM", opened=False)
-    session.wait(1)
-    session.shot("browser-dumps")
+    _browse_to(session, pad, "One", opened=False)
     pad.button("a")
-    session.expect("folders: looking through")
     session.expect("folders: took")
-    session.expect("picker: on")
+    if "without" in (line := session.expect("picker: on Ocarina")):
+        raise RuntimeError(f"the dump in One was not found: {line}")
     session.wait(2)
-    session.shot("picker")
+    session.shot("one-found")
     pad.stick(32767, 0, 0.3)
-    session.expect("picker: on Majora")
+    session.expect("picker: on Majora's Mask 3D, without a dump")
     session.wait(1)
-    session.shot("picker-second")
-    # The options' System row asks again, twice.
+    session.shot("other-missing")
+    # A click on the box asks as well.
+    session.click(0.73, 0.4)
+    session.expect("One (")
+    session.wait(0.5)
     pad.button("x")
+    session.expect("folders: refused")
+    session.wait(1)
+    session.shot("other-refused")
+    pad.button("a")
+    session.expect("One (")
+    pad.button("b")
+    session.expect("folders: row One")
+    _browse_to(session, pad, "ROM", opened=False)
+    pad.button("a")
+    session.expect("folders: took")
+    if "without" in (line := session.expect("picker: on Majora")):
+        raise RuntimeError(f"the dump in ROM was not found: {line}")
+    session.wait(2)
+    session.shot("both-found")
+    pad.button("x")
+
     def stick(way: str) -> None:
         pad.stick(*_STICK_WAYS[way], 0.12)
         session.wait(0.1)
 
+    option_category(session, "dumps", stick)
+    session.wait(1)
+    session.shot("options-system")
+    pad.button("a")
+    session.expect("options: page Dumps")
+    session.wait(1)
+    session.shot("options-dumps")
+    pad.button("b")
+    session.expect("options: page closed")
+    session.wait(0.2)
+    pad.button("b")
+    session.expect("options: closed")
+    session.wait(0.5)
+    pad.button("x")
     option_category(session, "folders", stick)
     session.wait(1)
     session.shot("options-folders")
     pad.button("a")
-    session.expect("folders: asking")
-    session.wait(2)
-    session.shot("ask-again")
-    pad.button("b")
+    session.expect("folders: in")
+    pad.button("y")
     session.expect("folders: kept")
     session.expect("picker: on")
     session.wait(1)
@@ -1653,19 +1693,40 @@ def _first_run(session: Session, pad: Gamepad) -> None:
     option_category(session, "folders", stick)
     session.wait(1)
     pad.button("a")
-    session.expect("folders: asking")
-    session.wait(1)
-    session.press([SETUP_UI_CONFIRM])
     session.expect("folders: in")
-    _browse_to(session, pad, "Mods")
+    session.expect("folders: row")
+    pad.button("b")
+    session.expect("folders: row ROM")
+    _browse_to(session, pad, "Mods", opened=False)
     session.wait(1)
     session.shot("browser-mods")
     # The first row, "Use this folder", with the mouse.
     session.click(0.5, 0.139)
     session.expect("folders: took")
-    session.expect("picker: on")
+    session.expect("picker: on Majora")
     session.wait(2)
     session.shot("picker-after-folders")
+
+
+def _title_tall(session: Session, pad: Gamepad) -> None:
+    """The boxes, a refusal and the options of a game without a dump in a window taller than it is wide."""
+    session.expect("picker: on Ocarina of Time 3D, without a dump", 60)
+    session.wait(2)
+    session.shot("nothing-known")
+    pad.button("a")
+    session.expect("folders: in")
+    _browse_to(session, pad, "Empty")
+    pad.button("x")
+    session.expect("folders: refused")
+    session.wait(1)
+    session.shot("refused")
+    pad.button("x")
+    session.expect("options: open for Ocarina")
+    session.wait(1)
+    session.shot("options")
+    session.key("menu", "next")
+    session.wait(1)
+    session.shot("options-system")
 
 
 def _older_desktop(session: Session, pad: Gamepad) -> None:
@@ -3725,7 +3786,7 @@ DIRECT_GAME = {"touch-ocarina": "oot3d", "touch-ocarina-mm3d": "mm3d", "touch-ta
 # Scenarios that judge states by log lines and shots alone, not by how far the game ran in a time:
 # the app runs them as fast as it can.
 UNPACED = ("achievements", "achievements-mm3d", "report", "settings", "options", "options-oot3d", "options-kept", "language", "menu-pad", "picker", "setup", "setup-archive", "setup-plain",
-           "setup-wrong-dump", "first-run", "hotswap",
+           "setup-wrong-dump", "first-run", "title-setup", "title-setup-tall", "hotswap",
            "oot3d", "mm3d", "pause-wide", "menus-keys", "menus-mm3d", "menus-old-mm3d",
            "notebook-mm3d")
 RECORDED = ("interp-textures", "interp-textures-mm3d", "interp-turn", "interp-turn-mm3d", "aim-smooth", "aim-turns",
@@ -3734,7 +3795,7 @@ RECORDED = ("interp-textures", "interp-textures-mm3d", "interp-turn", "interp-tu
 # The scenarios whose window is on Wayland.
 WAYLAND = ("display-gone-wayland", "state-loads-wayland")
 # The window of a scenario that is not WIDTH by HEIGHT.
-SIZES = {"touch-phone": PHONE, "touch-phone-mm3d": PHONE, "slots-small": SMALL, "slots-mm3d-small": SMALL}
+SIZES = {"title-setup-tall": (720, 1280), "touch-phone": PHONE, "touch-phone-mm3d": PHONE, "slots-small": SMALL, "slots-mm3d-small": SMALL}
 # The options a direct scenario runs with, over the player's (`--option`): the games' own pause screens.
 OPTIONS = {**{name: ("menu_layout=0",) for name in ("touch", "touch-mm3d", "touch-phone", "touch-phone-mm3d", "touch-ocarina", "touch-ocarina-mm3d")},
            "pause-wide": ("menu_layout=0",), "menus-old-mm3d": ("menu_layout=0",),
@@ -3792,7 +3853,7 @@ PREPARE = {"gallery": _gallery_file, "touch-skip": _oot3d_slots_file, "touch-ski
            "setup-wrong-dump": _without_set, "setup-archive": _without_set,
            "setup-plain": _without_set}
 # Scenarios on the picker as `z3dmods play` starts it, on the test's own user folder.
-PICKER = {"options-kept": _options_kept, "ended": _ended, "touch-picker": _touch_picker, "language": _language, "achievements": _achievements, "menu-pad": _menu_pad, "stage": _stage, "held-pad": _held_pad, "setup": _setup, "setup-wrong-dump": _setup_refused, "setup-archive": _setup_archive,
+PICKER = {"options-kept": _options_kept, "ended": _ended, "touch-picker": _touch_picker, "language": _language, "title-setup": _first_run, "title-setup-tall": _title_tall, "achievements": _achievements, "menu-pad": _menu_pad, "stage": _stage, "held-pad": _held_pad, "setup": _setup, "setup-wrong-dump": _setup_refused, "setup-archive": _setup_archive,
           "setup-plain": _setup_plain}
 # The player's files a picker scenario runs on, when they are not the config's.
 FILES = {"setup-wrong-dump": _wrong_dump, "setup-archive": _archived_pack, "setup-plain": _no_mods}
@@ -3842,6 +3903,11 @@ def _session(cfg: Config, scenario: str, out: Path) -> Session:
         return Session(out, args, keys, PHONE_ENV if SIZES.get(scenario) == PHONE else None,
                        size=SIZES.get(scenario, (WIDTH, HEIGHT)), unpaced=scenario in UNPACED,
                        wayland=scenario in WAYLAND)
+    if scenario.startswith("title-setup"):
+        # What a package's launcher starts, but the app as it was built last.
+        args = play.picker_args(cfg, user, None, None)
+        return Session(out, args, keys, {"HOME": str(_first_run_home(cfg, out))},
+                       size=SIZES.get(scenario, (WIDTH, HEIGHT)), unpaced=scenario in UNPACED)
     if scenario in PICKER:
         files = FILES[scenario](cfg, out) if scenario in FILES else cfg
         return Session(out, play.launch_args(files, None, user), keys, unpaced=scenario in UNPACED)

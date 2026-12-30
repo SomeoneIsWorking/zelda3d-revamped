@@ -6,6 +6,7 @@
 #include "formats/pica_texture.hpp"
 #include "formats/zar.hpp"
 #include "models/cmb.hpp"
+#include "prompt_art.hpp"
 
 #include <SDL3/SDL.h>
 
@@ -48,8 +49,12 @@ constexpr std::array<Source, 2> kSources{{
      {1.0F, 0.42F, 0.12F, 1.0F}},
 }};
 
-// The item leans this far toward the player.
+// The item leans this far toward the player, and the box so far that its top shows.
 constexpr float kLean = 0.16F;
+constexpr float kBoxLean = 0.42F;
+// Still, the box shows two of its sides.
+constexpr float kBoxFront = 0.55F;
+constexpr int kBoxSide = 512;
 // Light from the upper right in front, over a base that reaches everywhere.
 constexpr Vector kLight{0.303F, 0.505F, 0.808F};
 constexpr float kBase = 0.45F;
@@ -64,6 +69,14 @@ constexpr int kOversize = 2;
 // The light reaches this many times the item's radius, from a picture this many pixels a side.
 constexpr float kGlowReach = 1.75F;
 constexpr int kGlowSide = 256;
+
+const Source &sourceOf(std::string_view game) {
+  const auto *const source = std::ranges::find(kSources, game, &Source::game);
+  if (source == kSources.end()) {
+    throw std::runtime_error("no item stands for " + std::string(game));
+  }
+  return *source;
+}
 
 std::runtime_error sdlError(const char *what) {
   return std::runtime_error(std::string(what) + ": " + SDL_GetError());
@@ -101,6 +114,45 @@ setup::cmb::Model readModel(const Source &source, const std::filesystem::path &d
   return setup::cmb::Model::parse(std::move(model->second));
 }
 
+// A colour of the light at `share` of its strength, as an SVG has it.
+std::string shaded(const SDL_FColor &light, float share, float white) {
+  const auto part = [&](float from) {
+    const float mixed = from * share * (1.0F - white) + white;
+    return std::to_string(std::lround(255.0F * std::clamp(mixed, 0.0F, 1.0F)));
+  };
+  return "rgb(" + part(light.r) + "," + part(light.g) + "," + part(light.b) + ")";
+}
+
+// A side of the box: a question mark in a frame.
+setup::Image boxSide(const SDL_FColor &light) {
+  const std::string frame = shaded(light, 1.0F, 0.35F);
+  const std::string mark = shaded(light, 1.0F, 0.85F);
+  const std::string art =
+      R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">)"
+      R"(<rect width="100" height="100" fill=")" +
+      frame + R"("/><rect x="7" y="7" width="86" height="86" rx="7" fill=")" +
+      shaded(light, 0.62F, 0.0F) +
+      R"("/><path d="M35 39 A15.5 15.5 0 1 1 57 53 C51 56 50 58 50 64" fill="none" stroke=")" +
+      mark +
+      R"(" stroke-width="9.5" stroke-linecap="round"/><circle cx="50" cy="78" r="6" fill=")" +
+      mark + R"("/></svg>)";
+  SDL_Surface *drawn = drawnSvg(art, kBoxSide, kBoxSide);
+  SDL_Surface *rgba =
+      drawn != nullptr ? SDL_ConvertSurface(drawn, SDL_PIXELFORMAT_RGBA32) : nullptr;
+  SDL_DestroySurface(drawn);
+  if (rgba == nullptr) {
+    throw sdlError("the box");
+  }
+  setup::Image image({rgba->w, rgba->h}, 4);
+  for (int y = 0; y < rgba->h; ++y) {
+    const uint8_t *row = static_cast<const uint8_t *>(rgba->pixels) +
+                         static_cast<size_t>(y) * static_cast<size_t>(rgba->pitch);
+    std::copy_n(row, static_cast<size_t>(rgba->w) * 4, image.at(0, y));
+  }
+  SDL_DestroySurface(rgba);
+  return image;
+}
+
 SDL_Texture *upload(SDL_Renderer *renderer, const setup::Image &image) {
   SDL_Texture *texture =
       SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STATIC,
@@ -134,19 +186,52 @@ setup::Image greyed(setup::Image image) {
 
 } // namespace
 
-TitleItem::TitleItem(SDL_Renderer *renderer, WindowPresence &window, std::string_view game,
-                     const std::filesystem::path &dump)
-    : renderer_(renderer), presence_(window.watch([this](SurfaceChange change) {
+TitleItem::TitleItem(SDL_Renderer *renderer, WindowPresence &window, const SDL_FColor &light)
+    : renderer_(renderer), light_(light), presence_(window.watch([this](SurfaceChange change) {
         if (change == SurfaceChange::RendererRemade) {
           dropTextures();
           makeTextures();
         }
       })) {
-  const auto *const source = std::ranges::find(kSources, game, &Source::game);
-  if (source == kSources.end()) {
-    throw std::runtime_error("no item stands for " + std::string(game));
+}
+
+TitleItem::TitleItem(SDL_Renderer *renderer, WindowPresence &window, std::string_view game)
+    : TitleItem(renderer, window, sourceOf(game).light) {
+  front_ = kBoxFront;
+  lean_ = kBoxLean;
+  images_.push_back(boxSide(light_));
+  // Each side by the way it faces and its right and its up, seen from outside.
+  constexpr std::array<std::array<Vector, 3>, 6> kSides{{
+      {{{0, 0, 1}, {1, 0, 0}, {0, 1, 0}}},
+      {{{1, 0, 0}, {0, 0, -1}, {0, 1, 0}}},
+      {{{0, 0, -1}, {-1, 0, 0}, {0, 1, 0}}},
+      {{{-1, 0, 0}, {0, 0, 1}, {0, 1, 0}}},
+      {{{0, 1, 0}, {1, 0, 0}, {0, 0, -1}}},
+      {{{0, -1, 0}, {1, 0, 0}, {0, 0, 1}}},
+  }};
+  constexpr std::array<SDL_FPoint, 4> kCorners{{{-1, -1}, {1, -1}, {1, 1}, {-1, 1}}};
+  for (const auto &[out, right, up] : kSides) {
+    const auto first = static_cast<uint32_t>(vertices_.size());
+    for (const SDL_FPoint &corner : kCorners) {
+      Vector at{};
+      for (size_t axis = 0; axis < 3; ++axis) {
+        at[axis] = out[axis] + right[axis] * corner.x + up[axis] * corner.y;
+      }
+      vertices_.push_back({at, out, {(corner.x + 1.0F) / 2.0F, (1.0F - corner.y) / 2.0F}});
+    }
+    triangles_.push_back({{first, first + 1, first + 2}, 0});
+    triangles_.push_back({{first, first + 2, first + 3}, 0});
   }
+  settle();
+  makeTextures();
+}
+
+TitleItem::TitleItem(SDL_Renderer *renderer, WindowPresence &window, std::string_view game,
+                     const std::filesystem::path &dump)
+    : TitleItem(renderer, window, sourceOf(game).light) {
+  const Source *const source = &sourceOf(game);
   front_ = source->front;
+  lean_ = kLean;
   const setup::cmb::Model model = readModel(*source, dump);
   // A mesh's textures are its material's first; the rest only shade it.
   for (const setup::cmb::Mesh &mesh : model.meshes) {
@@ -185,6 +270,11 @@ TitleItem::TitleItem(SDL_Renderer *renderer, WindowPresence &window, std::string
   if (triangles_.empty()) {
     throw std::runtime_error("the item has no triangles");
   }
+  settle();
+  makeTextures();
+}
+
+void TitleItem::settle() {
   // The box is of the vertices drawn: a shape's column can hold others' too.
   Vector low{INFINITY, INFINITY, INFINITY};
   Vector high{-INFINITY, -INFINITY, -INFINITY};
@@ -218,8 +308,6 @@ TitleItem::TitleItem(SDL_Renderer *renderer, WindowPresence &window, std::string
       part /= farthest;
     }
   }
-  light_ = {source->light.r, source->light.g, source->light.b, 1.0F};
-  makeTextures();
 }
 
 TitleItem::~TitleItem() {
@@ -280,8 +368,8 @@ void TitleItem::render(int side, const Look &look) {
   const float turn = front_ + look.turn;
   const float sinTurn = std::sin(turn);
   const float cosTurn = std::cos(turn);
-  const float sinLean = std::sin(kLean);
-  const float cosLean = std::cos(kLean);
+  const float sinLean = std::sin(lean_);
+  const float cosLean = std::cos(lean_);
   const auto turned = [&](const Vector &v) {
     const float x = v[0] * cosTurn + v[2] * sinTurn;
     const float z = v[2] * cosTurn - v[0] * sinTurn;

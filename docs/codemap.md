@@ -90,7 +90,7 @@
   - `bug_report_screen`: B's bug report: holds the game, captures screens, state, log and facts into a `lucent::bug_report` draft, the state on a worker, and the shared RmlUi form (`shared/bug-report`) for the player's words.
   - `rml_host`: RmlUi on the menu canvas's renderer (RmlUi's own SDL backends), a context the window's size, the menu font.
   - `menu_canvas`: the SDL renderer and outline font the picker and its screens draw with between games, the font per size and the labels kept between frames, and their hint lines (pad glyphs or key caps by the last device); `MenuMeter`, a screen's cost a frame.
-  - `folder_setup`: the question for the player's one folder on the shared setup screen (`shared/setup-ui`), answered in the system's folder window or the screen's own list and kept by `setup::PlayerFiles`.
+  - `folder_setup`: the player's one folder and the place of their data, each asked for in the system's folder window or setup-ui's own list (`shared/setup-ui`) over the picker, and kept by `setup::PlayerFiles` or `DataPlace`.
   - `package_files`: what a package's app finds beside itself: the kit, the fonts, port-assets, and where the player's data can be.
   - `players_data`: the player's data folder made ready at the start, moved to where they chose last (setup-ui's `DataPlace`); `restart`: the app starting itself again.
   - `saves_copy`: each game's saves copied from the app's ordinary user folder into a launcher's empty one.
@@ -105,8 +105,8 @@
   - `local_time`: a moment in the player's time zone as the menus write it.
   - `recomp_launcher`: RecompLauncher told of each one earned, through its own library (RecompAchievements).
   - `guest_value`: values in the game's memory and conditions on them, as the manifest's tables name them; the HUD and the achievements read through it.
-  - `title_picker`: the in-window title picker, an item for each game side by side (menu canvas), pad and click.
-  - `title_item`: the picker's turning item, its model from the player's dump, drawn with the SDL renderer.
+  - `title_picker`: the in-window title picker and first run, an item for each game side by side (menu canvas), pad and click; what a folder or a setup says stands under the game.
+  - `title_item`: the picker's turning item, its model from the player's dump or a box with question marks without one, drawn with the SDL renderer.
   - `game_window`: the SDL3 window as the core's `EmuWindow`: native Vulkan surface, per-frame event pump, mouse touch, the menu request, fullscreen; the picker's pump.
   - `app_update`: the app's own newer versions (shared self-update): what the picker and the options say of one, and its install.
   - `stored_switch`: one on or off choice in a JSON file of its own.

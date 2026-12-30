@@ -92,6 +92,7 @@ void SetInstall::work(const std::string &name) {
     succeeded_ = true;
   } catch (const setup::Refused &refused) {
     failure_ = refused.what();
+    refused_ = true;
     lucent::info("install", "refused: {}", failure_);
   } catch (const std::exception &error) {
     failure_ = error.what();
@@ -107,6 +108,7 @@ void SetInstall::start(const GameSetup &game) {
   game_ = game;
   line_.clear();
   failure_.clear();
+  refused_ = false;
   succeeded_ = false;
   ended_ = false;
   lucent::info("install", "setting up {}", lucent::text::utf8(game.rom));

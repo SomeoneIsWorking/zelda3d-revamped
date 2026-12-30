@@ -43,9 +43,11 @@ public:
   [[nodiscard]] const Dumps &dumps() const {
     return dumps_;
   }
-  // Keeps the folder, whose dumps dumpsIn found. One without any holds mods, when dumps are known
-  // from another; else it is Refused.
-  void takeFolder(const std::filesystem::path &folder, Dumps found);
+  // Keeps the folder, whose dumps dumpsIn found, and the dumps known from another folder that it
+  // has not. One without any holds mods, when dumps are known; else it is Refused. Looked for one
+  // game's dump, the folder is Refused when that and every other game not known are missing.
+  void takeFolder(const std::filesystem::path &folder, Dumps found,
+                  const GameName *wanted = nullptr);
   // Looks for its dumps too, and refuses a folder without one.
   void takeRoms(const std::filesystem::path &folder);
   void takeMods(const std::filesystem::path &folder);

@@ -8,6 +8,7 @@
 #include <array>
 #include <cstdint>
 #include <filesystem>
+#include <string>
 #include <string_view>
 #include <utility>
 
@@ -21,6 +22,9 @@ namespace z3d::app {
                                                std::string_view set, std::string_view name);
 [[nodiscard]] SDL_Surface *loadSetArt(const std::filesystem::path &assets, std::string_view set,
                                       std::string_view name, int width, int height);
+
+// `art`, an SVG's text, at a size. Null as above.
+[[nodiscard]] SDL_Surface *drawnSvg(const std::string &art, int width, int height);
 
 // A picture file (an item's icon) at a size; `width` 0 keeps its shape. Null as above.
 [[nodiscard]] SDL_Surface *loadPicture(const std::filesystem::path &file, int width, int height);

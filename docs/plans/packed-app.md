@@ -95,13 +95,11 @@ diffs could, if the user allows it). What was done instead, 2026-12-15:
 ### The first run
 - The app lists the dumps in the folder `<user>/folders.json` names. With none
   (no file yet, an empty or unplugged folder) the picker
-  opens the folder question instead of its tiles (`app/src/folder_setup`): one folder for dumps and
-  mods (0131).
-- Each is the shared setup screen (`shared/setup-ui`, one requirement, the player's own
-  location adopted) drawn with the picker's renderer; its button opens the system's folder
-  window, or where there is none a list on the same screen, which a pad, the keyboard or the mouse walks
+  shows a box with question marks for each game, which asks for the folder (0152): one folder for dumps and
+  mods (0131), in the system's folder
+  window, or where there is none a list on the screen, which a pad, the keyboard or the mouse walks
   (0129). No terminal.
-- `setup::PlayerFiles` takes the answer: a folder without a dump of either game is refused, any other
+- `setup::PlayerFiles` takes the answer: a folder without the dump is refused, any other
   kept in `folders.json`; one with mods alone is kept beside it (0131).
 - `zelda3d-revamped --roms <folder> --mods <folder>` still sets them from a terminal, for a maintainer.
 - The picker's options have "Games folder", which asks again and shows

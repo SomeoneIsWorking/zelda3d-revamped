@@ -51,6 +51,10 @@ public:
   [[nodiscard]] const std::string &failure() const {
     return failure_;
   }
+  // Whether that is about the dump or the folder, and not something of the app's.
+  [[nodiscard]] bool refused() const {
+    return refused_;
+  }
   // The ended setup left the set in place.
   [[nodiscard]] bool succeeded() const {
     return succeeded_;
@@ -74,6 +78,7 @@ private:
   std::string line_;
   // The worker's until it has ended.
   std::string failure_;
+  bool refused_ = false;
   bool succeeded_ = false;
   bool fresh_ = false;
 };

@@ -37,13 +37,27 @@ fs::path folderOf(const json::Value &folders, std::string_view key) {
   return utf8Path(json::string(folders, key, ""));
 }
 
-[[noreturn]] void refuseFolder(const fs::path &folder) {
+std::string everyGame() {
   std::string names;
   for (const GameName &game : kGames) {
     names += (names.empty() ? "" : " or ") + std::string(game.title);
   }
-  throw Refused("No dump of " + names + " is in " + shownFolder(folder) +
+  return names;
+}
+
+[[noreturn]] void refuseFolder(const fs::path &folder, const std::string &names) {
+  // By its name alone; a drive has none, and a chosen one's is not the player's.
+  const fs::path named =
+      folder.has_filename() ? folder.filename() : folder.parent_path().filename();
+  const std::string shown = isChosen(folder) || named.empty()
+                                ? shownFolder(folder)
+                                : "\u201C" + lucent::text::utf8(named) + "\u201D";
+  throw Refused("No dump of " + names + " is in " + shown +
                 "\nChoose the folder that holds the .3ds or .cci files");
+}
+
+bool dumpThere(const fs::path &dump) {
+  return isChosen(dump) ? openPlayerFile(dump).stream != nullptr : fs::exists(dump);
 }
 
 Dumps dumpsOf(const json::Value &folders, std::string_view key) {
@@ -51,7 +65,7 @@ Dumps dumpsOf(const json::Value &folders, std::string_view key) {
   if (const json::Value *kept = folders.find(key)) {
     for (const auto &[title, file] : json::object(*kept)) {
       const fs::path dump = utf8Path(json::string(file));
-      if (isChosen(dump) ? openPlayerFile(dump).stream != nullptr : fs::exists(dump)) {
+      if (dumpThere(dump)) {
         dumps.insert_or_assign(title, dump);
       }
     }
@@ -149,14 +163,33 @@ std::vector<fs::path> PlayerFiles::folders() const {
   return both;
 }
 
-void PlayerFiles::takeFolder(const fs::path &folder, Dumps found) {
+void PlayerFiles::takeFolder(const fs::path &folder, Dumps found, const GameName *wanted) {
+  if (wanted != nullptr) {
+    const bool brings = std::ranges::any_of(found, [this](const auto &dump) {
+      return !dumps_.contains(dump.first);
+    });
+    if (!brings && !found.contains(GameSet::load(kit_, *wanted).titleId)) {
+      refuseFolder(folder, std::string(wanted->title));
+    }
+  }
   if (!found.empty()) {
+    bool kept = false;
+    for (const auto &[title, dump] : dumps_) {
+      if (!found.contains(title) && dumpThere(dump)) {
+        found.emplace(title, dump);
+        kept = true;
+      }
+    }
+    // The folder of those kept may hold their mods too.
+    if (kept && mods_.empty() && !roms_.empty() && !within(roms_, folder)) {
+      mods_ = roms_;
+    }
     if (!mods_.empty() && within(mods_, folder)) {
       mods_.clear();
     }
     takeDumps(folder, std::move(found));
   } else if (dumps_.empty()) {
-    refuseFolder(folder);
+    refuseFolder(folder, everyGame());
   } else {
     takeMods(folder);
   }
@@ -165,7 +198,7 @@ void PlayerFiles::takeFolder(const fs::path &folder, Dumps found) {
 void PlayerFiles::takeRoms(const fs::path &folder) {
   Dumps found = dumpsIn(kit_, folder, user_);
   if (found.empty()) {
-    refuseFolder(folder);
+    refuseFolder(folder, everyGame());
   }
   takeDumps(folder, std::move(found));
 }

@@ -1,14 +1,16 @@
 ---
 id: 0137
 title: "PlayStation button pictures in the prompts"
-status: planned
+status: in-progress
 created: 2026-12-29
 ---
 
 # PlayStation button pictures in the prompts
 
 Asked for by two players (GitHub issue 6; RecompLauncher report 242801): with a PlayStation pad the prompts show an Xbox pad's buttons. The controls
-themselves are right, for SDL names the buttons by where they sit. Not scheduled; when it is built is the user's to say.
+themselves are right, for SDL names the buttons by where they sit. To be built (2026-12-29).
+
+The art is done: port-assets 62fa395, `gamepad-playstation`, drawn as proposed and accepted 2026-12-30.
 
 ## Today
 Every prompt for a pad is port-assets' `gamepad-xbox360` glyph, whatever pad is connected. The set is named in two

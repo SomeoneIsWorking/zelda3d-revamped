@@ -2,6 +2,7 @@
 
 #include "app_update.hpp"
 #include "debug_tools.hpp"
+#include "folder_setup.hpp"
 #include "game_options.hpp"
 #include "game_window.hpp"
 #include "language.hpp"
@@ -28,6 +29,12 @@ constexpr const char *kClose = "Close";
 constexpr const char *kFolders = "Games folder";
 constexpr const char *kFoldersChange = "Change";
 constexpr const char *kFoldersRow = "folders";
+constexpr const char *kFoldersNone = "None chosen yet";
+constexpr const char *kData = "Saves and settings";
+constexpr const char *kDataRow = "data";
+constexpr const char *kDumps = "Dumps that work";
+constexpr const char *kDumpsRow = "dumps";
+constexpr const char *kDumpWords = "The CRC32 of the whole decrypted .3ds or .cci file.";
 // The same way out, under Picture for a game without a texture pack.
 constexpr size_t kForTextures = 1;
 constexpr const char *kTextures = "Texture pack";
@@ -137,11 +144,12 @@ struct Held {
 } // namespace
 
 OptionsMenu::OptionsMenu(const MenuCanvas &canvas, GameWindow &window, const PadInput &pad,
-                         GameOptions &options, std::string title, std::string face,
+                         GameOptions *options, std::string title, std::string face,
                          const Extra &extra)
     : canvas_(canvas), renderer_(canvas.renderer()), window_(window), pad_(pad), options_(options),
-      title_(std::move(title)), face_(std::move(face)), language_(extra.language),
-      update_(extra.update), debug_(extra.debug), achievements_(extra.achievements) {
+      title_(std::move(title)), face_(std::move(face)), folders_(extra.folders),
+      language_(extra.language), update_(extra.update), debug_(extra.debug),
+      achievements_(extra.achievements) {
   const auto add = [this](std::string_view name, Row row, const std::string &group = {}) {
     auto found = std::ranges::find(categories_, name, &Category::name);
     if (found == categories_.end()) {
@@ -162,14 +170,14 @@ OptionsMenu::OptionsMenu(const MenuCanvas &canvas, GameWindow &window, const Pad
     found->rows.push_back({Row::Kind::Group, groups_.size()});
     groups_.push_back({group, {row}});
   };
-  for (size_t i = 0; i < options_.items().size(); ++i) {
-    const Option &item = options_.items()[i];
+  for (size_t i = 0; options_ != nullptr && i < options_->items().size(); ++i) {
+    const Option &item = options_->items()[i];
     if (!item.hidden) {
       add(item.category, {Row::Kind::Option, i}, item.group);
     }
   }
   add(kDisplay, {Row::Kind::Fullscreen, 0}, kPicture);
-  if (extra.folders && extra.plain) {
+  if (folders_ != nullptr && extra.plain) {
     add(kDisplay, {Row::Kind::Folders, kForTextures}, kPicture);
   }
   if (language_ != nullptr) {
@@ -178,8 +186,13 @@ OptionsMenu::OptionsMenu(const MenuCanvas &canvas, GameWindow &window, const Pad
   if (achievements_ != nullptr) {
     add(kSystem, {Row::Kind::Achievements});
   }
-  if (extra.folders) {
+  if (folders_ != nullptr) {
+    dumps_ = folders_->knownDumps();
     add(kSystem, {Row::Kind::Folders, 0});
+    if (folders_->data()) {
+      add(kSystem, {Row::Kind::Data});
+    }
+    add(kSystem, {Row::Kind::Dumps});
   }
   if (update_ != nullptr) {
     add(kSystem, {Row::Kind::Updates});
@@ -231,6 +244,12 @@ std::string OptionsMenu::rowId(const Row &row) const {
     return kLanguageRow;
   case Row::Kind::Folders:
     return row.option == kForTextures ? kTexturesRow : kFoldersRow;
+  case Row::Kind::Data:
+    return kDataRow;
+  case Row::Kind::Dumps:
+    return kDumpsRow;
+  case Row::Kind::Dump:
+    return "dump";
   case Row::Kind::Updates:
     return "updates";
   case Row::Kind::Update:
@@ -260,13 +279,13 @@ std::string OptionsMenu::rowId(const Row &row) const {
   case Row::Kind::Option:
     break;
   }
-  return options_.items()[row.option].id;
+  return options_->items()[row.option].id;
 }
 
 std::pair<std::string, std::string> OptionsMenu::rowText(const Row &row) const {
   switch (row.kind) {
   case Row::Kind::Option: {
-    const Option &item = options_.items()[row.option];
+    const Option &item = options_->items()[row.option];
     return {item.label, item.choices[item.value]};
   }
   case Row::Kind::Group:
@@ -280,6 +299,12 @@ std::pair<std::string, std::string> OptionsMenu::rowText(const Row &row) const {
       return {kTextures, kTexturesNone};
     }
     return {kFolders, kFoldersChange};
+  case Row::Kind::Data:
+    return {kData, kFoldersChange};
+  case Row::Kind::Dumps:
+    return {kDumps, {}};
+  case Row::Kind::Dump:
+    return dumps_[row.option];
   case Row::Kind::Updates:
     return {kUpdates, update_->shown().line};
   case Row::Kind::Update: {
@@ -334,8 +359,10 @@ std::string OptionsMenu::changeWord() const {
   case Row::Kind::Achievements:
   case Row::Kind::Warp:
   case Row::Kind::Area:
+  case Row::Kind::Dumps:
     return kOpen;
   case Row::Kind::Achievement:
+  case Row::Kind::Dump:
     return {};
   case Row::Kind::Update: {
     // Nothing to do while it works.
@@ -354,6 +381,7 @@ std::string OptionsMenu::changeWord() const {
   case Row::Kind::Fullscreen:
   case Row::Kind::Language:
   case Row::Kind::Folders:
+  case Row::Kind::Data:
   case Row::Kind::UpdateCheck:
     break;
   }
@@ -429,6 +457,15 @@ bool OptionsMenu::act() {
   case Row::Kind::Updates:
     openPage(kUpdates, {{Row::Kind::Update}, {Row::Kind::UpdateCheck}});
     return false;
+  case Row::Kind::Dumps: {
+    std::vector<Row> all;
+    all.reserve(dumps_.size());
+    for (size_t i = 0; i < dumps_.size(); ++i) {
+      all.push_back({Row::Kind::Dump, i});
+    }
+    openPage(kDumps, std::move(all));
+    return false;
+  }
   case Row::Kind::Achievements: {
     std::vector<Row> all;
     all.reserve(achievements_->list.size());
@@ -442,6 +479,8 @@ bool OptionsMenu::act() {
   case Row::Kind::Fullscreen:
   case Row::Kind::Language:
   case Row::Kind::Folders:
+  case Row::Kind::Data:
+  case Row::Kind::Dump:
   case Row::Kind::Update:
   case Row::Kind::UpdateCheck:
   case Row::Kind::Achievement:
@@ -479,19 +518,22 @@ bool OptionsMenu::steps(const Row &row) const {
 
 bool OptionsMenu::opens(const Row &row) {
   return row.kind == Row::Kind::Group || row.kind == Row::Kind::Updates ||
-         row.kind == Row::Kind::Achievements || row.kind == Row::Kind::Warp ||
-         row.kind == Row::Kind::Area;
+         row.kind == Row::Kind::Achievements || row.kind == Row::Kind::Dumps ||
+         row.kind == Row::Kind::Warp || row.kind == Row::Kind::Area;
 }
 
 OptionsMenu::Did OptionsMenu::press() {
   if (row().kind == Row::Kind::Folders) {
     return Did::Folders;
   }
+  if (row().kind == Row::Kind::Data) {
+    return Did::Data;
+  }
   if (row().kind == Row::Kind::Update) {
     update_->act();
     return Did::Stay;
   }
-  if (row().kind == Row::Kind::Achievement) {
+  if (row().kind == Row::Kind::Achievement || row().kind == Row::Kind::Dump) {
     return Did::Stay;
   }
   if (row().kind == Row::Kind::Titles) {
@@ -556,6 +598,8 @@ void OptionsMenu::select(size_t index) {
 void OptionsMenu::step(int direction) {
   switch (row().kind) {
   case Row::Kind::Folders:
+  case Row::Kind::Data:
+  case Row::Kind::Dump:
   case Row::Kind::Titles:
   case Row::Kind::Update:
     return;
@@ -583,6 +627,7 @@ void OptionsMenu::step(int direction) {
   case Row::Kind::Group:
   case Row::Kind::Updates:
   case Row::Kind::Achievements:
+  case Row::Kind::Dumps:
   case Row::Kind::Warp:
   case Row::Kind::Area:
     if (direction > 0) {
@@ -597,9 +642,9 @@ void OptionsMenu::step(int direction) {
   case Row::Kind::Option:
     break;
   }
-  options_.step(row().option,
-                direction < 0 ? GameOptions::Step::Previous : GameOptions::Step::Next);
-  const Option &item = options_.items()[row().option];
+  options_->step(row().option,
+                 direction < 0 ? GameOptions::Step::Previous : GameOptions::Step::Next);
+  const Option &item = options_->items()[row().option];
   lucent::info("menu", "options: {} = {}", item.id, item.choices[item.value]);
 }
 
@@ -683,9 +728,9 @@ OptionsMenu::Left OptionsMenu::run() {
     lucent::info("menu", "options: closed for the new version");
     return Left::ForRestart;
   }
-  if (did == Did::Folders) {
+  if (did == Did::Folders || did == Did::Data) {
     lucent::info("menu", "options: closed for the folders");
-    return Left::ForFolders;
+    return did == Did::Data ? Left::ForData : Left::ForFolders;
   }
   lucent::info("menu", "options: closed");
   return did == Did::Titles ? Left::ForTitles : Left::Back;
@@ -824,11 +869,9 @@ void OptionsMenu::drawRows(const Screen &screen) {
       text(screen, line, kPageText, {kRowInset, bottom + kStatusHeight / 2.0F}, kDim, Align::Left);
     }
   }
-  if (onAchievements()) {
+  if (const std::string words = wordsBelow(); !words.empty()) {
     bottom -= kAskHeight;
-    const Achievement &one = achievements_->list[row().option];
-    drawWords(screen, one.secret && earned(row()) == nullptr ? kSecretText : one.text,
-              bottom + kUpdateGap, bottom + kAskHeight);
+    drawWords(screen, words, bottom + kUpdateGap, bottom + kAskHeight);
   }
   // The rows that fit; the list scrolls to keep the selected one among them.
   const auto shown =
@@ -868,8 +911,23 @@ bool OptionsMenu::onUpdates() const {
   return !pages_.empty() && rows().front().kind == Row::Kind::Update;
 }
 
-bool OptionsMenu::onAchievements() const {
-  return row().kind == Row::Kind::Achievement;
+std::string OptionsMenu::wordsBelow() const {
+  switch (row().kind) {
+  case Row::Kind::Achievement: {
+    const Achievement &one = achievements_->list[row().option];
+    return one.secret && earned(row()) == nullptr ? kSecretText : one.text;
+  }
+  case Row::Kind::Folders: {
+    const std::string folders = folders_->shown();
+    return folders.empty() ? kFoldersNone : folders;
+  }
+  case Row::Kind::Data:
+    return folders_->data().value_or(std::string());
+  case Row::Kind::Dump:
+    return kDumpWords;
+  default:
+    return {};
+  }
 }
 
 const Earned *OptionsMenu::earned(const Row &row) const {
