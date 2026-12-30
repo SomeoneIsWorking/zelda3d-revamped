@@ -96,6 +96,11 @@ MouseAim::MouseAim(GameWindow &window, Emulator &emulator, PadInput &pad, SlotLi
       .lookFlags = at("look_flags"),
       .stateFlags = at("state_flags"),
       .itemAimed = at("item_aimed"),
+      .heldAction = at("held_action"),
+      .aimsFirst = at("aims_first"),
+      .aimsLast = at("aims_last"),
+      .aimsToo = ifNamed("aims_too"),
+      .aimsTooAimed = ifNamed("aims_too_aimed"),
       .lookActive = at("look_active"),
       .lookByPad = ifNamed("look_by_pad"),
       .lookFirstPerson = at("look_first_person"),
@@ -122,6 +127,7 @@ MouseAim::~MouseAim() {
     pad_.listenToGyro(false);
   }
   pad_.aimItem(false);
+  pad_.aimByMouse(false, false, false);
   pad_.useCirclePad(CirclePadUse::Game);
   window_.captureMouse(false);
 }
@@ -262,16 +268,18 @@ std::optional<uint32_t> MouseAim::playerActor(const Layout &layout) const {
   return player && *player != 0 ? player : std::nullopt;
 }
 
-MouseAim::Look MouseAim::lookOf(const Layout &layout, uint32_t player) const {
+MouseAim::Look MouseAim::lookOf(const Layout &layout, uint32_t player, bool overShoulder) const {
   const uint32_t flags = read<uint32_t>(player + layout.lookFlags).value_or(0);
   const uint32_t state = read<uint32_t>(player + layout.stateFlags).value_or(0);
-  if ((flags & layout.lookFirstPerson) == 0) {
+  if ((flags & layout.lookFirstPerson) == 0 && !overShoulder) {
     return Look::None;
   }
   if (read<uint8_t>(layout.motionOff).value_or(1) != 0 || (state & layout.lookByPad) != 0) {
     return Look::ByPad;
   }
-  const bool follows = (flags & layout.lookActive) == layout.lookActive;
+  const uint32_t active =
+      overShoulder ? layout.lookActive & ~layout.lookFirstPerson : layout.lookActive;
+  const bool follows = (flags & active) == active;
   return follows && read<uint8_t>(layout.valid).value_or(0) != 0 ? Look::ByMotion : Look::None;
 }
 
@@ -305,21 +313,31 @@ void MouseAim::update() {
   std::optional<float> pitchScale;
   std::optional<uint32_t> player;
   Look look = Look::None;
+  bool aimed = false;
+  bool aims = false;
+  bool holds = false;
   if (layout_) {
     const Layout &layout = *layout_;
     reader = exactReader(layout);
     yawScale = read<float>(layout.yawScale);
     pitchScale = read<float>(layout.pitchScale);
     player = playerActor(layout);
-    look = player ? lookOf(layout, *player) : Look::None;
+    if (player) {
+      const uint32_t inHand = read<uint8_t>(*player + layout.heldAction).value_or(0);
+      holds = inHand != 0 && inHand == layout.aimsToo;
+      aims = holds || (inHand >= layout.aimsFirst && inHand <= layout.aimsLast);
+      // Aimed in the look, or ready to fire while targeting, where the view stays behind Link.
+      const uint32_t state = read<uint32_t>(*player + layout.stateFlags).value_or(0);
+      const bool overShoulder = holds && (state & layout.aimsTooAimed) == layout.aimsTooAimed;
+      aimed = overShoulder || (state & layout.itemAimed) != 0;
+      look = lookOf(layout, *player, overShoulder);
+    }
   }
   const std::string_view before = job();
   active_ = reader && yawScale && *yawScale > 0.0F && pitchScale && *pitchScale > 0.0F && player &&
             look == Look::ByMotion;
-  const std::optional<uint32_t> state = look != Look::None && layout_ && player
-                                            ? read<uint32_t>(*player + layout_->stateFlags)
-                                            : std::nullopt;
-  pad_.aimItem(state && layout_ && (*state & layout_->itemAimed) != 0);
+  pad_.aimItem(aimed);
+  pad_.aimByMouse(look != Look::None, aims && look == Look::None, holds);
   // The sticks are the menus' while one is up over the look, and a text box's: they choose its
   // answer, and the shooting galleries ask for another round without leaving the look.
   const bool play = link_.mode() == PadMode::Play;

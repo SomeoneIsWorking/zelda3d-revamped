@@ -209,6 +209,47 @@
       ],
       "find": "be sure to press\\{1D:00\\}\nSTART\\{1D:44\\} and save your progress before\nquitting!",
       "put": "be sure to press{1D:00}\n{24:0e}{1D:44} to save your progress before\nquitting!"
+    },
+    {
+      "why": "The slot takes it out; the left mouse button or RT shoots (docs/issues/0163).",
+      "only": [
+        "0030"
+      ],
+      "find": "Use \\{24:1e\\}\\{24:1f\\}\\{24:1c\\}\\{24:1d\\} to take it out,\nor hold to load a \\{1D:41\\}Deku Seed\\{1D:00\\}, aim\nwith \\{24:00\\}, and then release to fire\\.",
+      "put": "Use {24:1e}{24:1f}{24:1c}{24:1d} to take it out,\naim with {24:40}, and fire a\n{1D:41}Deku Seed{1D:00} with {24:41}."
+    },
+    {
+      "why": "The slot takes it out; the left mouse button or RT shoots (docs/issues/0163).",
+      "only": [
+        "0031"
+      ],
+      "find": "Use \\{24:1e\\}\\{24:1f\\}\\{24:1c\\}\\{24:1d\\} to take it out,\nor hold to aim with \\{24:00\\} and release\nto let fly with an \\{1D:41\\}arrow\\{1D:00\\}\\.",
+      "put": "Use {24:1e}{24:1f}{24:1c}{24:1d} to take it out,\naim with {24:40}, and let fly with\nan {1D:41}arrow{1D:00} with {24:41}."
+    },
+    {
+      "why": "The slot takes it out; the left mouse button or RT shoots (docs/issues/0163).",
+      "only": [
+        "0036"
+      ],
+      "find": "While holding \\{24:1e\\}\\{24:1f\\}\\{24:1c\\}\\{24:1d\\},\nyou can aim with \\{24:00\\} and release\nto fire\\.",
+      "put": "Use {24:1e}{24:1f}{24:1c}{24:1d} to take it out,\naim with {24:40}, and fire with {24:41}."
+    },
+    {
+      "why": "Aimed with the mouse, or a pad's right stick (docs/issues/0163).",
+      "only": [
+        "10D8",
+        "5056"
+      ],
+      "find": "\\{24:00\\}",
+      "put": "{24:40}"
+    },
+    {
+      "why": "The line is wider than its box; the words are divided anew (docs/issues/0163).",
+      "only": [
+        "0030"
+      ],
+      "find": "when you first use\n\\{24:1e\\}\\{24:1f\\}\\{24:1c\\}\\{24:1d\\}, hold it down a little longer to\nget",
+      "put": "when you first use {24:1e}{24:1f}{24:1c}{24:1d},\nhold it down a little longer to\nget"
     }
   ]
 }

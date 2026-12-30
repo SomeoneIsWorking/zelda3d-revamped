@@ -478,6 +478,40 @@ MenuPad PadInput::shownMenu(const MenuReads &reads, MenuPad &pending) {
   return out;
 }
 
+bool PadInput::leaveLook() {
+  if (!lookUp_ || leaveAsked_ || itemLent_ || mode_ != PadMode::Play) {
+    return false;
+  }
+  leaveAsked_ = true;
+  leaveUntil_ = SDL_GetTicks() + kOwnPress;
+  return true;
+}
+
+PadInput::RightPress PadInput::readRightMouse(bool held, bool targeting) {
+  const uint64_t now = SDL_GetTicks();
+  if (!held) {
+    // Held to aim, it stops aiming as it is let go; a click leaves the aim up.
+    if (rightMouse_ == RightMouse::TakeAim && now - rightSince_ > kClick) {
+      (void)leaveLook();
+    }
+    rightMouse_ = RightMouse::Up;
+    return {};
+  }
+  if (rightMouse_ == RightMouse::Up) {
+    rightSince_ = now;
+    if (leaveLook()) {
+      rightMouse_ = RightMouse::Leave;
+    } else if (itemInHand_ && aimedBy_ && !targeting) {
+      rightMouse_ = RightMouse::TakeAim;
+      holdsSlot_ = itemHolds_;
+    } else {
+      rightMouse_ = RightMouse::Shield;
+    }
+  }
+  return {.shield = rightMouse_ == RightMouse::Shield,
+          .aim = rightMouse_ == RightMouse::TakeAim && now - rightSince_ < kOwnPress};
+}
+
 void PadInput::readHost() {
   PadState state;
   state.gyro = state_->gyro;
@@ -491,6 +525,9 @@ void PadInput::readHost() {
   uint16_t slots = 0;
   // The left mouse button, RT or the sword's place while an item is aimed.
   bool fire = false;
+  // Such a press is the shot's until it is let go, though the shot has ended the aim (a boomerang's
+  // throw does): it never goes on to draw the sword.
+  const bool shoots = itemAimed_ || firing_;
   bool sword = false;
   const auto press = [&](Verb verb) {
     sword = sword || verb == Verb::Sword;
@@ -530,10 +567,18 @@ void PadInput::readHost() {
     // A screen that assigns slots keeps the left button as the stylus.
     const SDL_MouseButtonFlags stylus = mode_ == PadMode::Assign ? SDL_BUTTON_LMASK : 0;
     const SDL_MouseButtonFlags mouse = SDL_GetMouseState(nullptr, nullptr) & ~stylus;
+    const bool targeting = keyDown(SDL_SCANCODE_Q) || (mouse & SDL_BUTTON_MMASK) != 0;
+    const RightPress right = readRightMouse((mouse & SDL_BUTTON_RMASK) != 0, targeting);
+    if (right.aim) {
+      slots |= static_cast<uint16_t>(1U << *aimedBy_);
+    }
     for (const PlayMouse &binding : kPlayMouse) {
       if ((mouse & SDL_BUTTON_MASK(binding.button)) != 0) {
         keyHeld = true;
-        if (binding.verb == Verb::Sword && itemAimed_) {
+        if (binding.button == SDL_BUTTON_RIGHT && !right.shield) {
+          continue;
+        }
+        if (binding.verb == Verb::Sword && shoots) {
           fire = true;
         } else {
           press(binding.verb);
@@ -591,7 +636,7 @@ void PadInput::readHost() {
       if (((touch_.verbs >> i) & 1U) == 0) {
         continue;
       }
-      if (const auto verb = static_cast<Verb>(i); verb == Verb::Sword && itemAimed_) {
+      if (const auto verb = static_cast<Verb>(i); verb == Verb::Sword && shoots) {
         fire = true;
       } else {
         press(verb);
@@ -600,6 +645,9 @@ void PadInput::readHost() {
     slots |= touch_.slots;
   }
   held |= touch_.buttons;
+  if (play && SDL_GetTicks() < leaveUntil_) {
+    held |= game_->buttons[static_cast<size_t>(Verb::Action)];
+  }
   if (SDL_GetTicks() < backUntil_) {
     held |= bit(Settings::NativeButton::B);
   }
@@ -673,7 +721,7 @@ void PadInput::readHost() {
     }
     if (SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > kTriggerPressed) {
       padHeld = true;
-      if (play && itemAimed_) {
+      if (play && shoots) {
         fire = true;
       } else if (play) {
         press(Verb::Shield);
@@ -720,8 +768,18 @@ void PadInput::readHost() {
     }
   }
   swordHeld_ = sword;
-  if (fire && aimedBy_) {
-    slots |= static_cast<uint16_t>(1U << *aimedBy_);
+  firing_ = fire;
+  const uint16_t itemSlot = aimedBy_ ? static_cast<uint16_t>(1U << *aimedBy_) : uint16_t{0};
+  if (itemHolds_ && !itemLent_) {
+    slotSpent_ = fire || (slotSpent_ && (slots & itemSlot) != 0);
+    holdsSlot_ = holdsSlot_ && !fire;
+    if (slotSpent_) {
+      slots &= static_cast<uint16_t>(~itemSlot);
+    } else if (holdsSlot_) {
+      slots |= itemSlot;
+    }
+  } else if (fire && aimedBy_ && !itemLent_) {
+    slots |= itemSlot;
   } else if (fire) {
     held |= game_->buttons[static_cast<size_t>(Verb::Sword)];
   }

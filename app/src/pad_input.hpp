@@ -270,12 +270,33 @@ public:
   [[nodiscard]] std::array<double, 2> takeGyroTurn() {
     return gyro_.takeTurn(lastDevice_ == HostDevice::Touch);
   }
-  // Whether an item is aimed in first person (mouse_aim.hpp): the left mouse button and RT then
-  // press what took it out, which fires it, instead of the sword and the shield: its slot, or the
-  // sword button for what a form does with that (Deku Link's bubble); so does the sword's place on
-  // the screen.
+  // Whether an item is aimed (mouse_aim.hpp), in first person or ready while targeting: the left
+  // mouse button and RT then press what took it out, which fires it, instead of the sword and the
+  // shield: its slot, or the sword button for what a form does with that (Deku Link's bubble); so
+  // does the sword's place on the screen.
   void aimItem(bool aimed) {
     itemAimed_ = aimed;
+  }
+  // What the player's hands and eyes are at (mouse_aim.hpp), for the right mouse button and
+  // Escape: `look` in a first-person view, an item aimed or not, which they leave; `inHand` with
+  // an item that aims in Link's hand and no look, which the right button takes up. It is the
+  // shield's everywhere else. `holds`: that item is aimed while its slot is held and thrown as it
+  // is let go, so the slot is held here for as long as the aim lasts.
+  void aimByMouse(bool look, bool inHand, bool holds) {
+    // The hold ends with the aim it brought up.
+    holdsSlot_ = holdsSlot_ && holds && (look || !lookUp_);
+    lookUp_ = look;
+    itemInHand_ = inHand;
+    itemHolds_ = holds;
+    leaveAsked_ = leaveAsked_ && look;
+  }
+  // Leaves the first-person view with the item still in hand; false without one, or where it has
+  // been asked to end and stays (a shooting gallery's).
+  bool leaveLook();
+  // Whether a minigame lends an item (hud.hpp): it is on the sword's button, whatever slot was
+  // pressed before, and that button fires it.
+  void lendItem(bool lent) {
+    itemLent_ = lent;
   }
 
   [[nodiscard]] const PadState &state() const {
@@ -349,6 +370,31 @@ private:
   double mouseScale_ = 1.0;
   GyroAim gyro_;
   bool itemAimed_ = false;
+  bool itemLent_ = false;
+  bool lookUp_ = false;
+  bool itemInHand_ = false;
+  bool leaveAsked_ = false;
+  bool itemHolds_ = false;
+  // Whether the item's slot is held for the player, and whether it is spent: thrown, and up until
+  // the player lets go of it.
+  bool holdsSlot_ = false;
+  bool slotSpent_ = false;
+  // What the right mouse button does from its press until it is let go.
+  enum class RightMouse : uint8_t { Up, Shield, TakeAim, Leave };
+  RightMouse rightMouse_ = RightMouse::Up;
+  uint64_t rightSince_ = 0;
+  // How long a press the app makes for the player holds its button, and the longest click of the
+  // right button that leaves the aim up, in milliseconds.
+  static constexpr uint64_t kOwnPress = 100;
+  static constexpr uint64_t kClick = 250;
+  uint64_t leaveUntil_ = 0;
+  // Follows the right mouse button in play: whether it is the shield now, and whether it presses
+  // the item's slot to aim.
+  struct RightPress {
+    bool shield = false;
+    bool aim = false;
+  };
+  RightPress readRightMouse(bool held, bool targeting);
   // The keys held as the pause menus' table came or went, which press nothing until let go (the
   // pads' in HostPad): what opened, closed or assigned means something else on the other side.
   PadMode readMode_ = PadMode::ByName;
@@ -356,6 +402,8 @@ private:
   // The slot last pressed in play, none when the sword button was: what took out the item in hand.
   std::optional<size_t> aimedBy_;
   bool swordHeld_ = false;
+  // Whether what fires an aimed item was held as the host was last read.
+  bool firing_ = false;
 };
 
 } // namespace z3d::app

@@ -37,6 +37,11 @@
     b cstick_neutral
 .section .expect.cstick_neutral, "", %progbits
     .word 0xE2800058 @ add r0, r0, #0x58
+@ MessageIcon_Cell overridden: the messages' icon codes of ours beside the game's (message_icons.cpp).
+.section .patch.message_icon, "ax", %progbits
+    b _ZN7z3dmods4mm3d15messageIconCellEj
+.section .expect.message_icon, "", %progbits
+    .word 0xE59F1004 @ ldr r1, the table
 @ MessagePrinter_Update's first instruction; r0 is the printer, s0 the frame's seconds.
 .section .patch.printer_update, "ax", %progbits
     b printer_update

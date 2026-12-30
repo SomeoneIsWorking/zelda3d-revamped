@@ -166,7 +166,7 @@ const char *variantFor(const InUse &use) {
 
 } // namespace
 
-Hud::Hud(GameWindow &window, Emulator &emulator, const PadInput &pad, const Shown &shown,
+Hud::Hud(GameWindow &window, Emulator &emulator, PadInput &pad, const Shown &shown,
          const GameOptions &options, const Files &files)
     : window_(window), emulator_(emulator), pad_(pad), link_(shown.link), screens_(shown.screens),
       achievements_(shown.achievements), options_(options) {
@@ -472,6 +472,12 @@ bool Hud::laneDisabled(uint32_t lane) const {
                                      status_.pointer}) == disabled_;
 }
 
+bool Hud::lending() const {
+  return std::ranges::any_of(lent_, [this](const Lent &entry) {
+    return hold(entry.when);
+  });
+}
+
 const Hud::Lent *Hud::lent(const Element &element) const {
   if (element.value.bytes == 0) {
     return nullptr;
@@ -520,6 +526,7 @@ void Hud::turn() {
 
 void Hud::update() {
   turn();
+  pad_.lendItem(lending());
   quads_.clear();
   zones_.clear();
   const auto [width, height] = window_.pixelSize();

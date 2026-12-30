@@ -59,7 +59,7 @@
         "004C"
       ],
       "find": "Touchez\\ \\{25:1F\\}\\ pour\\ le\\ sortir\\ et",
-      "put": "Sortez-le depuis son emplacement et"
+      "put": "Sortez-le de son emplacement et"
     },
     {
       "why": "View opens the Map Screen, and View again the Bombers' Notebook (patch/mm3d/notebook.cpp).",
@@ -75,7 +75,7 @@
         "0078"
       ],
       "find": "Touchez\\ \\ \\{25:1E\\}\\ sur\\ l'écran\\ tactile\\\npour\\ ouvrir\\ le\\ \\{3A:2\\}menu\\ des\\ masques\\\n\\{3A:B\\}et\\ assignez\\-le\\ à\\ \\{25:19\\}\\{25:1A\\}\\{25:18\\}\\{25:1B\\}\\\nà\\ droite\\ de\\ l'écran\\.\\{31:1\\}\\{02\\}\\{3A:B\\}Touchez\\ l'icône\\ à\\ laquelle\\ le\\\nmasque\\ est\\ assigné\\ pour\\ le\\\nporter\\.\\{31:1\\}\\{02\\}\\{3A:B\\}Si\\ vous\\ l'avez\\ assigné\\ à\\ \\{25:3\\}\\ ou\\ \\{25:4\\}\\\nvous\\ pouvez\\ aussi\\ appuyer\\ sur\\\nle\\ bouton\\ correspondant\\ pour\\\nle\\ porter\\.",
-      "put": "Appuyez sur {25:7}, puis {25:5}, pour le\n{3A:2}menu des masques{3A:B}. Sur le masque,\nappuyez sur {25:19}{25:1A}{25:18}{25:1B} pour l'assigner.{31:1}{02}{3A:B}Appuyez sur le bouton de\nl'emplacement pour porter le\nmasque, et à nouveau pour le retirer."
+      "put": "Appuyez sur {25:7}, puis {25:5}, pour le\n{3A:2}menu des masques{3A:B}. Sur le masque,\nassignez-le avec {25:19}{25:1A}{25:18}{25:1B}.{31:1}{02}{3A:B}Appuyez sur le bouton de\nl'emplacement pour le porter,\net à nouveau pour le retirer."
     },
     {
       "why": "The item to show is chosen on the Items screen, wherever it is drawn.",
@@ -163,7 +163,7 @@
         "170D"
       ],
       "find": "Sortez\\-la\\ avec\\ \\{25:20\\}\\ et\\ appuyez\\ sur\\\n\\{25:1\\}\\ pour\\ prendre\\ une\\ photo\\.\\ Vous\\\nne\\ pouvez\\ en\\ conserver\\ qu'une\\.",
-      "put": "Sortez-la depuis son emplacement et\nappuyez sur {25:1} pour une photo.\nVous ne pouvez en conserver qu'une."
+      "put": "Sortez-la avec son bouton et\nappuyez sur {25:1} pour une photo.\nUne seule photo est conservée."
     },
     {
       "why": "View opens the Map Screen, and View again the Bombers' Notebook (patch/mm3d/notebook.cpp).",
@@ -196,6 +196,63 @@
       ],
       "find": "Si\\ tu\\ touches\\ \\{25:2E\\},\\ tu",
       "put": "Si tu appuies sur {25:9}, tu"
+    },
+    {
+      "why": "The slot takes it out; the left mouse button or RT shoots (docs/issues/0163).",
+      "only": [
+        "1701"
+      ],
+      "find": "Utilisez \\{25:19\\}\\{25:1A\\}\\{25:18\\}\\{25:1B\\} pour tirer\nune flèche\\. Utilisez \\{25:11\\} pour viser\\.",
+      "put": "Sortez-le avec {25:19}{25:1A}{25:18}{25:1B}. Visez\navec {25:40} et tirez avec {25:41}."
+    },
+    {
+      "why": "The slot takes it out; the left mouse button or RT shoots (docs/issues/0163).",
+      "only": [
+        "170F"
+      ],
+      "find": "Visez avec \\{25:11\\}\\. Utilisez\n\\{25:19\\}\\{25:1A\\}\\{25:18\\}\\{25:1B\\} pour tirer et attraper\ndes objets\\.",
+      "put": "Sortez-le avec {25:19}{25:1A}{25:18}{25:1B}. Visez\navec {25:40} et tirez avec {25:41} pour\nattraper des objets."
+    },
+    {
+      "why": "The slot takes it out; the left mouse button or RT shoots (docs/issues/0163).",
+      "only": [
+        "0022"
+      ],
+      "find": "pour le sortir puis maintenez-le\npour",
+      "put": "pour le sortir puis maintenez {25:41}\npour"
+    },
+    {
+      "why": "The slot takes it out; the left mouse button or RT shoots (docs/issues/0163).",
+      "only": [
+        "0041"
+      ],
+      "find": "Maintenez le bouton auquel\nil est assigné, visez avec \\{25:11\\}\npuis relâchez pour tirer\\.",
+      "put": "Appuyez sur le bouton auquel\nil est assigné, visez avec {25:40}\net tirez avec {25:41}."
+    },
+    {
+      "why": "Aimed with the mouse, or a pad's right stick (docs/issues/0163).",
+      "only": [
+        "00C8",
+        "05F9"
+      ],
+      "find": "\\{25:11\\}",
+      "put": "{25:40}"
+    },
+    {
+      "why": "The line is wider than its box; the words are divided anew (docs/issues/0163).",
+      "only": [
+        "0027"
+      ],
+      "find": "\\{25:19\\}\\{25:1A\\}\\{25:18\\}\\{25:1B\\} pour enchanter vos flèches!",
+      "put": "{25:19}{25:1A}{25:18}{25:1B} pour enchanter\nvos flèches!"
+    },
+    {
+      "why": "The line is wider than its box; the words are divided anew (docs/issues/0163).",
+      "only": [
+        "171D"
+      ],
+      "find": "Si vous le buvez avec\n\\{25:19\\}\\{25:1A\\}\\{25:18\\}\\{25:1B\\}, vous regagnerez peut-être\ndes",
+      "put": "Si vous le buvez avec {25:19}{25:1A}{25:18}{25:1B},\nvous regagnerez peut-être\ndes"
     }
   ]
 }

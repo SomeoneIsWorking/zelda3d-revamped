@@ -342,6 +342,10 @@
     b _ZN7z3dmods5oot3d13setSpriteQuadEPvS1_iPKfffffffffi
 .section .expect.sprite_quad, "", %progbits
     .word 0xE92D43F0 @ push
+.section .patch.icon_series, "ax", %progbits
+    bl _ZN7z3dmods5oot3d10iconSeriesEPKvjPj
+.section .expect.icon_series, "", %progbits
+    .word 0xEBF8F62C @ bl QanFile_Find
 .section .patch.message_element, "ax", %progbits
     b _ZN7z3dmods5oot3d20updateMessageElementEPvf
 .section .expect.message_element, "", %progbits

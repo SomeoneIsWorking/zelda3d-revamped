@@ -47,7 +47,7 @@ public:
   };
   // Draws nothing without the assets or without "hud" in the manifest; `options` say its size and
   // opacity as it draws.
-  Hud(GameWindow &window, Emulator &emulator, const PadInput &pad, const Shown &shown,
+  Hud(GameWindow &window, Emulator &emulator, PadInput &pad, const Shown &shown,
       const GameOptions &options, const Files &files);
   ~Hud();
   Hud(const Hud &) = delete;
@@ -167,6 +167,8 @@ private:
   // Moves the chord's flip on by the frames shown since the last update.
   void turn();
   [[nodiscard]] bool hold(const std::vector<GuestCondition> &conditions) const;
+  // Whether a minigame lends an item now, which the game reads from its own B button.
+  [[nodiscard]] bool lending() const;
   // The minigame item lent now, for an element that reads the game's B item.
   [[nodiscard]] const Lent *lent(const Element &element) const;
   // The item `element` shows from the game's memory, `lend`'s where it names one.
@@ -209,7 +211,7 @@ private:
 
   GameWindow &window_;
   Emulator &emulator_;
-  const PadInput &pad_;
+  PadInput &pad_;
   const SlotLink &link_;
   const GameScreens &screens_;
   const Achievements &achievements_;

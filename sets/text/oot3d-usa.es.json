@@ -246,6 +246,39 @@
       "why": "The same where a line ended inside the list: the line ends before it.",
       "find": "[ \\n]?\\{24:1c\\},\\s*\\{24:1e\\},\\s*\\{24:1f\\},?\\s*(?:o|y)\\s+\\{24:1d\\}",
       "put": "\n{24:1e}{24:1f}{24:1c}{24:1d}"
+    },
+    {
+      "why": "The slot takes it out; the left mouse button or RT shoots (docs/issues/0163).",
+      "only": [
+        "0030"
+      ],
+      "find": "para sacarla y\napunta con \\{24:00\\}\\. Vuelve a usar\n\\{24:1e\\}\\{24:1f\\}\\{24:1c\\}\\{24:1d\\} para tensarla, cargar una\n\\{1D:41\\}semilla deku\\{1D:00\\} y disparar\\.\\{01\\}\n\\{19\\}\\{0F:06\\}Mantén para poder apuntar mientras\ntienes el arma cargada y suelta para\ndisparar una semilla\\.",
+      "put": "para sacarla,\napunta con {24:40} y dispara una\n{1D:41}semilla deku{1D:00} con {24:41}."
+    },
+    {
+      "why": "The slot takes it out; the left mouse button or RT shoots (docs/issues/0163).",
+      "only": [
+        "0031"
+      ],
+      "find": "para sacarlo y\nprepararlo\\. Apunta con \\{24:00\\} mientras\nmantienes \\{24:1e\\}\\{24:1f\\}\\{24:1c\\}\\{24:1d\\}\\.\\{1D:46\\}\n\\{1D:00\\}Suelta para disparar una \\{1D:41\\}flecha\\{1D:00\\}\\.",
+      "put": "para sacarlo,\napunta con {24:40} y dispara una\n{1D:41}flecha{1D:00} con {24:41}."
+    },
+    {
+      "why": "The slot takes it out; the left mouse button or RT shoots (docs/issues/0163).",
+      "only": [
+        "0036"
+      ],
+      "find": "Apunta con \\{24:00\\} mientras mantienes\n\\{24:1e\\}\\{24:1f\\}\\{24:1c\\}\\{24:1d\\} y suéltalo para\ndisparar\\.",
+      "put": "Sácalo con {24:1e}{24:1f}{24:1c}{24:1d},\napunta con {24:40} y dispara con {24:41}."
+    },
+    {
+      "why": "Aimed with the mouse, or a pad's right stick (docs/issues/0163).",
+      "only": [
+        "10D8",
+        "5056"
+      ],
+      "find": "\\{24:00\\}",
+      "put": "{24:40}"
     }
   ]
 }

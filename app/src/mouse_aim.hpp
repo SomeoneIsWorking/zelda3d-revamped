@@ -80,6 +80,15 @@ private:
     // The player's state flags, and the bit of them set while an item is aimed.
     uint32_t stateFlags = 0;
     uint32_t itemAimed = 0;
+    // What the player's hands hold, a number a kind of item (the decomp's ITEM_ACTION_*), the
+    // first and last of those that aim, and the one that is aimed over the shoulder for as long as
+    // its button is held and goes as it is let go (Ocarina's boomerang); 0 where there is none.
+    uint32_t heldAction = 0;
+    uint32_t aimsFirst = 0;
+    uint32_t aimsLast = 0;
+    uint32_t aimsToo = 0;
+    // Its bits of the state flags, all set while it is aimed.
+    uint32_t aimsTooAimed = 0;
     // The bits of the look's flags that are all set while the gyroscope sets a first-person view.
     uint32_t lookActive = 0;
     // Any of these in the state flags: only the circle pad turns the look; 0 where the game has
@@ -113,7 +122,7 @@ private:
   [[nodiscard]] std::optional<uint32_t> exactReader(const Layout &layout);
   // How a first-person view turns now, if there is one.
   enum class Look : uint8_t { None, ByMotion, ByPad };
-  [[nodiscard]] Look lookOf(const Layout &layout, uint32_t player) const;
+  [[nodiscard]] Look lookOf(const Layout &layout, uint32_t player, bool overShoulder) const;
   [[nodiscard]] std::optional<uint32_t> playerActor(const Layout &layout) const;
   // Turns the view by degrees, right and down, for the 3DS's next samples.
   void turnView(const std::array<double, 2> &degrees);

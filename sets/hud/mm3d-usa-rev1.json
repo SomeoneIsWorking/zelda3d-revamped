@@ -30,7 +30,9 @@
     {"glyph": "dpad", "box": [208, 32, 224, 48], "key": ["slot 7"]},
     {"glyph": "face_y", "box": [176, 32, 192, 48], "key": ["slot 0"]},
     {"glyph": "face_b", "box": [192, 32, 208, 48], "key": ["slot 1"], "dash": "start"},
-    {"glyph": "rb", "box": [192, 80, 208, 96], "key": ["slot 2"]}
+    {"glyph": "rb", "box": [192, 80, 208, 96], "key": ["slot 2"]},
+    {"glyph": "rs", "box": [224, 80, 240, 96], "key": ["mouse sword"], "cap": "mouse", "touch": "camera"},
+    {"glyph": "rt", "box": [240, 80, 256, 96], "key": ["mouse sword"]}
   ],
   "layout/{language}/Joker.Main.gar/btn_return.ctxb": [
     {"glyph": "face_b", "box": [28.5, 37.25, 44.25, 53], "badge": true, "key": ["name b"]},

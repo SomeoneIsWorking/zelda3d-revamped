@@ -69,11 +69,11 @@ MM3D_SLOT_2 = (200, 122)
 class Session:
     def __init__(self, out: Path, args: list[str], keys: AppKeys, env: dict[str, str] | None = None,
                  program: str = "z3d", size: tuple[int, int] = (WIDTH, HEIGHT), unpaced: bool = False,
-                 wayland: bool = False) -> None:
+                 wayland: bool = False, screen: tuple[str, ...] = ()) -> None:
         """`program` is the one Gamescope starts whose environment names the display: the app,
         or what stands between Gamescope and it. `keys` are the app's bindings. An `unpaced` app
         runs with no frame limit or vsync; a `wayland` one opens its window on Gamescope's Wayland
-        socket, not its Xwayland."""
+        socket, not its Xwayland. `screen` is Gamescope's own arguments for the screen's rate."""
         self.out = out
         self._keys = keys
         self._size = size
@@ -81,6 +81,7 @@ class Session:
         self._program = program
         self._unpaced = unpaced
         self._wayland = wayland
+        self._screen = screen
         self._extra_env = env or {}
         self._gamescope: subprocess.Popen | None = None
         self._app: int | None = None
@@ -97,7 +98,7 @@ class Session:
         self.out.mkdir(parents=True, exist_ok=True)
         log = (self.out / "gamescope.log").open("wb")
         self._gamescope = subprocess.Popen(
-            [*silent_run.GAMESCOPE, "-W", str(self._size[0]), "-H", str(self._size[1]),
+            [*silent_run.GAMESCOPE, *self._screen, "-W", str(self._size[0]), "-H", str(self._size[1]),
              # Gamescope gives what it starts SDL settings of its own, for its Xwayland, and a Vulkan layer that
              # stands in for the driver's own Wayland code, which other compositors get (0138).
              *(["--expose-wayland", "--", "env", "SDL_VIDEO_DRIVER=wayland", "DISABLE_GAMESCOPE_WSI=1"] if self._wayland else ["--"]), *args],
@@ -137,7 +138,7 @@ class Session:
     def again(self, folder: str) -> Session:
         """The same app started anew on the same files, its output in a folder of its own."""
         return Session(self.out / folder, self._args, self._keys, self._extra_env, self._program, self._size,
-                       self._unpaced, self._wayland)
+                       self._unpaced, self._wayland, self._screen)
 
     def _wait_for_app(self) -> dict[str, str]:
         assert self._gamescope
@@ -614,11 +615,11 @@ def copy_file(made: Path, user: Path) -> None:
 
 
 def _oot3d_slots_file(cfg: Config, user: Path, out: Path, aimed_on_y: bool = False,
-                      master_quest: bool = False) -> None:
+                      master_quest: bool = False, aimed: str = "SLINGSHOT") -> None:
     """File 1 inside the Deku Tree with sticks, nuts, bombs, a Slingshot, the ocarina and a
     child's six songs, written by the game's own save: the items and songs go into the
-    inventory and autosave writes the file on a scene change. With `aimed_on_y` the Slingshot is
-    on the game's Y and so on slot 1 (the patch's slots are made again from the game's buttons),
+    inventory and autosave writes the file on a scene change. With `aimed_on_y` the Slingshot,
+    or another item `aimed` names, is on the game's Y and so on slot 1 (the patch's slots are made again from the game's buttons),
     the Kokiri Sword on B and the Deku Shield worn. With `master_quest` the file is a Master Quest one."""
     d = symbols.load(cfg.repo, "oot3d")
     inventory = symbols.global_(d, "gSaveContext") + symbols.offset(d, "SaveContext.inventory")
@@ -636,7 +637,8 @@ def _oot3d_slots_file(cfg: Config, user: Path, out: Path, aimed_on_y: bool = Fal
         save = symbols.global_(d, "gSaveContext")
         layout = save + symbols.offset(d, "SaveContext.itemMenuChild")
         equips = save + symbols.offset(d, "SaveContext.equips")
-        script += [f"poke:{layout + d.define('ITEM_MENU_NODE_Y'):#x},{d.define('SLOT_SLINGSHOT'):02x}",
+        script += [f"poke:{items + d.define(f'SLOT_{aimed}'):#x},{d.define(f'ITEM_{aimed}'):02x}",
+                   f"poke:{layout + d.define('ITEM_MENU_NODE_Y'):#x},{d.define(f'SLOT_{aimed}'):02x}",
                    f"poke:{save + symbols.offset(d, 'SaveContext.unused_6C'):#x},00",
                    f"poke:{equips + symbols.offset(d, 'ItemEquips.buttonItems'):#x},{d.define('ITEM_SWORD_KOKIRI'):02x}",
                    f"poke:{equips + symbols.offset(d, 'ItemEquips.equipment'):#x},{OOT3D_EQUIPMENT.to_bytes(2, 'little').hex()}",
@@ -661,10 +663,10 @@ MM3D_ITEMS = ("BOW", "BOMB")
 
 
 def _mm3d_slots_file(cfg: Config, user: Path, out: Path, notebook: bool = False, maps: bool = False,
-                     aimed_on_y: bool = False, form: str = "") -> None:
+                     aimed_on_y: bool = False, form: str = "", aimed: str = "BOW") -> None:
     """File 1 at South Clock Town's owl statue with the ocarina, a bow, bombs, an empty bottle,
     the Bunny Hood, every song, with `notebook` the Bombers' Notebook, with `maps` every
-    region's and scene's map and with `aimed_on_y` the bow on the game's Y and so on slot 1 (the patch's
+    region's and scene's map and with `aimed_on_y` the bow, or another item `aimed` names, on the game's Y and so on slot 1 (the patch's
     slots are made again from the game's buttons), with `form` as that
     PLAYER_FORM_ with a full magic meter, written by the game's own save there."""
     d = symbols.load(cfg.repo, "mm3d")
@@ -700,8 +702,9 @@ def _mm3d_slots_file(cfg: Config, user: Path, out: Path, notebook: bool = False,
         y = d.define("EQUIP_BUTTON_Y")
         row = d.define("EQUIP_BUTTON_II") + 1
         # Row 1's Y holds the patch's marker: without it the slots are made again.
-        script[-1:-1] = [f"poke:{equipment + symbols.offset(d, 'EquipmentData.buttonItems') + y:#x},{d.define('ITEM_BOW'):02x}",
-                         f"poke:{button_slots + y:#x},{d.define('SLOT_BOW'):02x}",
+        script[-1:-1] = [f"poke:{equipment + symbols.offset(d, 'EquipmentData.buttonItems') + y:#x},{d.define(f'ITEM_{aimed}'):02x}",
+                         f"poke:{items + d.define(f'SLOT_{aimed}'):#x},{d.define(f'ITEM_{aimed}'):02x}",
+                         f"poke:{button_slots + y:#x},{d.define(f'SLOT_{aimed}'):02x}",
                          f"poke:{button_slots + row + y:#x},00"]
     copy_file(_harness_file(cfg, "mm3d", script + MM3D_SAVE, out), user)
 
@@ -1457,6 +1460,156 @@ def _fire_mm3d(session: Session, pad: Gamepad) -> None:
     session.mouse_button("sword")
     session.wait(0.3)
     session.shot("sword-again")
+
+
+def _fire_ready(session: Session, load: Callable[[Session], None]) -> None:
+    """The item on slot 1 made ready while targeting, where the view stays behind Link, and fired by the left mouse button
+    held a moment and let go, twice; then the same from its first-person view (0163)."""
+    load(session)
+    session.shot("play")
+
+    def shoot(name: str) -> None:
+        session.key("slot", "0")
+        session.wait(1.5)
+        session.shot(f"{name}-ready")
+        for shot in ("first", "second"):
+            session.mouse_held("sword", True)
+            session.wait(0.5)
+            session.shot(f"{name}-{shot}-held")
+            session.mouse_held("sword", False)
+            session.wait(0.2)
+            session.shot(f"{name}-{shot}-sent")
+            session.wait(2)
+            session.shot(f"{name}-{shot}-after")
+
+    session.key_held("play", "target", True)
+    session.wait(0.5)
+    shoot("target")
+    session.key_held("play", "target", False)
+    # Away from what E would read or open, and the item put away.
+    session.key_held("stick", "down", True)
+    session.wait(1)
+    session.key_held("stick", "down", False)
+    session.wait(0.5)
+    session.key("play", "action")
+    session.wait(1.5)
+    shoot("look")
+
+
+def _aim_right(session: Session, load: Callable[[Session], None], shot: float) -> None:
+    """The item on slot 1 taken up by mouse (0163): with it in hand and not aimed the right button's click aims it and
+    leaves the aim up, the left button (held `shot` seconds) fires, and Escape or the right button again stops aiming with
+    the item still in hand; held, the right button aims until it is let go. Without an aim Escape opens the options."""
+    load(session)
+    session.key("slot", "0")
+    session.expect("mouse aim:")
+    session.wait(1.5)
+    session.shot("aimed")
+
+    def left(name: str) -> None:
+        session.expect("mouse camera:")
+        session.wait(1.5)
+        session.shot(name)
+
+    def fired(name: str) -> None:
+        session.mouse_button("sword", shot)
+        session.wait(1.5)
+        session.shot(name)
+
+    session.press(["Escape"])
+    left("escape-in-hand")
+    session.mouse_button("shield")
+    session.expect("mouse aim:")
+    session.wait(1.5)
+    session.shot("click-aimed")
+    fired("click-fired")
+    session.mouse_button("shield")
+    left("click-in-hand")
+    session.mouse_held("shield", True)
+    session.expect("mouse aim:")
+    session.wait(1.5)
+    session.shot("held-aimed")
+    fired("held-fired")
+    session.mouse_held("shield", False)
+    left("held-in-hand")
+    session.press(["Escape"])
+    session.expect("options: open for")
+    session.wait(0.5)
+    session.shot("options")
+
+
+def _aim_boomerang(session: Session) -> None:
+    """The boomerang on slot 1, which the game aims while its button is held and throws as it is let go (0163): held, the
+    mouse turns the aim and the left button throws; from the hand the right button's click aims it until the left throws it
+    or Escape puts it down; held, the right button aims until let go. No click draws the sword."""
+    _oot3d_file_1(session)
+    session.key_held("slot", "0", True)
+    session.expect("mouse aim:")
+    session.wait(1)
+    session.shot("slot-aimed")
+    session.mouse(200, 0)
+    session.wait(1)
+    session.shot("slot-turned")
+    session.mouse_button("sword", 0.4)
+    session.wait(0.3)
+    session.shot("slot-thrown")
+    session.key_held("slot", "0", False)
+    session.wait(3)
+    session.shot("slot-caught")
+    session.mouse_button("shield", 0.1)
+    session.expect("mouse aim:")
+    session.wait(1)
+    session.shot("click-aimed")
+    session.mouse_button("sword", 0.15)
+    session.wait(0.3)
+    session.shot("click-thrown")
+    session.wait(3)
+    session.mouse_button("shield", 0.1)
+    session.expect("mouse aim:")
+    session.wait(1)
+    session.press(["Escape"])
+    session.wait(1)
+    session.shot("escape-in-hand")
+    session.mouse_held("shield", True)
+    session.expect("mouse aim:")
+    session.wait(1)
+    session.shot("held-aimed")
+    session.mouse_held("shield", False)
+    session.wait(1)
+    session.shot("held-in-hand")
+
+
+def _slow_screen(session: Session) -> None:
+    """In play on a screen that shows fewer pictures a second than the game makes, through Gamescope's Vulkan layer as in
+    a Steam Deck's Gaming Mode: the game and its sound keep their speed and pictures are left out (0164)."""
+    _oot3d_file_1(session)
+    session.expect("pacing ")
+    for _ in range(3):
+        line = session.expect("pacing ")
+        speed = float(line.split("speed=")[1].split()[0])
+        if speed < FULL_SPEED:
+            raise RuntimeError(f"the game runs at {speed:.0%}: {line}")
+    session.shot("play")
+
+
+def _fire_gallery(session: Session, pad: Gamepad) -> None:
+    """OoT3D's shooting gallery lends the Slingshot on the sword's button: the left mouse button fires it, the shots left
+    fall, though slot 1 was pressed before (0163)."""
+    _oot3d_file_1(session)
+    session.key("slot", "0")
+    session.expect("mouse aim:")
+    session.wait(1.5)
+    session.key("play", "action")
+    session.expect("mouse camera:")
+    _debug_open(session, "load_state")
+    session.key("menu", "a")
+    session.expect("debug: state loaded", 30)
+    session.wait(2)
+    session.shot("lent")
+    for shot in range(1, 5):
+        session.mouse_button("sword", 0.3)
+        session.wait(1)
+        session.shot(f"click-{shot}")
 
 
 def _bubble_mm3d(session: Session, pad: Gamepad) -> None:
@@ -3195,16 +3348,16 @@ GALLERY_REST = 40
 GALLERY_RUPEES = 200
 
 
-def _gallery_file(cfg: Config, user: Path, out: Path) -> None:
+def _gallery_file(cfg: Config, user: Path, out: Path, over: bool = True) -> None:
     """The slots file, and as the Debug menu's state the gallery's question after a round: the owner paid, shots fired
-    at nothing, the round over, two messages read."""
+    at nothing, the round over, two messages read; without `over`, the round as it begins."""
     _oot3d_slots_file(cfg, user, out, aimed_on_y=True)
     d = symbols.load(cfg.repo, "oot3d")
     rupees = symbols.global_(d, "gSaveContext") + symbols.offset(d, "SaveContext.rupees")
     script = [*OOT3D_BOOT, f"poke:{rupees:#x},{GALLERY_RUPEES.to_bytes(2, 'little').hex()}", f"warp:{OOT3D_GALLERY:#x}", "wait:4",
               f"teleport:{GALLERY_COUNTER}", "wait:0.5", "stick:32000,0,0.5", "wait:0.5", "a", "wait:1.5",
-              *["a", "wait:1"] * 4, "wait:3", *["hold:b,0.15", "wait:0.6"] * GALLERY_SHOTS, f"wait:{GALLERY_REST}",
-              "shot:gallery-round-over", "a", "wait:1.5", "a", "wait:1.5", "shot:gallery-question", "savestate:gallery"]
+              *["a", "wait:1"] * 4, "wait:3", *([*["hold:b,0.15", "wait:0.6"] * GALLERY_SHOTS, f"wait:{GALLERY_REST}",
+              "shot:gallery-round-over", "a", "wait:1.5", "a", "wait:1.5", "shot:gallery-question"] if over else []), "savestate:gallery"]
     _harness_file(cfg, "oot3d", script, out)
     made = cfg.repo / "scratch" / "harness" / "states" / "input-test-oot3d" / "gallery.state"
     game = GameSet.named(cfg.repo, "oot3d")
@@ -3780,7 +3933,14 @@ DIRECT = {"button-icons": lambda session, pad: _button_icons(session, pad, _oot3
           "ocarina-list-mm3d": lambda session, pad: _ocarina_list(session, pad, "mm3d", _mm3d_file_1),
           "ocarina-mouse-mm3d": lambda session, pad: _ocarina_mouse(session, pad, "mm3d", _mm3d_file_1), "options-mm3d": _options_mm3d, "name-mm3d": _name_mm3d, "name-oot3d": _name_oot3d, "oot3d": _oot3d, "mm3d": _mm3d, "verbs-mm3d": _verbs_mm3d, "map-first-mm3d": _map_first_mm3d, "gaps": _gaps, "notebook-mm3d": _notebook_mm3d, "map-zoom-mm3d": _map_zoom_mm3d, "masks-mm3d": _masks_mm3d, "autosave-mm3d": _mm3d_reload, "camera": _camera, "camera-mm3d": _camera_mm3d, "hotswap": _hotswap, "slots": _slots, "slots-small": _slots,
           "slots-mm3d": _slots_mm3d, "slots-mm3d-small": _slots_mm3d, "aim": _aim, "view-hold": _view_hold, "shield-key": _shield_key, "aim-mm3d": _aim_mm3d,
-          "aim-fast": _aim_fast, "camera-fast": _camera_fast, "camera-mq": _camera, "fire": _fire,
+          "aim-fast": _aim_fast, "camera-fast": _camera_fast, "camera-mq": _camera, "fire": _fire, "fire-target": lambda session, pad: _fire_ready(session, _oot3d_file_1),
+          "fire-gallery": _fire_gallery,
+          "aim-boomerang": lambda session, pad: _aim_boomerang(session),
+          "slow-screen": lambda session, pad: _slow_screen(session), "slow-screen-limit": lambda session, pad: _slow_screen(session),
+          "fire-target-mm3d": lambda session, pad: _fire_ready(session, _mm3d_file_1),
+          "aim-right": lambda session, pad: _aim_right(session, _oot3d_file_1, 0.15),
+          "aim-right-mm3d": lambda session, pad: _aim_right(session, _mm3d_file_1, 1.0),
+          "fire-hookshot-mm3d": lambda session, pad: _fire_ready(session, _mm3d_file_1),
           "fire-mm3d": _fire_mm3d, "bubble-mm3d": _bubble_mm3d, "fins-mm3d": _bubble_mm3d, "interp": lambda session, pad: _interp(session, "on", _oot3d_file_1),
           "interp-off": lambda session, pad: _interp(session, "off", _oot3d_file_1),
           "interp-mm3d": lambda session, pad: _interp(session, "on", _mm3d_file_1),
@@ -3822,8 +3982,9 @@ DIRECT_GAME = {"touch-ocarina": "oot3d", "touch-ocarina-mm3d": "mm3d", "touch-ta
                "achievements-mm3d": "mm3d", "button-icons": "oot3d", "button-icons-mm3d": "mm3d", "display-gone": "oot3d", "display-gone-mm3d": "mm3d", "display-gone-wayland": "oot3d", "hum": "oot3d", "hum-mm3d": "mm3d", "ocarina-mouse": "oot3d", "ocarina-keys": "oot3d", "ocarina-keys-mm3d": "mm3d", "ocarina-list": "oot3d", "ocarina-list-mm3d": "mm3d",
                "ocarina-mouse-mm3d": "mm3d", "options-mm3d": "mm3d", "name-mm3d": "mm3d", "name-oot3d": "oot3d", "hotswap": "mm3d", "slots": "oot3d", "slots-small": "oot3d", "slots-mm3d": "mm3d", "slots-mm3d-small": "mm3d",
                "aim": "oot3d", "view-hold": "oot3d", "shield-key": "oot3d", "aim-mm3d": "mm3d", "verbs-mm3d": "mm3d", "map-first-mm3d": "mm3d", "gaps": "oot3d", "notebook-mm3d": "mm3d", "map-zoom-mm3d": "mm3d", "masks-mm3d": "mm3d",
-               "autosave-mm3d": "mm3d", "camera": "oot3d", "camera-mm3d": "mm3d", "aim-fast": "oot3d",
-               "camera-fast": "oot3d", "camera-mq": "oot3d", "fire": "oot3d", "fire-mm3d": "mm3d", "bubble-mm3d": "mm3d", "fins-mm3d": "mm3d",
+               "autosave-mm3d": "mm3d", "camera": "oot3d", "slow-screen": "oot3d", "slow-screen-limit": "oot3d", "camera-mm3d": "mm3d", "aim-fast": "oot3d",
+               "camera-fast": "oot3d", "camera-mq": "oot3d", "fire": "oot3d", "fire-mm3d": "mm3d",
+               "aim-right": "oot3d", "aim-right-mm3d": "mm3d", "fire-target": "oot3d", "aim-boomerang": "oot3d", "fire-gallery": "oot3d", "fire-target-mm3d": "mm3d", "fire-hookshot-mm3d": "mm3d", "bubble-mm3d": "mm3d", "fins-mm3d": "mm3d",
                "interp": "oot3d", "interp-off": "oot3d", "interp-mm3d": "mm3d", "interp-textures": "oot3d",
                "interp-textures-mm3d": "mm3d", "interp-turn": "oot3d", "interp-turn-mm3d": "mm3d", "aim-smooth": "oot3d", "aim-turns": "oot3d",
                "aim-turns-mm3d": "mm3d", "aim-gyro": "oot3d", "aim-gyro-mm3d": "mm3d", "aim-stick": "oot3d", "aim-stick-mm3d": "mm3d", "report": "oot3d", "settings": "oot3d", "file-fade": "oot3d", "gallery": "oot3d", "pause-wide": "oot3d", "files-mm3d": "mm3d",
@@ -3877,6 +4038,13 @@ PREPARE = {"gallery": _gallery_file, "button-icons": _oot3d_slots_file, "button-
            "camera-mq": lambda cfg, user, out: _oot3d_slots_file(cfg, user, out, master_quest=True),
            "fire": lambda cfg, user, out: _oot3d_slots_file(cfg, user, out, aimed_on_y=True),
            "fire-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, aimed_on_y=True),
+           "aim-right": lambda cfg, user, out: _oot3d_slots_file(cfg, user, out, aimed_on_y=True),
+           "aim-right-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, aimed_on_y=True),
+           "fire-target": lambda cfg, user, out: _oot3d_slots_file(cfg, user, out, aimed_on_y=True),
+           "aim-boomerang": lambda cfg, user, out: _oot3d_slots_file(cfg, user, out, aimed_on_y=True, aimed="BOOMERANG"),
+           "fire-gallery": lambda cfg, user, out: _gallery_file(cfg, user, out, over=False),
+           "fire-target-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, aimed_on_y=True),
+           "fire-hookshot-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, aimed_on_y=True, aimed="HOOKSHOT"),
            "bubble-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, form="DEKU"),
            "fins-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, form="ZORA"),
            "interp-off": lambda cfg, user, out: _store_options(cfg, user, "oot3d", {"frame_interpolation": 0}),
@@ -3915,6 +4083,12 @@ OLDER_DESKTOP = ("appimage-older-desktop",)
 SCENARIOS = {**DIRECT, **PICKER, **PACKAGE, "picker": _picker, "options": _options, "options-oot3d": _options_oot3d}
 
 
+# The slow screens' rates: a Steam Deck's 50 Hz, and half of 60.
+SCREEN = {"slow-screen": ("-r", "50"), "slow-screen-limit": ("-r", "30")}
+# Of the 3DS's own; a busy machine takes a little.
+FULL_SPEED = 0.97
+
+
 def _session(cfg: Config, scenario: str, out: Path) -> Session:
     user = out / "user"
     keys = AppKeys(cfg)
@@ -3947,9 +4121,9 @@ def _session(cfg: Config, scenario: str, out: Path) -> Session:
         args = args + [part for option in OPTIONS.get(scenario, ()) for part in ("--option", option)]
         if (out / MICROPHONE).exists():
             args = args + ["--microphone", str(out / MICROPHONE)]
-        return Session(out, args, keys, PHONE_ENV if SIZES.get(scenario) == PHONE else None,
+        return Session(out, args, keys, PHONE_ENV if SIZES.get(scenario) == PHONE else {"ENABLE_GAMESCOPE_WSI": "1"} if scenario in SCREEN else None,
                        size=SIZES.get(scenario, (WIDTH, HEIGHT)), unpaced=scenario in UNPACED,
-                       wayland=scenario in WAYLAND)
+                       wayland=scenario in WAYLAND, screen=SCREEN.get(scenario, ()))
     if scenario.startswith("title-setup"):
         # What a package's launcher starts, but the app as it was built last.
         args = play.picker_args(cfg, user, None, None)

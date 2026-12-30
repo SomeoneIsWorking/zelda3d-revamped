@@ -57,7 +57,7 @@
         "00A4"
       ],
       "find": "Touchez\\ \\{24:19\\}\\ sur\\ l'écran\\ tactile\\ pour\\\nafficher\\ l'\\{1D:42\\}écran\\ de\\ quête\\{1D:00\\}\\ et\\ touchez\\\ncette\\ épée\\ pour\\ vous\\ en\\ équiper\\.",
-      "put": "Appuyez sur {24:0c}, puis sur {24:0b}, pour l'{1D:42}écran\nde quête{1D:00}, choisissez l'épée et appuyez\nsur {24:06} pour vous en équiper."
+      "put": "Avec {24:0c}, puis {24:0b}, ouvrez l'{1D:42}écran\nde quête{1D:00}, choisissez l'épée et\nappuyez sur {24:06} pour vous en équiper."
     },
     {
       "why": "The Action Icon is at the top right of the one screen.",
@@ -239,6 +239,39 @@
       "why": "The same where a line ended inside the list: the line ends before it.",
       "find": "[ \\n]?\\{24:1c\\},\\s*\\{24:1e\\},\\s*\\{24:1f\\},?\\s*(?:ou|et)\\s+\\{24:1d\\}",
       "put": "\n{24:1e}{24:1f}{24:1c}{24:1d}"
+    },
+    {
+      "why": "The slot takes it out; the left mouse button or RT shoots (docs/issues/0163).",
+      "only": [
+        "0030"
+      ],
+      "find": "brandir\\. Maintenez\n\\{24:1e\\}\\{24:1f\\}\\{24:1c\\}\\{24:1d\\}\npour placer une \\{1D:41\\}graine Mojo \\{1D:00\\}et visez\navec \\{24:00\\}\\.\\{01\\}\n\\{19\\}\\{0F:06\\}Relâchez \\{24:1e\\}\\{24:1f\\}\\{24:1c\\}\\{24:1d\\} pour tirer\\.",
+      "put": "brandir, visez avec {24:40} et tirez\nune {1D:41}graine Mojo{1D:00} avec {24:41}."
+    },
+    {
+      "why": "The slot takes it out; the left mouse button or RT shoots (docs/issues/0163).",
+      "only": [
+        "0031"
+      ],
+      "find": "brandir\\. Maintenez \\{24:1e\\}\\{24:1f\\}\\{24:1c\\}\\{24:1d\\}\nenfoncé et visez avec \\{24:00\\}\\.\\{01\\}\n\\{19\\}\\{0F:03\\}Relâchez \\{24:1e\\}\\{24:1f\\}\\{24:1c\\}\\{24:1d\\} pour\ndécocher une \\{1D:41\\}flèche\\{1D:00\\}\\.",
+      "put": "brandir, visez avec {24:40} et\ndécochez une {1D:41}flèche{1D:00} avec {24:41}."
+    },
+    {
+      "why": "The slot takes it out; the left mouse button or RT shoots (docs/issues/0163).",
+      "only": [
+        "0036"
+      ],
+      "find": "Maintenez \\{24:1e\\}\\{24:1f\\}\\{24:1c\\}\\{24:1d\\}, puis visez\navec \\{24:00\\}\\. Tirez en relâchant\n\\{24:1e\\}\\{24:1f\\}\\{24:1c\\}\\{24:1d\\}\\.",
+      "put": "Sortez-le avec {24:1e}{24:1f}{24:1c}{24:1d}, visez\navec {24:40} et tirez avec {24:41}."
+    },
+    {
+      "why": "Aimed with the mouse, or a pad's right stick (docs/issues/0163).",
+      "only": [
+        "10D8",
+        "5056"
+      ],
+      "find": "\\{24:00\\}",
+      "put": "{24:40}"
     }
   ]
 }

@@ -36,3 +36,8 @@ changes. The pack's artists drew some cells past their edges, so the old art's r
   with custom textures off; the same sheet at 128 pixels a prompt is the custom texture for it.
 - MM3D still has its prompts repainted: the setup clears the rim round each cell it repaints
   (`app/setup/imaging/hud.cpp clearOverhang`).
+- 2026-12-31: the messages of both games take icon codes of ours, from 0x40 (0x40 what aims, 0x41 what shoots; 0163),
+  so a text can show a picture the 3DS game has no code for. OoT3D: a sprite and a series of our own an icon
+  (`message_prompts.cpp`). MM3D: `MessageIcon_Cell` overridden (`patch/mm3d/message_icons.cpp`), whose cells are the
+  clear ones of the game's sheet, five left. For a sheet of our own there the quad's texture is the place: 0x5FDEC4
+  writes the sheet's texture and size into each icon's quad (decomp `docs/message.md`).

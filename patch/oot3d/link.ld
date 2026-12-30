@@ -82,6 +82,7 @@ SECTIONS {
   .patch.flare_piece kLensFlareDrawPiece : { KEEP(*(.patch.flare_piece)) }
   .patch.message_element kMessageElementUpdate : { KEEP(*(.patch.message_element)) }
   .patch.parse_next kTextParseNext : { KEEP(*(.patch.parse_next)) }
+  .patch.icon_series kMessageBoxSetText + kMessageBoxFindSeries : { KEEP(*(.patch.icon_series)) }
   . = PAYLOAD;
   .payload : { KEEP(*(.options)) *(.text*) *(.rodata*) *(.data*) }
   /* The item slots' block the app reads and writes (tools/z3dmods/slot_link.py). */

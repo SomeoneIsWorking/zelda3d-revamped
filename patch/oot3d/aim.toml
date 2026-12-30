@@ -22,6 +22,12 @@ mirrored = ["gSaveContext", "SaveContext.masterQuestFlag"]
 # button and RT fire it.
 state_flags = ["Player.stateFlags1"]
 item_aimed = ["PLAYER_STATE1_ITEM_AIMED"]
+# What is in Link's hand, and those of them that aim: the right mouse button takes them up.
+held_action = ["Player.heldItemAction"]
+aims_first = ["PLAYER_IA_BOW"]
+aims_last = ["PLAYER_IA_LONGSHOT"]
+aims_too = ["PLAYER_IA_BOOMERANG"]
+aims_too_aimed = ["PLAYER_STATE1_BOOMERANG", "PLAYER_STATE1_FIRST_PERSON"]
 look_base = ["Player.lookBase"]
 focus_rot = ["Actor.focus", "PosRot.rot"]
 direction = ["GYRO_READER_DIRECTION"]

@@ -271,6 +271,9 @@ Image Prompts::key(Size size, const json::Value &cell, const AppKeys &keys) cons
   if (const json::Value *dash = cell.find("dash")) {
     return dashHalf(size, json::string(*dash) == "start");
   }
+  if (const json::Value *cap = cell.find("cap")) {
+    return glyph(size, kKeySet, json::string(*cap), dimmed);
+  }
   const json::Array &bindings = json::array(json::at(cell, "key"));
   const std::string &first = json::string(bindings.at(0));
   if (AppKeys::isMouse(first)) {

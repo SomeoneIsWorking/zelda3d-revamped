@@ -67,7 +67,7 @@
         "004C"
       ],
       "find": "Sácala\\ con\\ \\{25:1F\\}\\ y\\ usa\\ \\{25:1\\},\\ \\{25:3\\},\\ \\{25:4\\},\\\n\\{25:5\\}\\ y\\ \\{25:6\\}\\ para\\ tocarla\\.\\ Oprime\\ \\{25:2\\}\\\npara\\ dejar\\ de\\ tocar\\.",
-      "put": "Sácala desde su casilla y usa\n{25:1}, {25:3}, {25:4}, {25:5} y {25:6} para\ntocarla. Oprime {25:2} para dejar de tocar."
+      "put": "Sácala desde su casilla y usa\n{25:1}, {25:3}, {25:4}, {25:5} y {25:6} para\ntocarla. Con {25:2} dejas de tocar."
     },
     {
       "why": "View opens the Map Screen, and View again the Bombers' Notebook (patch/mm3d/notebook.cpp).",
@@ -83,7 +83,7 @@
         "0078"
       ],
       "find": "Toca\\ \\{25:1E\\}\\ en\\ la\\ pantalla\\ táctil\\\npara\\ abrir\\ el\\ \\{3A:2\\}menú\\ de\\ máscaras\\\n\\{3A:B\\}y\\ asígnala\\ a\\ \\{25:19\\}\\{25:1A\\}\\{25:18\\}\\{25:1B\\}\\ \\\nen\\ el\\ lado\\ derecho\\.\\{31:1\\}\\{02\\}\\{3A:B\\}Para\\ ponerte\\ la\\ máscara,\\ toca\\\nel\\ icono\\ correspondiente\\.\\ Si\\ la\\\nhas\\ asignado\\ a\\ \\{25:3\\}\\ o\\ \\{25:4\\},\\ basta\\\ncon\\ que\\ oprimas\\ ese\\ botón\\.",
-      "put": "Oprime {25:7} y luego {25:5} para abrir\nel {3A:2}menú de máscaras{3A:B}. Ve a la máscara\ny oprime {25:19}{25:1A}{25:18}{25:1B} para asignarla.{31:1}{02}{3A:B}Oprime el botón de la casilla para\nponerte la máscara, y otra vez\npara quitártela."
+      "put": "Oprime {25:7} y luego {25:5} para abrir\nel {3A:2}menú de máscaras{3A:B}. Elige una\ny asígnala con {25:19}{25:1A}{25:18}{25:1B}.{31:1}{02}{3A:B}Oprime el botón de la casilla para\nponerte la máscara, y otra vez\npara quitártela."
     },
     {
       "why": "The item to show is chosen on the Items screen, wherever it is drawn.",
@@ -212,6 +212,47 @@
       ],
       "find": "Y\\ si\\ toca\\ \\{25:2E\\}\\ podrá",
       "put": "Y si oprime {25:9} podrá"
+    },
+    {
+      "why": "The slot takes it out; the left mouse button or RT shoots (docs/issues/0163).",
+      "only": [
+        "1701"
+      ],
+      "find": "Usa \\{25:19\\}\\{25:1A\\}\\{25:18\\}\\{25:1B\\} para disparar\nuna flecha\\. Apunta con \\{25:11\\}\\.",
+      "put": "Sácalo con {25:19}{25:1A}{25:18}{25:1B}. Apunta con\n{25:40} y dispara con {25:41}."
+    },
+    {
+      "why": "The slot takes it out; the left mouse button or RT shoots (docs/issues/0163).",
+      "only": [
+        "170F"
+      ],
+      "find": "Apunta con \\{25:11\\}\\. Usa\n\\{25:19\\}\\{25:1A\\}\\{25:18\\}\\{25:1B\\} para disparar el gancho\ny atrapar objetos\\.",
+      "put": "Sácalo con {25:19}{25:1A}{25:18}{25:1B}. Apunta con\n{25:40} y dispara el gancho con {25:41}\npara atrapar objetos."
+    },
+    {
+      "why": "The slot takes it out; the left mouse button or RT shoots (docs/issues/0163).",
+      "only": [
+        "0022"
+      ],
+      "find": "para sacar el arco\\. Vuelve a\nusarlo para tensar el arco\n",
+      "put": "para sacar el arco. Mantén {25:41}\npara tensar el arco\n"
+    },
+    {
+      "why": "The slot takes it out; the left mouse button or RT shoots (docs/issues/0163).",
+      "only": [
+        "0041"
+      ],
+      "find": "Mantén oprimido el botón\ncorrespondiente para sacarlo,\napunta con \\{25:11\\} y suéltalo\npara disparar\\.",
+      "put": "Oprime el botón\ncorrespondiente para sacarlo,\napunta con {25:40} y dispara\ncon {25:41}."
+    },
+    {
+      "why": "Aimed with the mouse, or a pad's right stick (docs/issues/0163).",
+      "only": [
+        "00C8",
+        "05F9"
+      ],
+      "find": "\\{25:11\\}",
+      "put": "{25:40}"
     }
   ]
 }

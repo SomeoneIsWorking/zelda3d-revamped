@@ -20,6 +20,7 @@ SECTIONS {
   .patch.camera_mode kCameraChangeMode : { KEEP(*(.patch.camera_mode)) }
   .patch.player_action kPlayerSetAction : { KEEP(*(.patch.player_action)) }
   .patch.printer_update kPrinterUpdate : { KEEP(*(.patch.printer_update)) }
+  .patch.message_icon kMessageIconCell : { KEEP(*(.patch.message_icon)) }
   .patch.elegy kPlayerActionElegy : { KEEP(*(.patch.elegy)) }
   .patch.auto_jump kPlayerAutoJump : { KEEP(*(.patch.auto_jump)) }
   .patch.goron_roll kPlayerActionGoronRoll : { KEEP(*(.patch.goron_roll)) }

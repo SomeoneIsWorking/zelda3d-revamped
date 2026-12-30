@@ -43,13 +43,14 @@ prints the keyboard's and the mouse's.
 | Mouse | Camera and aim |
 | E or Space | Context action |
 | Left mouse | Sword; while an item is aimed, fires it as RT does |
-| Right mouse or C | Shield (C for a touchpad) |
+| Right mouse | Shield; with a weapon that aims in hand, aims it (held until let go, clicked until the next click); in a first-person view, leaves it |
+| C | Shield always |
 | Q or middle mouse | Target / recenter |
 | F | First person |
 | 1 to 8 | Item slots 1 to 8; 9 to 11, behind LB, are the pad's alone |
 | R | Ocarina |
 | Tab | Item screen; M map; Enter pause (outside play Enter is Start) |
-| Esc | The app's options over the held game; Esc again goes back |
+| Esc | Leaves an aim or first person, the weapon still in hand; elsewhere the app's options over the held game, and Esc again goes back |
 
 User (2026-11-24): Escape opening save and Tab opening the inventory is wrong, since in the game
 those are one screen; separate the game's own inventory and save from the port's settings instead.

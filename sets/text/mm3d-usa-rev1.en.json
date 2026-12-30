@@ -94,7 +94,7 @@
         "0078"
       ],
       "find": "Tap \\{25:1E\\} on the lower screen to\nopen the \\{3A:2\\}Mask Menu\\{3A:B\\}, and slide\nthe mask to \\{25:19\\}\\{25:1A\\}\\{25:18\\}\\{25:1B\\}\non the right\\.\\{31:1\\}\\{02\\}\\{3A:B\\}Tap the corresponding icon to\nwear the mask\\. If you set it to \\{25:3\\} or\n\\{25:4\\}, you can also do this by pressing\nthe corresponding button\\.",
-      "put": "Press {25:7}, then {25:5}, to open the\n{3A:2}Masks screen{3A:B}. Move to the mask,\nand press {25:19}{25:1A}{25:18}{25:1B} to set it to that slot.{31:1}{02}{3A:B}Press the slot's button to wear the\nmask, and again to take it off."
+      "put": "Press {25:7}, then {25:5}, to open the\n{3A:2}Masks screen{3A:B}. Move to the mask,\nand set it to a slot with {25:19}{25:1A}{25:18}{25:1B}.{31:1}{02}{3A:B}Press the slot's button to wear the\nmask, and again to take it off."
     },
     {
       "why": "The item to show is chosen on the Items screen, wherever it is drawn.",
@@ -191,6 +191,65 @@
       ],
       "find": "Press \\{3A:1\\}START \\{3A:B\\}to look at any info\nyou've gathered so far\\.",
       "put": "Press {25:9} twice to look at any\ninfo you've gathered so far."
+    },
+    {
+      "why": "The slot takes it out; the left mouse button or RT shoots (docs/issues/0163).",
+      "only": [
+        "1701"
+      ],
+      "find": "Press \\{25:19\\}\\{25:1A\\}\\{25:18\\}\\{25:1B\\} to shoot\nan arrow\\. Aim with \\{25:11\\}\\.",
+      "put": "Take it out with {25:19}{25:1A}{25:18}{25:1B}. Aim\nwith {25:40} and shoot with {25:41}."
+    },
+    {
+      "why": "The slot takes it out; the left mouse button or RT shoots (docs/issues/0163).",
+      "only": [
+        "170F"
+      ],
+      "find": "Aim with \\{25:11\\}\\. Use \\{25:19\\}\\{25:1A\\}\\{25:18\\}\\{25:1B\\} to\nfire the hook and grapple objects\\.",
+      "put": "Take it out with {25:19}{25:1A}{25:18}{25:1B}. Aim\nwith {25:40} and fire the hook with {25:41}."
+    },
+    {
+      "why": "The slot takes it out; the left mouse button or RT shoots (docs/issues/0163).",
+      "only": [
+        "0022"
+      ],
+      "find": "equip\\. Press again to draw the bow\\.\nRelease to shoot\\. You can also use\n",
+      "put": "equip. Hold {25:41} to draw the bow and\nrelease to shoot. You can also use\n"
+    },
+    {
+      "why": "The slot takes it out; the left mouse button or RT shoots (docs/issues/0163).",
+      "only": [
+        "0041"
+      ],
+      "find": "Press and hold the corresponding\nbutton\\{3A:4\\} \\{3A:B\\}to arm it, then use \\{25:11\\} to aim\\.\nRelease to shoot\\.",
+      "put": "Press the corresponding button to\ntake it out, then aim with {25:40} and\nshoot with {25:41}."
+    },
+    {
+      "why": "Aimed with the mouse, or a pad's right stick (docs/issues/0163).",
+      "only": [
+        "00C8",
+        "05F9",
+        "0A2B",
+        "0A2C"
+      ],
+      "find": "\\{25:11\\}",
+      "put": "{25:40}"
+    },
+    {
+      "why": "The line is wider than its box; the words are divided anew (docs/issues/0163).",
+      "only": [
+        "1706"
+      ],
+      "find": "\\{25:19\\}\\{25:1A\\}\\{25:18\\}\\{25:1B\\}\\. Press while running to throw it!",
+      "put": "{25:19}{25:1A}{25:18}{25:1B}. Press while\nrunning to throw it!"
+    },
+    {
+      "why": "The line is wider than its box; the words are divided anew (docs/issues/0163).",
+      "only": [
+        "170D"
+      ],
+      "find": "Use it from a slot and snap pictographs\nwith \\{25:1\\}\\. You can keep only one\nshot at a time\\.",
+      "put": "Use it from a slot and snap\npictographs with {25:1}. You can\nkeep only one shot at a time."
     }
   ]
 }

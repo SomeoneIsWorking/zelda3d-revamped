@@ -21,6 +21,10 @@ invert_y = ["CAMERA_INVERT_Y"]
 # button and RT fire it.
 state_flags = ["PLAYER_STATE_FLAGS_1"]
 item_aimed = ["PLAYER_STATE1_ITEM_AIMED"]
+# What is in Link's hand, and those of them that aim: the right mouse button takes them up.
+held_action = ["PLAYER_HELD_ITEM_ACTION"]
+aims_first = ["ITEM_ACTION_BOW"]
+aims_last = ["ITEM_ACTION_HOOKSHOT"]
 look_base = ["PLAYER_LOOK_BASE"]
 focus_rot = ["Actor.focus", "PosRot.rot"]
 direction = ["GYRO_READER_DIRECTION"]

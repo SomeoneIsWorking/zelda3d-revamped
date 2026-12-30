@@ -200,6 +200,12 @@ hidden, the mouse is the stylus again. How it is exact:
   the sword. Seen in a window with real mouse clicks (`z3dmods inputtest fire`, `fire-mm3d`):
   the sword swings, slot 1 aims the Slingshot or the bow, two clicks take the count from 20 to
   18, E puts it away and the click swings the sword again.
+- An item in hand is taken up and put down by mouse (0163). `"aim"`'s `held_action`, `aims_first`, `aims_last` and
+  `aims_too` tell `MouseAim` that Link holds one that aims; `PadInput::readRightMouse` then makes the right button press
+  its slot for 0.1 s, and the action button as it is let go after more than 0.25 s; a shorter click leaves the aim up. In
+  any first-person view the right button and Esc press the action button, which leaves it with the item in hand, once: a
+  view that stays (a gallery's) gives Esc its options again. C, and the right button while targeting, are the shield.
+  Ocarina's boomerang (`aims_too`) is aimed while its slot is held: the app holds it, and the left button lets it go.
 - At 2x sensitivity (`z3dmods inputtest aim-fast`, `camera-fast`) half of `aim`'s and
   `camera`'s travel shows their frames.
 - In Master Quest the game mirrors the 3DS's yaw as it mirrors the world, so right stays right on
@@ -759,6 +765,8 @@ games.
     compositor does not hand back within a second drops the frame, where some drivers wait for ever for
     one that is gone. The libraries on a dead connection end or hang the app by themselves:
     `app/src/display_loss.hpp` ends it quietly and successfully instead.
+    A window that shows fewer images a second than are made leaves some out, and the emulation does not wait
+    for it (0164).
 
 11. `android`: the installed core on Android: it opens paths as they are, but a `content://` one through the
    class the app gives `AndroidUtils::InitJNI`, a new descriptor each time (the player's dump). A

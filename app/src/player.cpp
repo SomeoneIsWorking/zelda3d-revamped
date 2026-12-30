@@ -37,11 +37,16 @@ Player::Left Player::run() {
       left = Left::Menu;
       break;
     }
-    // Escape goes back out of a pause screen, as B does; in play it opens the options.
+    // Escape goes back out of a pause screen, as B does, and out of an aim; elsewhere in play it
+    // opens the options.
     bool settings = window_.takeSettingsRequest();
-    if (settings && window_.settingsByKey() && link_.screenUp()) {
-      pad_.pressBack();
-      settings = false;
+    if (settings && window_.settingsByKey()) {
+      if (link_.screenUp()) {
+        pad_.pressBack();
+        settings = false;
+      } else if (pad_.leaveLook()) {
+        settings = false;
+      }
     }
     if (settings || link_.takeOptionsRequest()) {
       left = Left::Settings;
