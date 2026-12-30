@@ -21,3 +21,8 @@ Ocarina's too, as it has none (it asks the console for one).
   the prompts of the device in use, any screen shape.
 - To be settled first by looking: whether Majora's is drawn by its patch or by the app over the held game.
 - The app's plain screen goes once both work, unless something else still asks through it.
+
+## Known
+- Ocarina: `menu/<language>/name_entry00_parts00.ctxb` and `parts01` hold the keyboard's pictures, a pair for each language.
+- Majora: no such pictures by name. `layout/Joker.Main.FileSelect.gar` holds a layout `NameEntry` with name borders and "name check"
+  animations, not looked into yet: a leftover, or the box of the name given.
