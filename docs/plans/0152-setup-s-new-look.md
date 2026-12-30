@@ -26,4 +26,8 @@ the setup too, so there is no other screen to learn, and a game that is not load
 ## State
 - Built 2026-12-30: `title_item`, `title_picker`, `folder_setup`, `options_menu`; setup-ui aa609e7 (its list opened
   at once by a port that has tried the system's window). Inputtests `title-setup` and `title-setup-tall`.
-- Left: seen on the phone, on a real Windows PC, and on macOS.
+- macOS, 2026-12-30, a release build of 17624de in a hidden run with the test pad: boxes, prompts, cancel, an empty
+  folder refused, an Ocarina dump taken from a folder with a space in its path, setup and the start of the game are right.
+  The folder window's answer was stood in for, and Majora had no dump there.
+- Left: seen on the phone and on a real Windows PC; on macOS the system's own folder window (does it open in front) and
+  Majora's dump.
