@@ -12,6 +12,7 @@
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <utility>
 
@@ -40,7 +41,12 @@ public:
     }
   }
 
-  enum class Left : uint8_t { Closed, Menu, Settings, Report, Keyboard };
+  enum class Left : uint8_t { Closed, Menu, Settings, Report, Keyboard, Boot };
+  // Asked after each frame while the game is to boot again: true once it can, which leaves for
+  // Boot.
+  void setBoots(std::function<bool()> boots) {
+    boots_ = std::move(boots);
+  }
   // Until the window closes, the menu or the options are asked for (by the player or the game,
   // slot_link.hpp), the game asks for a text (keyboard_applet.hpp), or a bug report (whose frame,
   // both screens, is then the emulator's frame()).
@@ -58,6 +64,7 @@ private:
   FrameInterpolation &interpolation_;
   const KeyboardApplet &keyboard_;
   std::optional<FrameRecorder> recorder_;
+  std::function<bool()> boots_;
 };
 
 } // namespace z3d::app

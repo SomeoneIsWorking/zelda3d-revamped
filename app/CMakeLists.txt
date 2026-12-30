@@ -81,6 +81,7 @@ target_sources(z3d PRIVATE
   src/options_menu.cpp
   src/keyboard_screen.cpp
   src/debug_tools.cpp
+  src/kept_play.cpp
   src/bug_report_screen.cpp
   src/rml_host.cpp
   ${Z3D_RMLUI_BACKENDS}/RmlUi_Renderer_SDL.cpp

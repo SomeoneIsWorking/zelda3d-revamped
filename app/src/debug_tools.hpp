@@ -22,7 +22,8 @@ class Emulator;
 // In slot_link.py's DEBUG_STATES order.
 enum class DebugState : uint8_t { NotInPlay, Ready, Cutscene, SceneChange, Busy, Down };
 // In slot_link.py's DEBUG_ASKS order.
-enum class DebugAsk : uint8_t { None, Warp, Refill, Time, File };
+// Keep and Return are kept_play.hpp's.
+enum class DebugAsk : uint8_t { None, Warp, Refill, Time, File, Keep, Return };
 
 struct DebugPlace {
   std::string name;

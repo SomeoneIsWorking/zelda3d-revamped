@@ -160,6 +160,8 @@ public:
   [[nodiscard]] uint32_t runningThreadTls() const;
   [[nodiscard]] VideoCore::GPU &gpu();
   [[nodiscard]] Pacing takePacing();
+  // The sound goes where the core's settings say from now on.
+  void setSound();
   // The next flip is counted from nothing: the game was held.
   void restartFlips();
   // Physical memory (FCRAM, VRAM) as the GPU path reads and writes it; empty where unbacked.

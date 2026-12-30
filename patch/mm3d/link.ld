@@ -2,6 +2,8 @@ OUTPUT_FORMAT("elf32-littlearm")
 OUTPUT_ARCH(arm)
 ENTRY(_ZN7z3dmods4mm3d12stepCutsceneEPvS1_PKv)
 INCLUDE symbols.ld
+kSaveFileReadNext = kSaveFileLoad + kSaveFileLoadRead + 4;
+kSaveFileReadDone = kSaveFileLoad + kSaveFileLoadReadDone;
 SECTIONS {
   /* Fixed sites in address order. */
   .patch.screens_step kUiScreensStep : { KEEP(*(.patch.screens_step)) }
@@ -38,6 +40,7 @@ SECTIONS {
   .patch.bomber_hint kEnBombersPickHint : { KEEP(*(.patch.bomber_hint)) }
   .patch.lift_wait kObjRailliftWaitForPlayer : { KEEP(*(.patch.lift_wait)) }
   .patch.save_entry kPlaySaveAtStatue : { KEEP(*(.patch.save_entry)) }
+  .patch.save_file_read kSaveFileLoad + kSaveFileLoadRead : { KEEP(*(.patch.save_file_read)) }
   .patch.arrow_water kEnArrowHitWater : { KEEP(*(.patch.arrow_water)) }
   .patch.odolwa_init kBoss01Init : { KEEP(*(.patch.odolwa_init)) }
   .patch.twinmold_objects kBoss02WaitObjects : { KEEP(*(.patch.twinmold_objects)) }

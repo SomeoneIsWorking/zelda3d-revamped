@@ -16,6 +16,11 @@
     b save_entry
 .section .expect.save_entry, "", %progbits
     .word 0xE92D41F0 @ push {r4-r8, lr}
+@ SaveFile_Load's read of the card, which a play kept over a boot takes the place of (kept_play.cpp).
+.section .patch.save_file_read, "ax", %progbits
+    b save_file_read
+.section .expect.save_file_read, "", %progbits
+    .word 0xE5900008 @ ldr r0, [r0, #8]
 @ Play_Update overridden, every frame of a play state, a touch screen up or not: our per-frame
 @ features, then the game's (play_update.cpp).
 .section .patch.play_update, "ax", %progbits
@@ -82,6 +87,14 @@ _ZN7z3dmods4mm3d11rotateYGameEPvfi:
 _ZN7z3dmods4mm3d8playGameEPv:
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     b kPlayUpdate + 4
+@ r0 and r4 are the writer; what follows reads r4 again only without the read.
+save_file_read:
+    ldr r0, [r4, #8]
+    bl _ZN7z3dmods4mm3d12takeKeptFileEPKv
+    cmp r0, #0
+    bne kSaveFileReadDone
+    ldr r0, [r4, #8]
+    b kSaveFileReadNext
 save_entry:
     push {r0-r3, r12, lr}
     bl _ZN7z3dmods4mm3d10beforeSaveEv

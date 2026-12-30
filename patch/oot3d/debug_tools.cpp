@@ -83,15 +83,24 @@ void refill() {
 // An empty slot changes nothing.
 void loadFile(void *play, int32_t file) {
   guest::function<void (*)()>(kFileSelectReadSlots)();
-  guest::function<void (*)(void *, int32_t)>(kFileSelectLoadSlot)(play, file);
+  startSlot(play, file);
 }
 
 } // namespace
+
+void startSlot(void *play, int32_t file) {
+  guest::function<void (*)(void *, int32_t)>(kFileSelectLoadSlot)(play, file);
+  // A play state's end gives Link the age it started with, and that age's equipment: the title's is
+  // an adult. File select is no play state.
+  guest::write<uint8_t>(play, kPlayLinkAgeOnLoad,
+                        static_cast<uint8_t>(guest::read<int32_t>(kSaveContext + kSaveLinkAge)));
+}
 
 void updateDebugTools(void *play) {
   volatile SlotLink &link = slotLink();
   const DebugState state = stateOf(play);
   link.debug_state = static_cast<uint8_t>(state);
+  updateKeptPlay(play, state == DebugState::Ready);
   const auto ask = static_cast<DebugAsk>(link.debug_ask);
   if (ask == DebugAsk::None) {
     return;
@@ -102,6 +111,12 @@ void updateDebugTools(void *play) {
   if (ask == DebugAsk::File) {
     if (guest::read<int32_t>(kSaveContext + kSaveGameMode) == kGameModeTitle) {
       loadFile(play, link.debug_value[0]);
+    }
+    return;
+  }
+  if (ask == DebugAsk::Return) {
+    if (guest::read<int32_t>(kSaveContext + kSaveGameMode) == kGameModeTitle) {
+      returnToPlay(play);
     }
     return;
   }
@@ -126,14 +141,21 @@ void updateDebugTools(void *play) {
     warp(play, static_cast<uint16_t>(guest::read<int32_t>(kSaveContext + kSaveEntranceIndex)));
     break;
   }
+  case DebugAsk::Keep:
+    keepPlay(play);
+    break;
   case DebugAsk::File:
+  case DebugAsk::Return:
   case DebugAsk::None:
     break;
   }
 }
 
+// Until the next play state's first update: a loaded file is between two scenes.
 void leaveDebugTools() {
-  slotLink().debug_state = static_cast<uint8_t>(DebugState::NotInPlay);
+  const bool loaded = guest::read<int32_t>(kSaveContext + kSaveGameMode) == kGameModeNormal;
+  slotLink().debug_state =
+      static_cast<uint8_t>(loaded ? DebugState::SceneChange : DebugState::NotInPlay);
 }
 
 } // namespace z3dmods::oot3d

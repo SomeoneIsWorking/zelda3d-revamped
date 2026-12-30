@@ -86,6 +86,8 @@ void setTime(void *play, uint16_t clock, uint16_t day) {
   warp(play, static_cast<uint16_t>(guest::read<uint32_t>(kCommonData + kCommonEntrance)));
 }
 
+} // namespace
+
 // File select's own load, from the title. It takes file select's game state, of which it reads the
 // file's number and the save buffer (here play's own) and writes what follows this state.
 void loadFile(void *play, int32_t file) {
@@ -99,12 +101,11 @@ void loadFile(void *play, int32_t file) {
   guest::write<uint8_t>(play, kPlayRunning, 0);
 }
 
-} // namespace
-
 void updateDebugTools(void *play) {
   volatile SlotLink &link = slotLink();
   const DebugState state = stateOf(play);
   link.debug_state = static_cast<uint8_t>(state);
+  updateKeptPlay(play, state == DebugState::Ready);
   const auto ask = static_cast<DebugAsk>(link.debug_ask);
   if (ask == DebugAsk::None) {
     return;
@@ -115,6 +116,12 @@ void updateDebugTools(void *play) {
   if (ask == DebugAsk::File) {
     if (guest::read<int32_t>(kCommonData + kGameMode) == kGameModeTitle) {
       loadFile(play, link.debug_value[0]);
+    }
+    return;
+  }
+  if (ask == DebugAsk::Return) {
+    if (guest::read<int32_t>(kCommonData + kGameMode) == kGameModeTitle) {
+      returnToPlay(play);
     }
     return;
   }
@@ -131,7 +138,11 @@ void updateDebugTools(void *play) {
   case DebugAsk::Time:
     setTime(play, link.debug_value[0], link.debug_value[1]);
     break;
+  case DebugAsk::Keep:
+    keepPlay(play);
+    break;
   case DebugAsk::File:
+  case DebugAsk::Return:
   case DebugAsk::None:
     break;
   }

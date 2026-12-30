@@ -15,6 +15,16 @@ const void *playerOf(const void *play);
 
 // The Debug menu's requests: first, so a warp asks before the game's update (debug_tools.cpp).
 void updateDebugTools(void *play);
+// The play kept over a boot of the game (kept_play.cpp): where its file goes through said each
+// update, and what a return owes once Link is `ready`; what the app asks for as an option that the
+// game reads as it boots changes, to keep this play and, from the next boot's title, to go back.
+void updateKeptPlay(void *play, bool ready);
+void keepPlay(void *play);
+void returnToPlay(void *play);
+// A file of the card loaded and started, from the title (debug_tools.cpp).
+void loadFile(void *play, int32_t file);
+// Called at the start of Play_SaveAtStatue (hooks.s, slot_items.cpp).
+void beforeSave();
 void updateSlotItems(void *play);
 // Plays a learned song list entry on the ocarina once play is back (slot_items.cpp).
 void playSongFromMenu(uint32_t entry);

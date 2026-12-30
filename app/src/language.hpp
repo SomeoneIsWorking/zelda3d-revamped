@@ -1,7 +1,8 @@
 // The language the player's games speak: the emulated console's system language, by which a USA
 // dump picks its texts and we our menus' words. One choice for every game, kept in a JSON file of
 // its own ({"language": "es"}); until the player chooses, the computer's own language where the
-// games have it, else English. A game reads it as it starts.
+// games have it, else English. A game reads it as it boots: one being played boots again out of sight
+// (kept_play.hpp).
 #pragma once
 
 #include <cstddef>

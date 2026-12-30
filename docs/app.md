@@ -364,7 +364,7 @@ changes the row the cursor is on.
 - "Language" (`Language`, `src/language`) heads System, on the picker and over a game: English, Français or Español for
   both games, kept in `<user>/language.json`. Until it is chosen it is the first of the computer's languages the games
   have, else English. The console reports it to a game (`Emulator`, the core's CFG module in memory; the player's NAND is
-  not written), and a game asks only when it starts, which the row says. A `--hidden` run keeps the console's own
+  not written); a game asks only as it boots, so a game under way boots again ("The same play over a boot"). A `--hidden` run keeps the console's own
   (`--language`). Our menus' texts follow it (`patch/<game>/menu_text.toml`); the app's own screens are English.
 - Choices are kept per game in `<user>/options/<rom name>.json`. The tools (`--hidden`) keep none
   and run every game on its defaults; a run changes one with the `option` command
@@ -378,7 +378,26 @@ changes the row the cursor is on.
   on its next scene load.
 - Over a running game (Esc) the patch's switches are written into its block when the menu
   closes and take effect on the next frame; the resolution and textures make the game's
-  screens again; a layer takes effect the next time the game boots.
+  screens again; a layer or the language boots the game again, at the same place.
+
+### The same play over a boot
+
+What a game reads only as it boots (the language, a layer's files) changes in play all the same, with nothing to
+restart (`kept_play`, `play` and `bootAndPlay` in `main.cpp`):
+
+1. The menu closes on a changed boot option. The app asks the patch to keep the play (`Keep`, one of the link's
+   `debug_ask`), again every 20 frames until it can. It cannot in what the Debug menu refuses too (a cutscene, a text
+   box, a scene change), nor in a boss's room, OoT3D's collapsing castle, a running timer or while the card is written:
+   a boot there would start the fight or the count over, so the game plays on in the old language until Link is free.
+2. The patch (`patch/<game>/kept_play.cpp`) hands over the file as a save now would write it (`kept_file`, `kept_size`)
+   and where Link stands with what only the scene remembers (`kept_place`). The player's card is not written.
+3. The app boots the game out of sight, silent and unpaced (`UnseenBoot`). From the title the patch is given both back
+   (`Return`), loads the file as file select does and starts Link at that place. It takes about two seconds on a PC; the
+   last picture stays meanwhile, then the scene fades in from a moment of black.
+
+On the title or file select there is no play to keep, and the game only boots again. What a scene holds beyond its
+flags is as on entering it: broken pots stand again, enemies are back. `inputtest boot-options` and
+`boot-options-mm3d` change both options in play.
 
 Adding a switch: an `[[option]]` with its category, and its group when others belong with it, in `patch/<game>/options.toml`, then read `options().<field>` from
 the generated `options.hpp` in the feature; the menu, the manifest and the stored file follow.

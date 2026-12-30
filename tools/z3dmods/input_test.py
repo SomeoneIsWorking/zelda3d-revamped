@@ -1891,7 +1891,7 @@ def _options_oot3d(session: Session, pad: Gamepad) -> None:
 
 
 def _language(session: Session, pad: Gamepad) -> None:
-    """The Language row from the picker, and over the running game: each game started after a choice speaks it."""
+    """The Language row from the picker, and over the running game, which boots again by itself and speaks it."""
     def menu(way: str) -> None:
         session.wait(0.2)
         session.key("menu", way)
@@ -1907,10 +1907,9 @@ def _language(session: Session, pad: Gamepad) -> None:
         menu("b")
         session.expect("options: closed")
         if shot == "spanish":
-            session.key("window", "menu")
-            session.expect("picker: on ")
-            session.wait(PICKER_LOADED)
-        session.key("menu", "a")
+            session.expect("booting again")
+        else:
+            session.key("menu", "a")
         session.wait(20)
         session.key("name", "start")
         session.wait(5)
@@ -2819,6 +2818,50 @@ def _debug_save_file(session: Session, game: str) -> str:
     return f"{path.name} written {time.ctime(path.stat().st_mtime)} entrance 0x{entrance:04X}"
 
 
+# Where the stairs show, from where Link comes in; MM3D's file is there.
+STAIRS_PLACE = {"oot3d": ("Dungeons", "Spirit Temple")}
+
+
+def _boot_options(session: Session, game: str, file_1: Callable[[Session], None]) -> None:
+    """The options a game reads as it boots, changed in play: the language, then the stairs. Each time the game
+    goes on where Link walked to, in the other language or on the other stairs, and the file on the card stays
+    as it was."""
+    file_1(session)
+    if game in STAIRS_PLACE:
+        _debug_open(session, "warp")
+        _debug_warp(session, *STAIRS_PLACE[game], shots=False)
+        session.expect("options: closed", 5)
+        session.wait(8)
+    card = _debug_save_file(session, game)
+    session.key("stick", "up", 1.0)
+    session.wait(1)
+    session.shot("before")
+    for row, shot in (("language", "language"), ("stair_steps", "stairs")):
+        _debug_open(session, row)
+        session.wait(0.25)
+        session.key("menu", "a")
+        session.expect(f"options: {row} = ", 5)
+        session.wait(0.4)
+        session.shot(f"{shot}-row")
+        session.key("window", "settings")
+        session.expect("booting again, to the same place", 30)
+        # What the window holds while the game boots.
+        session.shot(f"{shot}-booting")
+        session.expect("kept play: back", 60)
+        for _ in range(6):
+            session.shot(f"{shot}-back")
+            session.wait(0.4)
+        session.wait(3)
+        session.shot(f"{shot}-after")
+        session.key("name", "start")
+        session.wait(2)
+        session.shot(f"{shot}-paused")
+        session.key("name", "b")
+        session.wait(2)
+        if _debug_save_file(session, game) != card:
+            raise RuntimeError("the file on the card was written")
+
+
 def _debug(session: Session, pad: Gamepad, game: str, file_1: Callable[[Session], None]) -> None:
     """A game's File 1 in play, autosave on: Esc's options, Debug, Warp, an area, a place: the
     menu closes and the game's own scene change takes Link there, filmed shot after shot
@@ -3615,6 +3658,8 @@ DIRECT = {"touch-ocarina": lambda session, pad: _touch_ocarina(session, pad, "oo
           "menus-old-mm3d": _old_menus_mm3d,
           "files-mm3d": _files_mm3d,
           "interp-turn-mm3d": lambda session, pad: _interp_turn(session, _mm3d_file_1),
+          "boot-options": lambda session, pad: _boot_options(session, "oot3d", _oot3d_file_1),
+          "boot-options-mm3d": lambda session, pad: _boot_options(session, "mm3d", _mm3d_file_1),
           "debug": lambda session, pad: _debug(session, pad, "oot3d", _oot3d_file_1),
           "debug-mm3d": lambda session, pad: _debug(session, pad, "mm3d", _mm3d_file_1),
           "state-loads": lambda session, pad: _state_loads(session, _oot3d_file_1),
@@ -3636,7 +3681,7 @@ DIRECT_GAME = {"touch-ocarina": "oot3d", "touch-ocarina-mm3d": "mm3d", "touch-ta
                "interp": "oot3d", "interp-off": "oot3d", "interp-mm3d": "mm3d", "interp-textures": "oot3d",
                "interp-textures-mm3d": "mm3d", "interp-turn": "oot3d", "interp-turn-mm3d": "mm3d", "aim-smooth": "oot3d", "aim-turns": "oot3d",
                "aim-turns-mm3d": "mm3d", "aim-gyro": "oot3d", "aim-gyro-mm3d": "mm3d", "aim-stick": "oot3d", "aim-stick-mm3d": "mm3d", "report": "oot3d", "settings": "oot3d", "file-fade": "oot3d", "gallery": "oot3d", "pause-wide": "oot3d", "files-mm3d": "mm3d",
-               "menus-keys": "oot3d", "menus-mm3d": "mm3d", "menus-old-mm3d": "mm3d", "interp-scenes": "oot3d", "interp-scenes-mm3d": "mm3d", "debug": "oot3d", "debug-mm3d": "mm3d", "state-loads": "oot3d", "state-loads-wayland": "oot3d", "state-loads-mm3d": "mm3d",
+               "menus-keys": "oot3d", "menus-mm3d": "mm3d", "menus-old-mm3d": "mm3d", "interp-scenes": "oot3d", "interp-scenes-mm3d": "mm3d", "debug": "oot3d", "debug-mm3d": "mm3d", "boot-options": "oot3d", "boot-options-mm3d": "mm3d", "state-loads": "oot3d", "state-loads-wayland": "oot3d", "state-loads-mm3d": "mm3d",
                "pipelines-stored": "oot3d", "pipelines-stored-mm3d": "mm3d"}
 # The direct scenarios that record every present into presents/ (app --record).
 # Scenarios that judge states by log lines and shots alone, not by how far the game ran in a time:
@@ -3697,6 +3742,7 @@ PREPARE = {"gallery": _gallery_file, "touch-skip": _oot3d_slots_file, "touch-ski
            "aim-stick": lambda cfg, user, out: _oot3d_slots_file(cfg, user, out, aimed_on_y=True),
            "aim-stick-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, aimed_on_y=True),
            "interp-scenes-mm3d": _mm3d_slots_file,
+           "boot-options": _oot3d_slots_file, "boot-options-mm3d": _mm3d_slots_file,
            "debug": lambda cfg, user, out: (_oot3d_slots_file(cfg, user, out),
                                             _store_options(cfg, user, "oot3d", {"autosave": 1})),
            "debug-mm3d": lambda cfg, user, out: (_mm3d_slots_file(cfg, user, out),

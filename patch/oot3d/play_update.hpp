@@ -2,14 +2,26 @@
 // before the game's own, and what a play state's end releases.
 #pragma once
 
+#include <stdint.h>
+
 namespace z3dmods::oot3d {
 
 // Whether a text box is up.
 bool textUp();
 
 void updateSlotItems(void *play);
+// The buttons in a saved file as the game has them (slot_items.cpp).
+void beforeSave();
 // The Debug menu's requests: first, so a warp asks before the game's update (debug_tools.cpp).
 void updateDebugTools(void *play);
+// The play kept over a boot of the game (kept_play.cpp): where its file goes through said each
+// update, and what a return owes once Link is `ready`; what the app asks for as an option that the
+// game reads as it boots changes, to keep this play and, from the next boot's title, to go back.
+void updateKeptPlay(void *play, bool ready);
+void keepPlay(void *play);
+void returnToPlay(void *play);
+// The file in a slot's copy loaded and started, from the title (debug_tools.cpp).
+void startSlot(void *play, int32_t file);
 void leaveDebugTools();
 void updateAutosave(void *play);
 // A save through the game's own routine now (autosave.cpp): false when refused (a write queued,

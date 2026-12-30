@@ -47,6 +47,10 @@ Player::Left Player::run() {
       left = Left::Settings;
       break;
     }
+    if (boots_ && boots_()) {
+      left = Left::Boot;
+      break;
+    }
     if (keyboard_.waiting()) {
       left = Left::Keyboard;
       break;

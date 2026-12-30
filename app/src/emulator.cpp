@@ -186,6 +186,10 @@ void Emulator::setAway(bool away) {
     return;
   }
   renderer.NotifySurfaceChanged(false);
+  setSound();
+}
+
+void Emulator::setSound() {
   system_.DSP().SetSink(Settings::values.output_type.GetValue(),
                         Settings::values.output_device.GetValue());
 }

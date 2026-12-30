@@ -53,8 +53,7 @@ constexpr const char *kTitles = "Choose another game";
 constexpr const char *kTitlesRow = "titles";
 constexpr const char *kFullscreen = "Fullscreen";
 constexpr const char *kFullscreenRow = "fullscreen";
-// A game reads it as it starts, so over one it waits for the next time.
-constexpr const char *kLanguage = "Language (from a game's next start)";
+constexpr const char *kLanguage = "Language";
 constexpr const char *kLanguageRow = "language";
 constexpr const char *kDisplay = "Display";
 constexpr const char *kSystem = "System";

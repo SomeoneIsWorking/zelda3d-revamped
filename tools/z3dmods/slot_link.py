@@ -11,6 +11,8 @@ from pathlib import Path
 SLOTS = 11
 # The lawn's trail points (VideoCore::LawnTrailPoints in the core).
 TRAIL = 16
+# The words of a play the app carries over a boot besides its file (patch/<game>/kept_play.cpp).
+KEPT_WORDS = 96
 
 
 @dataclass(frozen=True)
@@ -59,6 +61,9 @@ FIELDS = (
     Field("view_safe", "float", 4, 4, "app: what cutouts and system bars cover of the view, in its pixels: from the left, the top, the right and the foot"),
     Field("view_drawn", "float", 4, 2, "patch: the view the last picture was made with"),
     Field("stylus", "float", 4, 2, "app: where the stylus is, in the touch screen's pixels, also past its edges, where the game's own is kept inside"),
+    Field("kept_file", "uint32_t", 4, 1, "patch: where the played file's bytes go through (kept_play.cpp): a Keep leaves them there, a Return takes them from there; 0 before any play update"),
+    Field("kept_size", "uint32_t", 4, 1, "patch: how many bytes a Keep left at kept_file; the app writes 0 before it asks, and 0 after says it could not be done yet"),
+    Field("kept_place", "uint32_t", 4, KEPT_WORDS, "patch: with kept_file, what of the play the file does not hold, for the patch alone: the app only carries it"),
 )
 # The fields of the picture's shape, and the games whose patch draws it: the app offers Picture shape for a manifest
 # that has them.
@@ -74,7 +79,7 @@ DEVICES = ("Pad", "Keyboard", "Touch")
 # DebugState and DebugAsk, in the app's order (app/src/debug_tools.hpp). NotInPlay is 0, what the
 # block holds before any play update.
 DEBUG_STATES = ("NotInPlay", "Ready", "Cutscene", "SceneChange", "Busy", "Down")
-DEBUG_ASKS = ("None", "Warp", "Refill", "Time", "File")
+DEBUG_ASKS = ("None", "Warp", "Refill", "Time", "File", "Keep", "Return")
 
 
 def _offsets() -> dict[str, int]:
@@ -113,4 +118,4 @@ def generate(out: Path) -> Path:
 
 def manifest(address: int) -> dict[str, int]:
     """Each field's guest address, and how many slots there are."""
-    return {name: address + offset for name, offset in _offsets().items()} | {"slots": SLOTS, "trail": TRAIL, "song_row": SONG_ROW}
+    return {name: address + offset for name, offset in _offsets().items()} | {"slots": SLOTS, "trail": TRAIL, "song_row": SONG_ROW, "kept_words": KEPT_WORDS}
