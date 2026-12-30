@@ -19,6 +19,8 @@ Ocarina's too, as it has none (it asks the console for one).
   every player gets the same; nothing of Ocarina's is shipped. They are checked side by side with Ocarina's own keyboard running.
 - Kept from the app's screen in both: typing on a real keyboard, the pad, mouse and touch, the offered Link, Lonk or Lunk (0144),
   the prompts of the device in use, any screen shape.
+- What is wrong with the app's screen is its look, a black screen that takes the player out of the game: the game's file select
+  stays in sight behind the keyboard in both games.
 - To be settled first by looking: whether Majora's is drawn by its patch or by the app over the held game.
 - The app's plain screen goes once both work, unless something else still asks through it.
 
