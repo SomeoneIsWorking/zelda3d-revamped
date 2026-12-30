@@ -12,8 +12,9 @@ namespace z3d::setup {
 
 struct MenuAtlas {
   Files images;
-  // The same for the pack's touch variant, whose pieces name no button.
+  // The same for the pack's touch variant, whose pieces name no button, and its PlayStation one.
   Files touch;
+  Files playStation;
 };
 
 // By its file name, as a pack with `newHash` names textures (formats/pica_texture.hpp). Nothing for

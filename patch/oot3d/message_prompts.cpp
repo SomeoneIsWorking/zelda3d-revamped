@@ -3,7 +3,7 @@
 // Sprite_SetQuad, from a cell of its parts sheet; overridden, a cell that is a prompt gets our
 // texture and our cell for the device in use. An element hands its sprite's mesh to its models each
 // frame it is drawn, in MessageElement_Update; overridden, the sprites are made anew first when the
-// device has changed.
+// device, or the kind of pad, has changed.
 #include "../common/guest.hpp"
 #include "prompts.hpp"
 #include "symbols.hpp"
@@ -39,7 +39,7 @@ public:
   void open(uintptr_t box) {
     parts_ = box + kMessageBoxParts;
     count_ = 0;
-    device_ = deviceInUse();
+    column_ = promptColumn();
     sheet_ = promptSheet();
   }
 
@@ -59,8 +59,8 @@ public:
   }
 
   void follow() {
-    if (const HostDevice device = deviceInUse(); device != device_) {
-      device_ = device;
+    if (const int32_t column = promptColumn(); column != column_) {
+      column_ = column;
       for (size_t i = 0; i < count_; ++i) {
         make(prompts_[i]);
       }
@@ -91,7 +91,7 @@ private:
   uintptr_t parts_ = 0;
   Prompt prompts_[kMost] = {};
   size_t count_ = 0;
-  HostDevice device_ = HostDevice::Pad;
+  int32_t column_ = 0;
   void *sheet_ = nullptr;
 };
 

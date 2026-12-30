@@ -38,6 +38,7 @@ FIELDS = (
     Field("draw_fraction", "float", 4, 1, "app: in an in-between's draw, how far it is from the newer tick's in ticks (t - 1); 0 in every real draw"),
     Field("options", "uint8_t", 1, 1, "patch: one more each time the game asks for the app's options in place of its own Options screen"),
     Field("device", "uint8_t", 1, 1, "app: the HostDevice the player last used, whose slots a screen that assigns them shows"),
+    Field("pad_art", "uint8_t", 1, 1, "app: the PadArt of a pad's prompts"),
     Field("lawn_scene", "uint16_t", 2, 1, "patch: the scene whose lawn the marker draws, plus one; 0 for none"),
     Field("lawn_marker", "uint32_t", 4, 1, "patch: the GPU address of the lawn marker's positions; 0 before it is made"),
     Field("lawn_ticks", "float", 4, 1, "patch: at the marker's draw, the ticks played plus draw_fraction"),
@@ -72,8 +73,9 @@ FIELDS = (
     Field("kept_place", "uint32_t", 4, KEPT_WORDS, "patch: with kept_file, what of the play the file does not hold, for the patch alone: the app only carries it"),
 )
 # Fields only OoT3D's patch uses, left out of the other manifests: the app offers Picture shape where it finds the shape's,
+# says whose buttons a pad has where the patch draws its prompts by it,
 # and asks for a new file's name through the link where it finds the name's (MM3D asks the console's keyboard).
-OOT3D_FIELDS = ("view", "view_safe", "view_drawn", "stylus", "name_screen", "name_asked", "name_answer", "name")
+OOT3D_FIELDS = ("pad_art", "view", "view_safe", "view_drawn", "stylus", "name_screen", "name_asked", "name_answer", "name")
 # A row of either game's song table (OCARINA_SONG_BUTTONS_SIZE).
 SONG_ROW = 9
 
@@ -81,6 +83,8 @@ SONG_ROW = 9
 MODES = ("ByName", "Play", "Assign", "Menu")
 # HostDevice, in the app's order (app/src/pad_input.hpp).
 DEVICES = ("Pad", "Keyboard", "Touch")
+# PadArt, in the app's order (app/src/button_icons.hpp).
+PAD_ARTS = ("Xbox", "PlayStation")
 # DebugState and DebugAsk, in the app's order (app/src/debug_tools.hpp). NotInPlay is 0, what the
 # block holds before any play update.
 DEBUG_STATES = ("NotInPlay", "Ready", "Cutscene", "SceneChange", "Busy", "Down")
@@ -107,6 +111,7 @@ def generate(out: Path) -> Path:
              "inline constexpr uint8_t kSlotCharged = 0xFF;", "",
              "enum class PadMode : uint8_t { " + ", ".join(MODES) + " };",
              "enum class HostDevice : uint8_t { " + ", ".join(DEVICES) + " };",
+             "enum class PadArt : uint8_t { " + ", ".join(PAD_ARTS) + " };",
              "enum class DebugState : uint8_t { " + ", ".join(DEBUG_STATES) + " };",
              "enum class NameAnswer : uint8_t { " + ", ".join(NAME_ANSWERS) + " };",
              "enum class DebugAsk : uint8_t { " + ", ".join(DEBUG_ASKS) + " };", "", "struct SlotLink {"]

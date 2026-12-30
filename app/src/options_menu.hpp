@@ -50,8 +50,8 @@ public:
     const AchievementBook::Game *achievements = nullptr;
   };
   // `options` is null for a game whose dump is not known: what is not a game's own is left.
-  OptionsMenu(const MenuCanvas &canvas, GameWindow &window, const PadInput &pad,
-              GameOptions *options, std::string title, std::string face, const Extra &extra);
+  OptionsMenu(const MenuCanvas &canvas, GameWindow &window, PadInput &pad, GameOptions *options,
+              std::string title, std::string face, const Extra &extra);
 
   enum class Left { Back, ForFolders, ForData, ForTitles, ForRestart };
   // Until the player goes back, asks for a folder or for the title picker, updates the app, or
@@ -66,6 +66,8 @@ private:
       Option,
       Fullscreen,
       Language,
+      // Whose buttons the prompts show (button_icons.hpp).
+      ButtonIcons,
       Folders,
       // Where the saves are kept.
       Data,
@@ -170,7 +172,7 @@ private:
   const MenuCanvas &canvas_;
   SDL_Renderer *renderer_;
   GameWindow &window_;
-  const PadInput &pad_;
+  PadInput &pad_;
   GameOptions *options_;
   std::string title_;
   // The font file the words are in (MenuCanvas::font).

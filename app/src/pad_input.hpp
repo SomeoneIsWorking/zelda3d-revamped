@@ -4,6 +4,7 @@
 // game's patch takes from the slot link (slot_link.hpp).
 #pragma once
 
+#include "button_icons.hpp"
 #include "gyro_aim.hpp"
 
 #include "common/settings.h"
@@ -15,6 +16,7 @@
 #include <array>
 #include <bitset>
 #include <cstdint>
+#include <filesystem>
 #include <iosfwd>
 #include <memory>
 #include <optional>
@@ -134,6 +136,12 @@ struct TouchHeld {
   std::array<float, 2> stick{};
 };
 
+// The device in use, and whose buttons a pad's prompts show.
+struct InUse {
+  HostDevice device = HostDevice::Pad;
+  PadArt art = PadArt::Xbox;
+};
+
 // The host inputs that press something, for whoever draws a prompt: a pad button (with the
 // chord held or not), and a key or a mouse button (SDL_BUTTON_*).
 struct Prompt {
@@ -151,7 +159,8 @@ public:
   // Registers the engine; the core's devices made from profile() read this pad until destruction.
   // With `testPads` it opens the input tests' own pads alone (test_pad.hpp), never one of the
   // system's.
-  explicit PadInput(bool testPads);
+  // `icons` is the file of the player's button icons (button_icons.hpp), or empty.
+  PadInput(bool testPads, std::filesystem::path icons);
   ~PadInput();
   PadInput(const PadInput &) = delete;
   PadInput &operator=(const PadInput &) = delete;
@@ -220,6 +229,13 @@ public:
   }
   [[nodiscard]] HostDevice lastDevice() const {
     return lastDevice_;
+  }
+  [[nodiscard]] InUse inUse() const {
+    return {lastDevice_, icons_.chosen().value_or(padArt_)};
+  }
+  // The player's choice of them.
+  [[nodiscard]] ButtonIcons &icons() {
+    return icons_;
   }
   // A finger or a click says it is the one in use; the tools, which their input stands for.
   void setDevice(HostDevice device) {
@@ -325,6 +341,9 @@ private:
   uint16_t slots_ = 0;
   bool chord_ = false;
   HostDevice lastDevice_ = HostDevice::Pad;
+  ButtonIcons icons_;
+  // The buttons of the pad last pressed.
+  PadArt padArt_ = PadArt::Xbox;
   TouchHeld touch_;
   bool gameHeld_ = false;
   double mouseScale_ = 1.0;

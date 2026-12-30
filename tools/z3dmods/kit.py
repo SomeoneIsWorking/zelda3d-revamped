@@ -29,8 +29,6 @@ from z3dmods.game_set import GameSet
 
 # The menus' drawn sheet at the pack's size, and the file name each kind of pack finds it by.
 MENU_ATLAS = "menu-atlas"
-# The same sheet as it is on touch, its pieces naming no button.
-TOUCH_SUFFIX = "-touch"
 # Where each debug place's scene is in the game's code (debug_places.checks).
 DEBUG_CHECKS = "debug-checks.json"
 # The decomp's names of a game's exact build.
@@ -67,7 +65,8 @@ def _menu_atlas(game: str, folder: Path) -> None:
     names = {}
     for kind, new_hash in (("decoded", False), ("bytes", True)):
         images = menu_atlas.pack_images(game, new_hash)
-        for suffix, made in (("", images.images), (TOUCH_SUFFIX, images.touch)):
+        # The same sheet as it is in a variant of the pack's: menu-atlas-<variant>.png.
+        for suffix, made in (("", images.images), *((f"-{name}", made) for name, made in images.variants.items())):
             for name, png in made.items():
                 names[kind] = name
                 (folder / f"{MENU_ATLAS}{suffix}.png").write_bytes(png)

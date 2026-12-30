@@ -110,6 +110,7 @@
   - `game_window`: the SDL3 window as the core's `EmuWindow`: native Vulkan surface, per-frame event pump, mouse touch, the menu request, fullscreen; the picker's pump.
   - `app_update`: the app's own newer versions (shared self-update): what the picker and the options say of one, and its install.
   - `stored_switch`: one on or off choice in a JSON file of its own.
+  - `button_icons`: whose buttons a pad's prompts show, the player's choice in `<user>/button_icons.json` or the pad's own.
   - `language`: the language both games run in, the player's choice in `<user>/language.json` or the computer's.
   - `window_mode`: the player's fullscreen choice, saved in `<user>/window.json`.
   - `pad_input`: the core's `z3d` input engine: the pad, keyboard and mouse tables (verbs and item slots in play, 3DS buttons by name elsewhere) and tool commands; the menus' pad (`MenuPad`), read by the host's button names.
@@ -119,7 +120,7 @@
   - `slot_link`: the item slots' block in the running game's patch: the held slots written in, the pad table the game wants and each slot's content read out.
   - `lawn_host`: the scene's lawn tufts and ivy from the install handed to the core's renderer (`video_core/lawn.h`), and each marker draw's camera, ticks and trail read from the link block.
   - `vine_host`: the climbing vines' choice from the link block's `vine_style`: the pack variant that hides the cards' painting under the ivy while it is chosen.
-  - `texture_variants`: the pack variants each owner picks (the HUD's keyboard icons, the vines' cleared card) joined for the core.
+  - `texture_variants`: the pack variants each owner picks (the HUD's keyboard, touch and PlayStation icons, the vines' cleared card) joined for the core.
   - `frame_interpolation`: the game's draw section hooked through the core's `SectionReplay` (`patch/<game>/interpolation.toml`): census, t = 1 probes and the in-betweens with the tracks the table names, run through the core's `GPU::RunDetached`.
   - `actor_track`: the actors' motion track for an in-between: each live actor's `world.pos`, `shape.rot` and `focus` blended, paired by address and id, and an 8-bit turn the draw of one actor id steps itself (OoT3D's damage flash).
   - `skeleton_track`: the skeletons' motion track: the joint tables of the skeletons the section drew (calls the core observed), blended joint by joint.

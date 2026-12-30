@@ -27,6 +27,13 @@ HostDevice deviceInUse() {
   return static_cast<HostDevice>(slotLink().device);
 }
 
+int32_t promptColumn() {
+  const HostDevice device = deviceInUse();
+  return device == HostDevice::Pad && static_cast<PadArt>(slotLink().pad_art) == PadArt::PlayStation
+             ? kPromptPlayStation
+             : static_cast<int32_t>(device);
+}
+
 bool hasPrompt(int32_t u, int32_t v) {
   return namedCell(u, v) != kPromptNone;
 }
@@ -34,7 +41,7 @@ bool hasPrompt(int32_t u, int32_t v) {
 PromptCorner promptCorner(int32_t u, int32_t v) {
   int32_t cell = namedCell(u, v);
   if (cell < kPromptShared) {
-    cell += static_cast<int32_t>(deviceInUse());
+    cell += promptColumn();
   }
   return {static_cast<float>(cell % kPromptSheetColumns * kPromptSheetCell),
           static_cast<float>(cell / kPromptSheetColumns * kPromptSheetCell)};

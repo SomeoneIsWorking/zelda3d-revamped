@@ -96,6 +96,8 @@ private:
     uint32_t screenUp = 0;
     uint32_t textUp = 0;
     uint32_t stylusUp = 0;
+    // Where the patch draws a pad's prompts by it; 0 where it does not.
+    uint32_t padArt = 0;
   };
 
   void update(const Layout &layout);

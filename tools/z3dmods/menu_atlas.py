@@ -109,6 +109,8 @@ class Piece:
     draw: Callable[[ImageDraw.ImageDraw, float], None]
     # What it is while the screen is played by touch, where that differs: no button's name.
     touch: Callable[[ImageDraw.ImageDraw, float], None] | None = None
+    # And with a PlayStation pad, where it names a button.
+    playstation: Callable[[ImageDraw.ImageDraw, float], None] | None = None
     # One colour the patch stretches: read this far inside its edges, or the clear texels beside it
     # show as a lighter band at the edges of what it fills.
     inset: int = 0
@@ -145,6 +147,16 @@ def _panel_slice(column: int, row: int) -> Piece:
     return Piece(f"panel_{names[row][column]}", width, height, draw)
 
 
+# A PlayStation pad's marks where an Xbox one has these letters, as lines on a button 72 wide (the circle is
+# drawn as one), and their colours.
+PLAYSTATION_MARKS = {
+    "A": ("#8DB4F2", (((22.5, 22.5), (49.5, 49.5)), ((49.5, 22.5), (22.5, 49.5)))),
+    "B": ("#FF6B6B", ()),
+    "X": ("#F29AC8", (((22, 22), (50, 22), (50, 50), (22, 50), (22, 22)),)),
+    "Y": ("#4FD6A8", (((36, 17.5), (53.5, 47.5), (18.5, 47.5), (36, 17.5)),)),
+}
+
+
 def _glyph_kind(button: str) -> str:
     return "square" if button in "^>v<" else "pill" if button == "RB" else "round"
 
@@ -158,6 +170,33 @@ def _glyph_shape(d: ImageDraw.ImageDraw, s: float, cx: float, cy: float, kind: s
         _box(d, s, (cx - h - 2, cy - h + 1, cx + h + 2, cy + h - 1), 4, fill)
     else:
         d.ellipse(((cx - h) * s, (cy - h) * s, (cx + h) * s, (cy + h) * s), fill=fill)
+
+
+def _playstation_mark(d: ImageDraw.ImageDraw, s: float, cx: float, cy: float, button: str) -> None:
+    """The mark of the button that sits where an Xbox pad has `button`, in port-assets' gamepad-playstation's shapes."""
+    colour, lines = PLAYSTATION_MARKS[button]
+    unit, width = 2 * GLYPH_HALF / 72, max(1, round(6.6 * 2 * GLYPH_HALF / 72 * s))
+    if button == "B":
+        r = 16 * unit * s + width / 2
+        d.ellipse((cx * s - r, cy * s - r, cx * s + r, cy * s + r), outline=colour, width=width)
+        return
+    for line in lines:
+        points = [((cx + (x - 36) * unit) * s, (cy + (y - 36) * unit) * s) for x, y in line]
+        d.line(points, fill=colour, width=width)
+        for x, y in points:
+            d.ellipse((x - width / 2, y - width / 2, x + width / 2, y + width / 2), fill=colour)
+
+
+def _playstation_glyph(d: ImageDraw.ImageDraw, s: float, cx: float, cy: float, button: str) -> None:
+    kind = _glyph_kind(button)
+    if kind == "square":
+        _glyph(d, s, cx, cy, button)
+        return
+    _glyph_shape(d, s, cx, cy, kind, INK)
+    if kind == "pill":
+        d.text((cx * s, cy * s), "R1", font=_font(7, 700, s), fill=PAPER, anchor="mm")
+        return
+    _playstation_mark(d, s, cx, cy, button)
 
 
 def _glyph(d: ImageDraw.ImageDraw, s: float, cx: float, cy: float, button: str) -> None:
@@ -180,14 +219,14 @@ def slot_place(row: int, column: int) -> tuple[int, int]:
     return (SLOT_BADGE if row else 0) + column * SLOT_PITCH, row * SLOT_ROW_PITCH
 
 
-# The chord's badge left of the second row, "LB+": its box in the slot bar.
+# The chord's badge left of the second row, "LB+" or "L1+": its box in the slot bar.
 CHORD_BADGE = (0, SLOT_ROW_PITCH + 4, 20, SLOT_ROW_PITCH + 14)
 
 
-def _chord_badge(d: ImageDraw.ImageDraw, s: float, top: float) -> None:
+def _chord_badge(d: ImageDraw.ImageDraw, s: float, top: float, words: str = "LB+") -> None:
     x0, y0, x1, y1 = CHORD_BADGE
     _box(d, s, (x0, top, x1, top + y1 - y0), 4, DIM)
-    d.text(((x0 + x1) / 2 * s, (top + (y1 - y0) / 2) * s), "LB+", font=_font(7, 700, s), fill=PAPER,
+    d.text(((x0 + x1) / 2 * s, (top + (y1 - y0) / 2) * s), words, font=_font(7, 700, s), fill=PAPER,
            anchor="mm")
 
 
@@ -197,16 +236,16 @@ def _slot_cell(d: ImageDraw.ImageDraw, s: float, x: float = 0, y: float = 0) -> 
     d.ellipse(((x + 4) * s, (y + 2) * s, (x + 16) * s, (y + 14) * s), outline=EMPTY_EDGE, width=max(1, round(s)))
 
 
-def _slot_bar(d: ImageDraw.ImageDraw, s: float) -> None:
+def _slot_bar(d: ImageDraw.ImageDraw, s: float, words: str = "LB+", glyph=_glyph) -> None:
     """The slots' cells and the chord's badge, each its pad button drawn under it (MM3D). OoT3D
     draws its cells one by one (slot_cell, slot_chord): the keyboard shows only its eight, and the
     patch labels each from the prompt sheet."""
-    _chord_badge(d, s, CHORD_BADGE[1])
+    _chord_badge(d, s, CHORD_BADGE[1], words)
     for row, buttons in enumerate(SLOT_ROWS):
         for column, button in enumerate(buttons):
             x, y = slot_place(row, column)
             _slot_cell(d, s, x, y)
-            _glyph(d, s, x + SLOT_WIDTH / 2, y + GLYPH_Y, button)
+            glyph(d, s, x + SLOT_WIDTH / 2, y + GLYPH_Y, button)
 
 
 # The keyboard's slots, on its keys 1 to 8.
@@ -323,7 +362,8 @@ MM3D = (
     # The pieces of heart: the heart empty, and full to be cut in quarters.
     Piece("heart_empty", HEART, HEART, lambda d, s: _heart(d, s, EMPTY_EDGE, CELL_FILL)),
     Piece("heart_full", HEART, HEART, lambda d, s: _heart(d, s, INK, STAMP)),
-    Piece("slot_bar", 6 * SLOT_PITCH + SLOT_WIDTH, SLOT_ROW_PITCH + GLYPH_FOOT, _slot_bar, _slot_bar_touch),
+    Piece("slot_bar", 6 * SLOT_PITCH + SLOT_WIDTH, SLOT_ROW_PITCH + GLYPH_FOOT, _slot_bar, _slot_bar_touch,
+          lambda d, s: _slot_bar(d, s, "L1+", _playstation_glyph)),
     *(_slot_key(number) for number in range(1, KEYBOARD_SLOTS + 1)),
     *(_slot_ring(kind) for kind in ("round", "pill", "square")),
     Piece("dot_stamp", DOT, DOT, lambda d, s: d.ellipse((0, 0, DOT * s, DOT * s), fill=STAMP)),
@@ -346,7 +386,7 @@ OOT3D = (
     *_tabs(52),
     Piece("slot_cell", SLOT_WIDTH, SLOT_HEIGHT, _slot_cell),
     Piece("slot_chord", CHORD_BADGE[2] - CHORD_BADGE[0], CHORD_BADGE[3] - CHORD_BADGE[1],
-          lambda d, s: _chord_badge(d, s, 0)),
+          lambda d, s: _chord_badge(d, s, 0), playstation=lambda d, s: _chord_badge(d, s, 0, "L1+")),
     Piece("slot_ring", SLOT_WIDTH + 2 * RING, GLYPH_FOOT + 2 * RING, _slot_ring_box),
     # The ground of a count on a cell's corner, for one digit and for two.
     *(Piece(f"count{digits}", width, 10,
@@ -396,14 +436,14 @@ def _layout(atlas: Atlas) -> list[Placed]:
     return placed
 
 
-def _drawn(piece: Piece, scale: float, supersample: int, touch: bool) -> Image.Image:
-    """The piece, as it is on touch or not, at `scale` pixels a point, drawn larger and reduced for smooth edges."""
+def _drawn(piece: Piece, scale: float, supersample: int, look: str) -> Image.Image:
+    """The piece, as `look` (a Piece field) has it, or as it is where it has none, at `scale` pixels a point, drawn larger and reduced for smooth edges."""
     size = (round(piece.width * scale), round(piece.height * scale))
     times = supersample
     while times > 1 and size[0] * size[1] * times * times > SUPERSAMPLE_PIXELS:
         times -= 1
     large = Image.new("RGBA", (size[0] * times, size[1] * times), (0, 0, 0, 0))
-    (piece.touch if touch and piece.touch else piece.draw)(ImageDraw.Draw(large), scale * times)
+    (getattr(piece, look) or piece.draw)(ImageDraw.Draw(large), scale * times)
     if times == 1:
         return large
     # Reduced with premultiplied colour, so the transparent edge's black does not darken it.
@@ -411,10 +451,10 @@ def _drawn(piece: Piece, scale: float, supersample: int, touch: bool) -> Image.I
     return premultiplied.convert("RGBA")
 
 
-def image(atlas: Atlas, scale: float, touch: bool = False) -> Image.Image:
+def image(atlas: Atlas, scale: float, look: str = "draw") -> Image.Image:
     out = Image.new("RGBA", (round(atlas.side * scale),) * 2, (0, 0, 0, 0))
     for at in _layout(atlas):
-        piece = _drawn(at.piece, scale, atlas.supersample, touch)
+        piece = _drawn(at.piece, scale, atlas.supersample, look)
         edge = round(PAD / 2 * scale)
         left, top = round(at.x * scale) - edge, round(at.y * scale) - edge
         out.alpha_composite(_bled(piece, edge), (max(left, 0), max(top, 0)), (max(-left, 0), max(-top, 0)))
@@ -441,13 +481,17 @@ def _guest(atlas: Atlas, large: Image.Image) -> tuple[Image.Image, bytes]:
     return small, ctxb.single(pica_texture.encode_rgba4(small), small.width, small.height, pica_texture.RGBA4)
 
 
+# The pack's variants (app/src/prompt_art.hpp) an atlas can look different in, each a field of Piece.
+VARIANTS = ("touch", "playstation")
+
+
 @dataclass(frozen=True)
 class PackImages:
-    """The pack's replacement of the guest's copy by its file name, and the same for the pack's touch
-    variant where the atlas names buttons."""
+    """The pack's replacement of the guest's copy by its file name, and the same for each of the pack's
+    variants the atlas looks different in."""
 
     images: dict[str, bytes]
-    touch: dict[str, bytes]
+    variants: dict[str, dict[str, bytes]]
 
 
 def _png(image: Image.Image) -> bytes:
@@ -466,9 +510,8 @@ def pack_images(game: str, new_hash: bool) -> PackImages:
     pixels = data[0x48:]
     name = pica_texture.pack_name(pica_texture.decode(pixels, small.width, small.height, pica_texture.RGBA4),
                                   pixels, pica_texture.RGBA4, new_hash)
-    touch = any(piece.touch for piece in atlas.pieces)
-    return PackImages({name: _png(large)},
-                      {name: _png(image(atlas, atlas.pack_scale, touch=True))} if touch else {})
+    looks = [look for look in VARIANTS if any(getattr(piece, look) for piece in atlas.pieces)]
+    return PackImages({name: _png(large)}, {look: {name: _png(image(atlas, atlas.pack_scale, look))} for look in looks})
 
 
 def generate(game: str, out: Path) -> Path | None:

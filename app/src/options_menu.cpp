@@ -62,6 +62,9 @@ constexpr const char *kFullscreen = "Fullscreen";
 constexpr const char *kFullscreenRow = "fullscreen";
 constexpr const char *kLanguage = "Language";
 constexpr const char *kLanguageRow = "language";
+constexpr const char *kButtonIcons = "Button icons";
+constexpr const char *kButtonIconsRow = "button_icons";
+constexpr const char *kControls = "Controls";
 constexpr const char *kDisplay = "Display";
 constexpr const char *kSystem = "System";
 constexpr const char *kDebug = "Debug";
@@ -72,7 +75,7 @@ constexpr std::array<std::string_view, 2> kGroupOrder{kPicture, "HUD and menus"}
 constexpr const char *kDebugDo = "Go";
 constexpr const char *kDebugSet = "Set";
 // The categories in the order they are listed; one not named here comes after them.
-constexpr std::array<std::string_view, 5> kCategoryOrder{"Gameplay", "Controls", kDisplay, "Sound",
+constexpr std::array<std::string_view, 5> kCategoryOrder{"Gameplay", kControls, kDisplay, "Sound",
                                                          kSystem};
 // The single-screen pause menus' colours and places, in points (tools/z3dmods/menu_atlas.py).
 constexpr Rgb kInk{58, 40, 28};
@@ -143,7 +146,7 @@ struct Held {
 
 } // namespace
 
-OptionsMenu::OptionsMenu(const MenuCanvas &canvas, GameWindow &window, const PadInput &pad,
+OptionsMenu::OptionsMenu(const MenuCanvas &canvas, GameWindow &window, PadInput &pad,
                          GameOptions *options, std::string title, std::string face,
                          const Extra &extra)
     : canvas_(canvas), renderer_(canvas.renderer()), window_(window), pad_(pad), options_(options),
@@ -180,6 +183,7 @@ OptionsMenu::OptionsMenu(const MenuCanvas &canvas, GameWindow &window, const Pad
   if (folders_ != nullptr && extra.plain) {
     add(kDisplay, {Row::Kind::Folders, kForTextures}, kPicture);
   }
+  add(kControls, {Row::Kind::ButtonIcons});
   if (language_ != nullptr) {
     add(kSystem, {Row::Kind::Language});
   }
@@ -242,6 +246,8 @@ std::string OptionsMenu::rowId(const Row &row) const {
     return kFullscreenRow;
   case Row::Kind::Language:
     return kLanguageRow;
+  case Row::Kind::ButtonIcons:
+    return kButtonIconsRow;
   case Row::Kind::Folders:
     return row.option == kForTextures ? kTexturesRow : kFoldersRow;
   case Row::Kind::Data:
@@ -294,6 +300,8 @@ std::pair<std::string, std::string> OptionsMenu::rowText(const Row &row) const {
     return {kFullscreen, window_.fullscreen() ? "On" : "Off"};
   case Row::Kind::Language:
     return {kLanguage, std::string(language_->name())};
+  case Row::Kind::ButtonIcons:
+    return {kButtonIcons, std::string(pad_.icons().name())};
   case Row::Kind::Folders:
     if (row.option == kForTextures) {
       return {kTextures, kTexturesNone};
@@ -380,6 +388,7 @@ std::string OptionsMenu::changeWord() const {
   case Row::Kind::Option:
   case Row::Kind::Fullscreen:
   case Row::Kind::Language:
+  case Row::Kind::ButtonIcons:
   case Row::Kind::Folders:
   case Row::Kind::Data:
   case Row::Kind::UpdateCheck:
@@ -478,6 +487,7 @@ bool OptionsMenu::act() {
   case Row::Kind::Option:
   case Row::Kind::Fullscreen:
   case Row::Kind::Language:
+  case Row::Kind::ButtonIcons:
   case Row::Kind::Folders:
   case Row::Kind::Data:
   case Row::Kind::Dump:
@@ -512,8 +522,8 @@ void OptionsMenu::pickCategory(size_t index) {
 
 bool OptionsMenu::steps(const Row &row) const {
   return row.kind == Row::Kind::Option || row.kind == Row::Kind::Fullscreen ||
-         row.kind == Row::Kind::Language || row.kind == Row::Kind::Time ||
-         row.kind == Row::Kind::UpdateCheck;
+         row.kind == Row::Kind::Language || row.kind == Row::Kind::ButtonIcons ||
+         row.kind == Row::Kind::Time || row.kind == Row::Kind::UpdateCheck;
 }
 
 bool OptionsMenu::opens(const Row &row) {
@@ -613,6 +623,10 @@ void OptionsMenu::step(int direction) {
   case Row::Kind::Language:
     language_->step(direction);
     lucent::info("menu", "options: {} = {}", kLanguageRow, language_->name());
+    return;
+  case Row::Kind::ButtonIcons:
+    pad_.icons().step(direction);
+    lucent::info("menu", "options: {} = {}", kButtonIconsRow, pad_.icons().name());
     return;
   case Row::Kind::Achievement:
     select(direction < 0 ? selected_ - std::min(selected_, kAchievementStride)
@@ -755,14 +769,13 @@ float OptionsMenu::text(const Screen &screen, const std::string &line, float siz
 void OptionsMenu::drawTabs(const Screen &screen) {
   const float s = screen.scale;
   const float middle = kTabTop + kTabHeight / 2.0F;
-  const HostDevice device = pad_.lastDevice();
+  const InUse use = pad_.inUse();
   const auto prompt = [&](bool MenuPad::*held, float x) {
     const Prompt by = PadInput::menuPrompt(held);
     const float tall = std::round(kTabPrompt * s);
-    const float wide = canvas_.prompt(by, device, {}, tall, false);
-    canvas_.prompt(by, device,
-                   {std::round(x * s - wide / 2.0F), std::round(middle * s - tall / 2.0F)}, tall,
-                   true);
+    const float wide = canvas_.prompt(by, use, {}, tall, false);
+    canvas_.prompt(by, use, {std::round(x * s - wide / 2.0F), std::round(middle * s - tall / 2.0F)},
+                   tall, true);
   };
   // Each tab as wide as its name asks; all of them narrower when the row is too long.
   std::vector<float> widths;
@@ -966,7 +979,7 @@ void OptionsMenu::drawFooter(const Screen &screen) {
   hints.push_back({{back}, pages_.empty() ? kClose : kBack});
   const float size = std::round(kFooterText * screen.scale);
   const float tall = std::round(size * MenuCanvas::kHintArtShare);
-  canvas_.hintsFromRight(hints, pad_.lastDevice(),
+  canvas_.hintsFromRight(hints, pad_.inUse(),
                          {(screen.size.x - kRuleInset - kPanelInset) * screen.scale,
                           std::round((screen.size.y - kFooterMiddle) * screen.scale - tall / 2.0F)},
                          size, kInk, face_);

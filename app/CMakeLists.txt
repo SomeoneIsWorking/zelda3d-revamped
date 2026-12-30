@@ -72,6 +72,7 @@ target_sources(z3d PRIVATE
   src/app_update.cpp
   src/stored_switch.cpp
   src/language.cpp
+  src/button_icons.cpp
   src/core_settings.cpp
   src/core_log.cpp
   src/run_mark.cpp

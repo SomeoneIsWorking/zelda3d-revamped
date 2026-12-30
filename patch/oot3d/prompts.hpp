@@ -19,6 +19,8 @@ struct PromptCorner {
 };
 
 HostDevice deviceInUse();
+// The cell of a prompt's that shows what is in use, from its first: whose pictures are drawn now.
+int32_t promptColumn();
 // Our prompt for the one that the message text's sheet (message/parts.ctxb) has at (u, v), whose
 // places are the prompts' names, for the device in use; a cell of nothing where ours has none.
 PromptCorner promptCorner(int32_t u, int32_t v);

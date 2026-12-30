@@ -17,6 +17,7 @@ namespace {
 
 constexpr std::string_view kKeyFont = "assets/fonts/NotoSans-Bold-keys.ttf";
 constexpr std::string_view kPadSet = "gamepad-xbox360";
+constexpr std::string_view kPlayStationSet = "gamepad-playstation";
 constexpr std::string_view kKeySet = "keyboard";
 constexpr std::string_view kHudSet = "hud";
 constexpr std::string_view kTouchSet = "touch-controls";
@@ -126,7 +127,10 @@ Image Prompts::shown(PromptDevice device, Size size, const json::Value &cell,
   if (device == PromptDevice::Touch && !(keyed && firstKey(cell).starts_with(kNoteTable))) {
     return touch(size, cell);
   }
-  return device == PromptDevice::Pad || !keyed ? pad(size, cell) : key(size, cell, keys);
+  if (keyed && device == PromptDevice::Keyboard) {
+    return key(size, cell, keys);
+  }
+  return pad(size, cell, device == PromptDevice::PlayStation ? kPlayStationSet : kPadSet);
 }
 
 const Image &Prompts::drawing(std::string_view set, std::string_view name) const {
@@ -200,7 +204,7 @@ Image Prompts::glyph(Size size, std::string_view set, std::string_view name, boo
   return layer;
 }
 
-Image Prompts::pad(Size size, const json::Value &cell) const {
+Image Prompts::pad(Size size, const json::Value &cell, std::string_view set) const {
   Image layer(size, 4);
   // One of the touch controls alone.
   if (cell.find("glyph") == nullptr && cell.find("chord") == nullptr) {
@@ -210,16 +214,17 @@ Image Prompts::pad(Size size, const json::Value &cell) const {
     const json::Array &names = json::array(*chord);
     const int top = whole(size.height * kHeld);
     // A bumper's pill is half as tall as its cell, so the full-width glyph is cut to its middle.
-    const Image held = glyph({size.width, size.width}, kPadSet, json::string(names.at(0)));
+    const Image held = glyph({size.width, size.width}, set, json::string(names.at(0)));
     const int start = (size.width - top) / 2;
     lay(layer, crop(held, {0, start, size.width, start + top}));
-    lay(layer, glyph({size.width, size.height - top}, kPadSet, json::string(names.at(1))),
-        {0, top});
+    lay(layer, glyph({size.width, size.height - top}, set, json::string(names.at(1))), {0, top});
     return layer;
   }
-  const json::Value &named = json::at(cell, "glyph");
+  // What the pads name apart: a stick is LS on one, pushed or clicked, and L3 on the other clicked.
+  const json::Value *own = set == kPlayStationSet ? cell.find("playstation") : nullptr;
+  const json::Value &named = own != nullptr ? *own : json::at(cell, "glyph");
   if (named.array() == nullptr) {
-    return glyph(size, kPadSet, json::string(named), json::boolean(cell, "dimmed", false));
+    return glyph(size, set, json::string(named), json::boolean(cell, "dimmed", false));
   }
   const Size half{size.width / 2, size.height / 2};
   const std::array<Place, 4> places{{{size.width / 4, 0},
@@ -231,7 +236,7 @@ Image Prompts::pad(Size size, const json::Value &cell) const {
     throw std::runtime_error("a cell of face buttons wants four glyphs");
   }
   for (size_t index = 0; index < places.size(); ++index) {
-    lay(layer, glyph(half, kPadSet, json::string(names[index])), places[index]);
+    lay(layer, glyph(half, set, json::string(names[index])), places[index]);
   }
   return layer;
 }

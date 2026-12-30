@@ -53,6 +53,7 @@ constexpr const char *kFixedImages = "z3dmods-pack-fixes";
 constexpr const char *kVariants = "variants";
 constexpr const char *kKeyboard = "keyboard";
 constexpr const char *kTouch = "touch";
+constexpr const char *kPlayStation = "playstation";
 
 Dump dumpOf(const GameSet &set, const PlayerFiles &player) {
   const auto found = player.dumps().find(set.titleId);
@@ -218,14 +219,19 @@ void setUp(const Kit &kit, const GameName &game, const PlayerFiles &player, cons
     };
   };
   const PutImage touch = variant(kTouch);
+  const PutImage playStation = variant(kPlayStation);
   const PutImage icon = [&](const std::string &name, const Bytes &png) {
     mods.write(fs::path(kHudIcons) / (name + ".png"), png);
   };
-  menuImages(kit, set.hud, read, pack, keys,
-             {.pad = menu, .keyboard = variant(kKeyboard), .touch = touch});
+  menuImages(
+      kit, set.hud, read, pack, keys,
+      {.pad = menu, .keyboard = variant(kKeyboard), .touch = touch, .playStation = playStation});
   MenuAtlas atlas = menuAtlas(kit, game.name, newHash);
   for (const auto &[name, png] : atlas.touch) {
     touch(name, png);
+  }
+  for (const auto &[name, png] : atlas.playStation) {
+    playStation(name, png);
   }
   Files drawn = std::move(atlas.images);
   PromptSheet prompts = promptSheet(kit, game.name, keys, newHash);

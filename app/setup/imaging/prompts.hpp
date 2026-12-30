@@ -15,8 +15,9 @@
 
 namespace z3d::setup {
 
-// What the player holds, as a prompt shows it.
-enum class PromptDevice : uint8_t { Pad, Keyboard, Touch };
+// What the player holds, as a prompt shows it: an Xbox pad or a PlayStation one, the keyboard, or
+// the screen.
+enum class PromptDevice : uint8_t { Pad, Keyboard, Touch, PlayStation };
 
 // The first key a prompt cell names.
 [[nodiscard]] const std::string &firstKey(const json::Value &cell);
@@ -40,10 +41,10 @@ public:
   // digits on touch, where they are told apart by them.
   [[nodiscard]] Image shown(PromptDevice device, Size size, const json::Value &cell,
                             const AppKeys &keys) const;
-  // What it shows on the pad: its `glyph`, four of them as
+  // What it shows on a pad whose glyphs are `set`: its `glyph`, four of them as
   // the face buttons sit (top, left, right, bottom), or its `chord`, the held button over the
   // pressed one. Nothing for a cell of touch's alone.
-  [[nodiscard]] Image pad(Size size, const json::Value &cell) const;
+  [[nodiscard]] Image pad(Size size, const json::Value &cell, std::string_view set) const;
   // The cap of the keys the cell's `key` names, or the mouse button's.
   [[nodiscard]] Image key(Size size, const json::Value &cell, const AppKeys &keys) const;
   // The silhouette of what a finger presses for it, by the first key the cell names: a slot's ring,

@@ -42,7 +42,7 @@ Built (2026-12-22); how it works is in [app.md](../app.md), "Started by a launch
 Not as the guide or this plan has it:
 - The guide says not to copy old files at the first start; this plan asks for the saves, so they are copied. The
   launcher's own cloud restore may then find the folder not empty.
-- `RECOMPLAUNCHER_PAD` is not read: the kit has no PlayStation pictures of buttons to choose.
+- `RECOMPLAUNCHER_PAD` is not read: the pad itself says whose pictures to show (plan 0137).
 - A pack in an archive in the player's own packs folder is unpacked beside itself, outside the data folder.
 - OoT3D prepared before MM3D's dump is known lacks what is made from MM3D until its set is made again.
 

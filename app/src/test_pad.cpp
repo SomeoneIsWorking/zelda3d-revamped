@@ -30,9 +30,13 @@
 namespace z3d::app {
 namespace {
 
-// An Xbox 360 pad's IDs, so the pad reads as the common one it stands for.
-constexpr uint16_t kVendor = 0x045E;
-constexpr uint16_t kProduct = 0x028E;
+// An Xbox 360 pad's IDs, so the pad reads as the common one it stands for, and a DualSense's.
+struct PadId {
+  uint16_t vendor;
+  uint16_t product;
+};
+constexpr PadId kXbox{0x045E, 0x028E};
+constexpr PadId kPlayStation{0x054C, 0x0CE6};
 // SDL's gamepad buttons up to the D-pad: the virtual pad's mapping numbers its buttons in this
 // order, so a button's index is its SDL_GamepadButton.
 constexpr int kButtons = SDL_GAMEPAD_BUTTON_DPAD_RIGHT + 1;
@@ -101,7 +105,7 @@ TestPad::~TestPad() {
   }
 }
 
-Response TestPad::attach(const std::string &held, bool gyro) {
+Response TestPad::attach(const std::string &held, bool gyro, bool playStation) {
   if (joystick_ != nullptr) {
     return Response::text(409, "Conflict", "attached already\n");
   }
@@ -112,8 +116,9 @@ Response TestPad::attach(const std::string &held, bool gyro) {
   SDL_VirtualJoystickDesc desc;
   SDL_INIT_INTERFACE(&desc);
   desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
-  desc.vendor_id = kVendor;
-  desc.product_id = kProduct;
+  const PadId &ids = playStation ? kPlayStation : kXbox;
+  desc.vendor_id = ids.vendor;
+  desc.product_id = ids.product;
   desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
   desc.nbuttons = kButtons;
   desc.name = "z3d input test pad";
@@ -219,7 +224,8 @@ Response TestPad::serve(const lucent::http::Request &request) {
   const std::lock_guard lock(mutex_);
   const std::string_view path = request.path();
   if (path == "/attach") {
-    return attach(field(fields, "held").value_or(""), field(fields, "gyro") == "1");
+    return attach(field(fields, "held").value_or(""), field(fields, "gyro") == "1",
+                  field(fields, "playstation") == "1");
   }
   if (path == "/finger") {
     return finger(fields);

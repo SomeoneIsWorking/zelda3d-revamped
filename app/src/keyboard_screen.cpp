@@ -316,7 +316,7 @@ void KeyboardScreen::draw() {
       hints.push_back({{key(kSettingsKey)}, "Cancel"});
     }
   }
-  canvas_.hints(hints, pad_.lastDevice(), {size.x / 2.0F, size.y * kHintsTop}, wordSize,
+  canvas_.hints(hints, pad_.inUse(), {size.x / 2.0F, size.y * kHintsTop}, wordSize,
                 size.x * kGridWidthShare, true);
   canvas_.present();
 }

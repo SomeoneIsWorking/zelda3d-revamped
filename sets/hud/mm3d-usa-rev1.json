@@ -19,7 +19,7 @@
     {"chord": ["lb", "start"], "box": [160, 16, 176, 32], "key": ["play pause"]},
     {"glyph": "lt", "box": [176, 16, 192, 32], "key": ["pause l"]},
     {"glyph": "rt", "box": [192, 16, 208, 32], "key": ["pause r"]},
-    {"glyph": "ls", "box": [208, 16, 224, 32], "key": ["stick up", "stick left", "stick down", "stick right"]},
+    {"glyph": "ls", "playstation": "stick_l", "box": [208, 16, 224, 32], "key": ["stick up", "stick left", "stick down", "stick right"]},
     {"glyph": "ls_up", "box": [224, 16, 240, 32], "key": ["stick up"]},
     {"glyph": "ls_right", "box": [240, 16, 256, 32], "key": ["stick right"]},
     {"glyph": "ls_down", "box": [96, 32, 112, 48], "key": ["stick down"]},

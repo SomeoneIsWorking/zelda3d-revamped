@@ -151,6 +151,19 @@ ViewRect aboutCorner(const ViewRect &rect, float size) {
   return {x + (rect.x - x) * size, y + (rect.y - y) * size, rect.w * size, rect.h * size};
 }
 
+// The texture pack's variant whose prompts show what is in use; the pack's own are an Xbox pad's.
+const char *variantFor(const InUse &use) {
+  switch (use.device) {
+  case HostDevice::Keyboard:
+    return kKeyTextureVariant;
+  case HostDevice::Touch:
+    return kTouchTextureVariant;
+  case HostDevice::Pad:
+    break;
+  }
+  return use.art == PadArt::PlayStation ? kPlayStationTextureVariant : "";
+}
+
 } // namespace
 
 Hud::Hud(GameWindow &window, Emulator &emulator, const PadInput &pad, const Shown &shown,
@@ -419,7 +432,9 @@ void Hud::requireArt() {
     case Kind::Prompt:
       buttons = true;
       if (!element.glyph.empty()) {
-        atlas().requireSvg(kPadSet, element.glyph);
+        for (const char *set : kPadSets) {
+          atlas().requireSvg(set, element.glyph);
+        }
       }
       break;
     }
@@ -427,8 +442,10 @@ void Hud::requireArt() {
   if (buttons) {
     atlas().requireSvg(kHudSet, kNote);
     atlas().requireSvg(kKeySet, kKeyCap);
-    for (const auto &[pad, glyph] : kPadGlyphs) {
-      atlas().requireSvg(kPadSet, std::string(glyph));
+    for (const char *set : kPadSets) {
+      for (const auto &[pad, glyph] : kPadGlyphs) {
+        atlas().requireSvg(set, std::string(glyph));
+      }
     }
     for (const auto &[mouse, cap] : kMouseCaps) {
       atlas().requireSvg(kKeySet, std::string(cap));
@@ -531,9 +548,7 @@ void Hud::update() {
   notice();
   Settings::values.overlay_image = atlas().image();
   Settings::values.overlay_quads = quads_;
-  constexpr std::array kVariants{"", kKeyTextureVariant, kTouchTextureVariant};
-  selectTextureVariant(TextureVariantOwner::Hud,
-                       kVariants.at(static_cast<size_t>(pad_.lastDevice())));
+  selectTextureVariant(TextureVariantOwner::Hud, variantFor(pad_.inUse()));
 }
 
 // A screen that assigns slots shows the slots; play shows the rest.
@@ -854,7 +869,7 @@ void Hud::draw(const Element &element) {
     return;
   case Kind::Prompt: {
     if (!element.glyph.empty()) {
-      quad(sized(kPadSet, element.glyph, box.w, box.h), box);
+      quad(sized(padSet(pad_.inUse().art), element.glyph, box.w, box.h), box);
       return;
     }
     Prompt by = element.verb ? PadInput::verbPrompt(*element.verb) : Prompt{};
@@ -1009,7 +1024,7 @@ void Hud::prompt(const Prompt &by, float x, float y, float size) {
   };
   if (pad_.lastDevice() != HostDevice::Keyboard) {
     if (by.pad && !glyphOf(*by.pad).empty()) {
-      quad(sized(kPadSet, glyphOf(*by.pad)), at);
+      quad(sized(padSet(pad_.inUse().art), glyphOf(*by.pad)), at);
     }
     return;
   }

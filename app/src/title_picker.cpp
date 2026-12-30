@@ -176,7 +176,7 @@ std::vector<Hint> TitlePicker::hints() const {
 
 void TitlePicker::hintLine(SDL_FPoint window, std::span<const Hint> line) const {
   const float size = textUnit(window) * kTitleShare;
-  canvas_.hints(line, pad_.lastDevice(),
+  canvas_.hints(line, pad_.inUse(),
                 {window.x / 2.0F, window.y * kHintsFoot - size * MenuCanvas::kHintArtShare}, size,
                 window.x * kTextWidth, true);
 }

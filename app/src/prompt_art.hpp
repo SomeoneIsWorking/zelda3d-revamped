@@ -2,6 +2,8 @@
 // (hud.hpp) and the menus' hints (menu_canvas.hpp).
 #pragma once
 
+#include "button_icons.hpp"
+
 #include <SDL3/SDL_gamepad.h>
 #include <SDL3/SDL_mouse.h>
 
@@ -29,8 +31,12 @@ namespace z3d::app {
 // A picture file (an item's icon) at a size; `width` 0 keeps its shape. Null as above.
 [[nodiscard]] SDL_Surface *loadPicture(const std::filesystem::path &file, int width, int height);
 
-// The sets (sets/<set>/<name>.svg): an Xbox pad's glyphs, and the key caps and mouse buttons.
-inline constexpr const char *kPadSet = "gamepad-xbox360";
+// The sets (sets/<set>/<name>.svg): each kind of pad's glyphs, by PadArt and under the same names,
+// and the key caps and mouse buttons.
+inline constexpr std::array kPadSets{"gamepad-xbox360", "gamepad-playstation"};
+[[nodiscard]] constexpr const char *padSet(PadArt art) {
+  return kPadSets.at(static_cast<size_t>(art));
+}
 inline constexpr const char *kKeySet = "keyboard";
 // What a finger presses: silhouettes for the touch controls' buttons.
 inline constexpr const char *kTouchSet = "touch-controls";
@@ -40,6 +46,8 @@ inline constexpr const char *kWideCap = "cap_wide";
 inline constexpr float kWideCapAspect = 1.5F;
 // The texture pack's variant with key caps for the game's prompts (app/setup/install/setup.hpp).
 inline constexpr const char *kKeyTextureVariant = "keyboard";
+// The one with a PlayStation pad's buttons.
+inline constexpr const char *kPlayStationTextureVariant = "playstation";
 // And the one that names no button or key, for the touch controls.
 inline constexpr const char *kTouchTextureVariant = "touch";
 

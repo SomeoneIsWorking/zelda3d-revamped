@@ -28,7 +28,9 @@ constexpr int clearAt(int scale) {
   return std::max(1, scale / 4);
 }
 constexpr Colour kWhite{255, 255, 255, 255};
-constexpr std::array kDevices{PromptDevice::Pad, PromptDevice::Keyboard, PromptDevice::Touch};
+// A prompt's cells from left to right (tools/z3dmods/prompt_sheet.py, COLUMNS).
+constexpr std::array kDevices{PromptDevice::Pad, PromptDevice::Keyboard, PromptDevice::Touch,
+                              PromptDevice::PlayStation};
 
 Size scaled(const json::Value &list, int scale) {
   const std::vector<double> sides = numbers(list);

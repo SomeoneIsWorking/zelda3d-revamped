@@ -10,9 +10,15 @@ created: 2026-12-29
 Asked for by two players (GitHub issue 6; RecompLauncher report 242801): with a PlayStation pad the prompts show an Xbox pad's buttons. The controls
 themselves are right, for SDL names the buttons by where they sit. To be built (2026-12-29).
 
+Built 2026-12-30, both games: the app's prompts, OoT3D's sheet with a fourth cell a prompt, and a fourth texture
+variant for MM3D's (`playstation`, about 50 MB with the 4K pack; it goes when plan 0132 gives MM3D a sheet).
+"Button icons" under Controls is Automatic, Xbox or PlayStation (docs/app.md). The link says whose pictures in a field of its own,
+`pad_art`, so what asks "is it a pad" stays as it is. Input tests `button-icons` and `button-icons-mm3d`.
+Left: seen with a real PlayStation pad.
+
 The art is done: port-assets 62fa395, `gamepad-playstation`, drawn as proposed and accepted 2026-12-30.
 
-## Today
+## Before
 Every prompt for a pad is port-assets' `gamepad-xbox360` glyph, whatever pad is connected. The set is named in two
 places, `kPadSet` in `app/src/prompt_art.hpp` and in `app/setup/imaging/prompts.cpp`:
 - The app's own: the play HUD (`hud.cpp`, by `glyphOf` and by the names in `patch/<game>/hud.toml`) and the menus'
@@ -23,7 +29,7 @@ places, `kPadSet` in `app/src/prompt_art.hpp` and in `app/setup/imaging/prompts.
 - MM3D's are still painted into copies of the game's textures, one whole variant a device (`hud.cpp`'s `kVariants`),
   which the app swaps.
 
-## What it takes
+## What it took, as planned
 - Art in port-assets, our own like the rest, a set `gamepad-playstation` with the names the Xbox set has: cross,
   circle, square and triangle in their colours, L1, R1, L2, R2, Create or Share for `back`, Options for `start`, and the
   sticks with L3 and R3. The D-pad and the plain sticks are the Xbox set's own drawings. Its `touch-controls` set

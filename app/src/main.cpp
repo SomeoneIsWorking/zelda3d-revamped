@@ -531,7 +531,9 @@ int run(int argc, char **argv) {
     applyCoreSettings(config);
     const CoreLog log;
     const RecompLauncher launcher(AppUpdate::version());
-    PadInput pad(config.testPad);
+    // The tools' runs keep to the pad's own icons.
+    PadInput pad(config.testPad,
+                 config.hidden ? std::filesystem::path() : config.userDir / "button_icons.json");
     if (config.game) {
       return direct(config, *config.game, pad);
     }

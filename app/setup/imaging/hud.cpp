@@ -319,6 +319,13 @@ bool keyed(const json::Array &cells) {
   return named != 0 || lettered;
 }
 
+// Whether a texture shows a pad's button, which another pad has its own picture of.
+bool buttoned(const json::Array &cells) {
+  return std::ranges::any_of(cells, [](const json::Value &cell) {
+    return cell.find("glyph") != nullptr || cell.find("chord") != nullptr;
+  });
+}
+
 // Whether a texture shows something else on touch.
 bool touched(const json::Array &cells) {
   return keyed(cells) || std::ranges::any_of(cells, [](const json::Value &cell) {
@@ -539,6 +546,8 @@ void menuImages(const Kit &kit, std::string_view table, const ReadGame &read,
                         .letters = [](const json::Value &, const std::string &letters) {
                           return letters;
                         }};
+  const DeviceCells playStation{
+      .device = PromptDevice::PlayStation, .keys = keys, .letters = pad.letters};
   const DeviceCells keyboard{.device = PromptDevice::Keyboard, .keys = keys, .letters = keyLetters};
   const DeviceCells touch{.device = PromptDevice::Touch, .keys = keys, .letters = keyLetters};
   const Menus menus(kit, table, read, pack);
@@ -551,6 +560,9 @@ void menuImages(const Kit &kit, std::string_view table, const ReadGame &read,
       put.pad(name, writePng(menus.composed(texture, edits, pad)));
       if (keyed(edits)) {
         put.keyboard(name, writePng(menus.composed(texture, edits, keyboard)));
+      }
+      if (buttoned(edits)) {
+        put.playStation(name, writePng(menus.composed(texture, edits, playStation)));
       }
       if (touched(edits)) {
         put.touch(name, writePng(menus.composed(texture, edits, touch)));

@@ -1,5 +1,5 @@
 // The input tests' gamepad and fingers, driven over a loopback HTTP channel (docs/app.md, "Input
-// tests"): an SDL virtual Xbox 360 pad that only this process sees, which PadInput opens like any
+// tests"): an SDL virtual Xbox 360 or PS5 pad that only this process sees, which PadInput opens like any
 // pad, and SDL's own finger events, as a touch screen's driver posts them.
 #pragma once
 
@@ -25,7 +25,7 @@ public:
   TestPad &operator=(TestPad &&) = delete;
 
 private:
-  // POST /attach[?held=<SDL button>][&gyro=1] (down since before the app sees the pad; with a
+  // POST /attach[?held=<SDL button>][&gyro=1][&playstation=1] (down since before the app sees the pad; with a
   // gyroscope and an accelerometer), /button?name=<SDL
   // button>&down=0|1, /axis?name=<SDL axis>&value=<int16>. A change is answered once the app's loop
   // has read it, so a press ends no sooner than the app has seen it begin, however long the loop
@@ -34,7 +34,7 @@ private:
   // the pad's gyroscope reads these thousandths of a degree a second for that long, the pad held
   // with its far edge raised by `lean`; answered once it is over.
   lucent::http::Response serve(const lucent::http::Request &request);
-  lucent::http::Response attach(const std::string &held, bool gyro);
+  lucent::http::Response attach(const std::string &held, bool gyro, bool playStation);
   lucent::http::Response turn(const std::vector<lucent::http::FormField> &fields);
   static lucent::http::Response finger(const std::vector<lucent::http::FormField> &fields);
   // Waits until SDL's next read of the pad.

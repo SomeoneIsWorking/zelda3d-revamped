@@ -384,11 +384,12 @@ class Gamepad(TestInput):
         super().__init__(session)
         self._attached = False
 
-    def attach(self, held: str = "", gyro: bool = False) -> str:
+    def attach(self, held: str = "", gyro: bool = False, playstation: bool = False) -> str:
         """Connects the pad, with a button already down where one is `held` and with motion sensors for
-        `gyro`; the app's line on opening it."""
+        `gyro`, an Xbox pad or a `playstation` one; the app's line on opening it."""
         self._attached = True
-        self._send("attach", **({"held": PAD_BUTTONS[held]} if held else {}), **({"gyro": 1} if gyro else {}))
+        self._send("attach", **({"held": PAD_BUTTONS[held]} if held else {}), **({"gyro": 1} if gyro else {}),
+                   **({"playstation": 1} if playstation else {}))
         _, attached = self._session.logged("test pad: attached", 10)
         return self._session.logged("[pad] opened", 10, attached)[0]
 
@@ -1987,6 +1988,47 @@ def _options_oot3d(session: Session, pad: Gamepad) -> None:
     session.wait(10)
     session.shot("house")
     session.expect("frame interpolation on")
+
+
+def _button_icons(session: Session, pad: Gamepad, file_1: Callable[[Session], None], kept: bool) -> None:
+    """A PlayStation pad's own pictures in play, on the pause menu's Items tab, in the options and on the ocarina's
+    screen; with the Xbox pad's chosen in the options everything shows those, the ocarina's while it is still up where
+    its screen is `kept` (Escape puts MM3D's away)."""
+    pad.attach(playstation=True)
+    file_1(session)
+    pad.stick(32767, 0, 0.2)
+    session.wait(1)
+    session.shot("play")
+    pad.button("start")
+    session.wait(2)
+    session.shot("items")
+    pad.button("b")
+    session.wait(2)
+    pad.dpad("down")
+    session.wait(3)
+    session.shot("ocarina")
+    if not kept:
+        session.key("window", "settings")
+        session.wait(3)
+    session.key("window", "settings")
+    option_category(session, "button_icons", pad.dpad)
+    session.wait(0.3)
+    session.shot("options")
+    pad.button("a")
+    session.expect("options: button_icons = Xbox")
+    session.wait(0.3)
+    pad.dpad("up")
+    session.wait(0.3)
+    session.shot("options-xbox")
+    session.key("window", "settings")
+    session.expect("options: closed")
+    pad.stick(0, 32767, 0.2)
+    session.wait(1)
+    session.shot("xbox")
+    if not kept:
+        pad.button("start")
+        session.wait(2)
+        session.shot("items-xbox")
 
 
 def _language(session: Session, pad: Gamepad) -> None:
@@ -3717,7 +3759,9 @@ def _touch_tabs(session: Session, pad: Gamepad, game: str) -> None:
         session.shot(f"tab-{tab}")
 
 
-DIRECT = {"touch-ocarina": lambda session, pad: _touch_ocarina(session, pad, "oot3d"),
+DIRECT = {"button-icons": lambda session, pad: _button_icons(session, pad, _oot3d_file_1, True),
+          "button-icons-mm3d": lambda session, pad: _button_icons(session, pad, _mm3d_file_1, False),
+          "touch-ocarina": lambda session, pad: _touch_ocarina(session, pad, "oot3d"),
           "touch-ocarina-mm3d": lambda session, pad: _touch_ocarina(session, pad, "mm3d"),
           "touch-tabs": lambda session, pad: _touch_tabs(session, pad, "oot3d"),
           "touch-tabs-mm3d": lambda session, pad: _touch_tabs(session, pad, "mm3d"),
@@ -3772,7 +3816,7 @@ DIRECT = {"touch-ocarina": lambda session, pad: _touch_ocarina(session, pad, "oo
 # The game a direct scenario launches, when it is not the scenario's name.
 DIRECT_GAME = {"touch-ocarina": "oot3d", "touch-ocarina-mm3d": "mm3d", "touch-tabs": "oot3d", "touch-tabs-mm3d": "mm3d",
                "touch-skip": "oot3d", "touch-skip-mm3d": "mm3d", "touch-name-mm3d": "mm3d", "touch": "oot3d", "touch-mm3d": "mm3d", "touch-phone": "oot3d", "touch-phone-mm3d": "mm3d",
-               "achievements-mm3d": "mm3d", "display-gone": "oot3d", "display-gone-mm3d": "mm3d", "display-gone-wayland": "oot3d", "hum": "oot3d", "hum-mm3d": "mm3d", "ocarina-mouse": "oot3d", "ocarina-keys": "oot3d", "ocarina-keys-mm3d": "mm3d", "ocarina-list": "oot3d", "ocarina-list-mm3d": "mm3d",
+               "achievements-mm3d": "mm3d", "button-icons": "oot3d", "button-icons-mm3d": "mm3d", "display-gone": "oot3d", "display-gone-mm3d": "mm3d", "display-gone-wayland": "oot3d", "hum": "oot3d", "hum-mm3d": "mm3d", "ocarina-mouse": "oot3d", "ocarina-keys": "oot3d", "ocarina-keys-mm3d": "mm3d", "ocarina-list": "oot3d", "ocarina-list-mm3d": "mm3d",
                "ocarina-mouse-mm3d": "mm3d", "options-mm3d": "mm3d", "name-mm3d": "mm3d", "name-oot3d": "oot3d", "hotswap": "mm3d", "slots": "oot3d", "slots-small": "oot3d", "slots-mm3d": "mm3d", "slots-mm3d-small": "mm3d",
                "aim": "oot3d", "view-hold": "oot3d", "shield-key": "oot3d", "aim-mm3d": "mm3d", "verbs-mm3d": "mm3d", "map-first-mm3d": "mm3d", "gaps": "oot3d", "notebook-mm3d": "mm3d", "map-zoom-mm3d": "mm3d", "masks-mm3d": "mm3d",
                "autosave-mm3d": "mm3d", "camera": "oot3d", "camera-mm3d": "mm3d", "aim-fast": "oot3d",
@@ -3808,7 +3852,7 @@ def _oot3d_sword_file(cfg: Config, user: Path, out: Path) -> None:
 
 
 # What a scenario puts in its user folder before the app starts.
-PREPARE = {"gallery": _gallery_file, "touch-skip": _oot3d_slots_file, "touch-skip-mm3d": _mm3d_slots_file,
+PREPARE = {"gallery": _gallery_file, "button-icons": _oot3d_slots_file, "button-icons-mm3d": _mm3d_slots_file, "touch-skip": _oot3d_slots_file, "touch-skip-mm3d": _mm3d_slots_file,
            "touch-ocarina": _oot3d_slots_file, "touch-ocarina-mm3d": _mm3d_slots_file,
            "touch-tabs": _oot3d_slots_file, "touch-tabs-mm3d": _mm3d_slots_file,
            "touch": _oot3d_sword_file, "touch-mm3d": _mm3d_slots_file,

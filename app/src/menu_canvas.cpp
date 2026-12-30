@@ -409,20 +409,20 @@ void MenuCanvas::picture(const std::filesystem::path &file, const SDL_FRect &box
   ++work_.draws;
 }
 
-float MenuCanvas::prompt(const Prompt &by, HostDevice device, SDL_FPoint at, float tall,
+float MenuCanvas::prompt(const Prompt &by, const InUse &use, SDL_FPoint at, float tall,
                          bool draw) const {
   const int side = static_cast<int>(tall);
-  if (device == HostDevice::Touch) {
+  if (use.device == HostDevice::Touch) {
     return 0.0F;
   }
-  if (device == HostDevice::Pad) {
+  if (use.device == HostDevice::Pad) {
     const std::string_view glyph = by.pad ? glyphOf(*by.pad) : std::string_view();
     if (glyph.empty()) {
       return 0.0F;
     }
     if (draw) {
       const SDL_FRect box{at.x, at.y, tall, tall};
-      SDL_RenderTexture(renderer_, art(kPadSet, glyph, side, side), nullptr, &box);
+      SDL_RenderTexture(renderer_, art(padSet(use.art), glyph, side, side), nullptr, &box);
       ++work_.draws;
     }
     return tall;
@@ -455,12 +455,12 @@ float MenuCanvas::prompt(const Prompt &by, HostDevice device, SDL_FPoint at, flo
   return wide;
 }
 
-float MenuCanvas::hintLine(std::span<const Hint> hints, HostDevice device, SDL_FPoint at,
-                           float size, bool draw, const Words &words) const {
+float MenuCanvas::hintLine(std::span<const Hint> hints, const InUse &use, SDL_FPoint at, float size,
+                           bool draw, const Words &words) const {
   const float tall = std::round(size * kHintArtShare);
   float x = at.x;
   for (const Hint &hint : hints) {
-    if (device == HostDevice::Touch) {
+    if (use.device == HostDevice::Touch) {
       // What takes several inputs moves the cursor, which a tap does by itself.
       if (hint.by.size() == 1) {
         x += x > at.x ? tall * kTouchHintSpace : 0.0F;
@@ -473,11 +473,11 @@ float MenuCanvas::hintLine(std::span<const Hint> hints, HostDevice device, SDL_F
     }
     const float start = x;
     for (const Prompt &by : hint.by) {
-      if (draw && words.tiled && device == HostDevice::Pad && by.pad &&
+      if (draw && words.tiled && use.device == HostDevice::Pad && by.pad &&
           glyphOf(*by.pad).starts_with("dpad")) {
         box({x, at.y, tall, tall}, {std::round(tall * kTileRadius), words.ink, words.ink, 0.0F});
       }
-      const float took = prompt(by, device, {x, at.y}, tall, draw);
+      const float took = prompt(by, use, {x, at.y}, tall, draw);
       x += took > 0.0F ? took + tall * kHintGap : 0.0F;
     }
     TTF_Text *line = label(font(size, words.face), hint.words, words.ink);
@@ -515,21 +515,21 @@ float MenuCanvas::touchHint(const Hint &hint, SDL_FPoint at, float size, bool dr
   return wide;
 }
 
-void MenuCanvas::hints(std::span<const Hint> line, HostDevice device, SDL_FPoint at, float size,
+void MenuCanvas::hints(std::span<const Hint> line, const InUse &use, SDL_FPoint at, float size,
                        float width, bool centred) const {
-  float wide = hintLine(line, device, at, size, false, {});
+  float wide = hintLine(line, use, at, size, false, {});
   if (wide > width) {
     size *= width / wide;
-    wide = hintLine(line, device, at, size, false, {});
+    wide = hintLine(line, use, at, size, false, {});
   }
-  (void)hintLine(line, device, {centred ? at.x - wide / 2.0F : at.x, at.y}, size, true, {});
+  (void)hintLine(line, use, {centred ? at.x - wide / 2.0F : at.x, at.y}, size, true, {});
 }
 
-void MenuCanvas::hintsFromRight(std::span<const Hint> line, HostDevice device, SDL_FPoint right,
+void MenuCanvas::hintsFromRight(std::span<const Hint> line, const InUse &use, SDL_FPoint right,
                                 float size, Rgb ink, const std::string &face) const {
   const Words words{ink, face, true};
-  const float wide = hintLine(line, device, right, size, false, words);
-  (void)hintLine(line, device, {right.x - wide, right.y}, size, true, words);
+  const float wide = hintLine(line, use, right, size, false, words);
+  (void)hintLine(line, use, {right.x - wide, right.y}, size, true, words);
 }
 
 MenuMeter::MenuMeter(const MenuCanvas &canvas, std::string name)

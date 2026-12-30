@@ -363,6 +363,10 @@ changes the row the cursor is on.
 - OoT3D's "3D grass" (`grass`, Display, World) shows our lawn or the game's own grass cards. The setup moves the cards
   into a mesh entry of their own in each room (`grass::withCardsApart`), and the patch draws that or the lawn's marker
   (`patch/oot3d/lawn_grass.cpp`), so it changes at once. MM3D has no added grass.
+- "Button icons" (`ButtonIcons`, `src/button_icons`), under Controls: Automatic, Xbox or PlayStation, one choice for
+  both games, kept in `<user>/button_icons.json`. Automatic follows the pad last pressed (SDL's PS3, PS4 and PS5
+  kinds are PlayStation, every other pad is Xbox); Steam's own pad always says Xbox, which the choice is for.
+  `PadInput::inUse` gives the device and the pad's art to everything that draws a prompt. It changes in play at once.
 - "Language" (`Language`, `src/language`) heads System, on the picker and over a game: English, Français or Español for
   both games, kept in `<user>/language.json`. Until it is chosen it is the first of the computer's languages the games
   have, else English. The console reports it to a game (`Emulator`, the core's CFG module in memory; the player's NAND is
@@ -498,8 +502,7 @@ RecompLauncher installs a release, asks for the player's dumps and starts the ap
   touched, nor are the originals. When it fails the app ends with status 4 and plays nothing: a new save would keep
   the player's own out.
 - `RECOMPLAUNCHER_MODE=bigpicture` opens full screen, whatever `window.json` says, without changing it.
-- `RECOMPLAUNCHER_PAD` is not read: prompts start as a pad's either way, and the only pad pictures
-  there are, in the app and in the sets' images, are Xbox ones.
+- `RECOMPLAUNCHER_PAD` is not read: the pad itself says whose pictures the prompts start with ("Button icons").
 - Status 3 is a dump that is not the one a set is made from. The launcher has words for 3 and 4.
 - The ids and order in `recomplauncher.json` (`games`, `inputs`, `saves`, `settings`) stay as they are for good: installs, saves
   and picks follow them. A new one goes at the end, a setting at the end of its game's. A setting writes a choice's number, so an
@@ -578,7 +581,7 @@ draws the slots itself there (`slots_drawn` in the slot link: MM3D's single-scre
 song list a slot opens).
 
 Art comes from two places. Frames, the meter and the pad's glyphs are port-assets' SVGs
-(`--assets <port-assets copy>`: `sets/hud`, `sets/gamepad-xbox360`, the key typeface), which
+(`--assets <port-assets copy>`: `sets/hud`, `sets/gamepad-xbox360`, `sets/gamepad-playstation`, the key typeface), which
 `hud_atlas` rasterizes at the size they are drawn at in the window, once per window size.
 Item icons, the rupee, the key and the hearts are the game's own art, the texture pack's copy
 when it has one: the install cuts them into `<mods>/z3d-hud-icons/` (`hud_icons.py`), an item's
@@ -651,8 +654,9 @@ Assign`) all eleven stand down the right edge under the title bar, ringed as in 
 own (an element's `device`), its number keys 1 to 8 slots 1 to 8, and the four slots behind LB are
 the pad's alone. The game's own text prompts follow the same
 device. OoT3D's patch picks them itself from the prompt sheet (`patch/oot3d/prompts.hpp`, `sets/hud/oot3d-prompts.json`,
-plan 0132). For MM3D, each frame `Hud` selects the texture pack's `keyboard` variant while the keyboard was
-last used, where the install put the text's prompt sheet with key caps (`tools/z3dmods/hud.py`).
+plan 0132): each prompt has four cells, the Xbox pad's, the keyboard's, touch's and the PlayStation pad's, and the link's
+`pad_art` tells which pad's. For MM3D, each frame `Hud` selects the texture pack's `keyboard`, `touch` or `playstation`
+variant, or none for an Xbox pad, where the setup put the text's prompt sheet with those (`app/setup/imaging/hud.hpp`).
 
 ### Touch
 A finger makes Touch the last device (`HostDevice::Touch`), a pad, key or mouse button takes it
@@ -842,7 +846,8 @@ program sees the test's presses.
 - `Z3D_TEST_PAD=1` in the app's environment (`AppConfig::testPad`, set by the test's session and
   never otherwise) opens a loopback `lucent::http::Server` on a free port, logged as
   `[pad] test pad: listening on port <n>`. Without it there is no channel and no test pad.
-- `POST /attach` attaches the virtual pad: an Xbox 360 pad's IDs (045E:028E), SDL's gamepad
+- `POST /attach` attaches the virtual pad: an Xbox 360 pad's IDs (045E:028E), or with `playstation=1` a
+  DualSense's (054C:0CE6), SDL's gamepad
   buttons up to the D-pad and its six axes, so SDL's own virtual mapping applies and `PadInput`
   opens it like any pad (`[pad] test pad: attached`, then `[pad] opened`).
 - `POST /button?name=<SDL button name>&down=0|1` and `POST /axis?name=<SDL axis name>&value=<-32768..32767>`

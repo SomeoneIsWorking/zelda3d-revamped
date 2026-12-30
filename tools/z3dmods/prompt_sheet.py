@@ -13,13 +13,16 @@ from pathlib import Path
 
 from z3dmods import slot_link
 
+# A prompt's cells in our sheet from left to right: the devices' in HostDevice's order, whose pad is an
+# Xbox one, then a PlayStation pad's (app/setup/imaging/prompt_sheet.cpp, kDevices).
+COLUMNS = (*slot_link.DEVICES, "PlayStation")
 # A cell's number in the patch's table where our sheet has nothing for it.
 NONE = 0xFF
 
 
 @dataclass(frozen=True)
 class Placed:
-    """What one of the game's cells is in our sheet: the pad's corner, and how many cells the other devices' lie to its right."""
+    """What one of the game's cells is in our sheet: the pad's corner, and how many cells side by side are its devices'."""
 
     cells: tuple[tuple[int, int], ...]
     at: tuple[int, int]
@@ -52,7 +55,7 @@ def load(repo: Path, game: str) -> Sheet | None:
         return None
     table = json.loads(path.read_text())
     cell = table["cell"]
-    placed = [Placed(tuple(map(tuple, entry["cells"])), tuple(entry["at"]), (cell, cell), len(slot_link.DEVICES))
+    placed = [Placed(tuple(map(tuple, entry["cells"])), tuple(entry["at"]), (cell, cell), len(COLUMNS))
               for entry in table["prompts"]]
     placed += [Placed(tuple(map(tuple, entry["cells"])), tuple(entry["at"]), tuple(entry["size"]), 1)
                for entry in table["shared"]]
@@ -106,9 +109,10 @@ def generate(repo: Path, game: str, out: Path) -> Path | None:
              f"inline constexpr float kPromptSheetSize[2] = {{{sheet.size[0]}.0F, {sheet.size[1]}.0F}};",
              f"inline constexpr int32_t kPromptSheetCell = {sheet.cell};",
              f"inline constexpr int32_t kPromptSheetColumns = {ours};",
-             "// By a cell of the game's sheet, row by row, the number of the pad's in ours, the keyboard's and",
-             "// touch's following it; from kPromptShared on every device's is the same. kPromptNone where ours",
-             "// has none.",
+             "// By a cell of the game's sheet, row by row, the number of the pad's in ours, the keyboard's,",
+             "// touch's and a PlayStation pad's following it; from kPromptShared on every device's is the",
+             "// same. kPromptNone where ours has none.",
+             f"inline constexpr int32_t kPromptPlayStation = {COLUMNS.index('PlayStation')};",
              f"inline constexpr int32_t kPromptNameColumns = {columns};",
              f"inline constexpr int32_t kPromptNameRows = {rows};",
              f"inline constexpr uint8_t kPromptNone = {NONE};",

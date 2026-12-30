@@ -14,7 +14,8 @@
 // cell a key cap labelled with the app's key, or the mouse button. The core shows it while the
 // player last used the keyboard (the pack's variants/keyboard/). And a touch image
 // (variants/touch/): each cell the silhouette of what a finger presses for it, so no prompt names
-// a button there.
+// a button there. One with a pad's glyph gets an image with a PlayStation pad's
+// (variants/playstation/).
 #pragma once
 
 #include "base/kit.hpp"
@@ -29,11 +30,13 @@ namespace z3d::setup {
 inline constexpr size_t kMenusAtOnce = 2;
 
 // Takes the menus' images by the pack's file name: every texture's with the pad's prompts, and
-// those with the keyboard's and touch's of a texture whose prompts name keys.
+// those with the keyboard's and touch's of a texture whose prompts name keys, and a PlayStation
+// pad's of one that shows a pad's buttons.
 struct PutMenus {
   PutImage pad;
   PutImage keyboard;
   PutImage touch;
+  PutImage playStation;
 };
 
 // `table` is the edits' under sets/, `read` the game's files. Without a pack the edits go on the

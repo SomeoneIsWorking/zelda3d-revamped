@@ -117,14 +117,14 @@ public:
   // hint presses its first input. Its words are
   // `size` tall, or smaller when the line is wider than `width`; `at` is its top left corner,
   // or the middle of its top edge when `centred`. The font keeps its size.
-  void hints(std::span<const Hint> line, HostDevice device, SDL_FPoint at, float size, float width,
+  void hints(std::span<const Hint> line, const InUse &use, SDL_FPoint at, float size, float width,
              bool centred) const;
   // The same line on a light ground: its right end at `right`, its words in `ink` and the font
   // `face`.
-  void hintsFromRight(std::span<const Hint> line, HostDevice device, SDL_FPoint right, float size,
+  void hintsFromRight(std::span<const Hint> line, const InUse &use, SDL_FPoint right, float size,
                       Rgb ink, const std::string &face) const;
   // One input's art `tall` pixels high at `at`; gives its width.
-  float prompt(const Prompt &by, HostDevice device, SDL_FPoint at, float tall, bool draw) const;
+  float prompt(const Prompt &by, const InUse &use, SDL_FPoint at, float tall, bool draw) const;
   // A picture file as tall as `box`, about its middle, at `share` of its strength; nothing when it
   // cannot be read.
   void picture(const std::filesystem::path &file, const SDL_FRect &box, float share) const;
@@ -139,8 +139,8 @@ private:
     // A tile of the ink under the D-pad's glyphs, whose pressed arm is white, for a light ground.
     bool tiled = false;
   };
-  float hintLine(std::span<const Hint> line, HostDevice device, SDL_FPoint at, float size,
-                 bool draw, const Words &words) const;
+  float hintLine(std::span<const Hint> line, const InUse &use, SDL_FPoint at, float size, bool draw,
+                 const Words &words) const;
   float touchHint(const Hint &hint, SDL_FPoint at, float size, bool draw, const Words &words) const;
   // A set's art `height` pixels tall, made once per height.
   [[nodiscard]] SDL_Texture *art(std::string_view set, std::string_view name, int width,

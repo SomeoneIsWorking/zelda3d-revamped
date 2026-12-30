@@ -349,10 +349,22 @@ private:
   size_t count_;
 };
 
+// Whose buttons are on `pad`.
+PadArt artOf(SDL_Gamepad *pad) {
+  switch (SDL_GetGamepadType(pad)) {
+  case SDL_GAMEPAD_TYPE_PS3:
+  case SDL_GAMEPAD_TYPE_PS4:
+  case SDL_GAMEPAD_TYPE_PS5:
+    return PadArt::PlayStation;
+  default:
+    return PadArt::Xbox;
+  }
+}
+
 } // namespace
 
-PadInput::PadInput(bool testPads)
-    : state_(std::make_shared<PadState>()), testPads_(testPads),
+PadInput::PadInput(bool testPads, std::filesystem::path icons)
+    : state_(std::make_shared<PadState>()), testPads_(testPads), icons_(std::move(icons)),
       gyro_(kDeviceInHands && !testPads) {
   Input::RegisterFactory<Input::ButtonDevice>(
       kEngine, std::make_shared<Factory<ButtonDevice, Input::ButtonDevice>>(
@@ -398,6 +410,10 @@ void PadInput::handle(const SDL_Event &event) {
       for (int button = 0; button < SDL_GAMEPAD_BUTTON_COUNT; ++button) {
         host.heldSince.set(button,
                            SDL_GetGamepadButton(pad, static_cast<SDL_GamepadButton>(button)));
+      }
+      // The only one is the one in use before it is pressed.
+      if (pads_.empty()) {
+        padArt_ = artOf(pad);
       }
       pads_.push_back(host);
       lucent::info("pad", "opened {}{}", SDL_GetGamepadName(pad),
@@ -617,7 +633,7 @@ void PadInput::readHost() {
     }
     const bool padChord = play && host.holds(kChord);
     chord = chord || padChord;
-    padHeld = padHeld || padChord;
+    const bool othersHeld = std::exchange(padHeld, padChord);
     if (play) {
       for (const PlayButton &binding : kPlayButtons) {
         if (!host.holds(binding.pad)) {
@@ -672,6 +688,10 @@ void PadInput::readHost() {
     cStick[1] = stronger(cStick[1], -axis(pad, SDL_GAMEPAD_AXIS_RIGHTY));
     padHeld = padHeld || std::abs(axis(pad, SDL_GAMEPAD_AXIS_LEFTX)) > kStickMoved ||
               std::abs(axis(pad, SDL_GAMEPAD_AXIS_LEFTY)) > kStickMoved;
+    if (padHeld) {
+      padArt_ = artOf(pad);
+    }
+    padHeld = padHeld || othersHeld;
     for (const MenuButton &binding : kMenuButtons) {
       padMenu.*binding.held = padMenu.*binding.held || host.holds(binding.pad);
     }
