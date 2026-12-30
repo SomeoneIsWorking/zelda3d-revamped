@@ -5,6 +5,7 @@
 #include "core/loader/smdh.h"
 #include "install/setup.hpp"
 
+#include <lucent/log.h>
 #include <lucent/text.h>
 
 #include <cstring>
@@ -56,7 +57,13 @@ GameLibrary GameLibrary::load(const setup::Kit &kit, const setup::PlayerFiles &p
     }
     Game game;
     game.setup = setupOf(kit, known, dump->second);
-    readTitle(game);
+    try {
+      readTitle(game);
+    } catch (const std::exception &e) {
+      // A file cut short, say: the picker asks for this game's dump, and the other one plays.
+      lucent::error("z3d", "{} is left out: {}", known.title, e.what());
+      continue;
+    }
     library.games_.push_back(std::move(game));
   }
   return library;
