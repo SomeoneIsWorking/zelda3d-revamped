@@ -15,8 +15,8 @@ Ocarina's too, as it has none (it asks the console for one).
   shut today.
 - Majora: the same keyboard, its layout, keys, cursor and moves, over Majora's file select, in answer to the console applet
   the game opens.
-- Its pictures come from the player's Ocarina dump at setup when there is one. With Majora alone they are drawn anew to look the
-  same, so nothing of Ocarina's is shipped.
+- Majora's pictures are drawn anew as SVGs to match Ocarina's (keys, panel, cursor, letters), so they need no Ocarina dump and
+  every player gets the same; nothing of Ocarina's is shipped. They are checked side by side with Ocarina's own keyboard running.
 - Kept from the app's screen in both: typing on a real keyboard, the pad, mouse and touch, the offered Link, Lonk or Lunk (0144),
   the prompts of the device in use, any screen shape.
 - To be settled first by looking: whether Majora's is drawn by its patch or by the app over the held game.
