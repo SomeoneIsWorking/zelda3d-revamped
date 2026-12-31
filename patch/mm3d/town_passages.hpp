@@ -32,6 +32,9 @@ struct Passage {
   Axis axis;
   int8_t way;   // the sign of the way out
   int16_t line; // on the plan; past it the next section takes over
+  // Where the next section's walls leave him standing room across the way, if it is narrower.
+  int16_t low = INT16_MIN;
+  int16_t high = INT16_MAX;
 };
 
 inline constexpr Passage kPassages[] = {
@@ -45,7 +48,7 @@ inline constexpr Passage kPassages[] = {
     {0xD830, Axis::X, 1, -1304},
     {0xD410, Axis::X, -1, -1085}, // South to West, below
     {0xD850, Axis::X, 1, -1085},
-    {0xDA00, Axis::X, -1, -1270}, // South to the Laundry Pool
+    {0xDA00, Axis::X, -1, -1270, 650, 694}, // South to the Laundry Pool
     {0xD860, Axis::X, 1, -1270},
     {0xD250, Axis::X, 1, 960}, // North to East
     {0xD610, Axis::X, -1, 960},

@@ -100,8 +100,11 @@ What the code gives for it (USA rev 1 addresses; to be named in the decomp with 
 
 Where it stands (2027-01-01): in the Ally's harness Link walks from section to section (North, East, South and West) with his speed, the camera and
 the stick's direction kept, the last picture up through the load (`loading` = 2, `kLoadingHeld`), no black, and the place not named
-again (`CommonData.showTitleCard`). The first arrival in North and in East still plays the game's own look at the place. Not walked: the
-Laundry Pool's passage. Not begun: the passages' far ends.
+again (`CommonData.showTitleCard`). A section entered
+on foot starts no look round and shows no name (`Cutscene_HandleEntranceTriggers`, overridden); a visit that begins there still does.
+Link's steps are swept from `Actor.home`, where his last update left him, so that place moves over with him: without it he was put back
+at the section's entrance where it lies higher than the stairs he is on. The Laundry Pool's end is narrower than South's and takes him in
+between its walls. Not begun: the passages' far ends.
 Played on the phone on 2027-01-01: a crossing showed the load, and every area change was slower than it should be. The app gave up on a load
 after 600 looks at the patch's block, taking them for the console's frames, but it looks thousands of times in one load. From there the held picture
 was let go and the load kept the console's pace. On the Ally that was a few hundredths of a second, on the phone about half of one. It counts the

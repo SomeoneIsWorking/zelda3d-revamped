@@ -25,6 +25,7 @@ SECTIONS {
   .patch.camera_mode kCameraChangeMode : { KEEP(*(.patch.camera_mode)) }
   .patch.collision kBgCheckAllocate : { KEEP(*(.patch.collision)) }
   .patch.player_exits kPlayerHandleExits : { KEEP(*(.patch.player_exits)) }
+  .patch.entrance_scene kCutsceneEntranceTriggers : { KEEP(*(.patch.entrance_scene)) }
   .patch.player_action kPlayerSetAction : { KEEP(*(.patch.player_action)) }
   .patch.printer_update kPrinterUpdate : { KEEP(*(.patch.printer_update)) }
   .patch.message_icon kMessageIconCell : { KEEP(*(.patch.message_icon)) }

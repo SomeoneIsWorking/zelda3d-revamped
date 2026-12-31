@@ -14,6 +14,8 @@ namespace z3dmods::mm3d {
 
 // The game's Player_HandleExits, from hooks.s.
 uint32_t playerHandleExitsGame(void *play, void *player, void *polygon, int32_t body);
+// The game's Cutscene_HandleEntranceTriggers.
+void startEntranceSceneGame(void *play);
 
 namespace {
 
@@ -145,6 +147,18 @@ void keepSpeed(uint8_t *player) {
   guest::write(player, kActorSpeed, walk.speed);
 }
 
+// A passage narrower on its other side takes Link and the camera in between its walls.
+void squeeze(const town::Passage &passage) {
+  float Vec::*const across = passage.axis == town::Axis::X ? &Vec::z : &Vec::x;
+  const float was = walk.link.*across;
+  const auto low = static_cast<float>(passage.low);
+  const auto high = static_cast<float>(passage.high);
+  const float moved = (was < low ? low : was > high ? high : was) - was;
+  walk.link.*across += moved;
+  walk.at.*across += moved;
+  walk.eye.*across += moved;
+}
+
 // The first update of the next section: Link is the player's at once, where he was, as fast and
 // facing as he was, and seen from where he was seen from.
 void arrive(void *play, uint8_t *player) {
@@ -152,9 +166,12 @@ void arrive(void *play, uint8_t *player) {
   const auto flags = guest::read<uint32_t>(player, kPlayerStateFlags1);
   guest::write<uint32_t>(player, kPlayerStateFlags1, flags & ~kPlayerState1InCutscene);
   keepSpeed(player);
+  squeeze(*town::passageTo(walk.entrance));
   const Vec link = offPlan(walk.link, walk.entrance);
   setVec(player, kActorWorld, link);
   setVec(player, kActorPrevPos, link);
+  // Link's own is where his last update left him, and his steps are swept from there.
+  setVec(player, kActorHome, link);
   guest::write(player, kPlayerYaw, walk.yaw);
   guest::write(player, kActorWorld + kPosRotYaw, walk.yaw);
   guest::write(player, kActorShape + kDirYaw, walk.yaw);
@@ -204,6 +221,14 @@ uint32_t playerHandleExits(void *play, void *player, void *polygon, int32_t body
   return playerHandleExitsGame(play, player, polygon, body);
 }
 
+// Cutscene_HandleEntranceTriggers, overridden (hooks.s): a section walked into starts no look round
+// and names no place; the look is left for a visit that begins there.
+void startEntranceScene(void *play) {
+  if (walk.way != Way::Leaving) {
+    startEntranceSceneGame(play);
+  }
+}
+
 void beforeTownWalk(void *play) {
   if (walk.way != Way::None) {
     endFade(play);
@@ -224,7 +249,6 @@ void afterTownWalk(void *play) {
   endFade(play);
   if (walk.way == Way::Leaving) {
     if (guest::read<uint8_t>(play, kPlayRunning) == 0) {
-      guest::write<uint8_t>(kCommonData + kCommonShowTitleCard, 0);
       holdPicture();
       return;
     }

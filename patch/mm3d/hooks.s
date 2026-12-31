@@ -713,6 +713,16 @@ _ZN7z3dmods4mm3d21allocateCollisionGameEPvS1_S1_:
 _ZN7z3dmods4mm3d21playerHandleExitsGameEPvS1_S1_i:
     push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
     b kPlayerHandleExits + 4
+@ Cutscene_HandleEntranceTriggers overridden: no look round on foot (town_walk.cpp).
+.section .patch.entrance_scene, "ax", %progbits
+    b _ZN7z3dmods4mm3d18startEntranceSceneEPv
+.section .expect.entrance_scene, "", %progbits
+    .word 0xE92D41F0 @ push {r4, r5, r6, r7, r8, lr}
+.text
+.global _ZN7z3dmods4mm3d22startEntranceSceneGameEPv
+_ZN7z3dmods4mm3d22startEntranceSceneGameEPv:
+    push {r4, r5, r6, r7, r8, lr}
+    b kCutsceneEntranceTriggers + 4
 @ Player_SetAction overridden: the sword left out (sword_glitch.cpp).
 .section .patch.player_action, "ax", %progbits
     b _ZN7z3dmods4mm3d15setPlayerActionEPvS1_jj
