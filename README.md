@@ -85,6 +85,7 @@ Captured from the app with each game's 4K texture pack.
 - **One screen.** The game on a single screen, with the touch screen's map in the HUD.
 - **One set of pause menus** in both games: items, gear, songs and map as tabs on one screen, for a pad, the
   keyboard or the mouse; quest items in Ocarina of Time 3D, masks and the notebook in Majora's Mask 3D.
+  **Pause menu style** makes them the turning room of four pages the Nintendo 64 games had.
 - **More item buttons.** Eleven slots on a pad, eight on the keyboard, the D-pad with an item on each arm among them; a song can have
   a button too, and Link plays it for you.
 - **PC controls.** Keyboard, mouse and gamepads, with the buttons of the one in use shown; the mouse turns the

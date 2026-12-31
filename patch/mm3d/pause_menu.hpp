@@ -90,7 +90,8 @@ void drawMenuRule(MenuCanvas &canvas, float x = kMenuRuleX);
 // A time of day, minutes from midnight, as "6:10" in the clock's digits at `scale`: its width, and
 // drawn from x with its middle on `middle`, the x it ends at.
 float menuTimeWidth(uint32_t minutes, float scale);
-float drawMenuTime(MenuCanvas &canvas, uint32_t minutes, float x, float middle, float scale);
+float drawMenuTime(MenuCanvas &canvas, uint32_t minutes, float x, float middle, float scale,
+                   bool onStone = false);
 
 // "20 / 30" (or "20" without a capacity) in the clock's digits at `scale`, from x with its middle
 // on `middle`; the x it ends at.

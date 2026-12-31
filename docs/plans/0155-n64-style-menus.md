@@ -57,8 +57,8 @@ row for across added to its row for depth, today's Items, Gear and Quest pages s
 So the first step is today's pages on the walls of a room that turns; the N64 frames, colours and places follow page
 by page.
 
-## Ocarina's room (built 2026-12-31, hidden option)
-The option `menu_room` ("Pause menu style": Tabs or Nintendo 64) is in `patch/oot3d/options.toml`, hidden until all of it is seen. With
+## Ocarina's room (built 2026-12-31)
+The option `menu_room` ("Pause menu style": Tabs or Nintendo 64) is in `patch/oot3d/options.toml`, Tabs until chosen. With
 it the item, gear and map screens stay the hosts, and one room of four pages stands over them:
 
 - `menu_room.cpp`: the room's measures, the turn, the four walls' matrices and the projection. Everything the menus draw goes through
@@ -75,8 +75,8 @@ Seen in the Deku Tree, with a full inventory and on the overworld's map: all fou
 Seen too: the keyboard, a pad (eleven slots in the row) and mouse clicks on items, songs, slots, pointers and Close; 21:9, 4:3 and an
 upright window. The tabs, the 3DS game's own menus, touch and the ocarina's pages look as before. Not tried: a touch screen in the room.
 
-## Majora's room (built 2026-12-31, hidden option)
-The same option in `patch/mm3d/options.toml`, hidden too. The room itself (`patch/common/menu_room.hpp`) and its parts
+## Majora's room (built 2026-12-31)
+The same option in `patch/mm3d/options.toml`. The room itself (`patch/common/menu_room.hpp`) and its parts
 (`patch/common/room_parts.hpp`: stone, rim, openings, plate, pointers, staff, cursor, counts, heart) are now both games'. Majora's own:
 
 - `menu_room.cpp`: her layouts are drawn one by one through one view and one projection (decomp docs/ui.md "The layouts' camera"), which
@@ -96,4 +96,4 @@ Seen in South Clock Town and Woodfall Temple, with everything and with next to n
 closing, keyboard and pad, clicks on pointers, items, slots and cells, an item, a mask and a song put on slots, a song played from the page,
 the map near and whole, a temple's floors. Not tried: a touch screen in the room.
 
-To do: the user's judgement of both rooms, then the option shown.
+The option is shown in both games' Display options, Tabs by default. To do: the user's judgement of both rooms, and a touch screen.

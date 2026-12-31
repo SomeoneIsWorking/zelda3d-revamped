@@ -87,7 +87,7 @@ default = "Single screen"
 hidden = true
 
 # The pause menus' look: the tabs, or the N64 game's four pages of stone round a room that turns
-# (room_menu.cpp). Hidden until every page is done.
+# (room_menu.cpp).
 [[option]]
 id = "menu_room"
 category = "Display"
@@ -96,7 +96,6 @@ field = "menuRoom"
 label = "Pause menu style"
 choices = ["Tabs", "Nintendo 64"]
 default = "Tabs"
-hidden = true
 
 [[option]]
 id = "volume"

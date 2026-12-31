@@ -173,15 +173,15 @@ void drawButton(MenuText &text, int32_t icon, float x, float middle, Align align
   canvas.text(text, icon, x, middle - size * kIconDrop, align, size, Ink::Dark);
 }
 
-// "6:10" right-aligned at kClockRight in the atlas's digits.
-void drawClock(float right = kClockRight, float middle = kHeaderMiddle) {
+// "6:10" right-aligned at `right`: in the paper's digits, or in the room's white ones on stone.
+void drawClock(float right = kClockRight, float middle = kHeaderMiddle, bool onStone = false) {
   const uint8_t *save = reinterpret_cast<uint8_t *>(kCommonData) + kCommonSave;
   const uint32_t minutes = guest::read<uint16_t>(save, kSaveTime) * kDayMinutes / kDayTicks;
-  drawMenuTime(canvas, minutes, right - menuTimeWidth(minutes, 1.0F), middle, 1.0F);
+  drawMenuTime(canvas, minutes, right - menuTimeWidth(minutes, 1.0F), middle, 1.0F, onStone);
   const auto day = guest::read<int32_t>(save, kSaveDay);
   if (day >= 1 && day <= 3) {
     canvas.text(texts.day, kDayText[day - 1], right - kMenuClockDigit * 5.0F - kDayGap, middle,
-                Align::Right, kTabTextSize, Ink::Dark);
+                Align::Right, kTabTextSize, onStone ? Ink::White : Ink::Dark);
   }
 }
 
@@ -604,16 +604,17 @@ void stepScreens(void *context) {
 namespace {
 
 // The time's glyphs: its hours, a colon and its minutes.
-size_t timeGlyphs(uint32_t minutes, const AtlasPiece **glyphs) {
+size_t timeGlyphs(uint32_t minutes, const AtlasPiece **glyphs, bool onStone = false) {
+  const AtlasPiece *digits = onStone ? kAtlasRoomDigits : kAtlasDigits;
   const uint32_t hours = minutes / 60 % 24;
   size_t count = 0;
   if (hours >= 10) {
-    glyphs[count++] = &kAtlasDigits[hours / 10];
+    glyphs[count++] = &digits[hours / 10];
   }
-  glyphs[count++] = &kAtlasDigits[hours % 10];
-  glyphs[count++] = &kAtlasColon;
-  glyphs[count++] = &kAtlasDigits[(minutes % 60) / 10];
-  glyphs[count++] = &kAtlasDigits[minutes % 10];
+  glyphs[count++] = &digits[hours % 10];
+  glyphs[count++] = onStone ? &kAtlasRoomColon : &kAtlasColon;
+  glyphs[count++] = &digits[(minutes % 60) / 10];
+  glyphs[count++] = &digits[minutes % 10];
   return count;
 }
 
@@ -631,8 +632,8 @@ float drawGlyphs(MenuCanvas &canvas, const AtlasPiece *const *glyphs, size_t cou
                  float middle, float scale, size_t gapBefore = SIZE_MAX, float gap = 0.0F) {
   for (size_t i = 0; i < count; ++i) {
     x += i == gapBefore ? kMenuClockDigit * scale * gap : 0.0F;
-    canvas.piece(*glyphs[i], x, middle - kAtlasColon.height * scale / 2.0F,
-                 glyphs[i]->width * scale, glyphs[i]->height * scale);
+    canvas.piece(*glyphs[i], x, middle - glyphs[i]->height * scale / 2.0F, glyphs[i]->width * scale,
+                 glyphs[i]->height * scale);
     x += kMenuClockDigit * scale;
     x += i == gapBefore ? kMenuClockDigit * scale * gap : 0.0F;
   }
@@ -641,9 +642,10 @@ float drawGlyphs(MenuCanvas &canvas, const AtlasPiece *const *glyphs, size_t cou
 
 } // namespace
 
-float drawMenuTime(MenuCanvas &canvas, uint32_t minutes, float x, float middle, float scale) {
+float drawMenuTime(MenuCanvas &canvas, uint32_t minutes, float x, float middle, float scale,
+                   bool onStone) {
   const AtlasPiece *glyphs[5];
-  return drawGlyphs(canvas, glyphs, timeGlyphs(minutes, glyphs), x, middle, scale);
+  return drawGlyphs(canvas, glyphs, timeGlyphs(minutes, glyphs, onStone), x, middle, scale);
 }
 
 float drawMenuCount(MenuCanvas &canvas, uint32_t count, uint32_t capacity, float x, float middle,
@@ -838,7 +840,8 @@ void drawRoomMenu(void *manager, void *mapPage) {
   }
   drawRoomPointers(canvas);
   drawRoomStone(canvas, kRoomClock);
-  drawClock(kRoomClock.x + kRoomClock.width - kDayGap, kRoomClock.y + kRoomClock.height / 2.0F);
+  drawClock(kRoomClock.x + kRoomClock.width - kDayGap, kRoomClock.y + kRoomClock.height / 2.0F,
+            true);
   MenuPrompt prompts[kMenuPromptsMost + 1];
   size_t count = 0;
   if (facing == RoomPage::Quest) {

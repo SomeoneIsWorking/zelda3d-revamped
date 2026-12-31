@@ -399,7 +399,8 @@ def _room(own: tuple[Piece, ...]) -> tuple[Piece, ...]:
 
 
 MM3D = (
-    *_room((Piece("room_ring", room_art.RING, room_art.RING, room_art.ring),)),
+    *_room((Piece("room_ring", room_art.RING, room_art.RING, room_art.ring),
+            Piece("room_colon", *room_art.DIGIT, room_art.digit(":")))),
     *_tabs(45),
     # The pieces of heart: the heart empty, and full to be cut in quarters.
     Piece("heart_empty", HEART, HEART, lambda d, s: _heart(d, s, EMPTY_EDGE, CELL_FILL)),
