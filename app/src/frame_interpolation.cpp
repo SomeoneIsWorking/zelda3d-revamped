@@ -452,6 +452,13 @@ void FrameInterpolation::interpolate(Core::SectionReplay &replay, Section &secti
   }
   ++totals_.replays;
   totals_.replayMicroseconds += result.host_microseconds;
+  // Long enough to be seen as a hang: the player's log says what it was.
+  constexpr int64_t kSeenMicroseconds = 30'000;
+  if (result.host_microseconds >= kSeenMicroseconds) {
+    lucent::warn("z3d", "an in-between took {} ms: {} ticks, {} pages, {}",
+                 result.host_microseconds / 1000, result.instructions, result.pages,
+                 result.done ? "made" : result.refusal);
+  }
   if (!result.done) {
     ++totals_.refused;
     totals_.lastRefusal = result.refusal;

@@ -362,10 +362,16 @@ std::string Pacing::text() const {
       "seconds={:.3f} vblanks_per_second={:.3f} ticks_per_second={:.3f} "
       "ticks_per_vblank={:.3f} flips_per_second={:.3f} in_between_flips_per_second={:.3f} "
       "ticks_per_flip={:.3f} late_flips={} very_late_flips={} longest_flip_ms={:.1f} "
-      "late_shown={} very_late_shown={} longest_shown_ms={:.1f} speed={:.3f}",
+      "late_shown={} very_late_shown={} longest_shown_ms={:.1f} speed={:.3f} "
+      "pipeline_waits={} longest_pipeline_wait_ms={:.1f} longest_flip_processor_ms={:.1f} "
+      "longest_flip_limiter_ms={:.1f} longest_flip_in_between_ms={:.1f} "
+      "longest_flip_drawing_ms={:.1f} longest_flip_presenting_ms={:.1f} "
+      "longest_flip_pipelines_ms={:.1f}",
       seconds, vblanksPerSecond, ticksPerSecond, per(ticksPerSecond, vblanksPerSecond),
       flipsPerSecond, inBetweenFlipsPerSecond, per(ticksPerSecond, flipsPerSecond), lateFlips,
-      veryLateFlips, longestFlipMs, lateShown, veryLateShown, longestShownMs, speed);
+      veryLateFlips, longestFlipMs, lateShown, veryLateShown, longestShownMs, speed, pipelineWaits,
+      longestPipelineWaitMs, longestFlip.processor, longestFlip.limiter, longestFlip.inBetween,
+      longestFlip.drawing, longestFlip.presenting, longestFlip.pipelines);
 }
 
 void Emulator::restartFlips() {
@@ -376,6 +382,9 @@ Pacing Emulator::takePacing() {
   constexpr double kMsPerSecond = 1000.0;
   const auto now = std::chrono::steady_clock::now();
   const Core::PerfStats::Results stats = system_.GetAndResetPerfStats();
+  const auto ms = [](auto spent) {
+    return std::chrono::duration<double, std::milli>(spent).count();
+  };
   Pacing pacing{
       .seconds = std::chrono::duration<double>(now - pacedSince_).count(),
       .vblanksPerSecond = stats.system_fps,
@@ -385,6 +394,14 @@ Pacing Emulator::takePacing() {
       .lateFlips = stats.late_presents,
       .veryLateFlips = stats.very_late_presents,
       .longestFlipMs = stats.longest_present_interval * kMsPerSecond,
+      .longestFlip = {.processor = ms(stats.longest_present.processor),
+                      .limiter = ms(stats.longest_present.limiter),
+                      .inBetween = ms(stats.longest_present.replay),
+                      .drawing = ms(stats.longest_present.gpu),
+                      .presenting = ms(stats.longest_present.swap),
+                      .pipelines = ms(stats.longest_present.pipelines)},
+      .pipelineWaits = stats.pipeline_waits,
+      .longestPipelineWaitMs = stats.longest_pipeline_wait * kMsPerSecond,
       .lateShown = stats.late_shown,
       .veryLateShown = stats.very_late_shown,
       .longestShownMs = stats.longest_shown_interval * kMsPerSecond,

@@ -57,6 +57,19 @@ struct Pacing {
   uint32_t lateFlips = 0;
   uint32_t veryLateFlips = 0;
   double longestFlipMs = 0.0;
+  // What the longest took, in milliseconds: the thread's own processor time, the wait for the
+  // clock, the in-between, drawing, presenting, and draws' waits for their pipelines.
+  struct Spent {
+    double processor = 0.0;
+    double limiter = 0.0;
+    double inBetween = 0.0;
+    double drawing = 0.0;
+    double presenting = 0.0;
+    double pipelines = 0.0;
+  } longestFlip;
+  // Draws that waited for a pipeline to be built, and the longest such wait.
+  uint32_t pipelineWaits = 0;
+  double longestPipelineWaitMs = 0.0;
   // The same of the images as the window system took them, after the queue the core hands them to.
   uint32_t lateShown = 0;
   uint32_t veryLateShown = 0;

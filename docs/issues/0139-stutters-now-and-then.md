@@ -61,3 +61,15 @@ Changed in the core (88be2e6a6):
 
 The shader lists of earlier versions are for the old shaders and start over once. To do: play on the phone with it and read its log; a pipeline never seen on
 the device still stops a draw, for about 135 ms there (plan 0173).
+
+## The phone's driver simulated on the Ally (2026-12-31)
+
+A Vulkan layer between the app and the driver builds one pipeline at a time, each as long as the phone took for its vertex shader's size, keeps
+its own account of what the driver's cache holds and names the driver as the phone's. Majora's Mask 3D from File 1 through Termina Field, the
+Southern Swamp, Great Bay Coast, Ikana Canyon and West Clock Town, a bit over four minutes, with core 357bf58fd:
+
+- First session, nothing known: 30 freezes of 0.1 s and more that were builds, 27.5 s in all, the longest 3.7 s (185 builds in play).
+- Second session: one of 1.0 s (8 builds in play).
+
+The first is still bad, so on a phone's driver (Qualcomm's and Arm's own) a draw does not wait any more: what is new is drawn once its pipeline is
+built (1b515fa35). Quads still wait. To be seen on the phone. The Ally was shared and slow in these runs: they say nothing about the speed.

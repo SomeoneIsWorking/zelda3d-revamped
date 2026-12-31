@@ -51,26 +51,26 @@ def _azahar(cfg: Config) -> Path:
 
 SOURCES = (
     Source("azahar", "https://github.com/SomeoneIsWorking/azahar", app.AZAHAR_REVISION, _azahar, submodules=True),
-    Source("lucent", "https://github.com/SomeoneIsWorking/lucent", "ce746087a2bbf9296a3b5d63a9c92d4cf00f89eb",
+    Source("lucent", "https://github.com/SomeoneIsWorking/lucent", "283ea436ae384966f98ba1ec6fc1ff1e1cd4cd37",
            _home("lucent")),
-    Source("setup-ui", "https://github.com/SomeoneIsWorking/setup-ui", "aa609e726045ee46bf80991af8689797448644dc",
+    Source("setup-ui", "https://github.com/SomeoneIsWorking/setup-ui", "fe39d57a0d98fe1632e71f78580739cc65050074",
            _home("setup-ui")),
-    Source("bug-report", "https://github.com/SomeoneIsWorking/bug-report", "4a591b099954f22098ab1a01f626e0d1133342bd",
+    Source("bug-report", "https://github.com/SomeoneIsWorking/bug-report", "28ccccb3d1527479f3fbae5264a10384928cb0f3",
            _home("bug-report")),
-    Source("self-update", "https://github.com/SomeoneIsWorking/self-update", "0b1aa0906073ccaf9fec8456e9afd58f8aa7fd07",
+    Source("self-update", "https://github.com/SomeoneIsWorking/self-update", "31cbdcd26941e27be2719c230b7ef778421c5459",
            _home("self-update")),
     Source("RmlUi", "https://github.com/mikke89/RmlUi", "ba95ffe8bfb6370efb2cdcca927eaad4710c5413", _home("RmlUi")),
     # RecompLauncher's achievements library, under its own licence: a game may use it, a launcher may not.
     Source("RecompAchievements", "https://github.com/elripalda/RecompAchievements",
            "493eca89f4951a6055008bcdba83e00ed39aeae5", _home("RecompAchievements")),
     Source("port-assets", "https://github.com/SomeoneIsWorking/port-assets",
-           "5fa74cd0c091e0a19713089abc5e06615027b89a", lambda cfg: cfg.port_assets),
+           "0340e12696e2c61516eb353df141ad3788dec25c", lambda cfg: cfg.port_assets),
     # The Windows toolchain and libraries (package_windows.py).
     Source("target-platform", "https://github.com/SomeoneIsWorking/target-platform",
-           "4f5a65c0bd78b0846dc37175d3af1296de3e4d55", _home("target-platform")),
+           "1b413ad4a57025b544cac31ce3932721df767532", _home("target-platform")),
     # The Android activity, libraries and packaging (package_android.py).
     Source("android-port", "https://github.com/SomeoneIsWorking/android-port",
-           "22000f2cfccc3cb427af4a584c010ab43f4e86b2", _home("android-port")),
+           "ac35be2d0176520e2486ce4510cb4910f044276c", _home("android-port")),
     # The image the Linux package is built in (build_container.py).
     Source("ubuntu-build-image", "https://github.com/SomeoneIsWorking/ubuntu-build-image",
            "ea54262d501ed2e288f982123933346afa7ce71e", _home("ubuntu-build-image")),
