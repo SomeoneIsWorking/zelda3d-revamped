@@ -7,6 +7,8 @@ Ocarina of Time 3D (USA, 0004000000033500) and Majora's Mask 3D (USA, 0004000000
 
 - What is installed and why: [docs/mods.md](docs/mods.md). Module map: [docs/codemap.md](docs/codemap.md).
 - Plans: [docs/plans/](docs/plans/).
+- A part of the games that is to be different is rewritten: our own code replaces the function or screen that owns it, with its state, layout and
+  drawing. The game's is not left running while something corrects what it did; a fix that undoes the game every frame is the wrong fix.
 
 ## Layout
 - `sets/<game>.json`: a game's mod set (textures, global Azahar settings): each third-party
