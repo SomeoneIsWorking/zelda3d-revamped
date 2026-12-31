@@ -48,16 +48,30 @@ public:
       layout_ = layout;
       cancel_ = ui::find(layout, "btn_quit_g");
       turn_ = ui::find(layout, turnName_);
+      for (uint32_t i = 0; i < kTurnParts; ++i) {
+        const uint8_t *part = ui::child(turn_, i);
+        partLeft_[i] = part != nullptr ? guest::read<float>(part, kUiWidgetTranslate) : 0.0F;
+      }
     }
     kFrame.keepFullSize(cancel_);
-    kFrame.keepFullSize(turn_, kRightCorner);
+    kFrame.keepFullSize(turn_);
+    // The page's animation holds the group's own place across, so its parts are moved.
+    for (uint32_t i = 0; i < kTurnParts; ++i) {
+      if (uint8_t *part = ui::child(turn_, i); part != nullptr) {
+        ui::moveX(part, partLeft_[i] + kRightCorner - kMargin);
+      }
+    }
   }
 
 private:
+  // More than the button has.
+  static constexpr uint32_t kTurnParts = 8;
+
   const char *turnName_;
   void *layout_ = nullptr;
   uint8_t *cancel_ = nullptr;
   uint8_t *turn_ = nullptr;
+  float partLeft_[kTurnParts] = {};
 };
 
 void drawPage(Page &page, void *manager, void *layout, int32_t order) {
