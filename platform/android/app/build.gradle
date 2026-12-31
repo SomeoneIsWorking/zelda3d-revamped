@@ -22,7 +22,8 @@ android {
     buildTypes {
         // Both come out unsigned; package_android.py signs them with the product's key.
         release { minifyEnabled false }
-        testing {
+        // The plugin takes no name that starts with "test".
+        trial {
             initWith release
             debuggable true
         }

@@ -189,11 +189,11 @@ def build(cfg: Config, out: Path, debuggable: bool = False, unsigned: bool = Fal
               "jniLibs": work / "jniLibs", "assets": assets, "icon": work / "icon"}
     java = _port_python(cfg, "print(android_port.select_java_home())")
     subprocess.run([str(project / "gradlew"), "--no-daemon", "--project-dir", str(project),
-                    *(f"-Pz3d.{key}={value}" for key, value in inputs.items()), ":app:assembleTesting" if debuggable else ":app:assembleRelease"],
+                    *(f"-Pz3d.{key}={value}" for key, value in inputs.items()), ":app:assembleTrial" if debuggable else ":app:assembleRelease"],
                    env=dict(os.environ, JAVA_HOME=java, ANDROID_HOME=str(cfg.android_sdk)), check=True)
     out.mkdir(parents=True, exist_ok=True)
     apk = out / (TESTING_APK if debuggable else APK).replace(".apk", "-unsigned.apk" if unsigned else ".apk")
-    kind = "testing" if debuggable else "release"
+    kind = "trial" if debuggable else "release"
     made = project / f"app/build/outputs/apk/{kind}/app-{kind}-unsigned.apk"
     if unsigned:
         shutil.copyfile(made, apk)
