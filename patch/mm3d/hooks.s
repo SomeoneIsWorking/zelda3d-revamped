@@ -693,6 +693,16 @@ _ZN7z3dmods4mm3d12idleDoorGameEPvS1_:
     b _ZN7z3dmods4mm3d12drawIcePointEPvS1_
 .section .expect.ice_point, "", %progbits
     .word 0xE92D4030 @ push {r4, r5, lr}
+@ BgCheck_Allocate overridden: the ground between Clock Town's sections (town_ground.cpp).
+.section .patch.collision, "ax", %progbits
+    b _ZN7z3dmods4mm3d17allocateCollisionEPvS1_S1_
+.section .expect.collision, "", %progbits
+    .word 0xE92D5FF0 @ push {r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
+.text
+.global _ZN7z3dmods4mm3d21allocateCollisionGameEPvS1_S1_
+_ZN7z3dmods4mm3d21allocateCollisionGameEPvS1_S1_:
+    push {r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
+    b kBgCheckAllocate + 4
 @ Player_HandleExits overridden: Clock Town's passages (town_walk.cpp).
 .section .patch.player_exits, "ax", %progbits
     b _ZN7z3dmods4mm3d17playerHandleExitsEPvS1_S1_i

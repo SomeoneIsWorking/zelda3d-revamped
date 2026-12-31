@@ -140,18 +140,6 @@ void leave(void *play, const uint8_t *player) {
   follow(play, player);
 }
 
-// Link where he was, on the next section's ground.
-Vec standing() {
-  const town::Passage &passage = *town::passageTo(walk.entrance);
-  Vec place = walk.link;
-  float &out = passage.axis == town::Axis::X ? place.x : place.z;
-  const auto ground = static_cast<float>(passage.ground);
-  if ((out - ground) * static_cast<float>(passage.way) < 0.0F) {
-    out = ground;
-  }
-  return place;
-}
-
 void keepSpeed(uint8_t *player) {
   guest::write(player, kPlayerSpeed, walk.speed);
   guest::write(player, kActorSpeed, walk.speed);
@@ -164,8 +152,7 @@ void arrive(void *play, uint8_t *player) {
   const auto flags = guest::read<uint32_t>(player, kPlayerStateFlags1);
   guest::write<uint32_t>(player, kPlayerStateFlags1, flags & ~kPlayerState1InCutscene);
   keepSpeed(player);
-  const Vec stood = standing();
-  const Vec link = offPlan(stood, walk.entrance);
+  const Vec link = offPlan(walk.link, walk.entrance);
   setVec(player, kActorWorld, link);
   setVec(player, kActorPrevPos, link);
   guest::write(player, kPlayerYaw, walk.yaw);
@@ -173,13 +160,8 @@ void arrive(void *play, uint8_t *player) {
   guest::write(player, kActorShape + kDirYaw, walk.yaw);
 
   uint8_t *const camera = static_cast<uint8_t *>(play) + kPlayMainCamera;
-  // The camera goes with him over ground neither section has.
-  const Vec moved{stood.x - walk.link.x, stood.y - walk.link.y, stood.z - walk.link.z};
-  const auto seen = [&moved](const Vec &place) {
-    return offPlan({place.x + moved.x, place.y + moved.y, place.z + moved.z}, walk.entrance);
-  };
-  const Vec eye = seen(walk.eye);
-  setVec(camera, kCamAt, seen(walk.at));
+  const Vec eye = offPlan(walk.eye, walk.entrance);
+  setVec(camera, kCamAt, offPlan(walk.at, walk.entrance));
   setVec(camera, kCamEye, eye);
   setVec(camera, kCamEyeNext, eye);
   guest::write(camera, kCamInputDir + kDirYaw, walk.inputYaw);
