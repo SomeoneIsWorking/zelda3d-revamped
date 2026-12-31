@@ -19,6 +19,14 @@ android {
         versionName = required('z3d.versionName')
         ndk { abiFilters 'arm64-v8a' }
     }
+    buildTypes {
+        // Both come out unsigned; package_android.py signs them with the product's key.
+        release { minifyEnabled false }
+        testing {
+            initWith release
+            debuggable true
+        }
+    }
     sourceSets {
         main {
             jniLibs.srcDirs = [required('z3d.jniLibs')]

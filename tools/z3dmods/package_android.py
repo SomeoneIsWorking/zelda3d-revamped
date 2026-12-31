@@ -8,7 +8,9 @@ libraries and assembled by Gradle from platform/android.
 
 The APK's libraries are stripped; libmain.so with its function names and lines stands beside it, for reading a crash.
 
-Signed with the SDK's debug key: a release key is the maintainer's, and no build makes one.
+Signed with the product's own permanent key by android-port's android_signing.py: Android takes an update only with the
+key of the installed copy. The key is on the maintainer's computer alone. A debuggable package, for tests over adb (it
+takes z3d's arguments from the intent), has the same key, so the two replace each other.
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ import hashlib
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import tomllib
 import zipfile
@@ -27,6 +30,7 @@ from z3dmods.app_keys import AppKeys
 from z3dmods.config import Config
 
 APK = f"{config.PRODUCT}-arm64.apk"
+TESTING_APK = f"{config.PRODUCT}-arm64-testing.apk"
 # The app's library as built, with what reads a crash of that APK (ndk-stack).
 SYMBOLS = f"{config.PRODUCT}-arm64-libmain.so"
 PROFILE = Path("platform") / "android" / "android-port-profile.json"
@@ -120,7 +124,7 @@ def _project(cfg: Config, project: Path) -> None:
     shutil.copyfile(source / "gradle-wrapper.properties", project / "gradle/wrapper/gradle-wrapper.properties")
 
 
-def _inspect(cfg: Config, apk: Path) -> None:
+def _inspect(cfg: Config, apk: Path, signed: bool) -> None:
     """Refuses an APK that lacks a part it runs on, or holds a dump or a key."""
     _port_python(cfg, "android_port.inspect_apk_runtime(Path(sys.argv[1]), sys.argv[2])", str(apk), ABI)
     with zipfile.ZipFile(apk) as outer, outer.open("assets/package.zip") as file, zipfile.ZipFile(file) as inner:
@@ -130,9 +134,11 @@ def _inspect(cfg: Config, apk: Path) -> None:
     with tempfile.TemporaryDirectory() as unpacked, zipfile.ZipFile(apk) as outer:
         outer.extractall(unpacked, [name for name in outer.namelist() if name.startswith("lib/")])
         package.check_private(cfg, Path(unpacked))
+    if not signed:
+        return
     signer = _port_python(cfg, "print(android_port.verify_apk_signature(Path(sys.argv[1]), Path(sys.argv[2]), "
                           "sys.argv[3], int(sys.argv[4])))", str(apk), str(cfg.android_sdk), BUILD_TOOLS, str(MIN_API))
-    print(f"package: signed by {signer} (debug)", flush=True)
+    print(f"package: signed by {signer}", flush=True)
 
 
 def _licenses(cfg: Config, licenses: Path) -> None:
@@ -145,8 +151,15 @@ def folder(cfg: Config) -> Path:
     return cfg.repo / "build" / "package" / "android"
 
 
-def build(cfg: Config, out: Path) -> Path:
-    """Builds the APK in `out` from this checkout, replacing an earlier one."""
+def _sign(cfg: Config, unsigned: Path, apk: Path) -> None:
+    tool = sources.folder(cfg, "android-port") / "tools" / "android_signing.py"
+    subprocess.run([sys.executable, str(tool), config.PRODUCT, str(unsigned), str(apk), "--built-here",
+                    "--sdk", str(cfg.android_sdk)], check=True)
+
+
+def build(cfg: Config, out: Path, debuggable: bool = False, unsigned: bool = False) -> Path:
+    """Builds the APK in `out` from this checkout, replacing an earlier one. An `unsigned` one is for a machine
+    without the key, and is signed where the key is."""
     work = _work(cfg)
     work.mkdir(parents=True, exist_ok=True)
     profile = cfg.repo / PROFILE
@@ -176,11 +189,16 @@ def build(cfg: Config, out: Path) -> Path:
               "jniLibs": work / "jniLibs", "assets": assets, "icon": work / "icon"}
     java = _port_python(cfg, "print(android_port.select_java_home())")
     subprocess.run([str(project / "gradlew"), "--no-daemon", "--project-dir", str(project),
-                    *(f"-Pz3d.{key}={value}" for key, value in inputs.items()), ":app:assembleDebug"],
+                    *(f"-Pz3d.{key}={value}" for key, value in inputs.items()), ":app:assembleTesting" if debuggable else ":app:assembleRelease"],
                    env=dict(os.environ, JAVA_HOME=java, ANDROID_HOME=str(cfg.android_sdk)), check=True)
     out.mkdir(parents=True, exist_ok=True)
-    apk = out / APK
-    shutil.copyfile(project / "app/build/outputs/apk/debug/app-debug.apk", apk)
+    apk = out / (TESTING_APK if debuggable else APK).replace(".apk", "-unsigned.apk" if unsigned else ".apk")
+    kind = "testing" if debuggable else "release"
+    made = project / f"app/build/outputs/apk/{kind}/app-{kind}-unsigned.apk"
+    if unsigned:
+        shutil.copyfile(made, apk)
+    else:
+        _sign(cfg, made, apk)
     shutil.copyfile(built, out / SYMBOLS)
-    _inspect(cfg, apk)
+    _inspect(cfg, apk, not unsigned)
     return apk

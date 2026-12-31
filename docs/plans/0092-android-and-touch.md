@@ -119,3 +119,6 @@ tablet (arm64, Android 12, Maleoon 910: Vulkan 1.2, no BC textures, no logic op,
   over adb, for tests on a device. A copy signed with the SDK's debug key has to be uninstalled once, which deletes its data: saves are
   moved by hand on the test devices; no such copy was ever published. Left before it is on a release: the phone run of 0139's last change,
   and a first install from the signed package.
+- 2026-12-31: `release.yml` has an Android job: unsigned packages, attested, kept as the run's artifact `android-unsigned` and never put on the
+  release by the workflow. `android_signing.py zelda3d-revamped UNSIGNED.apk zelda3d-revamped-arm64.apk --repository ... --commit ...` signs the
+  one GitHub vouches for, here, and it is uploaded to the draft by hand. `only_android` builds it alone, with the testing package.

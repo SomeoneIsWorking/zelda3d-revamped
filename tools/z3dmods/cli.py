@@ -150,7 +150,7 @@ def build_package(args: argparse.Namespace) -> None:
         print(package_windows.build(cfg, args.out or package_windows.folder(cfg)))
         return
     if args.android:
-        print(package_android.build(cfg, args.out or package_android.folder(cfg)))
+        print(package_android.build(cfg, args.out or package_android.folder(cfg), args.debuggable, args.unsigned))
         return
     built = package.build(cfg, args.out or package.folder(cfg))
     print(built)
@@ -224,6 +224,10 @@ def main() -> None:
     packed.add_argument("--test-key", help="with it, the one public key whose updates it takes; the real ones without it")
     packed.add_argument("--android", action="store_true",
                         help="the Android package instead: build/package/android/zelda3d-revamped-arm64.apk")
+    packed.add_argument("--debuggable", action="store_true",
+                        help="with --android: a package for tests over adb, zelda3d-revamped-arm64-testing.apk")
+    packed.add_argument("--unsigned", action="store_true",
+                        help="with --android: left for android-port's android_signing.py, where the key is")
     packed.set_defaults(run=build_package)
     updated = commands.add_parser("updatetest", help="a package updated to a newer one from the app's own options, in a headless Gamescope")
     updated.add_argument("system", choices=sorted(update_test.PACKAGES))
