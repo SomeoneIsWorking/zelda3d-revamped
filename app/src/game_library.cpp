@@ -62,6 +62,7 @@ GameLibrary GameLibrary::load(const setup::Kit &kit, const setup::PlayerFiles &p
     } catch (const std::exception &e) {
       // A file cut short, say: the picker asks for this game's dump, and the other one plays.
       lucent::error("z3d", "{} is left out: {}", known.title, e.what());
+      library.damaged_.emplace_back(known.name);
       continue;
     }
     library.games_.push_back(std::move(game));

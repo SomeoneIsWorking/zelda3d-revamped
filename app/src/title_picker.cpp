@@ -36,6 +36,7 @@ constexpr const char *kItsFolder = "Choose its folder";
 constexpr const char *kOtherFolder = "Choose another folder";
 constexpr const char *kNoneFound = "Not found yet";
 constexpr const char *kNotFound = "Not in the games folder";
+constexpr const char *kDamaged = "Its file is damaged";
 constexpr const char *kSetUpHeading = "Setting up";
 constexpr const char *kSetUpStarting = "Reading the game";
 // Text sizes as shares of the window's height, or of this share of its width where that is less.
@@ -381,7 +382,11 @@ float TitlePicker::nameTop(SDL_FPoint window) const {
 std::vector<TTF_Text *> TitlePicker::noteLines(SDL_FPoint window) const {
   std::string words = note_.words;
   if (words.empty() && !sides_[selected_].known) {
-    words = library_.games().empty() ? kNoneFound : kNotFound;
+    if (library_.damaged(sides_[selected_].game->name)) {
+      words = kDamaged;
+    } else {
+      words = library_.games().empty() ? kNoneFound : kNotFound;
+    }
   }
   std::vector<TTF_Text *> lines;
   std::istringstream each(words);

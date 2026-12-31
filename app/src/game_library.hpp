@@ -6,7 +6,9 @@
 
 #include "install/player_files.hpp"
 
+#include <algorithm>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace z3d::app {
@@ -29,9 +31,14 @@ public:
   [[nodiscard]] const std::vector<Game> &games() const {
     return games_;
   }
+  // Whether the dump found for the game of this name could not be read, which leaves it out.
+  [[nodiscard]] bool damaged(std::string_view name) const {
+    return std::ranges::find(damaged_, name) != damaged_.end();
+  }
 
 private:
   std::vector<Game> games_;
+  std::vector<std::string> damaged_;
 };
 
 } // namespace z3d::app
