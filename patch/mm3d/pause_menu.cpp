@@ -912,6 +912,15 @@ MenuCanvas &beginAssignMenu(void *manager, MenuTab selected, bool taken, bool ta
   return beginMenu(manager, selected, hint, prompts, count);
 }
 
+MenuCanvas &beginSheet(void *manager) {
+  canvas.begin(manager);
+  return canvas;
+}
+
+void drawSheetPrompts(const MenuPrompt *prompts, size_t count) {
+  drawFooter(prompts, count);
+}
+
 MenuCanvas &beginChoice(void *manager, int32_t title, const MenuPrompt *prompts, size_t count) {
   canvas.begin(manager);
   drawMenuFrame(canvas, kFrameArt, kTopHeight, true, true);

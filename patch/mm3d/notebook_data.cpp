@@ -78,7 +78,7 @@ Item listItem(const uint8_t *screen, uint32_t index) {
   const uint32_t heading = (item >> 12) & 0xF;
   const int32_t text = heading == (kScheduleItemOngoing >> 12) - 1 ? kMessageScheduleOngoing
                        : heading == (kScheduleItemHeard >> 12) - 1 ? kMessageScheduleHeard
-                                                                    : kMessageScheduleDone;
+                                                                   : kMessageScheduleDone;
   return {ItemKind::Heading, text};
 }
 
@@ -168,7 +168,8 @@ int32_t stepPlace(uint32_t step) {
   case Shows::Failed:
     return message(stepAt(step), kScheduleStepPlace);
   case Shows::Heard:
-    return (guest::read<uint8_t>(stepAt(step), kScheduleStepFlags) & kScheduleStepDataHeardPlace) != 0
+    return (guest::read<uint8_t>(stepAt(step), kScheduleStepFlags) & kScheduleStepDataHeardPlace) !=
+                   0
                ? message(stepAt(step), kScheduleStepPlace)
                : kNoMessage;
   default:
@@ -199,6 +200,14 @@ uint32_t windows(uint32_t step, Window *out) {
   return count;
 }
 
+uint8_t stepReward(uint32_t step) {
+  return guest::read<uint8_t>(stepAt(step), kScheduleStepRewards);
+}
+
+bool isMask(uint8_t item) {
+  return item >= kItemMaskDeku && item <= kItemMaskGiant;
+}
+
 uint32_t personCount() {
   return kSchedulePersonCount;
 }
@@ -214,6 +223,10 @@ bool named(uint32_t person) {
 
 int32_t personName(uint32_t person) {
   return named(person) ? message(personAt(person), kSchedulePersonName) : kMessageScheduleUnknown;
+}
+
+int32_t personDescription(uint32_t person) {
+  return named(person) ? message(personAt(person), kSchedulePersonDescription) : kNoMessage;
 }
 
 uint8_t personFace(uint32_t person) {
@@ -244,6 +257,42 @@ uint32_t personSteps(uint32_t person, uint32_t *out, uint32_t room) {
 
 bool onTable(uint32_t step) {
   return shows(step) != Shows::Unknown;
+}
+
+uint32_t listedPeople(uint32_t *out) {
+  uint32_t count = 0;
+  for (uint32_t person = 0; person < personCount(); ++person) {
+    if (listed(person)) {
+      out[count++] = person;
+    }
+  }
+  return count;
+}
+
+uint32_t barsOf(uint32_t person, Bar *out) {
+  constexpr uint32_t kStepsMost = 8;
+  uint32_t steps[kStepsMost];
+  const uint32_t stepCount = personSteps(person, steps, kStepsMost);
+  uint32_t count = 0;
+  for (uint32_t i = 0; i < stepCount; ++i) {
+    if (!onTable(steps[i])) {
+      continue;
+    }
+    Window found[kDays];
+    const uint32_t windowCount = windows(steps[i], found);
+    for (uint32_t w = 0; w < windowCount && count < kBarsMost; ++w) {
+      const Bar bar{steps[i], found[w]};
+      uint32_t at = count++;
+      while (at > 0 && (out[at - 1].window.day > bar.window.day ||
+                        (out[at - 1].window.day == bar.window.day &&
+                         out[at - 1].window.start > bar.window.start))) {
+        out[at] = out[at - 1];
+        --at;
+      }
+      out[at] = bar;
+    }
+  }
+  return count;
 }
 
 Alarm alarm() {

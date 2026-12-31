@@ -1,7 +1,7 @@
 ---
 id: 0170
 title: "All of the N64 games' UI, not only the pause menu"
-status: planned
+status: in-progress
 created: 2026-12-31
 ---
 
@@ -20,7 +20,8 @@ Pause menu, both games:
 - [ ] A dungeon's map page as the N64 has it: paper, floors, the map, compass and big key; the world map with its place names.
 - [ ] The save question, and its answer, on a page of the room.
 - [ ] Game over: the fall into it, the save question and "Continue playing?".
-- [ ] The notebook (Majora): faces down the side, the three days across, a bar for each appointment and its marks.
+- [x] The notebook (Majora): faces down the side, the three days across, a bar for each appointment and its marks (`notebook_page.cpp`). Five
+  whole rows; A on a mark still to come sets or clears the alarm, X turns to the PC version's Events and back.
 - [ ] Majora's plate naming the page a pointer leads to; the owl statues' warp on the map.
 
 In play, both games:
@@ -50,6 +51,8 @@ notebook is full (`makesave_mm2.py`). From the pictures, before the decompilatio
   bow for another reward. Right goes from the face onto the row's marks, one at a time, with the same gold corners.
 - A white box with round ends at the foot: the face or the thing got, the name in red (a thing in blue, with the place beside it in light blue)
   and a line about it.
+
+Left different: the tag has no "Time of Day" words, and a thing's text breaks where the 3DS game's own message does.
 
 ## To settle as it is built
 - One option for all of it or two, the menus' and the play screen's: "Pause menu style" is there now, and the play screen follows other wishes (the

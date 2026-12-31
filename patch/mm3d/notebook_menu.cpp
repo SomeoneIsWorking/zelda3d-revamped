@@ -9,6 +9,7 @@
 #include "menu_pointer.hpp"
 #include "menu_text.hpp"
 #include "notebook_data.hpp"
+#include "notebook_page.hpp"
 #include "pause_menu.hpp"
 #include "symbols.hpp"
 
@@ -83,8 +84,6 @@ inline constexpr float kStripPlaceLeft = 208.0F;
 
 inline constexpr int32_t kDayText[nb::kDays] = {kMenuTextDayOne, kMenuTextDayTwo,
                                                 kMenuTextFinalDay};
-inline constexpr uint32_t kBarsMost = 16;
-inline constexpr uint32_t kPersonStepsMost = 8;
 
 struct EventTexts {
   MenuText rows[kListRows];
@@ -105,12 +104,6 @@ struct ScheduleTexts {
 };
 constinit EventTexts eventTexts;
 constinit ScheduleTexts scheduleTexts;
-
-// One bar on the table: a step's window.
-struct Bar {
-  uint32_t step;
-  nb::Window window;
-};
 
 // What A does in Events: the alarm the event's next window would set, and whether it is set.
 struct AlarmChoice {
@@ -146,43 +139,6 @@ const AtlasPiece &dot(nb::Mark mark) {
   default:
     return kAtlasDotOff;
   }
-}
-
-// The people the game's table lists, in its order; how many.
-uint32_t listedPeople(uint32_t *out) {
-  uint32_t count = 0;
-  for (uint32_t person = 0; person < nb::personCount(); ++person) {
-    if (nb::listed(person)) {
-      out[count++] = person;
-    }
-  }
-  return count;
-}
-
-// The person's bars by day and start; how many.
-uint32_t barsOf(uint32_t person, Bar *out) {
-  uint32_t steps[kPersonStepsMost];
-  const uint32_t stepCount = nb::personSteps(person, steps, kPersonStepsMost);
-  uint32_t count = 0;
-  for (uint32_t i = 0; i < stepCount; ++i) {
-    if (!nb::onTable(steps[i])) {
-      continue;
-    }
-    nb::Window windows[nb::kDays];
-    const uint32_t windowCount = nb::windows(steps[i], windows);
-    for (uint32_t w = 0; w < windowCount && count < kBarsMost; ++w) {
-      Bar bar{steps[i], windows[w]};
-      uint32_t at = count++;
-      while (at > 0 && (out[at - 1].window.day > bar.window.day ||
-                        (out[at - 1].window.day == bar.window.day &&
-                         out[at - 1].window.start > bar.window.start))) {
-        out[at] = out[at - 1];
-        --at;
-      }
-      out[at] = bar;
-    }
-  }
-  return count;
 }
 
 // The step's window still to come or under way, else its first; false when it has none. `ahead`
@@ -223,10 +179,11 @@ public:
   void update(const uint8_t *screen, uint8_t *play) {
     const auto frame = guest::read<uint32_t>(play, kPlayFrames);
     if (frame - frame_ > 1) {
-      view_ = View::Events;
+      view_ = roomMenus() ? View::Schedule : View::Events;
       item_ = -1;
       person_ = 0;
       bar_ = 0;
+      mark_ = kOnFace;
     }
     frame_ = frame;
     if (gamePrompt(screen)) {
@@ -241,6 +198,8 @@ public:
       takeMenuPress();
       if (view_ == View::Events) {
         clickEvents(screen, at);
+      } else if (roomMenus()) {
+        clickPage(at);
       } else {
         clickSchedule(at);
       }
@@ -249,6 +208,8 @@ public:
       view_ = view_ == View::Events ? View::Schedule : View::Events;
     } else if (view_ == View::Events) {
       updateEvents(screen, pressed);
+    } else if (roomMenus()) {
+      updatePage(pressed);
     } else {
       updateSchedule(screen, pressed);
     }
@@ -260,6 +221,13 @@ public:
   }
 
   void draw(void *manager, const uint8_t *screen) {
+    if (roomMenus() && view_ == View::Schedule) {
+      MenuCanvas &canvas = drawPage(manager);
+      if (gamePrompt(screen)) {
+        canvas.layout(guest::read<void *>(screen, kSchedulePromptLayout));
+      }
+      return;
+    }
     MenuPrompt prompts[kMenuPromptsMost];
     size_t count = 0;
     if (view_ == View::Events) {
@@ -289,6 +257,102 @@ public:
   }
 
 private:
+  // The N64 game's page as it stands, its cursor on a person the table lists; `people` holds them.
+  NotePageView page(uint32_t *people) {
+    const uint32_t count = nb::listedPeople(people);
+    if (person_ >= count) {
+      person_ = count == 0 ? 0 : count - 1;
+      mark_ = kOnFace;
+    }
+    if (person_ < tableTop_) {
+      tableTop_ = person_;
+    } else if (person_ >= tableTop_ + kNotePageRows) {
+      tableTop_ = person_ - kNotePageRows + 1;
+    }
+    return {people, count, tableTop_, person_, mark_, frame_};
+  }
+
+  void updatePage(uint32_t pressed) {
+    uint32_t people[kSchedulePersonCount];
+    const NotePageView at = page(people);
+    if (at.count == 0) {
+      return;
+    }
+    if ((pressed & kPadMenuUp) != 0 && person_ > 0) {
+      --person_;
+      mark_ = kOnFace;
+    } else if ((pressed & kPadMenuDown) != 0 && person_ + 1 < at.count) {
+      ++person_;
+      mark_ = kOnFace;
+    }
+    nb::Bar bars[nb::kBarsMost];
+    const auto barCount = static_cast<int32_t>(nb::barsOf(people[person_], bars));
+    if ((pressed & kPadMenuLeft) != 0 && mark_ > kOnFace) {
+      --mark_;
+    } else if ((pressed & kPadMenuRight) != 0 && mark_ + 1 < barCount) {
+      ++mark_;
+    }
+    if ((pressed & kButtonA) != 0) {
+      turnAlarm(pageAlarm(people));
+    }
+  }
+
+  void clickPage(const MenuPoint &at) {
+    uint32_t people[kSchedulePersonCount];
+    NotePagePlace place{};
+    if (notePageAt(at, page(people), place)) {
+      person_ = tableTop_ + place.row;
+      mark_ = place.bar;
+    }
+  }
+
+  // The alarm for the mark under the cursor, while its time is ahead.
+  AlarmChoice pageAlarm(const uint32_t *people) const {
+    nb::Bar bars[nb::kBarsMost];
+    if (mark_ < 0 || static_cast<uint32_t>(mark_) >= nb::barsOf(people[person_], bars)) {
+      return {false, false, {}};
+    }
+    const nb::Window &window = bars[mark_].window;
+    const uint32_t today = nb::today();
+    if (window.day + 1 < today || (window.day + 1 == today && window.start <= nb::nowMinutes())) {
+      return {false, false, {}};
+    }
+    return alarmFor(static_cast<int32_t>(people[person_]), window);
+  }
+
+  MenuCanvas &drawPage(void *manager) {
+    uint32_t people[kSchedulePersonCount];
+    const NotePageView view = page(people);
+    MenuCanvas &canvas = beginSheet(manager);
+    drawNotePage(canvas, view);
+    MenuPrompt prompts[kMenuPromptsMost];
+    size_t count = 0;
+    const AlarmChoice choice = view.count == 0 ? AlarmChoice{false, false, {}} : pageAlarm(people);
+    if (choice.possible) {
+      prompts[count++] = {kMenuTextButtonA, choice.set ? kMenuTextClearAlarm : kMenuTextSetAlarm,
+                          kButtonA};
+    }
+    prompts[count++] = {kMenuTextButtonX, kMenuTextNotebookEvents, kButtonX};
+    prompts[count++] = kMenuClose;
+    drawSheetPrompts(prompts, count);
+    return canvas;
+  }
+
+  static AlarmChoice alarmFor(int32_t person, const nb::Window &window) {
+    const nb::Alarm alarm = nb::alarmAt(person, window);
+    const nb::Alarm now = nb::alarm();
+    return {true, now.person == alarm.person && now.day == alarm.day && now.time == alarm.time,
+            alarm};
+  }
+
+  static void turnAlarm(const AlarmChoice &choice) {
+    if (choice.possible && choice.set) {
+      nb::clearAlarm();
+    } else if (choice.possible) {
+      nb::setAlarm(choice.alarm);
+    }
+  }
+
   // The notebook's own message (a new entry, a stamp) waits for its buttons.
   static bool gamePrompt(const uint8_t *screen) {
     return guest::read<int32_t>(screen, kSchedulePrompt) != kSchedulePromptNone;
@@ -343,12 +407,7 @@ private:
       settle(screen);
     }
     if ((pressed & kButtonA) != 0) {
-      const AlarmChoice choice = alarmChoice(screen);
-      if (choice.possible && choice.set) {
-        nb::clearAlarm();
-      } else if (choice.possible) {
-        nb::setAlarm(choice.alarm);
-      }
+      turnAlarm(alarmChoice(screen));
     }
   }
 
@@ -371,7 +430,7 @@ private:
     }
     const auto row = static_cast<uint32_t>((at.y - top) / kTablePitch);
     uint32_t people[kSchedulePersonCount];
-    const uint32_t count = listedPeople(people);
+    const uint32_t count = nb::listedPeople(people);
     if (row >= kTableRows || tableTop_ + row >= count) {
       return;
     }
@@ -379,8 +438,8 @@ private:
       person_ = tableTop_ + row;
       bar_ = 0;
     }
-    Bar bars[kBarsMost];
-    const uint32_t barCount = barsOf(people[person_], bars);
+    nb::Bar bars[nb::kBarsMost];
+    const uint32_t barCount = nb::barsOf(people[person_], bars);
     for (uint32_t i = 0; i < barCount; ++i) {
       const float left = dayLeft(bars[i].window.day) + minuteX(bars[i].window.start);
       const float end = left + barWidth(bars[i].window);
@@ -405,15 +464,12 @@ private:
         !ahead) {
       return {false, false, {}};
     }
-    const nb::Alarm alarm = nb::alarmAt(person, window);
-    const nb::Alarm now = nb::alarm();
-    return {true, now.person == alarm.person && now.day == alarm.day && now.time == alarm.time,
-            alarm};
+    return alarmFor(person, window);
   }
 
   void updateSchedule(const uint8_t *screen, uint32_t pressed) {
     uint32_t people[kSchedulePersonCount];
-    const uint32_t count = listedPeople(people);
+    const uint32_t count = nb::listedPeople(people);
     if (count == 0) {
       return;
     }
@@ -424,8 +480,8 @@ private:
       ++person_;
       bar_ = 0;
     }
-    Bar bars[kBarsMost];
-    const uint32_t barCount = barsOf(people[person_], bars);
+    nb::Bar bars[nb::kBarsMost];
+    const uint32_t barCount = nb::barsOf(people[person_], bars);
     if ((pressed & kPadMenuLeft) != 0 && bar_ > 0) {
       --bar_;
     } else if ((pressed & kPadMenuRight) != 0 && bar_ + 1 < barCount) {
@@ -442,7 +498,7 @@ private:
 
   // The list's item of the cursor bar's event, or -1.
   [[nodiscard]] int32_t barEvent(const uint8_t *screen) const {
-    Bar bar{};
+    nb::Bar bar{};
     if (!cursorBar(bar)) {
       return -1;
     }
@@ -456,14 +512,14 @@ private:
     return -1;
   }
 
-  [[nodiscard]] bool cursorBar(Bar &out) const {
+  [[nodiscard]] bool cursorBar(nb::Bar &out) const {
     uint32_t people[kSchedulePersonCount];
-    const uint32_t count = listedPeople(people);
+    const uint32_t count = nb::listedPeople(people);
     if (person_ >= count) {
       return false;
     }
-    Bar bars[kBarsMost];
-    const uint32_t barCount = barsOf(people[person_], bars);
+    nb::Bar bars[nb::kBarsMost];
+    const uint32_t barCount = nb::barsOf(people[person_], bars);
     if (barCount == 0) {
       return false;
     }
@@ -577,7 +633,7 @@ private:
                   Ink::Paper);
     }
     uint32_t people[kSchedulePersonCount];
-    const uint32_t count = listedPeople(people);
+    const uint32_t count = nb::listedPeople(people);
     if (person_ >= count) {
       person_ = count == 0 ? 0 : count - 1;
     }
@@ -601,7 +657,7 @@ private:
       return;
     }
     canvas.piece(kAtlasRowOn, kRowLeft, kStripTop, kTableRight - kRowLeft, kStripHeight);
-    Bar bar{};
+    nb::Bar bar{};
     if (!cursorBar(bar)) {
       return;
     }
@@ -627,8 +683,8 @@ private:
     for (uint32_t day = 0; day < nb::kDays; ++day) {
       canvas.piece(kAtlasLanes[day], dayLeft(day), top, kDayWidth, kLaneHeight);
     }
-    Bar bars[kBarsMost];
-    const uint32_t count = barsOf(person, bars);
+    nb::Bar bars[nb::kBarsMost];
+    const uint32_t count = nb::barsOf(person, bars);
     const float barTop = middle - kAtlasBar.height / 2.0F;
     for (uint32_t i = 0; i < count; ++i) {
       const nb::Window &window = bars[i].window;
@@ -649,6 +705,8 @@ private:
   uint32_t person_ = 0;
   uint32_t tableTop_ = 0;
   uint32_t bar_ = 0;
+  // The same on the N64 game's page, or kOnFace.
+  int32_t mark_ = kOnFace;
 };
 
 constinit NotebookMenu menu;

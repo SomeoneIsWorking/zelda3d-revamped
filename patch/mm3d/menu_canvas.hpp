@@ -15,9 +15,9 @@ namespace z3dmods::mm3d {
 
 enum class Align : uint8_t { Left, Centre, Right };
 
-// The menus' text colours: dark ink, faded ink, the paper's own colour, white and what is carved in
-// stone.
-enum class Ink : uint8_t { Dark, Faded, Paper, White, Carved };
+// The menus' text colours: dark ink, faded ink, the paper's own colour, white, what is carved in
+// stone, and the game's own red, blue and light blue.
+enum class Ink : uint8_t { Dark, Faded, Paper, White, Carved, Red, Blue, LightBlue };
 
 // A line holds up to 64 glyphs and is placed by its middle; a paragraph holds up to 128, its
 // lines where its message breaks, and is placed by its top.

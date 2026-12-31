@@ -28,6 +28,15 @@ NOTE = (12, 16)
 DIGIT = (9, 12)
 WHEEL = 84
 HEART = 32
+# Majora's notebook: its paper's tile, a face's corner, an event's mark, the sticker, the arrow to more people, the
+# time's pointer and a rounded corner of its boxes.
+PAPER = 36
+NOTE_CORNER = 9
+MARK = 14
+STICKER = (13, 24)
+MORE = (12, 8)
+TIME = (10, 8)
+BOX_CORNER = 9
 
 
 def _noise(side: int, cells: int, rng: np.random.Generator) -> np.ndarray:
@@ -194,3 +203,94 @@ def heart(full: bool):
         return Image.fromarray(out, "RGBA")
 
     return image
+
+
+def paper(scale: float) -> Image.Image:
+    """Rough cream paper, which joins itself at every side."""
+    side = round(PAPER * scale)
+    rng = np.random.default_rng(3)
+    height = sum(weight * _noise(side, cells, rng) for cells, weight in ((9, 1.0), (18, 0.8)))
+    light = np.roll(height, 1, 0) + np.roll(height, 1, 1) - np.roll(height, -1, 0) - np.roll(height, -1, 1)
+    shade = np.clip(1 + 0.035 * np.tanh(light * side / PAPER * 1.6), 0, 1.04)[..., None]
+    out = np.clip(np.array((240, 236, 208)) * shade, 0, 255).astype(np.uint8)
+    return Image.fromarray(np.dstack([out, np.full((side, side), 255, np.uint8)]), "RGBA")
+
+
+def white(d: ImageDraw.ImageDraw, s: float) -> None:
+    """To be coloured and stretched."""
+    d.rectangle((0, 0, 4 * s, 4 * s), fill=(255, 255, 255, 255))
+
+
+def note_corner(d: ImageDraw.ImageDraw, s: float) -> None:
+    """A picked face's gold top left corner."""
+    for grow, colour in ((0.8, (60, 40, 0, 255)), (0.0, (250, 180, 20, 255))):
+        d.rectangle(((0.8 - grow) * s, (0.8 - grow) * s, (7.5 + grow) * s, (2.8 + grow) * s), fill=colour)
+        d.rectangle(((0.8 - grow) * s, (0.8 - grow) * s, (2.8 + grow) * s, (7.5 + grow) * s), fill=colour)
+    d.rectangle((0.8 * s, 0.8 * s, 7.5 * s, 2.8 * s), fill=(250, 180, 20, 255))
+
+
+def coin(known: bool):
+    """An event noted, and one that is over: a coin with an exclamation mark."""
+    face, edge, ink = (((168, 168, 168, 255), (70, 70, 70, 255), (60, 60, 60, 255)) if known else
+                       ((252, 220, 40, 255), (120, 80, 0, 255), (90, 50, 0, 255)))
+
+    def draw(d: ImageDraw.ImageDraw, s: float) -> None:
+        d.ellipse((1.5 * s, 1.5 * s, 12.5 * s, 12.5 * s), fill=edge)
+        d.ellipse((2.5 * s, 2.5 * s, 11.5 * s, 11.5 * s), fill=face)
+        d.polygon([(6.0 * s, 4 * s), (8.0 * s, 4 * s), (7.5 * s, 8 * s), (6.5 * s, 8 * s)], fill=ink)
+        d.ellipse((6.2 * s, 8.6 * s, 7.8 * s, 10.2 * s), fill=ink)
+
+    return draw
+
+
+def mask_mark(d: ImageDraw.ImageDraw, s: float) -> None:
+    """A mask got: a green face with a pointed chin."""
+    for grow, colour in ((0.9, (10, 60, 40, 255)), (0.0, (130, 236, 178, 255))):
+        d.ellipse(((2 - grow) * s, (1.2 - grow) * s, (12 + grow) * s, (9.6 + grow) * s), fill=colour)
+        d.polygon([((2.3 - grow) * s, 6.5 * s), ((11.7 + grow) * s, 6.5 * s), (7 * s, (13 + grow * 0.9) * s)], fill=colour)
+    ink = (10, 60, 40, 255)
+    d.ellipse((3.8 * s, 4.4 * s, 6 * s, 7.2 * s), fill=ink)
+    d.ellipse((8 * s, 4.4 * s, 10.2 * s, 7.2 * s), fill=ink)
+    d.ellipse((6.2 * s, 9 * s, 7.8 * s, 10.6 * s), fill=ink)
+
+
+def bow(d: ImageDraw.ImageDraw, s: float) -> None:
+    """Another thing got: a red bow."""
+    parts = ([(7, 6), (1, 2), (1, 9)], [(7, 6), (13, 2), (13, 9)], [(6.6, 6), (3, 13), (6.4, 12)], [(7.4, 6), (11, 13), (7.6, 12)])
+    for width, colour in ((2.0, (70, 10, 0, 255)), (0.0, (232, 72, 40, 255))):
+        for part in parts:
+            corners = [(x * s, y * s) for x, y in part]
+            d.polygon(corners, fill=colour)
+            if width:
+                d.line([*corners, corners[0]], fill=colour, width=round(width * s), joint="curve")
+    d.ellipse((5 * s, 4 * s, 9 * s, 8 * s), fill=(232, 72, 40, 255), outline=(70, 10, 0, 255), width=max(1, round(0.7 * s)))
+
+
+def sticker(d: ImageDraw.ImageDraw, s: float) -> None:
+    """The Bombers' sticker beside a person who has been helped: a small red figure."""
+    red, light = (224, 24, 24, 255), (255, 250, 240, 255)
+    d.ellipse((1.5 * s, 0.5 * s, 11.5 * s, 10.5 * s), fill=red)
+    d.rounded_rectangle((1 * s, 10 * s, 12 * s, 23.5 * s), 2.5 * s, fill=red)
+    d.ellipse((3.6 * s, 3.2 * s, 5.8 * s, 5.4 * s), fill=light)
+    d.ellipse((7.2 * s, 3.2 * s, 9.4 * s, 5.4 * s), fill=light)
+    d.arc((3.8 * s, 3.8 * s, 9.2 * s, 8.8 * s), 20, 160, fill=light, width=max(1, round(s)))
+    d.rectangle((5.4 * s, 12.5 * s, 7.6 * s, 21 * s), fill=light)
+
+
+def more(d: ImageDraw.ImageDraw, s: float) -> None:
+    """The blue arrow to the people above; turned over, below."""
+    width, height = MORE
+    d.polygon([(width / 2 * s, 0.5 * s), ((width - 0.5) * s, (height - 0.5) * s), (0.5 * s, (height - 0.5) * s)],
+              fill=(40, 90, 220, 255))
+
+
+def time_pointer(d: ImageDraw.ImageDraw, s: float) -> None:
+    width, height = TIME
+    d.polygon([(0.5 * s, 0.5 * s), ((width - 0.5) * s, 0.5 * s), (width / 2 * s, (height - 0.5) * s)],
+              fill=(214, 40, 40, 255), outline=(90, 0, 0, 255))
+
+
+def box_corner(d: ImageDraw.ImageDraw, s: float) -> None:
+    """The top left corner of the white boxes."""
+    side = BOX_CORNER * s
+    d.pieslice((0, 0, 2 * side, 2 * side), 180, 270, fill=(255, 255, 255, 255))

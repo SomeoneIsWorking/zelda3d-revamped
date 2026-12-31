@@ -81,7 +81,8 @@ CLOCK_HEIGHT = 12
 ROW_WIDTH = 212
 ROW_HEIGHT = 14
 DOT = 6
-STAFF_WIDTH = 150
+# Stretched to the staff's width by the patch: its lines are the same all along.
+STAFF_WIDTH = 8
 STAFF_LINES = 5
 STAFF_TOP = 3
 STAFF_GAP = 6
@@ -402,6 +403,17 @@ def _room(own: tuple[Piece, ...]) -> tuple[Piece, ...]:
 MM3D = (
     *_room((Piece("room_ring", room_art.RING, room_art.RING, room_art.ring),
             Piece("room_colon", *room_art.DIGIT, room_art.digit(":")))),
+    _made("note_paper", room_art.PAPER, room_art.PAPER, room_art.paper),
+    Piece("note_white", 4, 4, room_art.white, inset=1),
+    Piece("note_corner", room_art.NOTE_CORNER, room_art.NOTE_CORNER, room_art.note_corner),
+    Piece("note_coin", room_art.MARK, room_art.MARK, room_art.coin(known=True)),
+    Piece("note_coin_done", room_art.MARK, room_art.MARK, room_art.coin(known=False)),
+    Piece("note_mask", room_art.MARK, room_art.MARK, room_art.mask_mark),
+    Piece("note_bow", room_art.MARK, room_art.MARK, room_art.bow),
+    Piece("note_sticker", *room_art.STICKER, room_art.sticker),
+    Piece("note_more", *room_art.MORE, room_art.more),
+    Piece("note_time", *room_art.TIME, room_art.time_pointer),
+    Piece("note_box", room_art.BOX_CORNER, room_art.BOX_CORNER, room_art.box_corner),
     *_tabs(45),
     # The pieces of heart: the heart empty, and full to be cut in quarters.
     Piece("heart_empty", HEART, HEART, lambda d, s: _heart(d, s, EMPTY_EDGE, CELL_FILL)),

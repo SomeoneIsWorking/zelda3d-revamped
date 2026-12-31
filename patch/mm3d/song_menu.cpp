@@ -37,6 +37,7 @@ inline constexpr float kTitleSize = 13.0F;
 inline constexpr float kFromMiddle = 58.0F;
 inline constexpr float kFromSize = 8.0F;
 inline constexpr float kStaffTop = 66.0F;
+inline constexpr float kStaffWidth = 150.0F;
 inline constexpr float kStaffNotesLeft = 14.0F;
 inline constexpr float kStaffNotePitch = 17.0F;
 inline constexpr float kStaffNoteSize = 9.0F;
@@ -92,7 +93,7 @@ const MenuPrompt &prompt() {
 }
 
 void drawStaff(MenuCanvas &canvas, uint32_t row) {
-  canvas.piece(kAtlasStaff, kDetailLeft, kStaffTop);
+  canvas.piece(kAtlasStaff, kDetailLeft, kStaffTop, kStaffWidth, kAtlasStaff.height);
   const uint8_t *buttons = songs::buttons(row);
   const uint32_t count = buttons[0] < kMostNotes ? buttons[0] : kMostNotes;
   const float bottom =

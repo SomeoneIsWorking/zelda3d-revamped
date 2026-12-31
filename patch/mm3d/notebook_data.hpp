@@ -55,17 +55,33 @@ int32_t stepPlace(uint32_t step);
 int32_t stepPerson(uint32_t step);
 // The step's windows, at most one a day; how many.
 uint32_t windows(uint32_t step, Window *out);
+// What the step gives: the item, or kNoReward.
+inline constexpr uint8_t kNoReward = 0xFF;
+uint8_t stepReward(uint32_t step);
+bool isMask(uint8_t item);
 
 uint32_t personCount();
 // Whether the days' table lists the person.
 bool listed(uint32_t person);
 bool named(uint32_t person);
 int32_t personName(uint32_t person);
+// kNoMessage while the person is not named.
+int32_t personDescription(uint32_t person);
 uint8_t personFace(uint32_t person);
 // The person's steps in the table's order, each once; how many (at most `room`).
 uint32_t personSteps(uint32_t person, uint32_t *out, uint32_t room);
 // Whether the table draws the step's bars: known, heard of or failed.
 bool onTable(uint32_t step);
+// The people the table lists, in its order; how many.
+uint32_t listedPeople(uint32_t *out);
+// One bar on the table: a step's window.
+struct Bar {
+  uint32_t step;
+  Window window;
+};
+inline constexpr uint32_t kBarsMost = 16;
+// The person's bars by day and start; how many.
+uint32_t barsOf(uint32_t person, Bar *out);
 
 // The alarm play rings (SaveData.scheduleAlarm): a person, a day from 1 and a time on the hour.
 struct Alarm {

@@ -61,18 +61,18 @@ inline constexpr float kIconSize = 42.0F;
 inline constexpr float kPrintAll = 1000.0F;
 // Each ink's colour index and colour. The game's text renderer keeps one colour an index until it
 // flushes, so an index stands for one colour on every text (decomp docs/ui.md "Elements"). Messages
-// use 0 to 8: 0 is their body, 7 only message boxes'.
+// use 0 to 8: 0 is their body, 7 only message boxes'. A colour with `own` clear is the game's.
 struct InkColour {
   int32_t index;
   float r;
   float g;
   float b;
+  bool own = true;
 };
-inline constexpr InkColour kInks[] = {{0, 58.0F, 40.0F, 28.0F},
-                                      {9, 150.0F, 130.0F, 105.0F},
-                                      {7, 236.0F, 224.0F, 196.0F},
-                                      {8, 255.0F, 255.0F, 255.0F},
-                                      {6, 30.0F, 31.0F, 18.0F}};
+inline constexpr InkColour kInks[] = {{0, 58.0F, 40.0F, 28.0F},     {9, 150.0F, 130.0F, 105.0F},
+                                      {7, 236.0F, 224.0F, 196.0F},  {8, 255.0F, 255.0F, 255.0F},
+                                      {6, 30.0F, 31.0F, 18.0F},     {1, 0.0F, 0.0F, 0.0F, false},
+                                      {3, 0.0F, 0.0F, 0.0F, false}, {5, 0.0F, 0.0F, 0.0F, false}};
 // The game's line alignment for each Align.
 inline constexpr int32_t kLines[] = {kTextAlignLeft, kTextAlignCentre, kTextAlignRight};
 // The frame the item screens give an empty slot (ItemScreen_FillSlots).
@@ -391,8 +391,10 @@ float MenuCanvas::text(MenuText &text, int32_t message, float x, float y, Align 
     guest::write(words, kTextShadow, 0.0F);
     guest::write(words, kTextShadow + 4, 0.0F);
     for (const InkColour &colour : kInks) {
-      writeRect(words, kTextColours + colour.index * kTextColourSize, colour.r / 255.0F,
-                colour.g / 255.0F, colour.b / 255.0F, 1.0F);
+      if (colour.own) {
+        writeRect(words, kTextColours + colour.index * kTextColourSize, colour.r / 255.0F,
+                  colour.g / 255.0F, colour.b / 255.0F, 1.0F);
+      }
     }
   }
   uint8_t *words = guest::read<uint8_t *>(text.pane_, kUiPaneElement);

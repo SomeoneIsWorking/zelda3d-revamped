@@ -126,6 +126,7 @@ inline constexpr float kRowTextSize = 12.0F;
 inline constexpr float kDotInset = 6.0F;
 inline constexpr float kRowTextInset = 16.0F;
 inline constexpr float kStaffTop = 62.0F;
+inline constexpr float kStaffWidth = 150.0F;
 inline constexpr float kStaffNotesLeft = 14.0F;
 inline constexpr float kStaffNotePitch = 17.0F;
 inline constexpr float kNotesSize = 10.0F;
@@ -354,7 +355,7 @@ void drawSongsTab(MenuCanvas &canvas) {
     canvas.piece(songLearned(rowSong(i)) ? kAtlasDotOn : kAtlasDotOff, kListLeft + kDotInset,
                  top + (kRowHeight - kAtlasDotOn.height) / 2.0F);
   }
-  canvas.piece(kAtlasStaff, kSongsPanel.left, kStaffTop);
+  canvas.piece(kAtlasStaff, kSongsPanel.left, kStaffTop, kStaffWidth, kAtlasStaff.height);
   for (int32_t i = 0; i < kSongRows; ++i) {
     const float middle = kListTop + kRowPitch * static_cast<float>(i) + kRowHeight / 2.0F;
     const bool known = songLearned(rowSong(i));

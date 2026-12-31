@@ -70,6 +70,10 @@ MenuCanvas &beginMenu(void *manager, MenuTab selected, int32_t hint, const MenuP
 MenuCanvas &beginAssignMenu(void *manager, MenuTab selected, bool taken, bool takeable,
                             const MenuPrompt *more);
 
+// A page without the frame, for the notebook as the N64 game has it, and its prompts, laid last.
+MenuCanvas &beginSheet(void *manager);
+void drawSheetPrompts(const MenuPrompt *prompts, size_t count);
+
 // The same frame for a choice a talk asks for: a title in the tabs' place, without a hint.
 MenuCanvas &beginChoice(void *manager, int32_t title, const MenuPrompt *prompts, size_t count);
 
