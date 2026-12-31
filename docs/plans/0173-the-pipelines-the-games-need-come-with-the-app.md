@@ -1,7 +1,7 @@
 ---
 id: 0173
 title: The list of pipelines the games need comes with the app
-status: planned
+status: in-progress
 created: 2026-12-31
 ---
 
@@ -30,3 +30,20 @@ with parts missing is as wrong as a stop. It goes, and this plan is what replace
    then whole at every moment.
 
 Shown by: a first session after a new set-up on the phone's simulated driver and on the phone, with no build in play and nothing missing in the picture.
+
+### What the lists hold (2027-01-01)
+The caches the test runs left on the maintainer's PC, 72 of Ocarina and 58 of Majora, put together by id:
+
+| | Ocarina | Majora |
+| --- | --- | --- |
+| The games' vertex programs | 1 | 2 |
+| Fragment shaders | 341 | 925 |
+| Pipelines as a driver with dynamic depth and cull states needs them | 881 | 2,971 |
+| The same with the vertex layout dynamic too (`VK_EXT_vertex_input_dynamic_state`) | 488 | 1,154 |
+| Of the shader pairs, seen in one cache only | 216 of 479 | 442 of 1,149 |
+
+- Step 2 is small: one and two programs to find in the player's files. Without the built shaders in them the core's own four files are the list: it
+  makes the shaders again from the settings and the programs, and leaves out a pipeline whose shader is missing.
+- The maintainer's phone has the extension, so the layout leaves the pipeline's key first. At 135 ms each that is about one minute for Ocarina and
+  two and a half for Majora, once.
+- Many pairs were met in one run only, so the runs so far do not cover the games: step 1 has to go over every scene, and step 5 is likely to be needed.
