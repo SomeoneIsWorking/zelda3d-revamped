@@ -1,6 +1,8 @@
 // Where the title's and file select's touch screens sit on the top screen (top_touch_screen.cpp).
 #pragma once
 
+#include <stdint.h>
+
 namespace z3dmods::mm3d {
 
 // The touch screen's width and the top screen's, in pixels.
@@ -22,8 +24,11 @@ struct TopRect {
 // armed, inside each, the queue drawn once for each.
 void clipTopQueue1(const TopRect &rect);
 
-// What the frame being drawn has on the top screen beside its layouts, the scene and the quads, is
-// drawn whole into rect, or nowhere with an empty one.
-void insetTopScene(const TopRect &rect);
+// The Map screen's map, in the frame being drawn, is drawn whole into rect, or nowhere with an empty
+// one. The scene goes with it once setTopMapped says there is a map: that is drawn through its camera.
+void insetTopMap(const TopRect &rect);
+void setTopMapped(bool mapped);
+// The models added to the frame's scene so far.
+uint32_t sceneModelCount();
 
 } // namespace z3dmods::mm3d

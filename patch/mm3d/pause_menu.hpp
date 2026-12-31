@@ -25,6 +25,9 @@ bool roomUp();
 // The room in the place of the page of the screen that is up, over the game's Map page `mapPage`
 // where that is it.
 void drawRoomMenu(void *manager, void *mapPage = nullptr);
+// The Map screen has added its map to the frame's scene, which is then seen through the map's
+// camera: it stays in its page's opening, and dark is behind the room.
+void surroundMap();
 // The game's layout `layout`, queued beside the canvas, put where the room has the map.
 void standOnMapPage(const void *layout);
 

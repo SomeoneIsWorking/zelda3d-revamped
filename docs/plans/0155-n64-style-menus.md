@@ -85,7 +85,10 @@ The same option in `patch/mm3d/options.toml`. The room itself (`patch/common/men
   Status has the notebook, which A opens and B comes back from, the heart, the instruments, the kept items, twelve songs over the staff,
   the remains in their cross, and the sword, shield and bags. The cursor is four circling rings, and what a slot holds has a white frame.
 - The map is the game's own, models and labels, drawn whole into the page's opening by a smaller viewport between the layouts' queues
-  (`insetTopScene`). It is there only while its page faces: a turn shows the scene through the opening. In a temple the floors lie on paper.
+  (`insetTopMap`). It is there only while its page faces. In a temple the floors lie on paper. The game leaves the scene out while it
+  shows a map, so the room then stands in the dark (`surroundMap`). Where there is none, as in the Lost Woods of the opening, the scene
+  stays behind the room and only the game's shade is in the opening. The first v0.19.0 draft shrank the scene there too, which left flat
+  blue around the pages (seen on the Mac, 2026-12-31).
 - Items and Masks have play itself behind them as the Gear screen has, not the game's still picture, which would hold the room, nor its
   large model of the item.
 - The game draws nothing while it changes screens, so a turn is drawn whole by the old screen, which then gives way.

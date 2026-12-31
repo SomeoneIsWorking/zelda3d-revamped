@@ -265,6 +265,12 @@ _ZN7z3dmods4mm3d13fileStartGameEPvS1_:
     b _ZN7z3dmods4mm3d9drawQueueEPviS1_
 .section .expect.draw_queue, "", %progbits
     .word 0xE92D47F0 @ push {r4-r10, lr}
+@ QuadDrawManager_DrawQueue2 overridden: the first quads over the top screen's scene, the Map
+@ screen's dark among them (top_touch_screen.cpp).
+.section .patch.draw_quads, "ax", %progbits
+    b _ZN7z3dmods4mm3d18drawQuadsOverSceneEPv
+.section .expect.draw_quads, "", %progbits
+    .word 0xE3A01002 @ mov r1, #2
 @ LayoutDrawManager_Draw and the screens' draws overridden: each draw is the game's, and a layout
 @ its screen holds goes to ours (layout_draws.cpp); MessageMgr_DrawWindow falls into the drawer
 @ with the Telop, which stays the game's.

@@ -6,8 +6,10 @@
 
 #include "../common/guest.hpp"
 #include "choice_menu.hpp"
+#include "pause_menu.hpp"
 #include "slot_link.hpp"
 #include "symbols.hpp"
+#include "top_touch_screen.hpp"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -137,7 +139,11 @@ void drawMessageMgrWindow(void *a, void *b, void *c, void *d) {
 }
 
 void drawMapScreen(void *a, void *b, void *c, void *d) {
+  const uint32_t first = sceneModelCount();
   within(holder(a), kMapSites, drawMapScreenGame, a, b, c, d);
+  if (roomUp() && sceneModelCount() != first) {
+    surroundMap();
+  }
 }
 
 void drawItemScreen(void *a, void *b, void *c, void *d) {

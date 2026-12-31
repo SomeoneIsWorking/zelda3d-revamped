@@ -14,6 +14,7 @@ SECTIONS {
   .patch.item_screen_prepare kItemScreenPrepare : { KEEP(*(.patch.item_screen_prepare)) }
   .patch.draw_menu_layout kLayoutRendererDrawLayout : { KEEP(*(.patch.draw_menu_layout)) }
   .patch.draw_queue kLayoutDrawManagerDrawQueue : { KEEP(*(.patch.draw_queue)) }
+  .patch.draw_quads kQuadDrawManagerDrawQueue2 : { KEEP(*(.patch.draw_quads)) }
   .patch.sound_mode kSoundSetOutputMode : { KEEP(*(.patch.sound_mode)) }
   .patch.select_as_start kPadSelectAsStart : { KEEP(*(.patch.select_as_start)) }
   .patch.play_update kPlayUpdate : { KEEP(*(.patch.play_update)) }

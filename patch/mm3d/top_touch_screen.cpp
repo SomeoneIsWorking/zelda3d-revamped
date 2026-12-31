@@ -139,30 +139,43 @@ private:
 
 constinit QueueClip queueClip;
 
-// The scene and the quads of the top screen drawn into a rect of it. Its layouts' queues are drawn
-// between them and keep the whole screen: the viewport is the rect's from one queue's end to the
-// next's start.
-class SceneInset {
+// The Map screen's map drawn into a rect of the top screen, and nowhere with an empty one. The game
+// draws its models among the scene's and through the map's own camera, so with a map the scene goes
+// into the rect too; with none ("No Map") only the quads over the scene do, its dark. The layouts'
+// queues in between keep the whole screen.
+class MapInset {
 public:
   void arm(const TopRect &rect) {
     rect_ = rect;
     armed_ = true;
+    mapped_ = false;
+  }
+
+  void setMapped(bool mapped) {
+    mapped_ = mapped;
+  }
+
+  void afterScene() {
+    if (armed_) {
+      viewport(onTarget(rect_));
+    }
   }
 
   void beforeQueue(int32_t queue) {
     if (armed_ && queue > kDrawQueueTopBack && queue <= kDrawQueueTop3) {
-      viewport(TargetRect{0, kTopTargetWidth, 0, kTopTargetHeight});
+      viewport(kWhole);
     }
   }
 
   void afterQueue(int32_t queue) {
-    if (armed_ && queue < kDrawQueueTop3) {
+    if (armed_ && queue < kDrawQueueTop3 && (mapped_ || queue > kDrawQueueTopBack)) {
       viewport(onTarget(rect_));
     }
     armed_ = armed_ && queue != kDrawQueueTop3;
   }
 
 private:
+  static constexpr TargetRect kWhole = {0, kTopTargetWidth, 0, kTopTargetHeight};
   static void viewport(const TargetRect &rect) {
     const float halfWidth = static_cast<float>(rect.toX - rect.fromX) / 2.0F;
     const float halfHeight = static_cast<float>(rect.toY - rect.fromY) / 2.0F;
@@ -192,9 +205,10 @@ private:
 
   TopRect rect_ = {};
   bool armed_ = false;
+  bool mapped_ = false;
 };
 
-constinit SceneInset sceneInset;
+constinit MapInset mapInset;
 
 } // namespace
 
@@ -251,21 +265,37 @@ void clipTopQueue1(const TopRect &rect) {
   queueClip.arm(rect);
 }
 
-void insetTopScene(const TopRect &rect) {
-  sceneInset.arm(rect);
+void insetTopMap(const TopRect &rect) {
+  mapInset.arm(rect);
 }
 
 // LayoutDrawManager_DrawQueue overridden: queue 1 is drawn by Graph_DrawTopScreen alone, clipped to
 // the rects armed since; every other queue is the game's, its layouts on the walls they stand on.
 void drawQueue(void *manager, int32_t queue, void *context) {
   startWallQueue();
-  sceneInset.beforeQueue(queue);
+  mapInset.beforeQueue(queue);
   if (queue == kDrawQueueTop1) {
     queueClip.drawQueue(manager, queue, context);
   } else {
     drawQueueGame(manager, queue, context);
   }
-  sceneInset.afterQueue(queue);
+  mapInset.afterQueue(queue);
+}
+
+// QuadDrawManager_DrawQueue2 overridden: Graph_DrawTopScreen's quads right after the scene.
+void drawQuadsOverScene(void *manager) {
+  constexpr int32_t kQueue = 2;
+  mapInset.afterScene();
+  guest::function<void (*)(void *, int32_t)>(kQuadDrawManagerDrawQueue)(manager, kQueue);
+}
+
+uint32_t sceneModelCount() {
+  const auto *models = guest::read<const uint8_t *>(kModelDrawManager + kModelDrawManagerScene);
+  return guest::read<uint32_t>(models, kModelListCount);
+}
+
+void setTopMapped(bool mapped) {
+  mapInset.setMapped(mapped);
 }
 
 } // namespace z3dmods::mm3d

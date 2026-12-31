@@ -354,7 +354,12 @@ void drawRoomPage(MenuCanvas &canvas, RoomPage page, bool lit) {
     drawGridPage(canvas, page, lit);
   } else {
     kParts.page(canvas, kPageStone, &kMapOpening);
-    kParts.bevel(canvas, kMapOpening, true);
+    if (lit) {
+      // The game's map there, or its own dark.
+      kParts.bevel(canvas, kMapOpening, true);
+    } else {
+      kParts.opening(canvas, kMapOpening);
+    }
     drawTitle(canvas, page);
   }
 }

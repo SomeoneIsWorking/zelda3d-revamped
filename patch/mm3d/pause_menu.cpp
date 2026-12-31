@@ -320,8 +320,9 @@ MenuTab roomTabOf(RoomPage page) {
 // Once a tick: the room rises, lies down and turns.
 void stepRoom(uint8_t *play) {
   // Items and Masks leave play out for its still picture, which the room does without
-  // (item_screens.cpp).
-  if (roomMenus() && guest::read<uint16_t>(play, kPlayPaused) == kPlayPausedStill) {
+  // (item_screens.cpp). The Map screen leaves it out for its map.
+  if (roomMenus() && screens::active() != screens::at(kUiScreenMap) &&
+      guest::read<uint16_t>(play, kPlayPaused) == kPlayPausedStill) {
     guest::write(play, kPlayPaused, static_cast<uint16_t>(kPlayPausedWorld));
   }
   if (!roomUp()) {
@@ -799,6 +800,22 @@ TopRect mapOpening() {
 
 } // namespace
 
+void surroundMap() {
+  setTopMapped(true);
+  const bool steady =
+      pages.room.page() == RoomPage::Map && !pages.room.turning() && pages.open >= 1.0F;
+  const TopRect opening = steady ? mapOpening() : TopRect{};
+  const AtlasPiece &dark = *kFrameArt.dark;
+  // Under the pages, whose order is 1.
+  canvas.into(kDrawQueueTop3, 0);
+  canvas.piece(dark, 0.0F, 0.0F, kTopWidth, opening.top);
+  canvas.piece(dark, 0.0F, opening.bottom, kTopWidth, kTopHeight - opening.bottom);
+  canvas.piece(dark, 0.0F, opening.top, opening.left, opening.bottom - opening.top);
+  canvas.piece(dark, opening.right, opening.top, kTopWidth - opening.right,
+               opening.bottom - opening.top);
+  canvas.into(kDrawQueueTop3, 1);
+}
+
 void drawRoomMenu(void *manager, void *mapPage) {
   const RoomPage facing = pages.room.page();
   const bool turning = pages.room.turning();
@@ -807,7 +824,7 @@ void drawRoomMenu(void *manager, void *mapPage) {
     // Termina's map is drawn flat, before the pages, so only its page's opening before the eye has
     // it.
     const bool steady = facing == RoomPage::Map && !turning && pages.open >= 1.0F;
-    insetTopScene(steady ? mapOpening() : TopRect{});
+    insetTopMap(steady ? mapOpening() : TopRect{});
     if (steady && mapView() == MapView::Floors) {
       // Last in the queue before the floors' (minimap.cpp), so over Termina and under them.
       const TopRect opening = mapOpening();
