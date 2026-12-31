@@ -29,9 +29,6 @@ struct PageFrame {
   // A touch area (a bb pane) whose touch point (touchX, touchY) is hit-tested at full size at
   // (toX, toY).
   void moveArea(uint8_t *area, float touchX, float touchY, float toX, float toY) const;
-  // A group at the page's origin, its widgets drawn and hit-tested at full size at their own touch
-  // pixels.
-  void keepFullSize(uint8_t *group) const;
 };
 
 // The roots the game places itself in touch pixels (cells, cursors, icons), put where a frame takes

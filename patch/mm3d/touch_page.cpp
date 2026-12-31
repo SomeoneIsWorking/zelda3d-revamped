@@ -31,13 +31,6 @@ void PageFrame::moveArea(uint8_t *area, float touchX, float touchY, float toX, f
   ui::place(area, (toX - left - touchX) / scale, (toY - top - touchY) / scale, 1.0F / scale);
 }
 
-void PageFrame::keepFullSize(uint8_t *group) const {
-  if (group == nullptr) {
-    return;
-  }
-  ui::place(group, -left / scale, -top / scale, 1.0F / scale);
-}
-
 void FrameRoots::place(void *layout, const PageFrame &frame) {
   uint8_t *root = ui::root(layout);
   Entry &entry = find(root);
