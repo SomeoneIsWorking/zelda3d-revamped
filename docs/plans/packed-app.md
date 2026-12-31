@@ -225,6 +225,11 @@ maintainer's:
   Those stay on the maintainer's machines.
 
 ### Seen (2026-12-30 and 31)
+- `v0.18.0` (commit 860d311), signed, `compare` 0. A first draft at aaeba60 was thrown away unpublished: the Ally's try of it found the
+  B that closes the options quitting the app (0165). Before it was published, with the draft's own packages: `first-run-appimage` on the
+  Ally, both games into play from the Windows zip under Wine over games already set up, and on the Mac Quit in both games, Esc on the
+  title screen and B closing the options there. The public v0.17.0 then updated itself to it on Linux (`updatetest --live`). The player's
+  copy on the Ally is the AppImage's content. Not tried: the update on Windows and macOS, a real Steam Deck, a real touch screen.
 - `v0.17.0` (commit 3ce90ba), signed, `compare` 0. Before it was published, with the draft's own packages:
   `first-run-appimage` on the Ally, and both games into play from the Windows zip under Wine over games already set up. The public
   v0.16.1 then updated itself to it on Linux (`updatetest --live`). The player's copy on the Ally is the AppImage's content. Not
