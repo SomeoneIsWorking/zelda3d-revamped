@@ -1,7 +1,7 @@
 ---
 id: 0173
 title: The list of pipelines the games need comes with the app
-status: planned
+status: in-progress
 created: 2026-12-31
 ---
 
@@ -30,3 +30,26 @@ with parts missing is as wrong as a stop. It goes, and this plan is what replace
    then whole at every moment.
 
 Shown by: a first session after a new set-up on the phone's simulated driver and on the phone, with no build in play and nothing missing in the picture.
+
+### What the lists hold (2027-01-01)
+The caches the test runs left on the maintainer's PC, 72 of Ocarina and 58 of Majora, put together by id:
+
+| | Ocarina | Majora |
+| --- | --- | --- |
+| The games' vertex programs | 1 | 2 |
+| Fragment shaders | 341 | 925 |
+| Pipelines as the core kept them apart, no dynamic states (the maintainer's phone) | 897 | 2,999 |
+| The same without what says nothing | 536 | 2,084 |
+| Pipelines as the core kept them apart, dynamic depth and cull states (a computer) | 881 | 2,971 |
+| The same without what says nothing | 520 | 1,200 |
+| Of the shader pairs, seen in one cache only | 216 of 479 | 442 of 1,149 |
+
+- One pipeline was built under many hashes: the layout's unused bindings kept what earlier draws had left in them, and the states of a depth
+  test, stencil test or blending that is off counted. The core now clears them first (`StaticPipelineInfo::Normalized`). A layout set beside the pipeline
+  (`VK_EXT_vertex_input_dynamic_state`) would add little to that: 1,154 for 1,200. Not taken.
+- The core turns the dynamic states off on Qualcomm's and Arm's drivers as broken. If the maintainer's phone draws right with them, its count for Majora
+  goes from 2,084 to 1,200: to try there.
+- Step 2 is small: one and two programs to find in the player's files. Without the built shaders in them the core's own four files are the list: it
+  makes the shaders again from the settings and the programs, and leaves out a pipeline whose shader is missing.
+- At 135 ms each, 536 would be a little over one minute and 2,084 about five on that phone, once.
+- Many pairs were met in one run only, so the runs so far do not cover the games: step 1 has to go over every scene, and step 5 is likely to be needed.
