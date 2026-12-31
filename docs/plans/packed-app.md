@@ -226,7 +226,8 @@ maintainer's:
 
 ### Seen (2026-12-30 and 31)
 - `v0.20.0` (commit c3ccca4), signed, `compare` 0. Published without starting its packages: both Linux machines were on hold and the
-  maintainer wanted no release to wait. The notes say so. To do when they are free: `first-run-appimage` with the published package, and
+  maintainer wanted no release to wait. The notes say so. Afterwards on the Mac:
+  both games set up again and played from the published zip, Ocarina's item menu opened six times without a hang. To do when they are free: `first-run-appimage` with the published package, and
   the hang runs of 0174 (`touch`, `touch-phone`, `menus-keys`).
 - `v0.19.0` (commit 736a784), signed, `compare` 0. Two drafts, at 85aeb95 and 4f636e2, were thrown away unpublished: the Map page of the
   Nintendo 64 style showed a blue or bare opening (0155). Before it was published, with the draft's own packages: `first-run-appimage` on
