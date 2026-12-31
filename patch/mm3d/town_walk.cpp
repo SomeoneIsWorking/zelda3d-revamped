@@ -1,5 +1,6 @@
 #include "town_walk.hpp"
 
+#include "../common/area_change.hpp"
 #include "../common/guest.hpp"
 #include "game.hpp"
 #include "options.hpp"
@@ -15,6 +16,9 @@ namespace {
 typedef float (*AngleFn)(uint16_t angle) __attribute__((pcs("aapcs-vfp")));
 using StandFn = void (*)(void *player, void *play);
 
+// The yaw in a direction of pitch, yaw and roll.
+constexpr uint32_t kDirYaw = 2;
+
 struct Vec {
   float x, y, z;
 };
@@ -24,7 +28,12 @@ enum class Way : uint8_t { None, Leaving, Arriving };
 // What goes over from one section to the next: the camera is kept from Link's place and facing.
 struct Walk {
   Way way;
+  // Updates since he arrived, and since the fade was over.
+  uint8_t arrived;
+  uint8_t clear;
   int16_t yaw;
+  int16_t inputYaw;
+  int16_t cameraYaw;
   uint16_t entrance;
   float speed;
   Vec at;
@@ -32,6 +41,11 @@ struct Walk {
 };
 
 Walk walk;
+
+// The picture made when the fade is over is on the screen this many updates later.
+constexpr uint8_t kShownAfter = 2;
+// A next area whose fade does not come on is shown all the same.
+constexpr uint8_t kLongestHold = 20;
 
 // The five sections' entrance scenes follow each other.
 bool inTown(uint16_t entrance) {
@@ -91,7 +105,11 @@ void leave(void *play, const uint8_t *player) {
   const uint8_t *const camera = static_cast<const uint8_t *>(play) + kPlayMainCamera;
   const Vec link = vecAt(player, kActorWorld);
   walk = {.way = Way::Leaving,
+          .arrived = 0,
+          .clear = 0,
           .yaw = guest::read<int16_t>(player, kPlayerYaw),
+          .inputYaw = guest::read<int16_t>(camera, kCamInputDir + kDirYaw),
+          .cameraYaw = guest::read<int16_t>(camera, kCamDir + kDirYaw),
           .entrance = guest::read<uint16_t>(play, kPlayNextEntrance),
           .speed = guest::read<float>(player, kPlayerSpeed),
           .at = from(vecAt(camera, kCamAt), link),
@@ -116,6 +134,23 @@ void arrive(void *play, uint8_t *player) {
   setVec(camera, kCamAt, placed(link, walk.at, turn));
   setVec(camera, kCamEye, eye);
   setVec(camera, kCamEyeNext, eye);
+  guest::write(camera, kCamInputDir + kDirYaw, static_cast<int16_t>(walk.inputYaw + turn));
+  guest::write(camera, kCamDir + kDirYaw, static_cast<int16_t>(walk.cameraYaw + turn));
+}
+
+// Whether the next section, with no fade over it, is on the screen.
+bool shown(const void *play) {
+  const bool fades = guest::read<uint8_t>(play, kPlayTransitionMode) != 0 ||
+                     guest::read<int8_t>(play, kPlayTransitionTrigger) != 0;
+  if (!fades) {
+    ++walk.clear;
+  }
+  return walk.clear > kShownAfter || ++walk.arrived > kLongestHold;
+}
+
+// The old section's last picture stays up while the next one loads.
+void holdPicture() {
+  slotLink().loading = kLoadingHeld;
 }
 
 } // namespace
@@ -137,19 +172,24 @@ void afterTownWalk(void *play) {
     }
     return;
   }
+  endFade(play);
   if (walk.way == Way::Leaving) {
-    // The old section's last updates have the request up or the play state ended.
-    if (guest::read<uint16_t>(kCommonData + kCommonEntrance) != walk.entrance ||
-        guest::read<uint8_t>(play, kPlayRunning) == 0) {
-      endFade(play);
+    if (guest::read<uint8_t>(play, kPlayRunning) == 0) {
+      guest::write<uint8_t>(kCommonData + kCommonShowTitleCard, 0);
+      holdPicture();
+      return;
+    }
+    // The old section's last updates have the request up.
+    if (guest::read<uint16_t>(kCommonData + kCommonEntrance) != walk.entrance) {
       return;
     }
     arrive(play, player);
     walk.way = Way::Arriving;
   }
-  endFade(play);
-  if (guest::read<uint8_t>(play, kPlayTransitionMode) == 0) {
+  if (shown(play)) {
     walk.way = Way::None;
+  } else {
+    holdPicture();
   }
 }
 

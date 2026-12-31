@@ -1,6 +1,7 @@
 // An area's load at the machine's speed (docs/plans/0176-area-changes.md): while the patch says the
 // next area loads (the link block's loading), nothing of it is seen or heard, so the emulation does
-// not keep the console's time. Each load is logged with what it took.
+// not keep the console's time. A walk through town keeps the last picture on the window meanwhile.
+// Each load is logged with what it took.
 #pragma once
 
 #include "emulator.hpp"
@@ -24,10 +25,13 @@ public:
 private:
   void update();
   void pace(bool realTime) const;
+  void hold(bool held);
 
   Emulator &emulator_;
   uint32_t field_ = 0;
   bool unpaced_;
+  // The window keeps the last picture.
+  bool held_ = false;
   // Frames of the load so far, 0 outside one.
   uint32_t frames_ = 0;
   std::chrono::steady_clock::time_point begun_;

@@ -12,6 +12,8 @@ namespace z3dmods {
 
 // PlayState.transitionMode while the transition's instance runs.
 inline constexpr uint8_t kTransitionRunning = 3;
+// The link block's loading.
+enum AreaLoading : uint8_t { kNotLoading, kLoading, kLoadingHeld };
 // How many times as fast as the game's an area change's fade or wipe runs.
 inline constexpr int32_t kAreaChangeSpeed = 3;
 
@@ -21,7 +23,6 @@ template <typename Game> class AreaChange {
 public:
   // In front of a play update. A script's own transitions keep their time with its music.
   static void before(void *play, bool faster) {
-    slotLink().loading = 0;
     if (!faster || Game::inScript(play) ||
         guest::read<uint8_t>(play, Game::kTransitionMode) != kTransitionRunning) {
       return;
@@ -36,7 +37,8 @@ public:
 
   // After it: the play state that has ended goes on to a load.
   static void after(const void *play, bool faster) {
-    slotLink().loading = faster && guest::read<uint8_t>(play, Game::kRunning) == 0 ? 1 : 0;
+    slotLink().loading =
+        faster && guest::read<uint8_t>(play, Game::kRunning) == 0 ? kLoading : kNotLoading;
   }
 };
 

@@ -59,7 +59,7 @@ FIELDS = (
     Field("learned_songs", "uint32_t", 4, 1, "patch: while the ocarina takes the player's notes, the table's rows that are learned songs, bit n for row n; 0 otherwise"),
     Field("grave_songs", "uint32_t", 4, 1, "patch: the rows whose song does what cannot be undone, so the app has to be surer of them"),
     Field("skippable", "uint8_t", 1, 1, "patch: 1 while Start skips what is on: a scripted cutscene, or a scene the game holds the player in"),
-    Field("loading", "uint8_t", 1, 1, "patch: 1 from a play state's last update to the next one's first, while the next area loads"),
+    Field("loading", "uint8_t", 1, 1, "patch: the AreaLoading: whether the next area loads, and whether the last picture stays up meanwhile"),
     Field("heard_song", "uint8_t", 1, 1, "app: the row, plus one, of the song it heard the player sing; the patch plays it and writes 0"),
     Field("view", "float", 4, 2, "app: how much the picture is to show of the plane around the top screen's 400x240, the window's shape: across and down"),
     Field("view_safe", "float", 4, 4, "app: what cutouts and system bars cover of the view, in its pixels: from the left, the top, the right and the foot"),

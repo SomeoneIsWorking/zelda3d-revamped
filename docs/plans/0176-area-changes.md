@@ -65,7 +65,8 @@ What the code gives for it (USA rev 1 addresses; to be named in the decomp with 
 - Three calls end a scripted walk and give Link back: 0x20BEA8 (play, player), 0x211734 (play, player), 0x2265D0 (player, play), as
   0x20BD10 does it.
 
-Where it stands (2026-12-31): the faster changes are written in both patches, the app and the core (0a85fb9b1, pushed), on branch `areas`.
-Not compiled as a whole and not run. Next: build, then time each part with the option off and on, then the music after a change.
-Clock Town: the way over is written (`patch/mm3d/town_walk.cpp`, option "Clock Town without scene changes", on by default), not run yet: no fade, Link
-under control at once with his speed, the camera carried over. The passages' far ends are not begun.
+Where it stands (2027-01-01): the way over runs. In a harness on the Ally Link walks from North, East, West and the Laundry Pool's side into
+the next section with his speed, the camera where it was; leaving takes 3 frames and the next section is under control about 0.2 s
+later. The first arrival in North and East still plays the game's own look at the place. Written after that run: the last picture stays up through
+the load (`loading` = 2, `kLoadingHeld`), the stick's direction goes over with the camera, and the place is not named again
+(`CommonData.showTitleCard`). Not begun: the passages' far ends. Not measured yet: the faster changes, option off and on.
