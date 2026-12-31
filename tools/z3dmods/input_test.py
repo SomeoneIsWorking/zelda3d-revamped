@@ -1839,6 +1839,9 @@ def _first_run(session: Session, pad: Gamepad) -> None:
     session.shot("options-folders")
     pad.button("a")
     session.expect("folders: in")
+    # Esc among the folders is not one that quits from the picker.
+    session.key("window", "settings")
+    session.wait(0.5)
     pad.button("y")
     session.expect("folders: kept")
     session.expect("picker: on")
@@ -1928,6 +1931,13 @@ def _menu_pad(session: Session, pad: Gamepad) -> None:
     session.expect("options: closed", 5)
     session.wait(1)
     session.shot("picker-by-x")
+    # The B that closes the options is not one that quits.
+    pad.button("x")
+    session.expect("options: open", 5)
+    session.wait(1)
+    pad.button("b", 0.5)
+    session.expect("options: closed", 5)
+    session.quiet("picker: quit", 2)
     session.key("window", "settings")
     session.expect("picker: quit", 5)
 

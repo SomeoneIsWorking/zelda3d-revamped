@@ -258,6 +258,11 @@ std::optional<TitlePicker::Picked> TitlePicker::run() {
   (void)window_.takeSettingsRequest();
   // What is held when the picker opens (the A that chose it, say) is not a press.
   Held before = Held::from(pad_.menu());
+  // After another screen: what closed it, Esc or a button still held, is not a press here.
+  const auto takeAfresh = [&] {
+    (void)window_.takeSettingsRequest();
+    before = Held::from(pad_.menu());
+  };
   select(selected_);
   std::optional<MenuMeter> meter;
   meter.emplace(canvas_, "picker");
@@ -306,7 +311,7 @@ std::optional<TitlePicker::Picked> TitlePicker::run() {
         if (setUp(*sides_[selected_].known, Failure::Left)) {
           return Picked{sides_[selected_].known};
         }
-        before = Held::from(pad_.menu());
+        takeAfresh();
         select(selected_);
         continue;
       }
@@ -326,12 +331,13 @@ std::optional<TitlePicker::Picked> TitlePicker::run() {
       } else if (closed == OptionsMenu::Left::ForData) {
         asks = For::Data;
       }
-      before = Held::from(pad_.menu());
+      takeAfresh();
       ticks_ = SDL_GetTicks();
+      meter.emplace(canvas_, "picker");
       if (!asks) {
         select(selected_);
+        continue;
       }
-      meter.emplace(canvas_, "picker");
     }
     if (asks) {
       switch (askFolder(*asks)) {
@@ -343,7 +349,7 @@ std::optional<TitlePicker::Picked> TitlePicker::run() {
       case FolderSetup::Answer::Refused:
         break;
       }
-      before = Held::from(pad_.menu());
+      takeAfresh();
       select(selected_);
       continue;
     }

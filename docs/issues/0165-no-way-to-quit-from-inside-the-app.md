@@ -23,3 +23,6 @@ takes the desktop's own shortcut, and a pad has none.
 All of them close the app as closing its window does.
 
 Shown by `inputtest picker` (from a game's options) and `menu-pad` (Esc on the picker; B was seen too). For v0.18.0.
+
+The first draft of v0.18.0 quit on the B that had just closed the options over the picker (`first-run-appimage` on the Ally): the picker went on
+with the buttons as they were before the options opened. It takes them anew now.
