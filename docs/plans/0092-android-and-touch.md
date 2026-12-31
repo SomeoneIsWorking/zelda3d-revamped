@@ -114,3 +114,8 @@ tablet (arm64, Android 12, Maleoon 910: Vulkan 1.2, no BC textures, no logic op,
   information, and Gradle gets stripped libraries. `build/android` 3.2 GB -> 0.55 GB, the core's build 4.9 GB -> 1.5 GB; 935 s from
   nothing, core included. `zelda3d-revamped-arm64-libmain.so` beside the APK reads that APK's crashes (`ndk-stack`): keep it with
   each one given out. Not started on a device yet.
+- 2026-12-31: the package is a release build signed with the product's own permanent key (android-port's `android_signing.py`), so an
+  installed copy takes later updates. `z3dmods package --android --debuggable` makes one with the same key that takes z3d's arguments
+  over adb, for tests on a device. A copy signed with the SDK's debug key has to be uninstalled once, which deletes its data: saves are
+  moved by hand on the test devices; no such copy was ever published. Left before it is on a release: the phone run of 0139's last change,
+  and a first install from the signed package.
