@@ -9,6 +9,10 @@ SECTIONS {
   .patch.screens_step kUiScreensStep : { KEEP(*(.patch.screens_step)) }
   .patch.pad_read kPadReaderRead : { KEEP(*(.patch.pad_read)) }
   .patch.read_touch kTouchPanelReadLatest : { KEEP(*(.patch.read_touch)) }
+  .patch.item_model kItemScreenShowText + kItemScreenShowTextModelCall : { KEEP(*(.patch.item_model)) }
+  .patch.item_screen_ready kItemScreenIsReady : { KEEP(*(.patch.item_screen_ready)) }
+  .patch.item_screen_prepare kItemScreenPrepare : { KEEP(*(.patch.item_screen_prepare)) }
+  .patch.draw_menu_layout kLayoutRendererDrawLayout : { KEEP(*(.patch.draw_menu_layout)) }
   .patch.draw_queue kLayoutDrawManagerDrawQueue : { KEEP(*(.patch.draw_queue)) }
   .patch.sound_mode kSoundSetOutputMode : { KEEP(*(.patch.sound_mode)) }
   .patch.select_as_start kPadSelectAsStart : { KEEP(*(.patch.select_as_start)) }

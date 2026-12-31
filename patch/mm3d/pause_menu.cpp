@@ -12,6 +12,7 @@
 #include "menu_pointer.hpp"
 #include "menu_text.hpp"
 #include "options.hpp"
+#include "room_menu.hpp"
 #include "slot_link.hpp"
 #include "song_menu.hpp"
 #include "symbols.hpp"
@@ -27,6 +28,15 @@ namespace {
 
 // options.toml's menu_layout choices, in order.
 inline constexpr uint8_t kSingleScreen = 1;
+// options.toml's menu_room choices, in order.
+inline constexpr uint8_t kRoomStyle = 1;
+// The room rises in 8 ticks and lies down in 4.
+inline constexpr float kRoomRiseStep = 0.125F;
+inline constexpr float kRoomFallStep = 0.25F;
+// What stands before it: the slots in one row over the page, and the day and the clock on a plate.
+inline constexpr float kRoomSlotsTop = 4.0F;
+inline constexpr Tint kRoomSlotTint = {0.80F, 0.77F, 0.55F};
+inline constexpr RoomArea kRoomClock = {10.0F, 218.0F, 78.0F, 18.0F};
 inline constexpr int32_t kTabText[kMenuTabCount] = {kMenuTextTabItems, kMenuTextTabMasks,
                                                     kMenuTextTabGear,  kMenuTextTabSongs,
                                                     kMenuTextTabMap,   kMenuTextTabNotebook};
@@ -113,13 +123,35 @@ uint32_t slotsShown() {
   return keyboardInUse() ? kMenuKeyboardSlots : kSlotCount;
 }
 
+// The pad's two rows of slots end to end in the room.
+float roomSecondRow() {
+  return kMenuSlotPitch * static_cast<float>(kMenuSlotsFirstRow);
+}
+
 // A slot's cell, from the slots' label at (x, y).
 MenuSlotPlace slotPlace(float x, float y, uint32_t slot) {
+  if (roomUp()) {
+    const bool second = !keyboardInUse() && slot >= kMenuSlotsFirstRow;
+    return {x + kMenuSlotPitch * static_cast<float>(slot) + (second ? kMenuSlotBadge : 0.0F),
+            y + kSlotsTop};
+  }
   if (keyboardInUse()) {
     return menuKeyboardSlotPlace(x, y + kSlotsTop, slot, kMenuSlotPitch, kMenuSlotRowPitch,
                                  kMenuRuleRight);
   }
   return menuSlotPlace(x, y + kSlotsTop, slot, kMenuSlotPitch, kMenuSlotRowPitch, kMenuSlotBadge);
+}
+
+// The slot under the point where they were last drawn, or -1.
+int32_t slotAt(const MenuPoint &at) {
+  for (uint32_t slot = 0; shownSlots.drawn && slot < slotsShown(); ++slot) {
+    const MenuSlotPlace place = slotPlace(shownSlots.x, shownSlots.y, slot);
+    if (at.x >= place.left && at.x < place.left + kMenuSlotPitch && at.y >= place.top &&
+        at.y < place.top + kMenuSlotRowPitch) {
+      return static_cast<int32_t>(slot);
+    }
+  }
+  return -1;
 }
 
 constexpr MenuFrameArt<AtlasPiece> kFrameArt = {&kAtlasDark,
@@ -142,14 +174,14 @@ void drawButton(MenuText &text, int32_t icon, float x, float middle, Align align
 }
 
 // "6:10" right-aligned at kClockRight in the atlas's digits.
-void drawClock() {
+void drawClock(float right = kClockRight, float middle = kHeaderMiddle) {
   const uint8_t *save = reinterpret_cast<uint8_t *>(kCommonData) + kCommonSave;
   const uint32_t minutes = guest::read<uint16_t>(save, kSaveTime) * kDayMinutes / kDayTicks;
-  drawMenuTime(canvas, minutes, kClockRight - menuTimeWidth(minutes, 1.0F), kHeaderMiddle, 1.0F);
+  drawMenuTime(canvas, minutes, right - menuTimeWidth(minutes, 1.0F), middle, 1.0F);
   const auto day = guest::read<int32_t>(save, kSaveDay);
   if (day >= 1 && day <= 3) {
-    canvas.text(texts.day, kDayText[day - 1], kClockRight - kMenuClockDigit * 5.0F - kDayGap,
-                kHeaderMiddle, Align::Right, kTabTextSize, Ink::Dark);
+    canvas.text(texts.day, kDayText[day - 1], right - kMenuClockDigit * 5.0F - kDayGap, middle,
+                Align::Right, kTabTextSize, Ink::Dark);
   }
 }
 
@@ -194,7 +226,7 @@ bool itemScreen(const uint8_t *screen) {
 
 // Items and Masks wait for play's still background, which the game starts only on the way in from
 // another screen: from one to the other without it the change would never end.
-void prepareItemScreen(uint8_t *play) {
+void prepareBackground(uint8_t *play) {
   uint8_t *background = play + kPlayPauseBackground;
   if (!guest::function<bool (*)(void *)>(kPauseBackgroundIsReady)(background)) {
     guest::function<void (*)(void *, uint32_t)>(kPauseBackgroundStart)(background, 0);
@@ -204,8 +236,8 @@ void prepareItemScreen(uint8_t *play) {
 void openTab(uint8_t *play, int32_t tab) {
   showSongs(kTabHosts[tab].tab == MenuTab::Songs);
   const uint8_t *next = screens::at(kTabHosts[tab].screen);
-  if (itemScreen(next) && itemScreen(screens::active())) {
-    prepareItemScreen(play);
+  if (!roomMenus() && itemScreen(next) && itemScreen(screens::active())) {
+    prepareBackground(play);
   }
   if (screens::active() != screens::at(kTabHosts[tab].screen)) {
     screens::change(kTabHosts[tab].screen);
@@ -260,13 +292,160 @@ void clickPrompts(uint8_t *play) {
   }
 }
 
+// The room of the N64 game's pages, while it is up.
+struct RoomState {
+  PauseRoom room;
+  // How far it has risen, 0 to 1.
+  float open = 0.0F;
+  bool closing = false;
+  // The notebook was opened from it, and goes back to it.
+  bool notebook = false;
+};
+constinit RoomState pages;
+
+RoomPage roomPageOf(MenuTab tab) {
+  return tab == MenuTab::Items   ? RoomPage::Items
+         : tab == MenuTab::Masks ? RoomPage::Masks
+         : tab == MenuTab::Map   ? RoomPage::Map
+                                 : RoomPage::Quest;
+}
+
+MenuTab roomTabOf(RoomPage page) {
+  return page == RoomPage::Items   ? MenuTab::Items
+         : page == RoomPage::Masks ? MenuTab::Masks
+         : page == RoomPage::Map   ? MenuTab::Map
+                                   : MenuTab::Gear;
+}
+
+// Once a tick: the room rises, lies down and turns.
+void stepRoom(uint8_t *play) {
+  // Items and Masks leave play out for its still picture, which the room does without
+  // (item_screens.cpp).
+  if (roomMenus() && guest::read<uint16_t>(play, kPlayPaused) == kPlayPausedStill) {
+    guest::write(play, kPlayPaused, static_cast<uint16_t>(kPlayPausedWorld));
+  }
+  if (!roomUp()) {
+    if (!screens::changing()) {
+      pages.open = 0.0F;
+      pages.closing = false;
+    }
+    return;
+  }
+  const RoomPage up = roomPageOf(kTabHosts[tabTakingShoulders()].tab);
+  if (pages.open <= 0.0F && !pages.closing) {
+    pages.room.face(up);
+  } else if (!screens::changing() && !pages.room.turning() && pages.room.page() != up) {
+    pages.room.face(up);
+  }
+  // The page turned to has its screen once the turn is over: none draws while they change.
+  if (pages.room.turning()) {
+    pages.room.advance();
+    if (!pages.room.turning()) {
+      openTab(play, tabOf(roomTabOf(pages.room.page())));
+    }
+  }
+  stepRoomCursor();
+  pages.open += pages.closing ? -kRoomFallStep : kRoomRiseStep;
+  pages.open = pages.open < 0.0F ? 0.0F : pages.open > 1.0F ? 1.0F : pages.open;
+}
+
+void turnRoom(bool right) {
+  pages.room.turn(right);
+  dropItem();
+  dropSong();
+}
+
+void writePressed(uint8_t *play, uint32_t pressed) {
+  guest::write(play, kPlayInputPressed, pressed);
+}
+
+// The room's buttons and clicks before the screen behind it reads them.
+void updateRoom(uint8_t *play) {
+  if (pages.closing || pages.room.turning()) {
+    takeMenuPress();
+    // Laid down, the screen behind it is closed as by the player.
+    writePressed(play, pages.closing && pages.open <= 0.0F ? kButtonB : 0);
+    guest::write(play, kPlayInputPressed2, 0U);
+    return;
+  }
+  clickPrompts(play);
+  uint32_t pressed = guest::read<uint32_t>(play, kPlayInputPressed);
+  int way = (pressed & kButtonR) != 0 ? 1 : (pressed & kButtonL) != 0 ? -1 : 0;
+  if (MenuPoint at{}; menuPress(at) && slotAt(at) < 0) {
+    takeMenuPress();
+    if (const int pointer = roomPointerAt(at.x, at.y); pointer != 0) {
+      way = pointer;
+    } else {
+      const RoomPoint place = PauseRoom::onPage(at.x, at.y);
+      pressed |= clickRoomPage(pages.room.page(), place.x, place.y);
+    }
+  }
+  pressed &= ~(kButtonL | kButtonR);
+  guest::write(play, kPlayInputPressed2,
+               guest::read<uint32_t>(play, kPlayInputPressed2) & ~(kButtonL | kButtonR));
+  if (way != 0) {
+    writePressed(play, 0);
+    turnRoom(way > 0);
+    return;
+  }
+  // The pad's Menu closes the pages, as it opened them.
+  if ((pressed & kButtonStart) != 0) {
+    pressed = (pressed & ~kButtonStart) | kButtonB;
+  }
+  if ((pressed & kButtonB) != 0 && !itemTaken() && !songTaken()) {
+    pages.closing = true;
+    pressed = 0;
+  }
+  writePressed(play, pressed);
+  switch (pages.room.page()) {
+  case RoomPage::Items:
+    updateItemMenu(play, MenuTab::Items, kItemsUiScreen);
+    break;
+  case RoomPage::Masks:
+    updateItemMenu(play, MenuTab::Masks, kMasksUiScreen);
+    break;
+  case RoomPage::Map:
+    // A scales the local map for the touch screen; here that map has one size (minimap.cpp).
+    writePressed(play, pressed & ~kButtonA);
+    break;
+  case RoomPage::Quest:
+    if (updateQuestPage(play)) {
+      pages.notebook = true;
+      openTab(play, tabOf(MenuTab::Notebook));
+      return;
+    }
+    updateSongMenu(play);
+    break;
+  }
+}
+
+// The pages of the room style that are not the room's own: they have no tabs to step through, and
+// the notebook goes back to the page it was opened from.
+bool leaveForRoom(uint8_t *play, int32_t tab) {
+  const uint32_t pressed = guest::read<uint32_t>(play, kPlayInputPressed);
+  writePressed(play, pressed & ~(kButtonL | kButtonR));
+  if (kTabHosts[tab].tab != MenuTab::Notebook) {
+    pages.notebook = false;
+    return false;
+  }
+  if (!pages.notebook || (pressed & kButtonB) == 0) {
+    return false;
+  }
+  pages.notebook = false;
+  writePressed(play, 0);
+  openTab(play, tabOf(MenuTab::Gear));
+  pages.room.face(RoomPage::Quest);
+  pages.open = 1.0F;
+  return true;
+}
+
 // A click on the header's tabs or the footer's prompts; whether it changed the tab.
 bool clickFrame(uint8_t *play, int32_t tab) {
   MenuPoint at{};
   if (!menuPress(at)) {
     return false;
   }
-  if (const int32_t clicked = tabAt(at); clicked >= 0) {
+  if (const int32_t clicked = roomMenus() ? -1 : tabAt(at); clicked >= 0) {
     takeMenuPress();
     if (clicked == tab || !tabOpens(clicked)) {
       return false;
@@ -295,12 +474,17 @@ bool readMenuTouch(void *status) {
     takeMenuPress();
     return false;
   }
-  return readMenuPointer(status, kTabHosts[tab].tab == MenuTab::Map ? mapTakes : nullptr);
+  const bool map = kTabHosts[tab].tab == MenuTab::Map && !roomUp();
+  return readMenuPointer(status, map ? mapTakes : nullptr);
 }
 
 void updateMenuTabs() {
   uint8_t *play = screens::gameState();
-  if (play == nullptr || screens::changing()) {
+  if (play == nullptr) {
+    return;
+  }
+  stepRoom(play);
+  if (screens::changing()) {
     return;
   }
   if (choiceUp()) {
@@ -312,7 +496,14 @@ void updateMenuTabs() {
     clickPrompts(play);
     return;
   }
+  if (roomUp()) {
+    updateRoom(play);
+    return;
+  }
   const int32_t tab = singleScreenMenus() ? tabTakingShoulders() : -1;
+  if (tab >= 0 && roomMenus() && leaveForRoom(play, tab)) {
+    return;
+  }
   if (tab >= 0 && clickFrame(play, tab)) {
     return;
   }
@@ -472,9 +663,30 @@ bool singleScreenMenus() {
   return options().menuLayout == kSingleScreen;
 }
 
+bool roomMenus() {
+  return singleScreenMenus() && options().menuRoom == kRoomStyle;
+}
+
+bool roomUp() {
+  const int32_t tab = roomMenus() ? tabTakingShoulders() : -1;
+  if (tab < 0 || kTabHosts[tab].tab == MenuTab::Notebook || songMenuListed()) {
+    return false;
+  }
+  return kTabHosts[tab].screen != kUiScreenGear || !pictureShown();
+}
+
 namespace {
 
+void drawTitle(int32_t title) {
+  canvas.text(texts.title, title, kHintLeft, kHeaderMiddle, Align::Left, kTitleTextSize, Ink::Dark);
+  drawClock();
+}
+
 void drawHeader(MenuTab selected) {
+  if (roomMenus()) {
+    drawTitle(kTabText[static_cast<size_t>(selected)]);
+    return;
+  }
   for (size_t i = 0; i < kMenuTabCount; ++i) {
     const float left = kMenuTabLeft + kMenuTabPitch * static_cast<float>(i);
     const bool lit = i == static_cast<size_t>(selected);
@@ -492,15 +704,6 @@ void drawHeader(MenuTab selected) {
   }
   drawClock();
 }
-
-void drawTitle(int32_t title) {
-  canvas.text(texts.title, title, kHintLeft, kHeaderMiddle, Align::Left, kTitleTextSize, Ink::Dark);
-  drawClock();
-}
-
-} // namespace
-
-namespace {
 
 // The frame below its header, over a picture the game draws as wide as the screen: the backdrop
 // and the panel's gold line down both sides, and the footer's paper inside the panel's foot.
@@ -530,13 +733,13 @@ void drawPictureSurround() {
 }
 
 // The prompts, the last one's words ending at the clock's right edge.
-void drawFooter(const MenuPrompt *prompts, size_t count) {
+void drawFooter(const MenuPrompt *prompts, size_t count, Ink ink = Ink::Dark) {
   shown.count = count < kMenuPromptsMost ? count : kMenuPromptsMost;
   shownSlots.drawn = false;
   float right = kClockRight;
   for (size_t i = shown.count; i-- > 0;) {
     const float width = canvas.text(texts.prompts[i], prompts[i].message, right, kFooterMiddle,
-                                    Align::Right, kFooterTextSize, Ink::Dark);
+                                    Align::Right, kFooterTextSize, ink);
     const float left = right - width - kPromptWordsGap - kPromptIconSize;
     drawButton(texts.promptIcons[i], prompts[i].icon, left, kFooterMiddle, Align::Left,
                kPromptIconSize);
@@ -570,6 +773,88 @@ void drawMapFrame(void *manager, void *page, uint32_t after, int32_t title,
   } else {
     drawHeader(MenuTab::Map);
   }
+}
+
+void standOnMapPage(const void *layout) {
+  if (pages.room.page() != RoomPage::Map) {
+    return;
+  }
+  if (WallMatrix wall; pages.room.wall(RoomPage::Map, pages.open, wall)) {
+    const WallMatrix placed = placedOn(wall, roomMapPlacing());
+    standFrom(layout, &placed);
+  }
+}
+
+namespace {
+
+// The Map page's opening on the screen, while the page is before the eye.
+TopRect mapOpening() {
+  const RoomArea opening = roomMapOpening();
+  const RoomPoint from = PauseRoom::onCanvas(opening.x, opening.y);
+  const RoomPoint to = PauseRoom::onCanvas(opening.x + opening.width, opening.y + opening.height);
+  return {from.x, from.y, to.x, to.y};
+}
+
+} // namespace
+
+void drawRoomMenu(void *manager, void *mapPage) {
+  const RoomPage facing = pages.room.page();
+  const bool turning = pages.room.turning();
+  canvas.begin(manager);
+  if (mapPage != nullptr) {
+    // Termina's map is drawn flat, before the pages, so only its page's opening before the eye has
+    // it.
+    const bool steady = facing == RoomPage::Map && !turning && pages.open >= 1.0F;
+    insetTopScene(steady ? mapOpening() : TopRect{});
+    if (steady && mapView() == MapView::Floors) {
+      // Last in the queue before the floors' (minimap.cpp), so over Termina and under them.
+      const TopRect opening = mapOpening();
+      canvas.into(kDrawQueueTop1, kLayoutDrawOrders - 2);
+      canvas.piece(*kFrameArt.slices[1][1], opening.left, opening.top, opening.right - opening.left,
+                   opening.bottom - opening.top);
+      canvas.into(kDrawQueueTop3, 1);
+    }
+  }
+  for (uint8_t index = 0; index < kRoomPages; ++index) {
+    const auto page = static_cast<RoomPage>(index);
+    WallMatrix wall;
+    if (!pages.room.wall(page, pages.open, wall)) {
+      continue;
+    }
+    if (page == RoomPage::Map && mapPage != nullptr) {
+      const WallMatrix placed = placedOn(wall, roomMapPlacing());
+      canvas.standOn(&placed);
+      canvas.layout(mapPage);
+    }
+    canvas.standOn(&wall);
+    drawRoomPage(canvas, page, page == facing && !turning);
+  }
+  canvas.standOn(nullptr);
+  shown.count = 0;
+  shownSlots.drawn = false;
+  drawRoomPlate(canvas, turning ? nullptr : &facing);
+  if (turning) {
+    return;
+  }
+  drawRoomPointers(canvas);
+  drawRoomStone(canvas, kRoomClock);
+  drawClock(kRoomClock.x + kRoomClock.width - kDayGap, kRoomClock.y + kRoomClock.height / 2.0F);
+  MenuPrompt prompts[kMenuPromptsMost + 1];
+  size_t count = 0;
+  if (facing == RoomPage::Quest) {
+    count = questPagePrompts(prompts);
+  } else if (facing == RoomPage::Map) {
+    count = mapPagePrompts(prompts);
+  } else if (roomItem(facing) != kItemIconNone) {
+    prompts[count++] = {kMenuTextButtonA, itemTaken() ? kMenuTextCancel : kMenuTextTake, kButtonA};
+  }
+  prompts[count++] = kMenuClose;
+  drawFooter(prompts, count, Ink::White);
+  const float width =
+      kMenuSlotPitch * static_cast<float>(slotsShown()) + (keyboardInUse() ? 0.0F : kMenuSlotBadge);
+  const bool song = facing == RoomPage::Quest && songMenuUp() && songMenuEntry() >= 0;
+  drawMenuSlots(canvas, (kTopWidth - width) / 2.0F, kRoomSlotsTop - kSlotsTop, roomItem(facing),
+                song ? static_cast<uint8_t>(songMenuEntry() + 1) : 0);
 }
 
 MenuCanvas &beginMenu(void *manager, MenuTab selected, int32_t hint, const MenuPrompt *prompts,
@@ -650,18 +935,35 @@ void drawMenuRule(MenuCanvas &canvas, float x) {
 }
 
 void drawMenuSlots(MenuCanvas &canvas, float x, float y, uint8_t item, uint8_t song) {
-  canvas.text(texts.slots, kMenuTextButtons, x, y + kSlotsLabelMiddle, Align::Left, kSlotsLabelSize,
-              Ink::Faded);
+  const bool room = roomUp();
+  const Tint tint = room ? kRoomSlotTint : Tint{};
   shownSlots = {x, y, true};
-  if (!keyboardInUse()) {
-    canvas.piece(kAtlasSlotBar, x, y + kSlotsTop);
+  if (!room) {
+    canvas.text(texts.slots, kMenuTextButtons, x, y + kSlotsLabelMiddle, Align::Left,
+                kSlotsLabelSize, Ink::Faded);
+    if (!keyboardInUse()) {
+      canvas.piece(kAtlasSlotBar, x, y + kSlotsTop);
+    }
+  } else if (!keyboardInUse()) {
+    // The bar's two rows, each cut from it.
+    const AtlasPiece &bar = kAtlasSlotBar;
+    const float share = kMenuSlotRowPitch / bar.height;
+    AtlasPiece first = bar;
+    first.vHeight *= share;
+    AtlasPiece second = bar;
+    second.v += bar.vHeight * share;
+    second.vHeight *= 1.0F - share;
+    canvas.piece(first, x, y + kSlotsTop, bar.width, kMenuSlotRowPitch, tint, tint);
+    canvas.piece(second, x + roomSecondRow(), y + kSlotsTop, bar.width,
+                 bar.height - kMenuSlotRowPitch, tint, tint);
   }
   for (uint32_t slot = 0; slot < slotsShown(); ++slot) {
     const MenuSlotPlace place = slotPlace(x, y, slot);
     const float left = place.left;
     const float slotTop = place.top;
     if (keyboardInUse()) {
-      canvas.piece(kAtlasSlotKeys[slot], left, slotTop);
+      const AtlasPiece &key = kAtlasSlotKeys[slot];
+      canvas.piece(key, left, slotTop, key.width, key.height, tint, tint);
     }
     const uint8_t heldSong = slotLink().songs[slot];
     // A song's slot shows the ocarina it is played on.
@@ -681,18 +983,12 @@ void drawMenuSlots(MenuCanvas &canvas, float x, float y, uint8_t item, uint8_t s
 
 uint32_t clickedMenuSlots() {
   MenuPoint at{};
-  if (!shownSlots.drawn || !menuPress(at)) {
+  const int32_t slot = menuPress(at) ? slotAt(at) : -1;
+  if (slot < 0) {
     return 0;
   }
-  for (uint32_t slot = 0; slot < slotsShown(); ++slot) {
-    const MenuSlotPlace place = slotPlace(shownSlots.x, shownSlots.y, slot);
-    if (at.x >= place.left && at.x < place.left + kMenuSlotPitch && at.y >= place.top &&
-        at.y < place.top + kMenuSlotRowPitch) {
-      takeMenuPress();
-      return 1U << slot;
-    }
-  }
-  return 0;
+  takeMenuPress();
+  return 1U << static_cast<uint32_t>(slot);
 }
 
 } // namespace z3dmods::mm3d

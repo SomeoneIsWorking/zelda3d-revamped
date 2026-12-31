@@ -139,10 +139,24 @@ _ZN7z3dmods4mm3d18fileSelectInitGameEPvS1_:
     b kFileSelectScreenInit + 4
 @ The game's LayoutDrawManager_DrawQueue.
 .text
+.global _ZN7z3dmods4mm3d18drawMenuLayoutGameEPvPKv
+_ZN7z3dmods4mm3d18drawMenuLayoutGameEPvPKv:
+    push {r4, r5, r6, lr}
+    b kLayoutRendererDrawLayout + 4
 .global _ZN7z3dmods4mm3d13drawQueueGameEPviS1_
 _ZN7z3dmods4mm3d13drawQueueGameEPviS1_:
     push {r4, r5, r6, r7, r8, r9, r10, lr}
     b kLayoutDrawManagerDrawQueue + 4
+@ The game's ItemScreen_IsReady and ItemScreen_Prepare.
+.text
+.global _ZN7z3dmods4mm3d19itemScreenReadyGameEPvS1_
+_ZN7z3dmods4mm3d19itemScreenReadyGameEPvS1_:
+    push {r4, lr}
+    b kItemScreenIsReady + 4
+.global _ZN7z3dmods4mm3d21prepareItemScreenGameEPvS1_
+_ZN7z3dmods4mm3d21prepareItemScreenGameEPvS1_:
+    push {r4, r5, r6, r7, r8, lr}
+    b kItemScreenPrepare + 4
 @ The game's ItemScreen_Update and ItemScreen_StepColumn.
 .text
 .global _ZN7z3dmods4mm3d20updateItemScreenGameEPvS1_
@@ -224,6 +238,27 @@ _ZN7z3dmods4mm3d13fileStartGameEPvS1_:
     push {r4, r5, r6, r7, r8, lr}
     b kFileSelectScreenUpdateStart + 4
 .ltorg
+@ ItemScreen_ShowText's call of UiModel_Set: no model behind our pages (item_screens.cpp).
+.section .patch.item_model, "ax", %progbits
+    bl _ZN7z3dmods4mm3d13showItemModelEPvj
+.section .expect.item_model, "", %progbits
+    .word 0xEBFF8338 @ bl UiModel_Set
+@ ItemScreen_IsReady and ItemScreen_Prepare overridden, Items' and Masks' both: play's still picture
+@ is neither taken nor waited for with the room of pages before play itself (item_screens.cpp).
+.section .patch.item_screen_ready, "ax", %progbits
+    b _ZN7z3dmods4mm3d15itemScreenReadyEPvS1_
+.section .expect.item_screen_ready, "", %progbits
+    .word 0xE92D4010 @ push {r4, lr}
+.section .patch.item_screen_prepare, "ax", %progbits
+    b _ZN7z3dmods4mm3d17prepareItemScreenEPvS1_
+.section .expect.item_screen_prepare, "", %progbits
+    .word 0xE92D41F0 @ push {r4-r8, lr}
+@ LayoutRenderer_DrawLayout overridden: the wall a layout stands on set before it is drawn
+@ (menu_room.cpp).
+.section .patch.draw_menu_layout, "ax", %progbits
+    b _ZN7z3dmods4mm3d14drawMenuLayoutEPvPKv
+.section .expect.draw_menu_layout, "", %progbits
+    .word 0xE92D4070 @ push {r4-r6, lr}
 @ LayoutDrawManager_DrawQueue overridden: queue 1, which only Graph_DrawTopScreen draws, clipped
 @ to the armed rects (top_touch_screen.cpp).
 .section .patch.draw_queue, "ax", %progbits

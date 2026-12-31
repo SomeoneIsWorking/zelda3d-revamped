@@ -14,6 +14,7 @@
 #include "notebook_screen.hpp"
 #include "ocarina_screen.hpp"
 #include "layout_draws.hpp"
+#include "menu_room.hpp"
 #include "symbols.hpp"
 #include "ui_widget.hpp"
 
@@ -65,6 +66,38 @@ void queueLayout(void *manager, void *layout, int32_t queue, int32_t order) {
   guest::function<LayoutDrawFn>(kLayoutDrawManagerDraw)(manager, layout, queue, order);
 }
 
+// A register of the PICA's written among the game's commands.
+void writePica(uint32_t reg, uint32_t value) {
+  auto **next = reinterpret_cast<uint32_t **>(kPicaCommandNext);
+  uint32_t *at = *next;
+  if (at >= guest::read<uint32_t *>(kPicaCommandEnd)) {
+    return;
+  }
+  at[0] = value;
+  at[1] = kPicaCommandAllBytes | reg;
+  *next = at + 2;
+}
+
+// The top screen's target has its x up the screen at two per line and its y leftwards across it.
+struct TargetRect {
+  uint32_t fromX;
+  uint32_t toX;
+  uint32_t fromY;
+  uint32_t toY;
+};
+
+// The first target pixel whose centre is at or past an edge.
+uint32_t targetPixel(float edge) {
+  return static_cast<uint32_t>(edge + 0.5F);
+}
+
+TargetRect onTarget(const TopRect &rect) {
+  const float lines = static_cast<float>(kTopTargetWidth) / kTopHeight;
+  return {targetPixel(lines * (kTopHeight - rect.bottom)),
+          targetPixel(lines * (kTopHeight - rect.top)), targetPixel(kTopWidth - rect.right),
+          targetPixel(kTopWidth - rect.left)};
+}
+
 // Queue 1 drawn once for each rect armed since it was last drawn, clipped to it as a PICA scissor
 // in the top screen's target, whose x runs up the screen at two per line and y leftwards across it;
 // the pass's own scissor, the whole target, is put back after.
@@ -83,14 +116,9 @@ public:
       drawQueueGame(manager, queue, context);
       return;
     }
-    const float lines = static_cast<float>(kTopTargetWidth) / kTopHeight;
     for (uint32_t i = 0; i < count; ++i) {
-      const TopRect &rect = rects_[i];
-      const uint32_t fromX = pixel(lines * (kTopHeight - rect.bottom));
-      const uint32_t toX = pixel(lines * (kTopHeight - rect.top)) - 1;
-      const uint32_t fromY = pixel(kTopWidth - rect.right);
-      const uint32_t toY = pixel(kTopWidth - rect.left) - 1;
-      scissor(fromX | fromY << 16U, toX | toY << 16U);
+      const TargetRect rect = onTarget(rects_[i]);
+      scissor(rect.fromX | rect.fromY << 16U, (rect.toX - 1) | (rect.toY - 1) << 16U);
       drawQueueGame(manager, queue, context);
     }
     scissor(0, (kTopTargetWidth - 1) | (kTopTargetHeight - 1) << 16U);
@@ -99,26 +127,10 @@ public:
 private:
   static constexpr uint32_t kRects = 2;
 
-  // The first target pixel whose centre is at or past an edge.
-  static uint32_t pixel(float edge) {
-    return static_cast<uint32_t>(edge + 0.5F);
-  }
-
   static void scissor(uint32_t from, uint32_t to) {
-    write(kPicaRegScissorFrom, from);
-    write(kPicaRegScissorTo, to);
-    write(kPicaRegScissorMode, kPicaScissorInside);
-  }
-
-  static void write(uint32_t reg, uint32_t value) {
-    auto **next = reinterpret_cast<uint32_t **>(kPicaCommandNext);
-    uint32_t *at = *next;
-    if (at >= guest::read<uint32_t *>(kPicaCommandEnd)) {
-      return;
-    }
-    at[0] = value;
-    at[1] = kPicaCommandAllBytes | reg;
-    *next = at + 2;
+    writePica(kPicaRegScissorFrom, from);
+    writePica(kPicaRegScissorTo, to);
+    writePica(kPicaRegScissorMode, kPicaScissorInside);
   }
 
   TopRect rects_[kRects] = {};
@@ -126,6 +138,63 @@ private:
 };
 
 constinit QueueClip queueClip;
+
+// The scene and the quads of the top screen drawn into a rect of it. Its layouts' queues are drawn
+// between them and keep the whole screen: the viewport is the rect's from one queue's end to the
+// next's start.
+class SceneInset {
+public:
+  void arm(const TopRect &rect) {
+    rect_ = rect;
+    armed_ = true;
+  }
+
+  void beforeQueue(int32_t queue) {
+    if (armed_ && queue > kDrawQueueTopBack && queue <= kDrawQueueTop3) {
+      viewport(TargetRect{0, kTopTargetWidth, 0, kTopTargetHeight});
+    }
+  }
+
+  void afterQueue(int32_t queue) {
+    if (armed_ && queue < kDrawQueueTop3) {
+      viewport(onTarget(rect_));
+    }
+    armed_ = armed_ && queue != kDrawQueueTop3;
+  }
+
+private:
+  static void viewport(const TargetRect &rect) {
+    const float halfWidth = static_cast<float>(rect.toX - rect.fromX) / 2.0F;
+    const float halfHeight = static_cast<float>(rect.toY - rect.fromY) / 2.0F;
+    writePica(kPicaRegViewportHalfWidth, shortFloat(halfWidth));
+    writePica(kPicaRegViewportHalfHeight, shortFloat(halfHeight));
+    writePica(kPicaRegViewportWidthInverse, halfWidth > 0.0F ? longFloat(1.0F / halfWidth) : 0);
+    writePica(kPicaRegViewportHeightInverse, halfHeight > 0.0F ? longFloat(1.0F / halfHeight) : 0);
+    writePica(kPicaRegViewportFrom, rect.fromX | rect.fromY << 16U);
+  }
+
+  // The PICA's floats, their exponent of 7 bits, of a positive number.
+  static constexpr uint32_t kMantissaBits = 23;
+  static constexpr uint32_t kExponentShift = 127 - 63;
+
+  static uint32_t rebased(float value) {
+    return __builtin_bit_cast(uint32_t, value) - (kExponentShift << kMantissaBits);
+  }
+
+  static uint32_t shortFloat(float value) {
+    constexpr uint32_t kShortMantissaBits = 16;
+    return value > 0.0F ? rebased(value) >> (kMantissaBits - kShortMantissaBits) : 0;
+  }
+
+  static uint32_t longFloat(float value) {
+    return rebased(value) << 1U;
+  }
+
+  TopRect rect_ = {};
+  bool armed_ = false;
+};
+
+constinit SceneInset sceneInset;
 
 } // namespace
 
@@ -182,14 +251,21 @@ void clipTopQueue1(const TopRect &rect) {
   queueClip.arm(rect);
 }
 
+void insetTopScene(const TopRect &rect) {
+  sceneInset.arm(rect);
+}
+
 // LayoutDrawManager_DrawQueue overridden: queue 1 is drawn by Graph_DrawTopScreen alone, clipped to
-// the rects armed since; every other queue is the game's.
+// the rects armed since; every other queue is the game's, its layouts on the walls they stand on.
 void drawQueue(void *manager, int32_t queue, void *context) {
-  if (queue != kDrawQueueTop1) {
+  startWallQueue();
+  sceneInset.beforeQueue(queue);
+  if (queue == kDrawQueueTop1) {
+    queueClip.drawQueue(manager, queue, context);
+  } else {
     drawQueueGame(manager, queue, context);
-    return;
   }
-  queueClip.drawQueue(manager, queue, context);
+  sceneInset.afterQueue(queue);
 }
 
 } // namespace z3dmods::mm3d

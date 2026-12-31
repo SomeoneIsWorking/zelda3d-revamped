@@ -17,6 +17,19 @@ void showSongs(bool songs);
 // The cursor's song list entry, once learned, or songs::kSongList; else -1.
 int32_t songMenuEntry();
 
+// The tab's rows, for a page that shows the songs its own way (room_menu.cpp): each one's name, or
+// ??? for one not known, its notes from the lowest as a count and then each, or null, and the
+// cursor put on it. The last row is the song list.
+inline constexpr int32_t kSongMenuRows = 13;
+bool songRowKnown(int32_t row);
+int32_t songRowName(int32_t row);
+const uint8_t *songRowNotes(int32_t row);
+void placeSongCursor(int32_t row);
+// Whether X plays the cursor's song.
+bool songMenuPlays();
+// Whether a slot in play opened the tab as its list of songs.
+bool songMenuListed();
+
 // Whether the cursor's song is taken, waiting for the slot's button that assigns it
 // (slot_items.cpp), and the end of that.
 bool songTaken();

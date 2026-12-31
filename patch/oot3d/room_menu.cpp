@@ -1,7 +1,6 @@
 #include "room_menu.hpp"
 
 #include "../common/guest.hpp"
-#include "../common/menu_frame.hpp"
 #include "../common/song_sequence.hpp"
 #include "game.hpp"
 #include "item_grid.hpp"
@@ -14,50 +13,45 @@
 namespace z3dmods::oot3d {
 namespace {
 
-// A page's stone: its colour at the sides and in the middle, over the stone's own grey.
-struct Stone {
-  Tint side;
-  Tint middle;
-};
-inline constexpr Stone kPageStone[kRoomPages] = {
+using Parts = RoomParts<MenuCanvas, AtlasPiece>;
+inline constexpr Parts kParts{
+    Parts::Art{&kAtlasRoomStone,
+               {{&kAtlasRoomBevelTl, &kAtlasRoomBevelT, &kAtlasRoomBevelTr},
+                {&kAtlasRoomBevelL, nullptr, &kAtlasRoomBevelR},
+                {&kAtlasRoomBevelBl, &kAtlasRoomBevelB, &kAtlasRoomBevelBr}},
+               &kAtlasRoomShade,
+               &kAtlasRoomCorner,
+               &kAtlasRoomPicked,
+               &kAtlasRoomPointer,
+               &kAtlasRoomDigits,
+               &kAtlasRoomHeart,
+               &kAtlasRoomHeartFull}};
+
+inline constexpr RoomStone kPageStone[kRoomPages] = {
     {{0.17F, 0.31F, 0.50F}, {0.30F, 0.49F, 0.74F}},
     {{0.40F, 0.13F, 0.16F}, {0.62F, 0.22F, 0.24F}},
     {{0.40F, 0.40F, 0.18F}, {0.62F, 0.61F, 0.33F}},
     {{0.12F, 0.34F, 0.22F}, {0.22F, 0.52F, 0.35F}},
 };
-inline constexpr Stone kPlateStone = {{0.30F, 0.33F, 0.46F}, {0.30F, 0.33F, 0.46F}};
+inline constexpr RoomStone kPlateStone = {{0.30F, 0.33F, 0.46F}, {0.30F, 0.33F, 0.46F}};
 inline constexpr int32_t kPageTitle[kRoomPages] = {kMenuTextTabItems, kMenuTextTabMap,
                                                    kMenuTextTabQuest, kMenuTextTabGear};
 
-struct Area {
-  float x;
-  float y;
-  float width;
-  float height;
-};
-inline constexpr Area kPage = {0.0F, 0.0F, kRoomPageWidth, kRoomPageHeight};
 // The openings the scene shows through, dark: the items' and the equipment's.
-inline constexpr Area kItemsOpening = {24.0F, 19.0F, 192.0F, 131.0F};
-inline constexpr Area kGearOpening = {42.0F, 19.0F, 186.0F, 131.0F};
-inline constexpr Area kMapOpening = {12.0F, 21.0F, 216.0F, 128.0F};
+inline constexpr RoomArea kItemsOpening = {24.0F, 19.0F, 192.0F, 131.0F};
+inline constexpr RoomArea kGearOpening = {42.0F, 19.0F, 186.0F, 131.0F};
+inline constexpr RoomArea kMapOpening = {12.0F, 21.0F, 216.0F, 128.0F};
 // The overworld's picture across the opening, and the opening closed in to its height.
 inline constexpr float kOverworldScale = kMapOpening.width / (kMapShownRight - kMapShownLeft);
 inline constexpr float kOverworldHeight = (kMapShownBottom - kMapShownTop) * kOverworldScale;
-inline constexpr Area kOverworldOpening = {
+inline constexpr RoomArea kOverworldOpening = {
     kMapOpening.x, kMapOpening.y + (kMapOpening.height - kOverworldHeight) / 2.0F,
     kMapOpening.width, kOverworldHeight};
-inline constexpr float kTitleMiddle = 11.0F;
-inline constexpr float kTitleSize = 15.0F;
-
 inline constexpr float kItemSide = 28.0F;
 inline constexpr float kItemPitch = 32.0F;
 inline constexpr float kItemsLeft =
     (kRoomPageWidth - kItemPitch * static_cast<float>(kGridColumns)) / 2.0F + 2.0F;
 inline constexpr float kItemsTop = 22.0F;
-// The frame round what is worn or held by a button, this far outside its icon.
-inline constexpr float kPickedGrow = 2.0F;
-inline constexpr float kCursorGrow = 3.0F;
-inline constexpr float kDigitWidth = 7.0F;
 inline constexpr Tint kCountFew = {0.55F, 1.0F, 0.35F};
 inline constexpr Tint kCountNone = {0.6F, 0.6F, 0.6F};
 inline constexpr Tint kTokensRed = {1.0F, 0.25F, 0.2F};
@@ -100,10 +94,6 @@ inline constexpr float kShownSide = 58.0F;
 inline constexpr float kMedal = 24.0F;
 inline constexpr float kWheelX = 178.0F;
 inline constexpr float kWheelY = 58.0F;
-inline constexpr float kStaffLeft = 14.0F;
-inline constexpr float kStaffRight = 128.0F;
-inline constexpr float kStaffTop = 124.0F;
-inline constexpr float kStaffGap = 5.0F;
 inline constexpr RoomCell kQuestCells[] = {
     gearCell(9, 194.0F, 30.0F, kMedal),
     gearCell(10, 194.0F, 62.0F, kMedal),
@@ -164,147 +154,14 @@ const RoomCell &cursorCell(RoomPage page) {
   return cellsOf(page).cells[cursorOf(page)];
 }
 
-// The stone plates before the room, in the canvas's pixels.
-inline constexpr Area kPlate = {100.0F, 198.0F, 200.0F, 22.0F};
 inline constexpr float kPlateTextSize = 14.0F;
-inline constexpr float kPointerTop = 112.0F;
-inline constexpr float kPointerLeft = 62.0F;
-inline constexpr float kPointerRight = kTopWidth - kPointerLeft - kAtlasRoomPointer.width;
-inline constexpr float kPointerIcon = 13.0F;
-
-Tint between(const Tint &from, const Tint &to, float part) {
-  return {from.red + (to.red - from.red) * part, from.green + (to.green - from.green) * part,
-          from.blue + (to.blue - from.blue) * part};
-}
-
-// The stone's colour `x` along a part `width` wide.
-Tint stoneAt(const Stone &stone, float x, float width) {
-  const float off = 2.0F * x / width - 1.0F;
-  return between(stone.middle, stone.side, off < 0.0F ? -off : off);
-}
-
-float least(float a, float b) {
-  return a < b ? a : b;
-}
-
-// `area` of a stone part `whole` wide, laid with the tile, which joins itself, from the part's
-// corner, and cut in the part's middle, where its colour turns.
-void drawStone(MenuCanvas &canvas, const Stone &stone, const Area &area, const Area &whole) {
-  const float side = kAtlasRoomStone.width;
-  const auto after = [](float at, float step) {
-    return (static_cast<float>(static_cast<int32_t>(at / step)) + 1.0F) * step;
-  };
-  const float right = area.x + area.width - whole.x;
-  const float foot = area.y + area.height - whole.y;
-  for (float y = area.y - whole.y; y < foot;) {
-    const float below = least(after(y, side), foot);
-    for (float x = area.x - whole.x; x < right;) {
-      float next = least(after(x, side), right);
-      if (x < whole.width / 2.0F && next > whole.width / 2.0F) {
-        next = whole.width / 2.0F;
-      }
-      AtlasPiece cut = kAtlasRoomStone;
-      cut.u += cut.uWidth * (x - after(x, side) + side) / side;
-      cut.v += cut.vHeight * (y - after(y, side) + side) / side;
-      cut.uWidth *= (next - x) / side;
-      cut.vHeight *= (below - y) / side;
-      canvas.piece(cut, whole.x + x, whole.y + y, next - x, below - y,
-                   stoneAt(stone, x, whole.width), stoneAt(stone, next, whole.width));
-      x = next;
-    }
-    y = below;
-  }
-}
-
-// The bevel along the inside of `area`: raised, or sunk, which is the raised one turned round.
-void drawBevel(MenuCanvas &canvas, const Area &area, bool sunk) {
-  constexpr int kLast = 2;
-  const float corner = kAtlasRoomBevelTl.width;
-  const float xs[] = {area.x, area.x + corner, area.x + area.width - corner, area.x + area.width};
-  const float ys[] = {area.y, area.y + corner, area.y + area.height - corner, area.y + area.height};
-  for (int row = 0; row <= kLast; ++row) {
-    for (int column = 0; column <= kLast; ++column) {
-      const AtlasPiece *slice =
-          sunk ? kAtlasRoomBevel[kLast - row][kLast - column] : kAtlasRoomBevel[row][column];
-      if (slice == nullptr) {
-        continue;
-      }
-      AtlasPiece turned = *slice;
-      if (sunk) {
-        turned.u += turned.uWidth;
-        turned.v += turned.vHeight;
-        turned.uWidth = -turned.uWidth;
-        turned.vHeight = -turned.vHeight;
-      }
-      canvas.piece(turned, xs[column], ys[row], xs[column + 1] - xs[column], ys[row + 1] - ys[row]);
-    }
-  }
-}
-
-// A page's stone round `opening`, or whole where it has none.
-void drawPageStone(MenuCanvas &canvas, RoomPage page, const Area *opening) {
-  const Stone &stone = kPageStone[static_cast<uint8_t>(page)];
-  if (opening == nullptr) {
-    drawStone(canvas, stone, kPage, kPage);
-  } else {
-    const float right = opening->x + opening->width;
-    const float foot = opening->y + opening->height;
-    drawStone(canvas, stone, {0.0F, 0.0F, kPage.width, opening->y}, kPage);
-    drawStone(canvas, stone, {0.0F, foot, kPage.width, kPage.height - foot}, kPage);
-    drawStone(canvas, stone, {0.0F, opening->y, opening->x, opening->height}, kPage);
-    drawStone(canvas, stone, {right, opening->y, kPage.width - right, opening->height}, kPage);
-  }
-  drawBevel(canvas, kPage, false);
-}
-
-void drawOpening(MenuCanvas &canvas, const Area &opening) {
-  canvas.piece(kAtlasRoomShade, opening.x, opening.y, opening.width, opening.height);
-  drawBevel(canvas, opening, true);
-}
-
 // The page's name, carved into its head.
 void drawTitle(MenuCanvas &canvas, RoomPage page) {
   const int32_t title = kPageTitle[static_cast<uint8_t>(page)];
-  // The cut's lower edge catches the light.
-  constexpr float kEdge = 0.7F;
-  canvas.text(title, kPage.width / 2.0F + kEdge, kTitleMiddle + kEdge, Align::Centre, kTitleSize,
-              Ink::Paper);
-  canvas.text(title, kPage.width / 2.0F, kTitleMiddle, Align::Centre, kTitleSize, Ink::Carved);
-}
-
-void drawPicked(MenuCanvas &canvas, float x, float y, float side) {
-  const float grown = side + 2.0F * kPickedGrow;
-  canvas.piece(kAtlasRoomPicked, x - kPickedGrow, y - kPickedGrow, grown, grown);
-}
-
-// The cursor's four corners round a cell.
-void drawCursor(MenuCanvas &canvas, float x, float y, float side) {
-  const float corner = kAtlasRoomCorner.width;
-  for (int index = 0; index < 4; ++index) {
-    const bool right = index % 2 != 0;
-    const bool low = index >= 2;
-    AtlasPiece piece = kAtlasRoomCorner;
-    if (right) {
-      piece.u += piece.uWidth;
-      piece.uWidth = -piece.uWidth;
-    }
-    if (low) {
-      piece.v += piece.vHeight;
-      piece.vHeight = -piece.vHeight;
-    }
-    canvas.piece(piece, right ? x + side + kCursorGrow - corner : x - kCursorGrow,
-                 low ? y + side + kCursorGrow - corner : y - kCursorGrow);
-  }
-}
-
-// `count` in the menu's digits from x, its top at y.
-void drawCount(MenuCanvas &canvas, uint32_t count, float x, float y, const Tint &tint) {
-  const AtlasPiece *digits[3];
-  const size_t used = menuNumberGlyphs(count, kAtlasRoomDigits, digits);
-  for (size_t i = 0; i < used; ++i) {
-    canvas.piece(*digits[i], x, y, digits[i]->width, digits[i]->height, tint);
-    x += kDigitWidth;
-  }
+  canvas.text(title, kRoomPageWidth / 2.0F + kRoomTitleEdge, kRoomTitleMiddle + kRoomTitleEdge,
+              Align::Centre, kRoomTitleSize, Ink::Paper);
+  canvas.text(title, kRoomPageWidth / 2.0F, kRoomTitleMiddle, Align::Centre, kRoomTitleSize,
+              Ink::Carved);
 }
 
 float itemLeft(int32_t node) {
@@ -352,13 +209,13 @@ template <typename Visit> void eachNode(const Visit &visit) {
 void drawItemsPage(MenuCanvas &canvas, bool lit) {
   constexpr float kLift = 5.0F;
   constexpr float kCountDown = 18.0F;
-  drawPageStone(canvas, RoomPage::Items, &kItemsOpening);
-  drawOpening(canvas, kItemsOpening);
+  kParts.page(canvas, kPageStone[static_cast<uint8_t>(RoomPage::Items)], &kItemsOpening);
+  kParts.opening(canvas, kItemsOpening);
   const int32_t moved = itemMovedFrom();
   const int32_t cursor = itemCursorNode();
   eachNode([&](int32_t node, uint8_t item) {
     if (item != kItemNone && node != moved && heldBySlot(item)) {
-      drawPicked(canvas, itemLeft(node), itemTop(node), kItemSide);
+      kParts.picked(canvas, itemLeft(node), itemTop(node), kItemSide);
     }
   });
   eachNode([&](int32_t node, uint8_t item) {
@@ -375,12 +232,12 @@ void drawItemsPage(MenuCanvas &canvas, bool lit) {
     const uint8_t slot = itemMenuNodes(linkIsChild())[node];
     if (node != moved && ammoOf(item, slot) != nullptr) {
       const uint32_t count = ammoCount(slot);
-      drawCount(canvas, count, itemLeft(node) - 1.0F, itemTop(node) + kCountDown,
-                count == 0 ? kCountNone : kCountFew);
+      kParts.count(canvas, count, itemLeft(node) - 1.0F, itemTop(node) + kCountDown,
+                   count == 0 ? kCountNone : kCountFew);
     }
   });
   if (lit && onGrid(cursor)) {
-    drawCursor(canvas, itemLeft(cursor), itemTop(cursor), kItemSide);
+    kParts.cursor(canvas, itemLeft(cursor), itemTop(cursor), kItemSide);
   }
   drawTitle(canvas, RoomPage::Items);
 }
@@ -399,17 +256,17 @@ void drawCellIcons(MenuCanvas &canvas, const Cells &cells) {
 
 void drawEquipmentPage(MenuCanvas &canvas, bool lit) {
   const Cells cells = cellsOf(RoomPage::Equipment);
-  drawPageStone(canvas, RoomPage::Equipment, &kGearOpening);
-  drawOpening(canvas, kGearOpening);
+  kParts.page(canvas, kPageStone[static_cast<uint8_t>(RoomPage::Equipment)], &kGearOpening);
+  kParts.opening(canvas, kGearOpening);
   for (int32_t i = 0; i < cells.count; ++i) {
     const RoomCell &at = cells.cells[i];
     if (cellOwned(at.cell) && cellEquipped(at.cell)) {
-      drawPicked(canvas, at.x, at.y, at.side);
+      kParts.picked(canvas, at.x, at.y, at.side);
     }
   }
   const RoomCell &cursor = cursorCell(RoomPage::Equipment);
   if (lit) {
-    drawCursor(canvas, cursor.x, cursor.y, cursor.side);
+    kParts.cursor(canvas, cursor.x, cursor.y, cursor.side);
   }
   drawCellIcons(canvas, cells);
   if (const uint8_t shown = cellNamedItem(cursor.cell); shown != kItemNone) {
@@ -420,18 +277,8 @@ void drawEquipmentPage(MenuCanvas &canvas, bool lit) {
 
 // The quarters of the heart that are held, clockwise from the top right.
 void drawHeart(MenuCanvas &canvas, const RoomCell &at) {
-  constexpr float kPieces[][2] = {{0.5F, 0.0F}, {0.5F, 0.5F}, {0.0F, 0.5F}, {0.0F, 0.0F}};
-  canvas.piece(kAtlasRoomHeart, at.x, at.y, at.side, at.side);
-  const uint32_t held = cellOwned(at.cell) % kPiecesPerHeart;
-  for (uint32_t i = 0; i < held; ++i) {
-    AtlasPiece quarter = kAtlasRoomHeartFull;
-    quarter.u += quarter.uWidth * kPieces[i][0];
-    quarter.v += quarter.vHeight * kPieces[i][1];
-    quarter.uWidth /= 2.0F;
-    quarter.vHeight /= 2.0F;
-    canvas.piece(quarter, at.x + at.side * kPieces[i][0], at.y + at.side * kPieces[i][1],
-                 at.side / 2.0F, at.side / 2.0F);
-  }
+  constexpr float kOrder[4][2] = {{0.5F, 0.0F}, {0.5F, 0.5F}, {0.0F, 0.5F}, {0.0F, 0.0F}};
+  kParts.heart(canvas, at.x, at.y, at.side, cellOwned(at.cell) % kPiecesPerHeart, kOrder);
 }
 
 void drawSongNote(MenuCanvas &canvas, const RoomCell &at) {
@@ -448,31 +295,27 @@ void drawStaffSong(MenuCanvas &canvas, int32_t song) {
   constexpr float kFirst = 20.0F;
   constexpr float kPitch = 12.0F;
   constexpr float kSize = 11.0F;
-  constexpr float kFoot = kStaffTop + kStaffGap * static_cast<float>(kSongNotes - 1);
+  constexpr float kFoot = kRoomStaffTop + kRoomStaffGap * static_cast<float>(kSongNotes - 1);
   const uint8_t *notes = songNotes(static_cast<uint8_t>(song));
   for (uint32_t i = 0; i < notes[0]; ++i) {
     const uint8_t note = notes[1 + i];
     canvas.text(kMenuTextSongNotesPitch + note,
-                kStaffLeft + kFirst + kPitch * static_cast<float>(i),
-                kFoot - kStaffGap * static_cast<float>(note), Align::Centre, kSize, Ink::White);
+                kRoomStaffLeft + kFirst + kPitch * static_cast<float>(i),
+                kFoot - kRoomStaffGap * static_cast<float>(note), Align::Centre, kSize, Ink::White);
   }
 }
 
 void drawQuestPage(MenuCanvas &canvas, bool lit) {
-  constexpr float kGrooveDown = 0.7F;
-  constexpr Area kStones = {134.0F, 118.0F, 88.0F, 35.0F};
-  constexpr Area kTokens = {8.0F, 47.0F, 58.0F, 24.0F};
+  constexpr RoomArea kStones = {134.0F, 118.0F, 88.0F, 35.0F};
+  constexpr RoomArea kTokens = {8.0F, 47.0F, 58.0F, 24.0F};
   constexpr float kTokensDown = 6.0F;
   const Cells cells = cellsOf(RoomPage::Quest);
-  drawPageStone(canvas, RoomPage::Quest, nullptr);
+  kParts.page(canvas, kPageStone[static_cast<uint8_t>(RoomPage::Quest)], nullptr);
   canvas.piece(kAtlasRoomWheel, kWheelX - kAtlasRoomWheel.width / 2.0F,
                kWheelY - kAtlasRoomWheel.height / 2.0F);
-  drawBevel(canvas, kStones, true);
-  drawBevel(canvas, kTokens, true);
-  for (uint32_t line = 0; line < kSongNotes; ++line) {
-    const float y = kStaffTop + kStaffGap * static_cast<float>(line);
-    canvas.piece(kAtlasRoomShade, kStaffLeft, y, kStaffRight - kStaffLeft, kGrooveDown);
-  }
+  kParts.bevel(canvas, kStones, true);
+  kParts.bevel(canvas, kTokens, true);
+  kParts.staff(canvas, kSongNotes);
   for (int32_t i = 0; i < cells.count; ++i) {
     const RoomCell &at = cells.cells[i];
     if (at.song != kNoCell) {
@@ -480,13 +323,14 @@ void drawQuestPage(MenuCanvas &canvas, bool lit) {
     } else if (at.cell == kGearMenuCellHeartPieces) {
       drawHeart(canvas, at);
     } else if (at.cell == kGearMenuCellToken && cellOwned(at.cell) != 0) {
-      drawCount(canvas, guest::read<uint16_t>(kSaveContext + kSaveInventory + kInventoryGsTokens),
-                at.x + at.side + 3.0F, at.y + kTokensDown, kTokensRed);
+      kParts.count(canvas,
+                   guest::read<uint16_t>(kSaveContext + kSaveInventory + kInventoryGsTokens),
+                   at.x + at.side + 3.0F, at.y + kTokensDown, kTokensRed);
     }
   }
   const RoomCell &cursor = cursorCell(RoomPage::Quest);
   if (lit) {
-    drawCursor(canvas, cursor.x, cursor.y, cursor.side);
+    kParts.cursor(canvas, cursor.x, cursor.y, cursor.side);
   }
   drawCellIcons(canvas, cells);
   drawTitle(canvas, RoomPage::Quest);
@@ -497,31 +341,9 @@ void drawQuestPage(MenuCanvas &canvas, bool lit) {
 
 // The nearest cell from `from` in the pad's direction, or `from`.
 int32_t step(const Cells &cells, int32_t from, uint32_t direction) {
-  const auto middleX = [&](int32_t at) {
-    return cells.cells[at].x + cells.cells[at].side / 2.0F;
-  };
-  const auto middleY = [&](int32_t at) {
-    return cells.cells[at].y + cells.cells[at].side / 2.0F;
-  };
-  const bool level = direction == kButtonLeft || direction == kButtonRight;
-  const float way = direction == kButtonLeft || direction == kButtonUp ? -1.0F : 1.0F;
-  int32_t best = from;
-  float bestScore = 0.0F;
-  for (int32_t i = 0; i < cells.count; ++i) {
-    const float dx = middleX(i) - middleX(from);
-    const float dy = middleY(i) - middleY(from);
-    const float along = (level ? dx : dy) * way;
-    const float across = level ? dy : dx;
-    if (along <= 1.0F) {
-      continue;
-    }
-    const float score = along + 2.0F * (across < 0.0F ? -across : across);
-    if (best == from || score < bestScore) {
-      best = i;
-      bestScore = score;
-    }
-  }
-  return best;
+  const int across = direction == kButtonLeft ? -1 : direction == kButtonRight ? 1 : 0;
+  const int down = direction == kButtonUp ? -1 : 1;
+  return nearestRoomCell(cells.cells, cells.count, from, across, across != 0 ? 0 : down);
 }
 
 void moveCursor(RoomPage page, int32_t to) {
@@ -554,23 +376,21 @@ void drawRoomPage(MenuCanvas &canvas, RoomPage page, bool lit) {
   } else if (page == RoomPage::Equipment) {
     drawEquipmentPage(canvas, lit);
   } else {
-    const Area &opening = overworldMapShown() ? kOverworldOpening : kMapOpening;
-    drawPageStone(canvas, page, &opening);
-    drawBevel(canvas, opening, true);
+    const RoomArea &opening = overworldMapShown() ? kOverworldOpening : kMapOpening;
+    kParts.page(canvas, kPageStone[static_cast<uint8_t>(page)], &opening);
+    kParts.bevel(canvas, opening, true);
     drawTitle(canvas, page);
   }
 }
 
 void drawRoomPlate(MenuCanvas &canvas, int32_t name) {
-  constexpr float kMargin = 8.0F;
-  drawStone(canvas, kPlateStone, kPlate, kPlate);
-  drawBevel(canvas, kPlate, false);
+  kParts.plate(canvas, kPlateStone);
   if (name != 0) {
-    const float room = kPlate.width - 2.0F * kMargin;
+    const float room = kRoomPlate.width - 2.0F * kRoomPlateMargin;
     const float width = canvas.width(name, kPlateTextSize);
-    canvas.text(name, kPlate.x + kPlate.width / 2.0F, kPlate.y + kPlate.height / 2.0F,
-                Align::Centre, width > room ? kPlateTextSize * room / width : kPlateTextSize,
-                Ink::White);
+    canvas.text(name, kRoomPlate.x + kRoomPlate.width / 2.0F,
+                kRoomPlate.y + kRoomPlate.height / 2.0F, Align::Centre,
+                width > room ? kPlateTextSize * room / width : kPlateTextSize, Ink::White);
   }
 }
 
@@ -592,28 +412,17 @@ int32_t roomName(RoomPage page) {
 
 void drawRoomPointers(MenuCanvas &canvas) {
   constexpr Tint kGrey = {0.62F, 0.68F, 0.86F};
-  constexpr float kIconIn = 6.5F;
+  kParts.pointers(canvas, kGrey);
   const AtlasPiece &plate = kAtlasRoomPointer;
-  canvas.piece(plate, kPointerLeft, kPointerTop, plate.width, plate.height, kGrey);
-  AtlasPiece mirrored = plate;
-  mirrored.u += mirrored.uWidth;
-  mirrored.uWidth = -mirrored.uWidth;
-  canvas.piece(mirrored, kPointerRight, kPointerTop, plate.width, plate.height, kGrey);
-  const float iconTop = kPointerTop + (plate.height - kPointerIcon) / 2.0F;
-  canvas.icon(kIconMenuL, kPointerLeft + kIconIn, iconTop, kPointerIcon);
-  canvas.icon(kIconMenuR, kPointerRight + plate.width - kIconIn - kPointerIcon, iconTop,
-              kPointerIcon);
+  const float iconTop = kRoomPointerTop + (plate.height - kRoomPointerIcon) / 2.0F;
+  canvas.icon(kIconMenuL, kRoomPointerLeft + kRoomPointerIconIn, iconTop, kRoomPointerIcon);
+  canvas.icon(kIconMenuR,
+              kParts.pointerRight() + plate.width - kRoomPointerIconIn - kRoomPointerIcon, iconTop,
+              kRoomPointerIcon);
 }
 
 int roomPointerAt(float x, float y) {
-  const AtlasPiece &plate = kAtlasRoomPointer;
-  if (y < kPointerTop || y >= kPointerTop + plate.height) {
-    return 0;
-  }
-  if (x >= kPointerLeft && x < kPointerLeft + plate.width) {
-    return -1;
-  }
-  return x >= kPointerRight && x < kPointerRight + plate.width ? 1 : 0;
+  return kParts.pointerAt(x, y);
 }
 
 uint32_t updateRoomPage(RoomPage page, uint32_t pressed, uint32_t repeated) {

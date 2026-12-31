@@ -6,6 +6,7 @@
 // a caller draws its pieces of one kind together.
 #pragma once
 
+#include "../common/room_parts.hpp"
 #include "menu_atlas.hpp"
 #include "menu_layout.hpp"
 #include "menu_room.hpp"
@@ -21,13 +22,6 @@ enum class Align : uint8_t { Left, Centre, Right };
 // The menus' text colours: dark ink, faded ink, the paper's own colour, gold, white and what is
 // carved in stone.
 enum class Ink : uint8_t { Dark, Faded, Paper, Gold, White, Carved };
-
-// A colour an atlas piece's own is multiplied by.
-struct Tint {
-  float red = 1.0F;
-  float green = 1.0F;
-  float blue = 1.0F;
-};
 
 // A button's glyph, named by its cell of the message text's prompt sheet (message/parts.ctxb,
 // decomp z3Dmessage.hpp MESSAGE_ICON_*), in its pixels, and drawn from ours (prompts.hpp): the

@@ -22,4 +22,8 @@ struct TopRect {
 // armed, inside each, the queue drawn once for each.
 void clipTopQueue1(const TopRect &rect);
 
+// What the frame being drawn has on the top screen beside its layouts, the scene and the quads, is
+// drawn whole into rect, or nowhere with an empty one.
+void insetTopScene(const TopRect &rect);
+
 } // namespace z3dmods::mm3d

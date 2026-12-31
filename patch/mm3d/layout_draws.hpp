@@ -20,6 +20,7 @@ void drawItemCursor(void *manager, void *layout, int32_t queue, int32_t order);
 void drawItemBase(void *manager, void *layout, int32_t queue, int32_t order);
 void skipItemButtonIcon(void *manager, void *layout, int32_t queue, int32_t order);
 void drawItemCell(void *manager, void *layout, int32_t queue, int32_t order);
+void drawItemBackdrop(void *manager, void *layout, int32_t queue, int32_t order);
 void drawItemsPage(void *manager, void *layout, int32_t queue, int32_t order);
 void drawMasksPage(void *manager, void *layout, int32_t queue, int32_t order);
 

@@ -166,7 +166,7 @@ struct Shown {
 constinit Shown shown;
 
 // The room of the N64 game's pages (room_menu.hpp).
-constinit MenuRoom room;
+constinit PauseRoom room;
 // options.toml's menu_room choices, in order.
 inline constexpr uint8_t kRoomStyle = 1;
 // What stands before the room, under it and over it: the prompts' middle, and the slots in one row.
@@ -281,7 +281,7 @@ void clickRoom(float x, float y) {
   if (clickSlot(x, y)) {
     return;
   }
-  const PagePoint at = MenuRoom::onPage({x, y});
+  const RoomPoint at = PauseRoom::onPage(x, y);
   input.give |= clickRoomPage(room.page(), at.x, at.y);
 }
 
@@ -908,7 +908,7 @@ bool menuTakesTouch() {
     // The map takes what falls on its page.
     const PagePoint stylus = pressedAt(
         {guest::read<uint16_t>(kTouch + kTouchX), guest::read<uint16_t>(kTouch + kTouchY)});
-    const PagePoint at = MenuRoom::onPage({stylus.x + kWideMargin, stylus.y});
+    const RoomPoint at = PauseRoom::onPage(stylus.x + kWideMargin, stylus.y);
     return room.turning() || at.x < 0.0F || at.x >= kRoomPageWidth || at.y < 0.0F ||
            at.y >= kRoomPageHeight;
   }
@@ -1133,7 +1133,7 @@ bool mapTabUp() {
 
 PagePoint onMapScreen(const PagePoint &touch) {
   if (roomMenus()) {
-    const PagePoint at = MenuRoom::onPage({touch.x + kWideMargin, touch.y});
+    const RoomPoint at = PauseRoom::onPage(touch.x + kWideMargin, touch.y);
     const ScreenScale placing = roomMapPlacing(overworldMapShown());
     return {placing.undoX(at.x - kWideMargin), placing.undoY(at.y)};
   }

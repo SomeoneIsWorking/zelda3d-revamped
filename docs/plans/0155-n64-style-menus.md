@@ -75,4 +75,25 @@ Seen in the Deku Tree, with a full inventory and on the overworld's map: all fou
 Seen too: the keyboard, a pad (eleven slots in the row) and mouse clicks on items, songs, slots, pointers and Close; 21:9, 4:3 and an
 upright window. The tabs, the 3DS game's own menus, touch and the ocarina's pages look as before. Not tried: a touch screen in the room.
 
-To do: Majora's room, and the user's judgement of Ocarina's.
+## Majora's room (built 2026-12-31, hidden option)
+The same option in `patch/mm3d/options.toml`, hidden too. The room itself (`patch/common/menu_room.hpp`) and its parts
+(`patch/common/room_parts.hpp`: stone, rim, openings, plate, pointers, staff, cursor, counts, heart) are now both games'. Majora's own:
+
+- `menu_room.cpp`: her layouts are drawn one by one through one view and one projection (decomp docs/ui.md "The layouts' camera"), which
+  the patch sets anew at each layout that starts another wall.
+- `room_menu.cpp`: the pages, all four one olive stone. Items is the 3DS game's five by four, Masks six by four, in dark openings. Quest
+  Status has the notebook, which A opens and B comes back from, the heart, the instruments, the kept items, twelve songs over the staff,
+  the remains in their cross, and the sword, shield and bags. The cursor is four circling rings, and what a slot holds has a white frame.
+- The map is the game's own, models and labels, drawn whole into the page's opening by a smaller viewport between the layouts' queues
+  (`insetTopScene`). It is there only while its page faces: a turn shows the scene through the opening. In a temple the floors lie on paper.
+- Items and Masks have play itself behind them as the Gear screen has, not the game's still picture, which would hold the room, nor its
+  large model of the item.
+- The game draws nothing while it changes screens, so a turn is drawn whole by the old screen, which then gives way.
+- Quest Status' gear comes from the save: the game's Gear screen has its icons only once it has been up. The tabs' Gear page takes it too.
+- Left out: the maker's small print on the stone, the plate's "To Map" on a pointer, and the N64's place for the slots.
+
+Seen in South Clock Town and Woodfall Temple, with everything and with next to nothing owned: all pages, turns both ways, opening and
+closing, keyboard and pad, clicks on pointers, items, slots and cells, an item, a mask and a song put on slots, a song played from the page,
+the map near and whole, a temple's floors. Not tried: a touch screen in the room.
+
+To do: the user's judgement of both rooms, then the option shown.

@@ -18,15 +18,16 @@ STONE = 80
 # The bevel round a raised or sunken part: its slices' side and the middle a side is stretched from.
 BEVEL = 6
 BEVEL_MIDDLE = 4
-# The cursor's corner, the frame round what is worn or held by a button, the plate a page is turned on, a
+# Ocarina's cursor's corner and one of the four rings of Majora's, the frame round what is worn or held by a button, the plate a page is turned on, a
 # song's note, the medallions' lines and the heart.
 CORNER = 10
+RING = 10
 PICKED = 32
 POINTER = (22, 26)
 NOTE = (12, 16)
 DIGIT = (9, 12)
 WHEEL = 84
-HEART = 40
+HEART = 32
 
 
 def _noise(side: int, cells: int, rng: np.random.Generator) -> np.ndarray:
@@ -90,6 +91,14 @@ def corner(d: ImageDraw.ImageDraw, s: float) -> None:
     for grow, colour in ((1.0, (20, 20, 30, 255)), (0.0, (255, 255, 255, 255))):
         d.rectangle(((1 - grow) * s, (1 - grow) * s, (9 + grow) * s, (3 + grow) * s), fill=colour)
         d.rectangle(((1 - grow) * s, (1 - grow) * s, (3 + grow) * s, (9 + grow) * s), fill=colour)
+
+
+def ring(d: ImageDraw.ImageDraw, s: float) -> None:
+    """One of the cursor's four rings: white with a dark middle, in a glow."""
+    middle = RING / 2
+    for radius, colour in ((4.6, (255, 255, 255, 60)), (4.0, (255, 255, 255, 130)), (3.4, (255, 255, 255, 255)),
+                           (1.4, (30, 30, 40, 255))):
+        d.ellipse([(middle + way * radius) * s for way in (-1, -1, 1, 1)], fill=colour)
 
 
 def picked(d: ImageDraw.ImageDraw, s: float) -> None:

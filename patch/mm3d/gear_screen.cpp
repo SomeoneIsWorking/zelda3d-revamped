@@ -64,8 +64,8 @@ constinit FrameRoots roots;
 
 } // namespace
 
-// GearScreen_Draw's and MapScreen_Draw's queueing of their title bars (layout_draws.cpp): the
-// single-screen menus draw their own header.
+// ItemScreen_DrawBase's, GearScreen_Draw's and MapScreen_Draw's queueing of their title bars
+// (layout_draws.cpp): the single-screen menus draw their own header.
 void drawTitleBar(void *manager, void *layout, int32_t queue, int32_t order) {
   if (!singleScreenMenus()) {
     drawLayoutGame(manager, layout, queue, order);
@@ -74,6 +74,10 @@ void drawTitleBar(void *manager, void *layout, int32_t queue, int32_t order) {
 
 // GearScreen_Draw's queueing of its page.
 void drawGearPage(void *manager, void *layout, int32_t /*queue*/, int32_t order) {
+  if (roomUp()) {
+    drawRoomMenu(manager);
+    return;
+  }
   if (songMenuUp()) {
     drawSongMenu(manager);
     return;

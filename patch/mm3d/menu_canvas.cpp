@@ -68,8 +68,11 @@ struct InkColour {
   float g;
   float b;
 };
-inline constexpr InkColour kInks[] = {
-    {0, 58.0F, 40.0F, 28.0F}, {9, 150.0F, 130.0F, 105.0F}, {7, 236.0F, 224.0F, 196.0F}};
+inline constexpr InkColour kInks[] = {{0, 58.0F, 40.0F, 28.0F},
+                                      {9, 150.0F, 130.0F, 105.0F},
+                                      {7, 236.0F, 224.0F, 196.0F},
+                                      {8, 255.0F, 255.0F, 255.0F},
+                                      {6, 30.0F, 31.0F, 18.0F}};
 // The game's line alignment for each Align.
 inline constexpr int32_t kLines[] = {kTextAlignLeft, kTextAlignCentre, kTextAlignRight};
 // The frame the item screens give an empty slot (ItemScreen_FillSlots).
@@ -139,6 +142,9 @@ void MenuCanvas::begin(void *manager, uint32_t after) {
   usedPictures_ = 0;
   usedIcons_ = 0;
   usedFaces_ = 0;
+  clearWalls();
+  walled_ = false;
+  wallNew_ = false;
   if (!tried_) {
     tried_ = true;
     made_ = make();
@@ -148,6 +154,14 @@ void MenuCanvas::begin(void *manager, uint32_t after) {
 void MenuCanvas::into(uint32_t drawQueue, uint32_t after) {
   queue_ = drawQueue;
   order_ = after + 1;
+}
+
+void MenuCanvas::standOn(const WallMatrix *wall) {
+  wallNew_ = wallNew_ || walled_ || wall != nullptr;
+  walled_ = wall != nullptr;
+  if (walled_) {
+    wall_ = *wall;
+  }
 }
 
 bool MenuCanvas::make() {
@@ -176,6 +190,10 @@ void MenuCanvas::queue(void *layout) {
   if (order_ == kLayoutDrawOrders) {
     return;
   }
+  if (wallNew_) {
+    standFrom(layout, walled_ ? &wall_ : nullptr);
+    wallNew_ = false;
+  }
   guest::function<LayoutDrawFn>(kLayoutDrawManagerDraw)(
       manager_, layout, static_cast<int32_t>(queue_), static_cast<int32_t>(order_));
 }
@@ -191,17 +209,48 @@ void MenuCanvas::piece(const AtlasPiece &piece, float x, float y) {
 }
 
 void MenuCanvas::piece(const AtlasPiece &piece, float x, float y, float width, float height) {
-  if (!made_ || usedPictures_ == kPictures) {
+  void *layout = nullptr;
+  if (uint8_t *picture = this->picture(piece, x, y, width, height, layout); picture != nullptr) {
+    // Its own colours: none is taken but the first's alpha.
+    guest::write<uint8_t>(picture, kPictureNoColour, 1);
+    queue(layout);
+  }
+}
+
+void MenuCanvas::piece(const AtlasPiece &piece, float x, float y, float width, float height,
+                       const Tint &left, const Tint &right) {
+  void *layout = nullptr;
+  uint8_t *picture = this->picture(piece, x, y, width, height, layout);
+  if (picture == nullptr) {
     return;
+  }
+  const bool one = left.red == right.red && left.green == right.green && left.blue == right.blue;
+  guest::write<uint8_t>(picture, kPictureNoColour, 0);
+  guest::write<uint8_t>(picture, kPictureOneColour, one ? 1 : 0);
+  // The top left, the top right, the bottom left and the bottom right.
+  constexpr uint32_t kCorners = 4;
+  constexpr uint32_t kColour = 4 * sizeof(float);
+  for (uint32_t corner = 0; corner < kCorners; ++corner) {
+    const Tint &tint = corner % 2 == 0 ? left : right;
+    writeRect(picture, kPictureColours + corner * kColour, tint.red, tint.green, tint.blue, 1.0F);
+  }
+  queue(layout);
+}
+
+uint8_t *MenuCanvas::picture(const AtlasPiece &piece, float x, float y, float width, float height,
+                             void *&out) {
+  if (!made_ || usedPictures_ == kPictures) {
+    return nullptr;
   }
   void *&layout = pictures_[usedPictures_++];
   if (layout == nullptr) {
     layout = create(layoutId(kIconLayout));
     if (layout == nullptr) {
-      return;
+      return nullptr;
     }
     guest::function<void (*)(void *, uint32_t)>(kItemIconShowCount)(layout, 0);
   }
+  out = layout;
   // The picture's offset is its top left from the root.
   ui::place(ui::root(layout), x, y, 1.0F);
   ui::calc(layout, 0.0F);
@@ -212,7 +261,7 @@ void MenuCanvas::piece(const AtlasPiece &piece, float x, float y, float width, f
   guest::write(picture, kPictureSize, width);
   guest::write(picture, kPictureSize + 4, height);
   writeRect(picture, kPictureUv, piece.u, piece.v, piece.uWidth, piece.vHeight);
-  queue(layout);
+  return picture;
 }
 
 uint8_t itemIconFrame(uint8_t item) {
@@ -319,7 +368,7 @@ float laidOutWidth(const uint8_t *words) {
 } // namespace
 
 float MenuCanvas::text(MenuText &text, int32_t message, float x, float y, Align align, float size,
-                       Ink ink) {
+                       Ink ink, float most) {
   if (!made_) {
     return 0.0F;
   }
@@ -361,7 +410,9 @@ float MenuCanvas::text(MenuText &text, int32_t message, float x, float y, Align 
   }
   // The root moved so the box's left edge, middle or right edge is on x, and a paragraph's first
   // glyph's top on y: the game centres the lines in the box.
-  const float scale = size / kind.size;
+  const float whole = laidOutWidth(words);
+  const float asked = size / kind.size;
+  const float scale = most > 0.0F && whole * asked > most ? most / whole : asked;
   const float boxLeft = guest::read<float>(words, kTextOffset);
   const float boxWidth = guest::read<float>(words, kTextBox);
   const float along = align == Align::Left ? 0.0F : align == Align::Centre ? 0.5F : 1.0F;
@@ -372,7 +423,7 @@ float MenuCanvas::text(MenuText &text, int32_t message, float x, float y, Align 
   ui::place(ui::root(text.layout_), x - (boxLeft + boxWidth * along) * scale, y - top, scale);
   ui::calc(text.layout_, step);
   queue(text.layout_);
-  return laidOutWidth(words) * scale;
+  return whole * scale;
 }
 
 } // namespace z3dmods::mm3d

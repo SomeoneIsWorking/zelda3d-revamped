@@ -20,6 +20,7 @@ namespace {
 // then the song list itself.
 inline constexpr uint32_t kRows[] = {0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, songs::kSongList};
 inline constexpr int32_t kRowCount = sizeof(kRows) / sizeof(kRows[0]);
+static_assert(kRowCount == kSongMenuRows);
 inline constexpr uint32_t kMostNotes = kOcarinaSongButtonsSize - 1;
 
 inline constexpr float kListTop = 36.0F;
@@ -118,6 +119,33 @@ int32_t songMenuEntry() {
   return static_cast<int32_t>(kRows[cursor]);
 }
 
+bool songRowKnown(int32_t row) {
+  return available(kRows[row]);
+}
+
+int32_t songRowName(int32_t row) {
+  return !available(kRows[row])           ? kMenuTextUnknown
+         : kRows[row] == songs::kSongList ? kMenuTextSongList
+                                          : kMenuTextSongName + row;
+}
+
+const uint8_t *songRowNotes(int32_t row) {
+  return playable(kRows[row]) ? songs::buttons(songs::learnedRow(save(), kRows[row])) : nullptr;
+}
+
+void placeSongCursor(int32_t row) {
+  taken = taken && row == cursor;
+  cursor = row;
+}
+
+bool songMenuPlays() {
+  return playable(kRows[cursor]);
+}
+
+bool songMenuListed() {
+  return listed && songMenuUp();
+}
+
 bool songTaken() {
   return taken;
 }
@@ -195,10 +223,7 @@ void drawSongMenu(void *manager) {
     }
     const bool known = available(entry);
     canvas.piece(known ? kAtlasDotOn : kAtlasDotOff, kDotLeft, middle - kAtlasDotOn.height / 2.0F);
-    const int32_t name = list    ? kMenuTextSongList
-                         : known ? kMenuTextSongName + i
-                                 : kMenuTextUnknown;
-    canvas.text(texts.names[i], name, kNameLeft, middle, Align::Left, kListTextSize,
+    canvas.text(texts.names[i], songRowName(i), kNameLeft, middle, Align::Left, kListTextSize,
                 known ? Ink::Dark : Ink::Faded);
     if (known && !list) {
       canvas.text(texts.notes[i], kMenuTextSongNotes + static_cast<int32_t>(entry), kNotesLeft,

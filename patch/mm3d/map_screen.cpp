@@ -208,6 +208,18 @@ private:
 constinit Page page;
 constinit Info info;
 
+} // namespace
+
+size_t mapPagePrompts(MenuPrompt *prompts) {
+  if (!zooms()) {
+    return 0;
+  }
+  prompts[0] = {kMenuTextButtonX, regionShown() ? kMenuTextZoomOut : kMenuTextZoomIn, kButtonX};
+  return 1;
+}
+
+namespace {
+
 // The footer's prompts; their count.
 size_t footerPrompts(MenuPrompt *prompts) {
   size_t count = 0;
@@ -218,10 +230,7 @@ size_t footerPrompts(MenuPrompt *prompts) {
     }
     prompts[count++] = {kMenuTextButtonA, kMenuTextChoose, kButtonA};
   } else {
-    if (zooms()) {
-      prompts[count++] = {kMenuTextButtonX, regionShown() ? kMenuTextZoomOut : kMenuTextZoomIn,
-                          kButtonX};
-    }
+    count += mapPagePrompts(prompts);
   }
   prompts[count++] = kMenuClose;
   return count;
@@ -253,6 +262,10 @@ void drawMapPage(void *manager, void *layout, int32_t /*queue*/, int32_t order) 
     queue(manager, layout, kDrawQueueTop3, order);
     return;
   }
+  if (roomUp()) {
+    drawRoomMenu(manager, layout);
+    return;
+  }
   MenuPrompt prompts[kMenuPromptsMost];
   const size_t count = footerPrompts(prompts);
   drawMapFrame(manager, layout, static_cast<uint32_t>(order),
@@ -267,6 +280,9 @@ void drawMapInfo(void *manager, void *layout, int32_t drawQueue, int32_t order) 
     return;
   }
   info.place(layout);
+  if (roomUp()) {
+    standOnMapPage(layout);
+  }
   queue(manager, layout, drawQueue, order);
 }
 

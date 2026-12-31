@@ -1,6 +1,6 @@
 // The Gear tab: four rows of the game's Gear screen's cells at the left, each row named; right of
 // the rule the cursor's cell large with its name and description. A cell's icon is the one the game
-// gave it, so what the tab shows is what the game's page would.
+// would give it on its own page.
 #include "gear_menu.hpp"
 
 #include "../common/guest.hpp"
@@ -60,23 +60,15 @@ uint32_t questItems() {
   return guest::read<uint32_t>(save(), kSaveQuestItems);
 }
 
-uint32_t heartPieces() {
-  return questItems() >> kQuestHeartPiecesShift;
-}
+// The inventory slots of the event items' cells (decomp docs/ui.md "Choosing for a person").
+inline constexpr uint8_t kEventSlots[] = {5, 17, 59, 58};
+inline constexpr uint32_t kShieldShift = 4;
 
-uint8_t frameOf(uint8_t cell) {
-  if (cell >= kGearCellHeartPieces) {
-    return kItemIconFrameEmpty;
-  }
-  const auto *button =
-      guest::read<const uint8_t *>(kGearUiScreen + kGearScreenCells + cell * sizeof(uint32_t));
-  const auto *icon =
-      button == nullptr ? nullptr : guest::read<const uint8_t *>(button, kItemIconButtonIcon);
-  const auto frame = icon == nullptr
-                         ? static_cast<uint8_t>(kItemIconFrameEmpty)
-                         : static_cast<uint8_t>(guest::read<int32_t>(icon, kItemIconFrame));
-  // The game leaves the wallet's cell empty at the first wallet: here it has the next one's icon.
-  return cell == kGearCellWallet && frame == kItemIconFrameEmpty ? kWalletFrame : frame;
+// The level of a bag of gUpgradeMasks, from 0, none.
+uint32_t bagLevel(uint32_t bag) {
+  const uint32_t mask = guest::read<uint32_t>(kUpgradeMasks + bag * sizeof(uint32_t));
+  return (guest::read<uint32_t>(save(), kSaveUpgrades) & mask) >>
+         guest::read<uint8_t>(kUpgradeShifts + bag);
 }
 
 // The save's wallet, from 0.
@@ -84,14 +76,82 @@ uint32_t walletLevel() {
   return (guest::read<uint32_t>(save(), kSaveUpgrades) & kUpgradeWalletMask) >> kUpgradeWalletShift;
 }
 
-bool held(uint8_t cell) {
-  return cell == kGearCellHeartPieces ? heartPieces() != 0 : frameOf(cell) != kItemIconFrameEmpty;
+} // namespace
+
+uint32_t heartPieces() {
+  return questItems() >> kQuestHeartPiecesShift;
+}
+
+// As the game's GearScreen_Fill gives it, from the save: its own icons are there only once its
+// screen has been up.
+uint8_t gearCellFrame(uint8_t cell) {
+  constexpr auto kEmpty = static_cast<uint8_t>(kItemIconFrameEmpty);
+  // The icon of a level or a number from 1, `first` less one; 0 is none.
+  const auto levelled = [](uint32_t first, uint32_t level) {
+    return level == 0 ? kEmpty : static_cast<uint8_t>(first + level);
+  };
+  const auto shown = [](uint32_t frame, bool held) {
+    return held ? static_cast<uint8_t>(frame) : kEmpty;
+  };
+  const auto item = [](uint32_t slot) {
+    return itemIconFrame(guest::read<uint8_t>(save(), kSaveItems + slot));
+  };
+  const auto held = [](uint32_t slot) {
+    return guest::read<uint8_t>(save(), kSaveItems + slot) != kItemNone;
+  };
+  const auto instrument = [&](uint32_t played, uint32_t mask) {
+    return shown(kGearFrameDekuPipes + cell - kGearCellDekuPipes,
+                 held(kSlotOcarina) && held(mask) &&
+                     (guest::read<uint8_t>(save(), kSaveInstruments) & played) != 0);
+  };
+  const auto worn = guest::read<uint16_t>(save(), kSaveEquipment + kSaveSwordShield);
+  if (cell < kGearCellPictograph) {
+    return item(kEventSlots[cell - kGearCellEventItem]);
+  }
+  if (cell >= kGearCellRemains && cell < kGearCellNotebook) {
+    const uint32_t boss = cell - kGearCellRemains;
+    return shown(kGearFrameRemains + boss, (questItems() >> boss & 1U) != 0);
+  }
+  switch (cell) {
+  case kGearCellPictograph:
+    return item(kSlotPictographBox);
+  case kGearCellWallet:
+    // The game leaves the cell empty at the first wallet: here it has the next one's icon.
+    return walletLevel() == 0 ? kWalletFrame : levelled(kGearFrameWallet, walletLevel());
+  case kGearCellBombBag:
+    return levelled(kGearFrameBombBag, bagLevel(kUpgradeBombBag));
+  case kGearCellQuiver:
+    return levelled(kGearFrameQuiver, bagLevel(kUpgradeQuiver));
+  case kGearCellSword:
+    return levelled(kGearFrameSword, worn & kEquippedSwordMask);
+  case kGearCellShield:
+    return levelled(kGearFrameShield, (worn & kEquippedShieldMask) >> kShieldShift);
+  case kGearCellNotebook:
+    return shown(kGearFrameNotebook, notebookOwned());
+  case kGearCellOcarina:
+    return item(kSlotOcarina);
+  case kGearCellDekuPipes:
+    return instrument(kInstrumentDekuPipes, kSlotMaskDeku);
+  case kGearCellGoronDrums:
+    return instrument(kInstrumentGoronDrums, kSlotMaskGoron);
+  case kGearCellZoraGuitar:
+    return instrument(kInstrumentZoraGuitar, kSlotMaskZora);
+  case kGearCellFishingPass:
+    return shown(kGearFrameFishingPass, guest::read<int8_t>(save(), kSaveFishingPasses) >= 0);
+  default:
+    return kEmpty;
+  }
+}
+
+bool gearCellHeld(uint8_t cell) {
+  return cell == kGearCellHeartPieces ? heartPieces() != 0
+                                      : gearCellFrame(cell) != kItemIconFrameEmpty;
 }
 
 // The cell's item message, from the first (menu_text.toml Item).
-uint8_t textOf(uint8_t cell, uint8_t frame) {
-  const auto item = [frame] {
-    return guest::read<uint8_t>(kItemIconItems + frame);
+uint8_t gearCellText(uint8_t cell) {
+  const auto item = [cell] {
+    return guest::read<uint8_t>(kItemIconItems + gearCellFrame(cell));
   };
   if (cell >= kGearCellRemains && cell < kGearCellRemains + 4) {
     return static_cast<uint8_t>(kRemainsText + cell - kGearCellRemains);
@@ -127,6 +187,12 @@ bool pictureShown() {
          guest::read<uintptr_t>(player, kAnimPlayerAnim) !=
              guest::read<uintptr_t>(picture, kPictogramAnims + sizeof(uint32_t));
 }
+
+bool pictureHeld() {
+  return (questItems() >> kQuestPictograph & 1U) != 0;
+}
+
+namespace {
 
 // The heart with its quarters filled one by one from the top left, `size` across.
 void drawHeart(MenuCanvas &canvas, float left, float top, float size, uint32_t pieces) {
@@ -219,8 +285,7 @@ void drawGearMenu(void *manager) {
     return;
   }
   const uint8_t chosen = kRowCells[cursorRow][cursorColumn];
-  const bool viewable =
-      chosen == kGearCellPictograph && (questItems() >> kQuestPictograph & 1U) != 0;
+  const bool viewable = chosen == kGearCellPictograph && pictureHeld();
   MenuCanvas &canvas =
       beginMenu(manager, MenuTab::Gear, 0, viewable ? kPrompts : &kPrompts[1], viewable ? 2 : 1);
   const float size = kAtlasCell.width;
@@ -235,20 +300,21 @@ void drawGearMenu(void *manager) {
       }
       const float left = kMenuGridLeft + kMenuCellPitch * static_cast<float>(column);
       const float top = rowTop(row);
-      drawMenuCell(canvas, left, top, size, held(cell), row == cursorRow && column == cursorColumn);
+      drawMenuCell(canvas, left, top, size, gearCellHeld(cell),
+                   row == cursorRow && column == cursorColumn);
       if (cell == kGearCellHeartPieces) {
         drawHeart(canvas, left + size * kHeartInset, top + size * kHeartInset,
                   size * (1.0F - 2.0F * kHeartInset), heartPieces());
-      } else if (held(cell)) {
-        canvas.icon(frameOf(cell), left + size / 2.0F, top + size / 2.0F, kMenuCellIcon);
+      } else if (gearCellHeld(cell)) {
+        canvas.icon(gearCellFrame(cell), left + size / 2.0F, top + size / 2.0F, kMenuCellIcon);
       }
     }
   }
   drawMenuRule(canvas);
-  if (!held(chosen) && chosen != kGearCellHeartPieces) {
+  if (!gearCellHeld(chosen) && chosen != kGearCellHeartPieces) {
     return;
   }
-  drawItemDetail(canvas, frameOf(chosen), textOf(chosen, frameOf(chosen)));
+  drawItemDetail(canvas, gearCellFrame(chosen), gearCellText(chosen));
   if (chosen == kGearCellHeartPieces) {
     const float inset = kAtlasCellBig.width * kBigHeartInset;
     drawHeart(canvas, kMenuDetailLeft + inset, kMenuDetailTop + inset,

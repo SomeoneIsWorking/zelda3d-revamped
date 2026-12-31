@@ -28,6 +28,9 @@ inline constexpr float kMenuCellIcon = 21.0F;
 inline constexpr float kMenuDetailLeft = 206.0F;
 inline constexpr float kMenuDetailTop = 36.0F;
 
+// The Items or Masks tab's cell, and how many columns it has.
+uint32_t itemTabColumns(MenuTab tab);
+GridCell itemTabCell(MenuTab tab, uint32_t column, uint32_t row);
 // The Items tab's cell, none right of its five columns.
 GridCell inventoryCell(uint32_t column, uint32_t row);
 // The item in the inventory's slot.

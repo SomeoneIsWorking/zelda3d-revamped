@@ -20,6 +20,11 @@
 #include <stdint.h>
 
 namespace z3dmods::mm3d {
+
+// The game's, from hooks.s.
+bool itemScreenReadyGame(void *screen, void *context);
+void prepareItemScreenGame(void *screen, void *context);
+
 namespace {
 
 using LayoutDrawFn = void (*)(void *manager, void *layout, int32_t queue, int32_t order);
@@ -136,11 +141,11 @@ void drawPlaced(void *manager, void *layout, int32_t order) {
 } // namespace
 
 // MessageMgr_DrawWindow's queueing of play's message box, on the top screen (layout_draws.cpp); the
-// single-screen tabs show the description themselves.
+// single-screen tabs show the description themselves, and the room of pages has none.
 void drawMessageWindow(void *manager, void *window, int32_t queue, int32_t order) {
   const auto active = guest::read<uintptr_t>(kUiScreenContext + kUiActiveScreen);
   const bool itemScreen = active == kItemsUiScreen || active == kMasksUiScreen;
-  if ((itemScreen && singleScreenMenus()) || choiceUp()) {
+  if ((itemScreen && singleScreenMenus()) || roomUp() || choiceUp()) {
     return;
   }
   description.place(window, itemScreen);
@@ -174,8 +179,39 @@ void drawItemCell(void *manager, void *layout, int32_t /*queue*/, int32_t order)
   drawPlaced(manager, layout, order);
 }
 
+// ItemScreen_IsReady and ItemScreen_Prepare overridden (hooks.s): play's still picture, with the
+// item under the cursor large before it, is behind these screens; the room of pages has play itself
+// behind it, as over the Gear screen, and takes no picture, which would hold the room too.
+bool itemScreenReady(void *screen, void *context) {
+  return roomMenus() || itemScreenReadyGame(screen, context);
+}
+
+void prepareItemScreen(void *screen, void *context) {
+  if (!roomMenus()) {
+    prepareItemScreenGame(screen, context);
+  }
+}
+
+// ItemScreen_ShowText's call of UiModel_Set (hooks.s): the single-screen menus have their own page
+// where the item turns.
+void showItemModel(void *system, uint32_t model) {
+  guest::function<void (*)(void *, uint32_t)>(kUiModelSet)(
+      system, singleScreenMenus() ? static_cast<uint32_t>(kUiModelNone) : model);
+}
+
+// ItemScreen_DrawBase's queueing of the still picture.
+void drawItemBackdrop(void *manager, void *layout, int32_t queue, int32_t order) {
+  if (!roomMenus()) {
+    drawLayoutGame(manager, layout, queue, order);
+  }
+}
+
 // ItemScreen_Draw's queueing of the Items page.
 void drawItemsPage(void *manager, void *layout, int32_t /*queue*/, int32_t order) {
+  if (roomUp()) {
+    drawRoomMenu(manager);
+    return;
+  }
   if (singleScreenMenus()) {
     drawItemMenu(manager, MenuTab::Items, kItemsUiScreen);
     return;
@@ -186,6 +222,10 @@ void drawItemsPage(void *manager, void *layout, int32_t /*queue*/, int32_t order
 
 // MaskScreen_Draw's queueing of the Masks page.
 void drawMasksPage(void *manager, void *layout, int32_t /*queue*/, int32_t order) {
+  if (roomUp()) {
+    drawRoomMenu(manager);
+    return;
+  }
   if (singleScreenMenus()) {
     drawItemMenu(manager, MenuTab::Masks, kMasksUiScreen);
     return;

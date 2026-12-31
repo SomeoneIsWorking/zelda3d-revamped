@@ -60,7 +60,9 @@ constexpr Site kItemSites[] = {{kItemScreenPage, 1, drawItemsPage},
 constexpr Site kMaskSites[] = {{kItemScreenPage, 1, drawMasksPage},
                                {kItemScreenCells, kItemScreenMaskCells, drawItemCell}};
 constexpr Site kCursorSites[] = {{kItemScreenCursors, 2, drawItemCursor}};
-constexpr Site kBaseSites[] = {{kItemScreenUnk68, 1, drawItemBase},
+constexpr Site kBaseSites[] = {{kItemScreenTitleBar, 1, drawTitleBar},
+                               {kItemScreenTopDim, 1, drawItemBackdrop},
+                               {kItemScreenUnk68, 1, drawItemBase},
                                {kItemScreenUnk70, 1, drawItemBase},
                                {kItemScreenButtonIcons, 4, skipItemButtonIcon},
                                {kItemScreenHeld, 2, drawItemBase}};

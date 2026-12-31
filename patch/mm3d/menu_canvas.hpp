@@ -3,7 +3,9 @@
 // screen over the last, in the order drawn. A frame's drawing starts with begin.
 #pragma once
 
+#include "../common/room_parts.hpp"
 #include "menu_atlas.hpp"
+#include "menu_room.hpp"
 #include "symbols.hpp"
 
 #include <stddef.h>
@@ -13,8 +15,9 @@ namespace z3dmods::mm3d {
 
 enum class Align : uint8_t { Left, Centre, Right };
 
-// The menus' text colours: dark ink, faded ink and the paper's own colour.
-enum class Ink : uint8_t { Dark, Faded, Paper };
+// The menus' text colours: dark ink, faded ink, the paper's own colour, white and what is carved in
+// stone.
+enum class Ink : uint8_t { Dark, Faded, Paper, White, Carved };
 
 // A line holds up to 64 glyphs and is placed by its middle; a paragraph holds up to 128, its
 // lines where its message breaks, and is placed by its top.
@@ -48,9 +51,15 @@ public:
   void begin(void *manager, uint32_t after = 1);
   // The parts drawn from here go to the layout queue `drawQueue`, after its order `after`.
   void into(uint32_t drawQueue, uint32_t after);
+  // What is drawn from here stands on a wall of the menus' room (menu_room.hpp), or lies flat with
+  // null, as after begin.
+  void standOn(const WallMatrix *wall);
   // A piece with its top left at (x, y), at its own size or stretched to width x height.
   void piece(const AtlasPiece &piece, float x, float y);
   void piece(const AtlasPiece &piece, float x, float y, float width, float height);
+  // The same in a colour, from `left` to `right` across it.
+  void piece(const AtlasPiece &piece, float x, float y, float width, float height, const Tint &left,
+             const Tint &right);
   // The item's icon, `size` across, centred on (x, y); its count when `count` is set.
   void item(uint8_t item, float x, float y, float size, bool count);
   // The item icons' picture at `frame`, `size` across, centred on (x, y).
@@ -62,12 +71,13 @@ public:
   // A layout of the game's, over what is drawn so far.
   void layout(void *layout);
   // A message in the game's font, `size` points high, at y by its room's placing; its laid-out
-  // width.
-  float text(MenuText &text, int32_t message, float x, float y, Align align, float size, Ink ink);
+  // width. Smaller where it would be wider than `most`, if that is set.
+  float text(MenuText &text, int32_t message, float x, float y, Align align, float size, Ink ink,
+             float most = 0.0F);
 
 private:
-  static constexpr size_t kPictures = 160;
-  static constexpr size_t kIcons = 48;
+  static constexpr size_t kPictures = 256;
+  static constexpr size_t kIcons = 80;
   static constexpr size_t kFaces = 24;
   // A face's layout and its two players.
   struct Face {
@@ -80,6 +90,9 @@ private:
   bool make();
   void *nextIcon();
   void queue(void *layout);
+  // The next picture's layout, laid out as `piece` asks and not yet queued, or null.
+  uint8_t *picture(const AtlasPiece &piece, float x, float y, float width, float height,
+                   void *&layout);
 
   void *manager_ = nullptr;
   uint32_t queue_ = 0;
@@ -93,6 +106,10 @@ private:
   size_t usedIcons_ = 0;
   size_t usedFaces_ = 0;
   alignas(16) uint8_t texture_[kTextureSize] = {};
+  // The wall asked for, which the next layout queued takes up.
+  WallMatrix wall_ = {};
+  bool walled_ = false;
+  bool wallNew_ = false;
   bool tried_ = false;
   bool made_ = false;
 };

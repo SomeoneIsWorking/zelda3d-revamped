@@ -375,7 +375,31 @@ COMMON = (
     _digit("/", "slash"),
 )
 
+def _made(name: str, width: int, height: int, image: Callable[[float], Image.Image]) -> Piece:
+    return Piece(name, width, height, lambda d, s: None, image=image)
+
+
+def _room(own: tuple[Piece, ...]) -> tuple[Piece, ...]:
+    """The menu that stands as a room's walls (room_art.py), with the game's own parts of it."""
+    names = (("tl", "t", "tr"), ("l", None, "r"), ("bl", "b", "br"))
+    sides = (room_art.BEVEL, room_art.BEVEL_MIDDLE, room_art.BEVEL)
+    return (
+        _made("room_stone", room_art.STONE, room_art.STONE, room_art.stone),
+        *(_made(f"room_bevel_{name}", sides[column], sides[row], room_art.bevel(column, row))
+          for row, line in enumerate(names) for column, name in enumerate(line) if name),
+        Piece("room_shade", 4, 4, room_art.shade, inset=1),
+        Piece("room_picked", room_art.PICKED, room_art.PICKED, room_art.picked),
+        Piece("room_pointer", *room_art.POINTER, room_art.pointer),
+        Piece("room_note", *room_art.NOTE, room_art.note),
+        *(Piece(f"room_digit{n}", *room_art.DIGIT, room_art.digit(str(n))) for n in range(10)),
+        _made("room_heart", room_art.HEART, room_art.HEART, room_art.heart(full=False)),
+        _made("room_heart_full", room_art.HEART, room_art.HEART, room_art.heart(full=True)),
+        *own,
+    )
+
+
 MM3D = (
+    *_room((Piece("room_ring", room_art.RING, room_art.RING, room_art.ring),)),
     *_tabs(45),
     # The pieces of heart: the heart empty, and full to be cut in quarters.
     Piece("heart_empty", HEART, HEART, lambda d, s: _heart(d, s, EMPTY_EDGE, CELL_FILL)),
@@ -400,31 +424,9 @@ MM3D = (
     Piece("now", 4, 4, lambda d, s: d.rectangle((0, 0, 4 * s, 4 * s), fill=STAMP)),
 )
 
-def _room() -> tuple[Piece, ...]:
-    """The menu that stands as a room's walls (room_art.py)."""
-    def made(name: str, width: int, height: int, image: Callable[[float], Image.Image]) -> Piece:
-        return Piece(name, width, height, lambda d, s: None, image=image)
-
-    names = (("tl", "t", "tr"), ("l", None, "r"), ("bl", "b", "br"))
-    sides = (room_art.BEVEL, room_art.BEVEL_MIDDLE, room_art.BEVEL)
-    return (
-        made("room_stone", room_art.STONE, room_art.STONE, room_art.stone),
-        *(made(f"room_bevel_{name}", sides[column], sides[row], room_art.bevel(column, row))
-          for row, line in enumerate(names) for column, name in enumerate(line) if name),
-        Piece("room_shade", 4, 4, room_art.shade, inset=1),
-        Piece("room_corner", room_art.CORNER, room_art.CORNER, room_art.corner),
-        Piece("room_picked", room_art.PICKED, room_art.PICKED, room_art.picked),
-        Piece("room_pointer", *room_art.POINTER, room_art.pointer),
-        Piece("room_note", *room_art.NOTE, room_art.note),
-        *(Piece(f"room_digit{n}", *room_art.DIGIT, room_art.digit(str(n))) for n in range(10)),
-        made("room_wheel", room_art.WHEEL, room_art.WHEEL, room_art.wheel),
-        made("room_heart", room_art.HEART, room_art.HEART, room_art.heart(full=False)),
-        made("room_heart_full", room_art.HEART, room_art.HEART, room_art.heart(full=True)),
-    )
-
-
 OOT3D = (
-    *_room(),
+    *_room((Piece("room_corner", room_art.CORNER, room_art.CORNER, room_art.corner),
+            _made("room_wheel", room_art.WHEEL, room_art.WHEEL, room_art.wheel))),
     *_tabs(52),
     Piece("slot_cell", SLOT_WIDTH, SLOT_HEIGHT, _slot_cell),
     Piece("slot_chord", CHORD_BADGE[2] - CHORD_BADGE[0], CHORD_BADGE[3] - CHORD_BADGE[1],
@@ -465,16 +467,18 @@ class Placed:
 
 
 def _layout(atlas: Atlas) -> list[Placed]:
-    """Shelves left to right, top to bottom, PAD apart, the tallest pieces first."""
-    placed, x, y, shelf = [], 0, 0, 0
-    for piece in sorted(atlas.pieces, key=lambda piece: -piece.height):
-        if x + piece.width > atlas.side:
-            x, y, shelf = 0, y + shelf + PAD, 0
+    """Each piece as high as it goes, the tallest first, on the outline of the ones before, PAD apart."""
+    placed: list[Placed] = []
+    # The first free point down each of the atlas's columns.
+    outline = np.zeros(atlas.side + PAD, int)
+    for piece in sorted(atlas.pieces, key=lambda piece: (-piece.height, -piece.width)):
+        tops = [outline[x:x + piece.width + PAD].max() for x in range(atlas.side - piece.width + 1)]
+        x = int(np.argmin(tops))
+        y = int(tops[x])
+        if y + piece.height > atlas.side:
+            raise ValueError(f"the menu atlas is full at {piece.name}")
         placed.append(Placed(piece, x, y))
-        x += piece.width + PAD
-        shelf = max(shelf, piece.height)
-    if y + shelf > atlas.side:
-        raise ValueError("the menu atlas is full")
+        outline[x:x + piece.width + PAD] = y + piece.height + PAD
     return placed
 
 
@@ -606,12 +610,7 @@ def generate(game: str, out: Path) -> Path | None:
                   "inline constexpr AtlasPiece kAtlasDayHeads[3] = {kAtlasDayHead1, kAtlasDayHead2, kAtlasDayHead3};"]
     if "room_stone" in names:
         lines += ["inline constexpr AtlasPiece kAtlasRoomDigits[10] = {"
-                  + ", ".join(f"kAtlasRoomDigit{n}" for n in range(10)) + "};",
-                  "// The bevel's slices round a middle, from the top left, by rows.",
-                  ("inline constexpr const AtlasPiece *kAtlasRoomBevel[3][3] = {"
-                   "{&kAtlasRoomBevelTl, &kAtlasRoomBevelT, &kAtlasRoomBevelTr}, "
-                   "{&kAtlasRoomBevelL, nullptr, &kAtlasRoomBevelR}, "
-                   "{&kAtlasRoomBevelBl, &kAtlasRoomBevelB, &kAtlasRoomBevelBr}};")]
+                  + ", ".join(f"kAtlasRoomDigit{n}" for n in range(10)) + "};"]
     if "slot_ring_round" in names:
         rings = [f"kAtlasSlotRing{_glyph_kind(button).capitalize()}" for row in SLOT_ROWS for button in row]
         lines += [f"// Each slot's ring, by slot.\ninline constexpr AtlasPiece kAtlasSlotRings[{len(rings)}] = {{"

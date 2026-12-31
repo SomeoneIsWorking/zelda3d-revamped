@@ -18,6 +18,16 @@ inline constexpr size_t kMenuTabCount = 6;
 // The player's choice (options.toml menu_layout): the single-screen design over the game's screens.
 bool singleScreenMenus();
 
+// Whether they stand as the N64 game's room of pages (options.toml menu_room, room_menu.hpp), and
+// whether that room is up: the notebook, the picture and the lists have their own pages.
+bool roomMenus();
+bool roomUp();
+// The room in the place of the page of the screen that is up, over the game's Map page `mapPage`
+// where that is it.
+void drawRoomMenu(void *manager, void *mapPage = nullptr);
+// The game's layout `layout`, queued beside the canvas, put where the room has the map.
+void standOnMapPage(const void *layout);
+
 // The single-screen menus' tabs on L and R and on a click, and a click on a footer prompt pressing
 // its button, before the screen's update reads them (hooks.s).
 void updateMenuTabs();

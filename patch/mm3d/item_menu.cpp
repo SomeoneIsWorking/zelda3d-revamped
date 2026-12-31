@@ -135,6 +135,14 @@ GridCell inventoryCell(uint32_t column, uint32_t row) {
   return column < kItemColumns ? itemsCell(column, row) : GridCell{};
 }
 
+uint32_t itemTabColumns(MenuTab tab) {
+  return tab == MenuTab::Masks ? kMaskColumns : kItemColumns;
+}
+
+GridCell itemTabCell(MenuTab tab, uint32_t column, uint32_t row) {
+  return (tab == MenuTab::Masks ? kMasks : kItems).cell(column, row);
+}
+
 bool clickGrid(const MenuGrid &grid, uint32_t &column, uint32_t &row) {
   MenuPoint at{};
   if (!menuPress(at) || at.x < kMenuGridLeft || at.y < kMenuGridTop) {
