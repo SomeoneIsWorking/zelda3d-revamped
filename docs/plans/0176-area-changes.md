@@ -98,9 +98,8 @@ What the code gives for it (USA rev 1 addresses; to be named in the decomp with 
 - Three calls end a scripted walk and give Link back: 0x20BEA8 (play, player), 0x211734 (play, player), 0x2265D0 (player, play), as
   0x20BD10 does it.
 
-Where it stands (2027-01-01): in the Ally's harness Link walks from section to section (North, East, South and West) with his speed, the camera and
-the stick's direction kept, the last picture up through the load (`loading` = 2, `kLoadingHeld`), no black, and the place not named
-again (`CommonData.showTitleCard`). A section entered
+Where it stands (2027-01-01): in the Ally's harness Link walks all fourteen ways between the five sections with his place on the plan, his speed,
+the camera and the stick's direction kept, the last picture up through the load (`loading` = 2, `kLoadingHeld`) and no black. A section entered
 on foot starts no look round and shows no name (`Cutscene_HandleEntranceTriggers`, overridden); a visit that begins there still does.
 Link's steps are swept from `Actor.home`, where his last update left him, so that place moves over with him: without it he was put back
 at the section's entrance where it lies higher than the stairs he is on. The Laundry Pool's end is narrower than South's and takes him in

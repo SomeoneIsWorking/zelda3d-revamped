@@ -17,3 +17,5 @@ Seen on the phone on 2027-01-01.
 grid's own taps (`clickChoice`, `patch/mm3d/choice_menu.cpp`) never came.
 
 **Fix.** While the choice has the screen no text is reported as up, and a finger is the pointer there as on the pause screens.
+
+Seen on 2027-01-01: asked by the Moon's Tear's buyer, a tap on the tear moves the choice onto it. To be seen on the phone.

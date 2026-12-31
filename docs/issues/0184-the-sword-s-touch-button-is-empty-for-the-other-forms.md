@@ -18,3 +18,5 @@ Asked for on 2027-01-01 after playing Deku Link on the phone.
 **Fix.** Deku Link's shows a bubble once he has magic (the game has no picture of one, so it is painted as the other marks are), Goron and Zora Link's the
 game's word for a punch. The game sets a word of its own for the bubble
 (41, `DO_ACTION_BUBBLE`), which its sheet does not have; the first version took any word for one that shows, and the button stayed empty.
+
+Seen with touch as Deku Link with magic (`bubble-mm3d`, 2027-01-01). To be seen on the phone.
