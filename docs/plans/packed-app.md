@@ -227,6 +227,8 @@ maintainer's:
   Those stay on the maintainer's machines.
 
 ### Seen (2026-12-30 and 31)
+- `v0.20.2` (commit 1d5a135), signed, `compare` 0: Ocarina's magic arrows (0177), a game patch alone. Before it was published, its AppImage on the
+  Ally from nothing: the folder chosen in the app's list, both games set up and started; Majora seen in play, Ocarina up to its opening.
 - `v0.20.1` (commit 508e35d), signed, `compare` 0, the first with an Android package. Its packages were started after it was published. Linux:
   both games, set up from nothing and over v0.20.0's settings. Windows under Wine: the same, the folder chosen in the system's window. A new
   Ocarina was seen up to its opening on both. Android in an emulator (Android 15, the ARM code translated): installs, starts and sets Ocarina up
