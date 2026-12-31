@@ -67,4 +67,5 @@ What the code gives for it (USA rev 1 addresses; to be named in the decomp with 
 
 Where it stands (2026-12-31): the faster changes are written in both patches, the app and the core (0a85fb9b1, pushed), on branch `areas`.
 Not compiled as a whole and not run. Next: build, then time each part with the option off and on, then the music after a change.
-Clock Town: nothing written.
+Clock Town: the way over is written (`patch/mm3d/town_walk.cpp`, option "Clock Town without scene changes", on by default), not run yet: no fade, Link
+under control at once with his speed, the camera carried over. The passages' far ends are not begun.

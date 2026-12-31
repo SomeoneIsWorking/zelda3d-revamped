@@ -28,6 +28,14 @@ label = "Faster area changes"
 default = true
 
 [[option]]
+id = "walk_through_town"
+category = "Gameplay"
+group = "Faster actions"
+field = "walkThroughTown"
+label = "Clock Town without scene changes"
+default = true
+
+[[option]]
 id = "autosave"
 category = "Gameplay"
 group = "Saving"
