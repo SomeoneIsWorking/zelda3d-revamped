@@ -64,5 +64,7 @@ it the item, gear and map screens stay the hosts, and one room of four pages sta
 - The room takes 8 ticks to rise, to be seen rising, and 4 to go.
 
 Seen in the Deku Tree, with a full inventory and on the overworld's map: all four pages, turns both ways, opening and closing.
+Seen too: the keyboard, a pad (eleven slots in the row) and mouse clicks on items, songs, slots, pointers and Close; 21:9, 4:3 and an
+upright window. The tabs, the 3DS game's own menus, touch and the ocarina's pages look as before. Not tried: a touch screen in the room.
 
 To do: Majora's room (its reference first), and the user's judgement of Ocarina's.

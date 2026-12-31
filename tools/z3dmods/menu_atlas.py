@@ -608,10 +608,10 @@ def generate(game: str, out: Path) -> Path | None:
         lines += ["inline constexpr AtlasPiece kAtlasRoomDigits[10] = {"
                   + ", ".join(f"kAtlasRoomDigit{n}" for n in range(10)) + "};",
                   "// The bevel's slices round a middle, from the top left, by rows.",
-                  "inline constexpr const AtlasPiece *kAtlasRoomBevel[3][3] = {"
-                  "{&kAtlasRoomBevelTl, &kAtlasRoomBevelT, &kAtlasRoomBevelTr}, "
-                  "{&kAtlasRoomBevelL, nullptr, &kAtlasRoomBevelR}, "
-                  "{&kAtlasRoomBevelBl, &kAtlasRoomBevelB, &kAtlasRoomBevelBr}};"]
+                  ("inline constexpr const AtlasPiece *kAtlasRoomBevel[3][3] = {"
+                   "{&kAtlasRoomBevelTl, &kAtlasRoomBevelT, &kAtlasRoomBevelTr}, "
+                   "{&kAtlasRoomBevelL, nullptr, &kAtlasRoomBevelR}, "
+                   "{&kAtlasRoomBevelBl, &kAtlasRoomBevelB, &kAtlasRoomBevelBr}};")]
     if "slot_ring_round" in names:
         rings = [f"kAtlasSlotRing{_glyph_kind(button).capitalize()}" for row in SLOT_ROWS for button in row]
         lines += [f"// Each slot's ring, by slot.\ninline constexpr AtlasPiece kAtlasSlotRings[{len(rings)}] = {{"

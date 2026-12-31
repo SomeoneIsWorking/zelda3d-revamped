@@ -19,4 +19,4 @@ and the other game plays.
 
 Seen with the first 20 KB of Majora's dump beside a whole Ocarina: the picker says it has no dump, and Ocarina boots. For v0.18.0.
 
-After v0.18.0: the picker says "Its file is damaged" under that game; it said "Not in the games folder", though the file is there.
+After v0.18.0: the picker says "Its file is damaged" under that game; it said "Not in the games folder", though the file is there. Seen with a cut Majora's dump.
