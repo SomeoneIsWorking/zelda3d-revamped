@@ -17,18 +17,20 @@ and asks for it back at the next start. This app is to be the first real port wi
 On branch `resume`, for Android's kill; shown on the PC in both games, not on Android.
 - Built: the state written as the app is left and loaded by the next start before the title screen (`app/src/suspended_game.*`,
   docs/app.md), the event pump moved out of the core's step, Android's `onStop` waiting up to 4 s for the write.
-- Shown on the PC with SIGKILL (`resume` and `resume-mm3d`, twice each): back at the same moment on the title, in play, in the pause menu, in
-  the app's options, from the middle of a save and from a boot for the language; a return without a kill goes on and removes the file, as
-  leaving for the title screen does. `resume-refused`: cut, changed, headerless, another version's, already tried and older than the save are each dropped
-  with a line in the log, and a quit removes the state.
-- Times there, on a busy machine: 354 to 581 ms from the leave to the file on the disk, 310 MB of state packed to 23 to 27 MB; 0.9 to 1.9 s to load it. The
-  phone's are not measured.
+- Shown with SIGKILL on the PC (`resume` and `resume-mm3d`, twice each) and the Ally (11 runs): back at the same moment on the title, in play, in the
+  pause menu, in the app's options, from the middle of a save and from a boot for the language; a return without a kill goes on and removes the
+  file, as leaving for the title screen does. One OoT3D run strayed into Kokiri Forest's scene and came back in its message box too; that the save
+  itself reached the card is not checked. `resume-refused`: cut, changed, headerless, another version's, already tried and older than the save are
+  each dropped with a line in the log, and a quit removes the state.
+- Times, from the leave to the file on the disk: 354 to 581 ms on the busy PC, 254 to 941 ms on the Ally; 310 MB of state packed to 23 to 27 MB. To load it: 0.9 to 1.9 s
+  and 0.6 to 1.1 s. The phone's are not measured.
 - The first runs found a crash of the core that loading a state makes likely: a custom texture decoded after its surface was dropped got an
-  image that was deleted before its first command was recorded. Fixed in the core (7ee76ee04); no crash in 25 starts after it, one in 11 before.
+  image that was deleted before its first command was recorded. Fixed in the core (7ee76ee04): one crash in 11 resumed starts before, none in 91 after.
 - One picture of Majora's Mask 3D a second after a start was black, before that fix; it has not come again and its cause was not found.
+- The Android package builds from these commits; it has not been run anywhere.
 - It needs commits that are only on this computer: the core's 7ee76ee04 (branch `resume` of the azahar checkout) and game-suspend's 9213b63
   (main: a damaged header is told of, `clear` removes a cut-off write).
-- Left: a cutscene and a message box in play, a kill on Android, the phone. openSU's Suspend game is not begun.
+- Left: a kill on Android, in an emulator or on the phone. openSU's Suspend game is not begun.
 
 ## What is there
 - The core saves the whole machine to memory, compressed (`Emulator::saveState`), and loads it again. The Debug tab's states and bug
