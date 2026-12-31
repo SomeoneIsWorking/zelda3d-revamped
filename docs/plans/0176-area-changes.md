@@ -28,7 +28,10 @@ What one costs in the games (decomps' `docs/frame.md`):
 
 Progress:
 - [x] Written.
-- [ ] Measured before and after: fade, load and fade in, in both games, on the PC and a phone.
+- [x] Measured on the Ally's harness (2027-01-01), each fade at the game's 60 frames a second and the load at the host's time:
+      Ocarina 45 and 45 frames of fades with 43 of load, about 2.2 s, now 17 and 17 with 0.14 s of load, about 0.7 s; Majora 63 and 63
+      with 28, about 2.6 s, now 24 and 23 with 0.11 s, about 0.9 s.
+- [ ] The same on a phone.
 - [ ] Music and sound right after the change, with a scene that has other music and one that has the same.
 
 ## Clock Town without changes
@@ -52,9 +55,9 @@ Two ways to join them:
 The way over needs no table of passages: the exit gives the entrance, and the entrance gives the place and facing. Which exits count is
 a list of the five scenes' numbers, where both the scene left and the one entered are on it, and the exit was walked through rather than warped by.
 
-- [ ] The load's time between two sections, and what it is made of.
-- [ ] Link and the camera carried over.
-- [ ] No fade, no walk, no name.
+- [ ] The load's time between two sections, and what it is made of. On the Ally the picture is held 0.17 to 0.2 s in all.
+- [x] Link and the camera carried over.
+- [x] No fade, no walk, no name.
 - [ ] The passages' far ends drawn.
 
 What the code gives for it (USA rev 1 addresses; to be named in the decomp with the step that uses them):
@@ -65,8 +68,7 @@ What the code gives for it (USA rev 1 addresses; to be named in the decomp with 
 - Three calls end a scripted walk and give Link back: 0x20BEA8 (play, player), 0x211734 (play, player), 0x2265D0 (player, play), as
   0x20BD10 does it.
 
-Where it stands (2027-01-01): the way over runs. In a harness on the Ally Link walks from North, East, West and the Laundry Pool's side into
-the next section with his speed, the camera where it was; leaving takes 3 frames and the next section is under control about 0.2 s
-later. The first arrival in North and East still plays the game's own look at the place. Written after that run: the last picture stays up through
-the load (`loading` = 2, `kLoadingHeld`), the stick's direction goes over with the camera, and the place is not named again
-(`CommonData.showTitleCard`). Not begun: the passages' far ends. Not measured yet: the faster changes, option off and on.
+Where it stands (2027-01-01): in the Ally's harness Link walks from section to section (North, East, South and West) with his speed, the camera and
+the stick's direction kept, the last picture up through the load (`loading` = 2, `kLoadingHeld`), no black, and the place not named
+again (`CommonData.showTitleCard`). The first arrival in North and in East still plays the game's own look at the place. Not walked: the
+Laundry Pool's passage. Not begun: the passages' far ends.

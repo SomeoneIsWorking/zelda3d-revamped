@@ -116,6 +116,11 @@ void leave(void *play, const uint8_t *player) {
           .eye = from(vecAt(camera, kCamEye), link)};
 }
 
+void keepSpeed(uint8_t *player) {
+  guest::write(player, kPlayerSpeed, walk.speed);
+  guest::write(player, kActorSpeed, walk.speed);
+}
+
 // The first update of the next section: Link is the player's at once, as fast as he was, and seen
 // from where he was seen from.
 void arrive(void *play, uint8_t *player) {
@@ -123,8 +128,7 @@ void arrive(void *play, uint8_t *player) {
   guest::function<StandFn>(kPlayerSetStanding)(player, play);
   const auto flags = guest::read<uint32_t>(player, kPlayerStateFlags1);
   guest::write<uint32_t>(player, kPlayerStateFlags1, flags & ~kPlayerState1InCutscene);
-  guest::write(player, kPlayerSpeed, walk.speed);
-  guest::write(player, kActorSpeed, walk.speed);
+  keepSpeed(player);
   guest::write(player, kPlayerYaw, yaw);
 
   uint8_t *const camera = static_cast<uint8_t *>(play) + kPlayMainCamera;
@@ -185,6 +189,10 @@ void afterTownWalk(void *play) {
     }
     arrive(play, player);
     walk.way = Way::Arriving;
+  } else if (guest::read<uint8_t>(player, kPlayerCsAction) == 0 &&
+             (guest::read<uint32_t>(player, kPlayerStateFlags1) & kPlayerState1InCutscene) == 0) {
+    // Standing, from which he sets off, brakes him.
+    keepSpeed(player);
   }
   if (shown(play)) {
     walk.way = Way::None;
