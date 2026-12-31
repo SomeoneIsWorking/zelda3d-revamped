@@ -66,6 +66,8 @@ it the item, gear and map screens stay the hosts, and one room of four pages sta
 - `room_menu.cpp`: the pages, all in our own drawings (`tools/z3dmods/room_art.py`): the stone frames, the cursor, the counts, the hexagon
   of medallions, the heart, the notes and the staff; the items are the game's icons. The name's plate and the two pointers stand before it.
 - The slots stand in one row over the page: an item, or a song on Quest, goes to a slot as with the tabs.
+- A dungeon's map stands whole in an opening of its own width, five floors' buttons reaching its foot, with dark above and below its paper
+  (`drawRoomMapBack`); the scene showed there and at both sides at first (seen by the user 2026-12-31).
 - Extra items of the 3DS game (the boots, the ocarina in its own slot) keep the item screen's grid of five by four rather than the N64's six.
 - The game's own badge, spinning item, description and most of its dimming are left out while the room is up.
 - A touch or click on the page that faces is taken by a scale and a shift (`MenuRoom::onPage`); none is taken during a turn.
@@ -99,4 +101,5 @@ Seen in South Clock Town and Woodfall Temple, with everything and with next to n
 closing, keyboard and pad, clicks on pointers, items, slots and cells, an item, a mask and a song put on slots, a song played from the page,
 the map near and whole, a temple's floors. Not tried: a touch screen in the room.
 
-The option is shown in both games' Display options, Tabs by default. To do: the user's judgement of both rooms, and a touch screen.
+The option is shown in both games' Display options, Tabs by default. The user likes the look (2026-12-31). To do: a touch screen. What else the N64
+games' UI has is plan 0170.

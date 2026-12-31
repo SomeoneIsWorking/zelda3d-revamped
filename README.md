@@ -32,6 +32,9 @@ Your computer needs a graphics card with Vulkan (on a Mac, Apple silicon is enou
 A newer version of the app is announced on its title screen; Options, System, Updates installs it. The check can be
 turned off there.
 
+To start a game directly from a launcher such as Playnite, add `--play mm3d` for Majora's Mask or `--play oot3d` for Ocarina of
+Time to the app's command line. Quitting the game then closes the app.
+
 The download holds no game data and no one else's mods. A texture pack is optional: put your own in
 the same folder as your dumps, or a folder inside it, as downloaded or unpacked. If you add it later, choose the folder
 again in the options. There is no Android version yet, and no touch controls.

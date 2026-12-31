@@ -18,6 +18,8 @@ void drawRoomPage(MenuCanvas &canvas, RoomPage page, bool lit);
 // The map page's picture, over which its frame is drawn: how the game's map screen, in the touch
 // screen's pixels, lies on the page.
 ScreenScale roomMapPlacing(bool overworld);
+// Behind a dungeon's map, before it is drawn: dark above and below its paper.
+void drawRoomMapBack(MenuCanvas &canvas);
 
 // The stone plate before the room with the name of what the cursor is on, a message (0 for none).
 void drawRoomPlate(MenuCanvas &canvas, int32_t name);

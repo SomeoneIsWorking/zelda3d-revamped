@@ -47,6 +47,15 @@ inline constexpr float kOverworldHeight = (kMapShownBottom - kMapShownTop) * kOv
 inline constexpr RoomArea kOverworldOpening = {
     kMapOpening.x, kMapOpening.y + (kMapOpening.height - kOverworldHeight) / 2.0F,
     kMapOpening.width, kOverworldHeight};
+// A dungeon's map whole, for five floors reach its foot, and the opening closed in to its width.
+// The scene would show through the strip its name lies on and under its paper.
+inline constexpr float kDungeonScale = kMapOpening.height / kTouchHeight;
+inline constexpr float kDungeonNameFoot = 36.0F;
+inline constexpr float kDungeonPaperFoot = 206.0F;
+inline constexpr RoomArea kDungeonOpening = {(kRoomPageWidth - kTouchWidth * kDungeonScale) / 2.0F,
+                                             kMapOpening.y, kTouchWidth * kDungeonScale,
+                                             kMapOpening.height};
+inline constexpr RoomStone kDungeonBackStone = {{0.05F, 0.05F, 0.05F}, {0.05F, 0.05F, 0.05F}};
 inline constexpr float kItemSide = 28.0F;
 inline constexpr float kItemPitch = 32.0F;
 inline constexpr float kItemsLeft =
@@ -358,14 +367,21 @@ void moveCursor(RoomPage page, int32_t to) {
 } // namespace
 
 ScreenScale roomMapPlacing(bool overworld) {
-  // The part of the overworld's picture shown, as wide as the opening; a dungeon's 240 rows as
-  // high as it.
-  const float scale = overworld ? kOverworldScale : kMapOpening.height / kTouchHeight;
-  const float left = overworld ? kOverworldOpening.x - kMapShownLeft * scale
-                               : (kRoomPageWidth - kTouchWidth * scale) / 2.0F;
-  const float top = overworld ? kOverworldOpening.y - kMapShownTop * scale : kMapOpening.y;
+  // The part of the overworld's picture shown, or of a dungeon's map, across its opening.
+  const float scale = overworld ? kOverworldScale : kDungeonScale;
+  const float left = overworld ? kOverworldOpening.x - kMapShownLeft * scale : kDungeonOpening.x;
+  const float top = overworld ? kOverworldOpening.y - kMapShownTop * scale : kDungeonOpening.y;
   // As a scale about a point, on the page laid flat at the canvas's top left.
   return {scale, scale, (left - kWideMargin) / (1.0F - scale), top / (1.0F - scale)};
+}
+
+void drawRoomMapBack(MenuCanvas &canvas) {
+  const RoomArea &opening = kDungeonOpening;
+  const float foot = kDungeonPaperFoot * kDungeonScale;
+  kParts.stone(canvas, kDungeonBackStone,
+               {opening.x, opening.y, opening.width, kDungeonNameFoot * kDungeonScale}, opening);
+  kParts.stone(canvas, kDungeonBackStone,
+               {opening.x, opening.y + foot, opening.width, opening.height - foot}, opening);
 }
 
 void drawRoomPage(MenuCanvas &canvas, RoomPage page, bool lit) {
@@ -376,7 +392,7 @@ void drawRoomPage(MenuCanvas &canvas, RoomPage page, bool lit) {
   } else if (page == RoomPage::Equipment) {
     drawEquipmentPage(canvas, lit);
   } else {
-    const RoomArea &opening = overworldMapShown() ? kOverworldOpening : kMapOpening;
+    const RoomArea &opening = overworldMapShown() ? kOverworldOpening : kDungeonOpening;
     kParts.page(canvas, kPageStone[static_cast<uint8_t>(page)], &opening);
     kParts.bevel(canvas, opening, true);
     drawTitle(canvas, page);

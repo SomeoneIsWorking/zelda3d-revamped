@@ -952,6 +952,11 @@ void drawRoom() {
     }
     if (page == RoomPage::Map) {
       const bool overworld = overworldMapShown();
+      if (!overworld) {
+        canvas.standOn(wall);
+        drawRoomMapBack(canvas);
+        canvas.split();
+      }
       const WallMatrix placed = placedOn(wall, roomMapPlacing(overworld));
       const OnWall standing(&placed);
       if (overworld) {
