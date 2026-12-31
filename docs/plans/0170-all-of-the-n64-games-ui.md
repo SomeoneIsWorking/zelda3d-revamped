@@ -38,6 +38,19 @@ Outside play:
 - [ ] The file select: the files, new name, copy, erase, options.
 - [ ] The title screen's words and "Press Start".
 
+## The notebook's reference (2026-12-31)
+`scratch/n64/shots/mm-notebook`, by `shots2.py mm notebook <steps>` (the keyboard alone, whatever pads the PC has) with a save whose
+notebook is full (`makesave_mm2.py`). From the pictures, before the decompilation is read:
+- It is a screen of its own over cream paper, not a page of the room. On Quest Status the plate says "Bombers' Notebook" and, in turn, "(A) to View Notebook".
+- A tag at the top holds "Time of Day", the day and the clock. Under it three columns, "1st", "2nd" and "Final", blue, sand and pink, each
+  with a mark at 18:00 and thin lines between the hours; a red line with a pointer stands at the present time.
+- A row for each person, about six seen, scrolling, blue arrows above and below the faces. The face at the left, a line across the days, the
+  Bombers' red sticker at the right end once they are helped. The row picked has a larger face with gold corners and a dark, pulsing line.
+- On the line: blue bars with white rims for when an event can be met, a coin with "!" for something noted, a green mask for a mask got, a red
+  bow for another reward. Right goes from the face onto the row's marks, one at a time, with the same gold corners.
+- A white box with round ends at the foot: the face or the thing got, the name in red (a thing in blue, with the place beside it in light blue)
+  and a line about it.
+
 ## To settle as it is built
 - One option for all of it or two, the menus' and the play screen's: "Pause menu style" is there now, and the play screen follows other wishes (the
   D-pad and the eight slots, which the N64 games had no place for). Tabs and today's play screen stay the default.
