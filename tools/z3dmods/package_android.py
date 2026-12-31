@@ -26,7 +26,7 @@ import zipfile
 from pathlib import Path
 
 from z3dmods import android_icon, app, config, kit, package, sources
-from z3dmods.app_keys import AppKeys
+from z3dmods.app_keys import KEPT
 from z3dmods.config import Config
 
 APK = f"{config.PRODUCT}-arm64.apk"
@@ -174,7 +174,7 @@ def build(cfg: Config, out: Path, debuggable: bool = False, unsigned: bool = Fal
         shutil.rmtree(contents)
     contents.mkdir()
     package.app_contents(cfg, contents)
-    kit.write(cfg, contents / "kit", AppKeys(cfg).listing)
+    kit.write(cfg, contents / "kit", (cfg.repo / KEPT).read_text())
     _licenses(cfg, contents / "licenses")
     package.check_private(cfg, contents)
     assets = work / "assets"
