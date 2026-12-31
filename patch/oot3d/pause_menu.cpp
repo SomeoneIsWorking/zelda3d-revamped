@@ -10,6 +10,7 @@
 #include "../common/guest.hpp"
 #include "../common/menu_frame.hpp"
 #include "../common/view.hpp"
+#include "bow_arrows.hpp"
 #include "game.hpp"
 #include "item_grid.hpp"
 #include "item_menu_nodes.hpp"
@@ -803,6 +804,9 @@ void updateItemMenu(void *menus) {
     const uint32_t pressed = padPressed();
     // Items is the first tab: L does not wrap round to the Map. X and Y are the game's own item
     // buttons, which a slot's button stands for here (slot_items.cpp).
+    if ((pressed & kButtonX) != 0 && itemArrows() != 0) {
+      nextBowArrows();
+    }
     swallow((roomMenus() ? 0U : kButtonL) | kButtonX | kButtonY);
     if (!roomMenus() && (pressed & kButtonR) != 0) {
       tabs.gear = MenuTab::Gear;
@@ -980,6 +984,9 @@ void drawRoom() {
     if (facing == RoomPage::Items) {
       if (const int32_t action = itemMenuAction(); action != 0) {
         prompts[count++] = {kIconMenuA, action, kButtonA};
+      }
+      if (const int32_t arrows = itemArrows(); arrows != 0) {
+        prompts[count++] = {kIconMenuX, arrows, kButtonX};
       }
     } else if (facing != RoomPage::Map) {
       count += roomPagePrompts(facing, prompts);

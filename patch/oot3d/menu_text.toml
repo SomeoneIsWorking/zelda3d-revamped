@@ -187,6 +187,12 @@ en = "UPGRADES"
 fr = "AMÉLIORATIONS"
 es = "MEJORAS"
 
+[[message]]
+name = "Arrows"
+en = "Arrows"
+fr = "Flèches"
+es = "Flechas"
+
 # Each item's message (0x700 + item, decomp/oot3d docs/message.md): its name, a line break, its
 # description; the menus show the two apart.
 [[split]]

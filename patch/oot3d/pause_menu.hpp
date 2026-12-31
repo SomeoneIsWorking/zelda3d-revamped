@@ -132,6 +132,8 @@ bool gearCellEquips(int32_t cell);
 // in the single-screen menus (a slot's button then assigns it) and Move on the game's screens,
 // else nothing (0); a menu text.
 int32_t itemMenuAction();
+// X changes the arrows of the Bow under the item screen's cursor: its menu text, or 0.
+int32_t itemArrows();
 int32_t songsTabShown();
 
 } // namespace z3dmods::oot3d

@@ -15,7 +15,7 @@ show = [
 # What every button shares: an item's count is an entry of the game's ammo array ([item id,
 # index]), and an item on one of the game's own buttons is dim while that button's status says so.
 ammo = { at = ["gSaveContext", "SaveContext.inventory", "Inventory.ammo"], bytes = 1 }
-ammo_index = [[0, 0], [1, 1], [2, 2], [3, 3], [4, 3], [6, 6], [9, 8], [12, 3], [16, 14], [18, 3]]
+ammo_index = [[0, 0], [1, 1], [2, 2], [3, 3], [4, 3], [6, 6], [9, 8], [12, 3], [16, 14], [18, 3], [56, 3], [57, 3], [58, 3]]
 # A count is green at the game's capacity for it, CUR_CAPACITY of its upgrade at the save's level;
 # the arrows show the quiver's count. The bombchus at 50 and the beans at 15
 # (HudItemButtons_UpdateAmmo).
@@ -32,6 +32,9 @@ ammo_full = [
   { item = "ITEM_ARROW_FIRE", upgrade = "UPG_QUIVER" },
   { item = "ITEM_ARROW_ICE", upgrade = "UPG_QUIVER" },
   { item = "ITEM_ARROW_LIGHT", upgrade = "UPG_QUIVER" },
+  { item = "ITEM_BOW_ARROW_FIRE", upgrade = "UPG_QUIVER" },
+  { item = "ITEM_BOW_ARROW_ICE", upgrade = "UPG_QUIVER" },
+  { item = "ITEM_BOW_ARROW_LIGHT", upgrade = "UPG_QUIVER" },
   { item = "ITEM_SLINGSHOT", upgrade = "UPG_BULLET_BAG" },
   { item = "ITEM_BOMBCHU", most = 50 },
   { item = "ITEM_BEAN", most = 15 },

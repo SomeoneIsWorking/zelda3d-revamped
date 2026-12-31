@@ -1,13 +1,14 @@
 // The item screen's grid, above the tabs along the bottom (pause_screens.cpp) and left of the slot
-// column, at the game's own size and place: centred in the room left of the column. The game's four functions that know where the grid is are ours (hooks.s
-// item_node_position, item_place_cursor, item_update_cursor, item_update_touch): the same steps
-// as the game's (decomp docs/pause.md), at our grid's place, and the cursor wrapping before the
-// buttons' column.
+// column, at the game's own size and place: centred in the room left of the column. The game's four
+// functions that know where the grid is are ours (hooks.s item_node_position, item_place_cursor,
+// item_update_cursor, item_update_touch): the same steps as the game's (decomp docs/pause.md), at
+// our grid's place, and the cursor wrapping before the buttons' column.
 #include "item_grid.hpp"
 
 #include "../common/guest.hpp"
 #include "game.hpp"
 #include "item_menu_nodes.hpp"
+#include "pause_menu.hpp"
 #include "pause_screens.hpp"
 #include "symbols.hpp"
 
@@ -329,7 +330,9 @@ void move() {
   const auto pressed = guest::function<PadFn>(kPadPressed)();
   if ((pressed & kButtonA) != 0) {
     setTo(cursorNode());
-    if (guest::function<CheckFn>(kItemMenuSameBowSwap)() != 0) {
+    // The game's choice of arrows is on the screen ours replaces, which have their own
+    // (bow_arrows.hpp).
+    if (!singleScreenMenus() && guest::function<CheckFn>(kItemMenuSameBowSwap)() != 0) {
       heldAlpha(kHidden);
       toBowSwap();
       return;

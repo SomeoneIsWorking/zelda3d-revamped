@@ -66,7 +66,9 @@ public final class GameActivity extends AndroidActivity {
             AppFiles files = new AppFiles(this);
             files.unpack();
             List<String> arguments = files.arguments();
-            if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            // The recent apps list starts the app with the intent it was first started with: a tool's run is not repeated.
+            boolean fromRecents = (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
+            if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0 && !fromRecents) {
                 for (String variable : given(ENVIRONMENT)) {
                     String[] parts = variable.split("=", 2);
                     nativeSetenv(parts[0], parts.length == 2 ? parts[1] : "");
