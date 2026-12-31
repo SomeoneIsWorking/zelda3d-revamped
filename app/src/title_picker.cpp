@@ -26,7 +26,6 @@ constexpr Rgb kDim = kMenuDim;
 
 constexpr const char *kPlay = "Play";
 constexpr const char *kSetUp = "Set up and play";
-constexpr const char *kUpdate = "Set up again";
 constexpr const char *kOptions = "Options";
 constexpr const char *kQuit = "Quit";
 constexpr const char *kReturn = "Back here from a game";
@@ -38,6 +37,7 @@ constexpr const char *kNoneFound = "Not found yet";
 constexpr const char *kNotFound = "Not in the games folder";
 constexpr const char *kDamaged = "Its file is damaged";
 constexpr const char *kSetUpHeading = "Setting up";
+constexpr const char *kUpdateHeading = "Updating the game's files";
 constexpr const char *kSetUpStarting = "Reading the game";
 // Text sizes as shares of the window's height, or of this share of its width where that is less.
 constexpr float kTextFit = 0.56F;
@@ -67,6 +67,8 @@ constexpr float kNoteGap = 1.0F / 90.0F;
 constexpr float kLeastLift = 0.4F;
 // A box answers a click above this share of the window's height.
 constexpr float kBoxFoot = 0.82F;
+// Two clicks within this many milliseconds are a double click.
+constexpr uint64_t kDoubleClick = 500;
 // A turn takes this long.
 constexpr float kTurnSeconds = 7.0F;
 // The selected item's light swells and fades between these, once in this long.
@@ -168,8 +170,8 @@ std::vector<Hint> TitlePicker::hints() const {
   switch (install_.state(game().setup)) {
   case SetInstall::State::Missing:
     return {choose(kSetUp), options, quit};
+  // An outdated set is made again on the way into the game: nothing the player has to know.
   case SetInstall::State::Outdated:
-    return {choose(kUpdate), options, quit};
   case SetInstall::State::Ready:
     break;
   }
@@ -268,6 +270,8 @@ std::optional<TitlePicker::Picked> TitlePicker::run() {
   std::optional<MenuMeter> meter;
   meter.emplace(canvas_, "picker");
   uint64_t pickedAt = 0;
+  size_t clickedSide = sides_.size();
+  uint64_t clickedAt = 0;
   while (!window_.closeRequested()) {
     const std::vector<SDL_FPoint> clicks = window_.pollMenu();
     (void)window_.takeMenuRequest();
@@ -284,10 +288,17 @@ std::optional<TitlePicker::Picked> TitlePicker::run() {
     }
     bool chosen = false;
     for (const SDL_FPoint &click : clicks) {
-      // Only the hint line's Play starts a game (its tap target is A's); a box asks for its folder.
-      if (const size_t side = sideAt(canvas_.size(), click); side != selected_) {
+      // One click only picks the game out: the hint line's Play starts it (its tap target is A's),
+      // or a second click soon after. A box asks for its folder.
+      const size_t side = sideAt(canvas_.size(), click);
+      const uint64_t now = SDL_GetTicks();
+      const bool again = side == clickedSide && now - clickedAt <= kDoubleClick &&
+                         click.y < canvas_.size().y * kBoxFoot;
+      clickedSide = side;
+      clickedAt = now;
+      if (side != selected_) {
         select(side);
-      } else if (!sides_[side].known && click.y < canvas_.size().y * kBoxFoot) {
+      } else if (again || (!sides_[side].known && click.y < canvas_.size().y * kBoxFoot)) {
         chosen = true;
       }
     }
@@ -486,6 +497,8 @@ bool TitlePicker::setUp(size_t index, Failure failure) {
   lucent::info("menu", "picker: setting up {}", game.title);
   selected_ = static_cast<size_t>(std::ranges::find(sides_, std::optional(index), &Side::known) -
                                   sides_.begin());
+  const char *const heading =
+      install_.state(game.setup) == SetInstall::State::Outdated ? kUpdateHeading : kSetUpHeading;
   install_.start(game.setup);
   while (install_.running()) {
     (void)window_.pollMenu();
@@ -493,7 +506,7 @@ bool TitlePicker::setUp(size_t index, Failure failure) {
       return false;
     }
     const std::string stage = install_.lastLine();
-    drawDoing(kSetUpHeading + ("\n" + (stage.empty() ? kSetUpStarting : stage)));
+    drawDoing(heading + ("\n" + (stage.empty() ? kSetUpStarting : stage)));
   }
   note_ = {};
   if (install_.succeeded()) {

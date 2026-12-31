@@ -3563,9 +3563,11 @@ def _touch_play(session: Session, pad: Gamepad, fingers: Fingers, way: float) ->
     session.shot("touch-again")
 
 
-def _touch_menus(session: Session, fingers: Fingers, items: tuple[tuple[int, int], ...]) -> None:
+def _touch_menus(session: Session, fingers: Fingers, items: tuple[tuple[int, int], ...],
+                 back: Callable[[float, float], None]) -> None:
     """The item screen opened, an item tapped and put on a slot for each of `items`, Back; the
-    first is used in play; the map and the options opened and closed."""
+    first is used in play; the map and the options opened and closed. `back` taps at Back's place,
+    which is in the window's corner where the game fills it and in the picture's where it does not."""
     fingers.press("item_screen")
     fingers.place("slot0", 15)
     session.wait(1)
@@ -3577,7 +3579,7 @@ def _touch_menus(session: Session, fingers: Fingers, items: tuple[tuple[int, int
         fingers.press(f"slot{slot}")
         session.wait(TOUCH_ITEM_LANDS)
         session.shot(f"item-{slot}-on-slot")
-    fingers.tap_top(*TOUCH_BACK)
+    back(*TOUCH_BACK)
     fingers.place("sword", 10)
     session.wait(1)
     session.shot("play-slots")
@@ -3593,7 +3595,7 @@ def _touch_menus(session: Session, fingers: Fingers, items: tuple[tuple[int, int
     fingers.press("map")
     session.wait(TOUCH_MENU_OPENS)
     session.shot("map")
-    fingers.tap_top(*TOUCH_BACK)
+    back(*TOUCH_BACK)
     fingers.place("sword", 10)
     session.wait(1)
     fingers.press("options")
@@ -3620,7 +3622,7 @@ def _touch(session: Session, pad: Gamepad) -> None:
                                f"{page:.2f} the page")
     _touch_start(session, fingers, "oot3d")
     _touch_play(session, pad, fingers, -0.12)
-    _touch_menus(session, fingers, TOUCH_ITEMS_OOT3D)
+    _touch_menus(session, fingers, TOUCH_ITEMS_OOT3D, fingers.tap_corner)
 
 
 def _touch_mm3d(session: Session, pad: Gamepad) -> None:
@@ -3628,7 +3630,7 @@ def _touch_mm3d(session: Session, pad: Gamepad) -> None:
     fingers = Fingers(session)
     _touch_file_1(session, fingers, "mm3d")
     _touch_play(session, pad, fingers, 0.12)
-    _touch_menus(session, fingers, TOUCH_ITEMS_MM3D)
+    _touch_menus(session, fingers, TOUCH_ITEMS_MM3D, fingers.tap_top)
 
 
 def _touch_statue_mm3d(session: Session, fingers: Fingers) -> None:
@@ -3894,9 +3896,9 @@ def _touch_name_mm3d(session: Session, pad: Gamepad) -> None:
 PICKER_PLAY = (0.35, 0.92)
 
 
-def _touch_picker(session: Session, pad: Gamepad) -> None:
-    """The title picker by touch: a tap on the other game moves to it, another on it does no
-    more, and Play in the hint line plays it."""
+def _touch_picker(session: Session, pad: Gamepad, twice: bool = False) -> None:
+    """The title picker by touch: a tap on the other game moves to it, another on it later does no
+    more, and Play in the hint line plays it, or two taps in a row (`twice`)."""
     fingers = Fingers(session)
     session.expect("picker: on Ocarina")
     session.wait(PICKER_LOADED)
@@ -3906,7 +3908,11 @@ def _touch_picker(session: Session, pad: Gamepad) -> None:
     session.shot("mm3d-selected")
     fingers.tap(0.7, 0.5)
     session.quiet("picker: picked", 2)
-    fingers.tap(*PICKER_PLAY)
+    if twice:
+        fingers.tap(0.7, 0.5)
+        fingers.tap(0.7, 0.5)
+    else:
+        fingers.tap(*PICKER_PLAY)
     session.expect("picker: picked Majora", 5)
     session.expect("booting", 20)
     session.wait(5)
@@ -4093,7 +4099,7 @@ PREPARE = {"gallery": _gallery_file, "button-icons": _oot3d_slots_file, "button-
            "setup-wrong-dump": _without_set, "setup-archive": _without_set,
            "setup-plain": _without_set}
 # Scenarios on the picker as `z3dmods play` starts it, on the test's own user folder.
-PICKER = {"options-kept": _options_kept, "ended": _ended, "touch-picker": _touch_picker, "language": _language, "title-setup": _first_run, "title-setup-tall": _title_tall, "achievements": _achievements, "menu-pad": _menu_pad, "stage": _stage, "held-pad": _held_pad, "setup": _setup, "setup-wrong-dump": _setup_refused, "setup-archive": _setup_archive,
+PICKER = {"options-kept": _options_kept, "ended": _ended, "touch-picker": _touch_picker, "touch-picker-twice": lambda session, pad: _touch_picker(session, pad, True), "language": _language, "title-setup": _first_run, "title-setup-tall": _title_tall, "achievements": _achievements, "menu-pad": _menu_pad, "stage": _stage, "held-pad": _held_pad, "setup": _setup, "setup-wrong-dump": _setup_refused, "setup-archive": _setup_archive,
           "setup-plain": _setup_plain}
 # The player's files a picker scenario runs on, when they are not the config's.
 FILES = {"setup-wrong-dump": _wrong_dump, "setup-archive": _archived_pack, "setup-plain": _no_mods}

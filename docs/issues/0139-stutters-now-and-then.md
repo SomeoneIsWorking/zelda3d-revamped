@@ -6,7 +6,7 @@ symptom: "short stutters now and then in play, on more than one machine, MM3D on
 state_items: []
 tags: performance,pacing,android
 created: 2026-12-29
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # The games stutter now and then
@@ -45,3 +45,19 @@ line then shows far less processor time than time passed, and such windows are l
 
 On the phone since 2026-12-30 (0.15.1, core 9f19b02df), not started there yet. Not measured yet: the phone, the Mac and a real Windows PC with the new hand-over. A pipeline never seen before still stops a draw. In
 0113 one present of 400 ms on the phone (OoT3D) was never explained. It stays open until it is played and judged.
+
+## Majora's Mask 3D on the phone, from a session's log (2026-12-31, still 0.15.1)
+
+- The game draws nearly everything with one vertex program that asks up to 11 bool uniforms what to do. As one shader the phone's driver
+  (Adreno 722) takes 450 ms to build a pipeline of it, up to 1.2 s, and builds one at a time whatever thread asks.
+- The phone had no stored driver cache, so each start queued all 1,021 pipelines known from earlier play, about 7 minutes of building, and each
+  draw that needed one waited behind them: 450 to 650 ms, 11 in a row once, a freeze of 6.2 s.
+
+Changed in the core (88be2e6a6):
+- A vertex shader is made for the bool uniforms a draw really uses. Forty of the game's own pipelines built on the phone with no window: median 452 ms
+  before, 134 and 139 ms after, 15.2 s in all against 7.2 s. The number of pipelines hardly grows (271 to 276 in the same test run).
+- Pipelines known from earlier sessions are built on their own thread, one at a time on this driver, which stands aside while a draw needs one.
+- What is built is stored 20 s after the first, so the next start has it (19bb31de0).
+
+The shader lists of earlier versions are for the old shaders and start over once. To do: play on the phone with it and read its log; a pipeline never seen on
+the device still stops a draw, for about 135 ms there (plan 0173).
