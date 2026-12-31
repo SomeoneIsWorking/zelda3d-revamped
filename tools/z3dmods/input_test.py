@@ -3470,7 +3470,8 @@ def _resume(session: Session, game: str, file_1: Callable[[Session], None]) -> N
         if resumed.file.exists():
             raise RuntimeError("the state is still there after a return")
         before = resumed.session.shot("returned")
-        resumed.session.key("stick", "down", 1.0)
+        # Onwards: the way back is the way out of the Deku Tree.
+        resumed.session.key("stick", "up", 0.5)
         if _picture_change(before, resumed.session.shot("returned-walked")) < 0.5:
             raise RuntimeError("the game stands still after a return")
         resumed.session.wait(1.5)
