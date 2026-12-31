@@ -27,7 +27,8 @@ dumps on the development PC are the reference to match; the pictures are drawn a
 
 ## The reference (2026-12-31)
 Ocarina's N64 menu runs hidden here (mupen64plus unpacked into `scratch/n64`, a made save with every item, `shots.py oot`): the four
-pages and the turns between them are pictured in `scratch/n64/shots/oot`. Majora's is still to be made.
+pages and the turns between them are pictured in `scratch/n64/shots/oot`. Majora's are in `scratch/n64/shots/mm`
+(`makesave_mm.py`, a made flash save with every item and mask).
 
 Read in zeldaret/oot `z_kaleido_scope.c`, and as the pictures show it:
 - A page is a wall 240 by 160, scaled by 0.78, its middle 93.55 from the room's: items at -z, map at +x, quest status at +z, equipment
@@ -37,6 +38,13 @@ Read in zeldaret/oot `z_kaleido_scope.c`, and as the pictures show it:
 - Opening and closing, all four pages tip by 1.6 radians about their lower edge while the pictures' opacity rises.
 - Items blue, map red, quest status olive, equipment green, each darker at its sides, over the game's darkened picture. The panel with the
   item's name, and the Z and R tabs at the sides, stand still before the room; the tabs draw back during a turn.
+
+As Majora's pictures show it: the same room, turned the same way: items, map, quest status, masks. All four walls are one olive
+stone with a raised rim, darker titles cut into it ("SELECT ITEM", "MAP", "QUEST STATUS", "MASKS"). Items and masks are six by four over the
+dimmed scene; what a button holds has a white frame. The map fills its page. Quest status: the notebook at the top left, the heart beside it, the
+four remains in a cross at the right, two rows of five songs with the staff under them, the sword, the shield, the quiver and the bomb bag at
+the bottom right, small print of the maker's all over the stone. The cursor is four white rings that circle, not corners. The plate
+names the page a pointer leads to ("To Map") in gold. The scene behind is hardly dimmed outside the page.
 
 ## How it can be drawn
 The single-screen menus' layouts are drawn in the touch screen's layers under a projection the patch sets
@@ -67,4 +75,4 @@ Seen in the Deku Tree, with a full inventory and on the overworld's map: all fou
 Seen too: the keyboard, a pad (eleven slots in the row) and mouse clicks on items, songs, slots, pointers and Close; 21:9, 4:3 and an
 upright window. The tabs, the 3DS game's own menus, touch and the ocarina's pages look as before. Not tried: a touch screen in the room.
 
-To do: Majora's room (its reference first), and the user's judgement of Ocarina's.
+To do: Majora's room, and the user's judgement of Ocarina's.
