@@ -601,6 +601,11 @@ status = { at = ["gCommonData", "CommonData.buttonStatus", "EQUIP_BUTTON_B"], by
 # but drops nuts in flight (`lent`); a Goron and a Zora punch (the word's number, decomp docs/hud.md).
 looks = [
   { mark = "bubble", when = [
+    { at = ["PlayState.bButtonDoActionActive"], through = "gPlayState", bytes = 2, least = 1 },
+    { at = ["PlayState.bButtonDoAction"], through = "gPlayState", bytes = 2, equals = "DO_ACTION_BUBBLE" },
+    { at = ["PLAYER_STATE_FLAGS_3"], of = "player", bytes = 4, mask = "PLAYER_STATE3_FLYING_WITH_NUTS", most = 0 },
+  ] },
+  { mark = "bubble", when = [
     { at = ["gCommonData", "CommonData.save", "SaveData.playerForm"], bytes = 1, equals = "PLAYER_FORM_DEKU" },
     { at = ["gCommonData", "CommonData.save", "SaveData.magicAcquired"], bytes = 1, least = 1 },
     { at = ["PLAYER_STATE_FLAGS_3"], of = "player", bytes = 4, mask = "PLAYER_STATE3_FLYING_WITH_NUTS", most = 0 },
