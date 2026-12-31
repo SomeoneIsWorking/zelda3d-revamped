@@ -12,7 +12,7 @@ namespace z3dmods::mm3d {
 
 namespace {
 
-using AngleFn = float (*)(uint16_t angle) __attribute__((pcs("aapcs-vfp")));
+typedef float (*AngleFn)(uint16_t angle) __attribute__((pcs("aapcs-vfp")));
 using StandFn = void (*)(void *player, void *play);
 
 struct Vec {
