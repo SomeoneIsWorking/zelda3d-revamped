@@ -75,7 +75,7 @@ std::string writer() {
 std::string stampOf(const std::filesystem::path &file) {
   std::error_code error;
   const auto written = std::filesystem::last_write_time(file, error);
-  return error ? std::string() : std::to_string(written.time_since_epoch().count());
+  return error ? std::string() : std::format("{}", written.time_since_epoch().count());
 }
 
 // What lies on the card for the game, by name and content.
