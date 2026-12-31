@@ -1,7 +1,7 @@
 ---
 id: 0169
 title: "A game that was closed resumes where it was left: an Android kill, and openSU's Suspend game"
-status: planned
+status: in progress
 created: 2026-12-31
 ---
 
@@ -12,6 +12,20 @@ again brings the player back to where they left, in both games, as if they had o
 
 The same feature serves openSU's Suspend game (decided 2026-12-31): openSU asks the running game to write down where it is and close,
 and asks for it back at the next start. This app is to be the first real port with it.
+
+## Where it stands (2026-12-31)
+Written on branch `resume`, for Android's kill; neither built nor run. The changed app sources pass a syntax check only.
+- Done in code: the state written as the app is left and loaded by the next start before the title screen (`app/src/suspended_game.*`,
+  docs/app.md), the event pump moved out of the core's step, Android's `onStop` waiting up to 4 s for the write, and the input tests
+  `resume`, `resume-mm3d` and `resume-refused`.
+- It needs two commits that are only on this computer: the core's bc573f214 (branch `resume` of the azahar checkout: a state written to and
+  read from a stream) and game-suspend's 9213b63 (main; its own test passed: a damaged header is told of, `clear` removes a cut-off write).
+- Untested: the link, any run in a game, the state's size and times, the Android package, a kill on Android. Assumed and to be seen: a
+  state loads right after a boot, and `SDL_RunOnMainThread` runs while the app waits in `SDL_WaitEvent`.
+- Next: build the core and the app; `z3dmods install` and the three input tests on a copy of the player's folders (XDG_DATA_HOME and
+  XDG_CONFIG_HOME elsewhere: the picker would else make the installed sets again through the `load` link); the older tests the pump touches
+  (`boot-options`, `state-loads`, `touch`, `ended`, `interp`); the Android package and an emulator; then the phone.
+- openSU's Suspend game is not begun.
 
 ## What is there
 - The core saves the whole machine to memory, compressed (`Emulator::saveState`), and loads it again. The Debug tab's states and bug

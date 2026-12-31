@@ -28,6 +28,8 @@
 #include <cmath>
 #include <exception>
 #include <format>
+#include <istream>
+#include <ostream>
 #include <stdexcept>
 #include <string>
 
@@ -133,7 +135,7 @@ Emulator::Emulator(const std::filesystem::path &rom, GameWindow &window,
                    std::optional<uint8_t> language)
     : owned_(std::make_unique<Core::System>()), system_(*owned_), window_(window),
       presence_(window.presence().watch([this](SurfaceChange change) {
-        if (change != SurfaceChange::RendererRemade) {
+        if (change == SurfaceChange::Away || change == SurfaceChange::Back) {
           setAway(change == SurfaceChange::Away);
         }
       })) {
@@ -220,7 +222,11 @@ void Emulator::runFrames(uint64_t count, Capture capture) {
           layout);
       capture = Capture::None;
     }
+    const uint64_t shown = window_.framesShown();
     step();
+    if (window_.framesShown() != shown) {
+      window_.pumpGame();
+    }
     for (const auto &[id, observer] : frameObservers_) {
       observer();
     }
@@ -287,12 +293,15 @@ void Emulator::codeChanged() {
 // Savestates are unsafe while kernel async operations (file I/O) are in flight or a draw section
 // runs inside a replay window.
 bool Emulator::settle() {
+  return settle(std::chrono::steady_clock::now() + kAsyncDrainLimit);
+}
+
+bool Emulator::settle(std::chrono::steady_clock::time_point until) {
   makeCurrent();
-  const auto start = std::chrono::steady_clock::now();
   while (system_.KernelRunning() &&
          (system_.Kernel().AreAsyncOperationsPending() || system_.Replay().WindowOpen())) {
-    if (std::chrono::steady_clock::now() - start > kAsyncDrainLimit) {
-      lucent::warn("emulator", "guest file I/O still pending after {}s", kAsyncDrainLimit.count());
+    if (std::chrono::steady_clock::now() > until) {
+      lucent::warn("emulator", "guest file I/O still pending");
       return false;
     }
     step();
@@ -309,6 +318,7 @@ std::optional<std::vector<uint8_t>> Emulator::saveState() {
 
 std::optional<std::vector<uint8_t>> Emulator::serializeState() {
   makeCurrent();
+  const std::lock_guard lock(serializing_);
   try {
     return system_.SaveStateBuffer();
   } catch (const std::exception &error) {
@@ -325,6 +335,31 @@ bool Emulator::loadState(std::vector<uint8_t> state) {
   ++loads_;
   try {
     return system_.LoadStateBuffer(std::move(state));
+  } catch (const std::exception &error) {
+    lucent::warn("emulator", "loadstate failed: {}", error.what());
+    return false;
+  }
+}
+
+void Emulator::writeState(PutBytes put) {
+  makeCurrent();
+  const std::lock_guard lock(serializing_);
+  PutStream bytes(std::move(put));
+  std::ostream out(&bytes);
+  system_.WriteState(out);
+  bytes.flush();
+}
+
+bool Emulator::readState(GetBytes get) {
+  if (!settle()) {
+    return false;
+  }
+  watches_->clear();
+  ++loads_;
+  GetStream bytes(std::move(get));
+  std::istream in(&bytes);
+  try {
+    return system_.ReadState(in);
   } catch (const std::exception &error) {
     lucent::warn("emulator", "loadstate failed: {}", error.what());
     return false;

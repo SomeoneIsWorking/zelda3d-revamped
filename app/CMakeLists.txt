@@ -39,6 +39,20 @@ add_subdirectory("${SELF_UPDATE_ROOT}" "${CMAKE_BINARY_DIR}/self-update" EXCLUDE
 # RecompLauncher's achievements (src/recomp_launcher.hpp).
 set(RECOMP_ACHIEVEMENTS_ROOT "$ENV{HOME}/repo/RecompAchievements" CACHE PATH "RecompAchievements checkout")
 add_subdirectory("${RECOMP_ACHIEVEMENTS_ROOT}/sdk" "${CMAKE_BINARY_DIR}/recomp-achievements" EXCLUDE_FROM_ALL)
+# The file a game that was closed in the background goes on from (src/suspended_game.hpp), packed with the core's own
+# Zstandard sources: the core keeps its copy to itself, and a second version would clash in a static one.
+set(Z3D_ZSTD_SOURCE "$ENV{HOME}/repo/3ds/azahar/externals/zstd" CACHE PATH "Zstandard's sources")
+set(ZSTD_BUILD_PROGRAMS OFF)
+set(ZSTD_BUILD_SHARED OFF)
+set(ZSTD_BUILD_TESTS OFF)
+set(ZSTD_LEGACY_SUPPORT OFF)
+add_subdirectory("${Z3D_ZSTD_SOURCE}/build/cmake" "${CMAKE_BINARY_DIR}/zstd" EXCLUDE_FROM_ALL)
+add_library(z3d_zstd INTERFACE)
+target_include_directories(z3d_zstd SYSTEM INTERFACE "${Z3D_ZSTD_SOURCE}/lib")
+target_link_libraries(z3d_zstd INTERFACE libzstd_static)
+add_library(zstd::libzstd ALIAS z3d_zstd)
+set(GAME_SUSPEND_ROOT "$ENV{HOME}/repo/shared/game-suspend" CACHE PATH "Shared game-suspend checkout")
+add_subdirectory("${GAME_SUSPEND_ROOT}" "${CMAKE_BINARY_DIR}/game-suspend" EXCLUDE_FROM_ALL)
 # pyproject.toml has the version, unless a test names one.
 set(Z3D_VERSION "" CACHE STRING "The version this build says it is; pyproject.toml's when empty")
 if(NOT Z3D_VERSION)
@@ -86,6 +100,7 @@ target_sources(z3d PRIVATE
   src/typed_text.cpp
   src/debug_tools.cpp
   src/kept_play.cpp
+  src/suspended_game.cpp
   src/bug_report_screen.cpp
   src/rml_host.cpp
   ${Z3D_RMLUI_BACKENDS}/RmlUi_Renderer_SDL.cpp
@@ -146,14 +161,15 @@ target_sources(z3d PRIVATE $<IF:$<BOOL:${WIN32}>,src/term_signal_windows.cpp,src
     $<IF:$<BOOL:${WIN32}>,src/crash_note_windows.cpp,src/crash_note_posix.cpp>
     $<IF:$<BOOL:${WIN32}>,src/display_loss_windows.cpp,src/display_loss_posix.cpp>)
 if(ANDROID)
-  target_sources(z3d PRIVATE src/chosen_folders_android.cpp src/handed_dumps_android.cpp)
+  target_sources(z3d PRIVATE src/chosen_folders_android.cpp src/handed_dumps_android.cpp
+    src/suspended_game_android.cpp)
   # The app's half of a set-up from the computer.
   set(ANDROID_PORT_ROOT "$ENV{HOME}/repo/shared/android-port" CACHE PATH "Shared android-port checkout")
   target_include_directories(z3d SYSTEM PRIVATE "${ANDROID_PORT_ROOT}/android_port/native")
   # ANativeWindow.
   target_link_libraries(z3d PRIVATE android)
 endif()
-target_link_libraries(z3d PRIVATE AzaharCore::azahar_core z3d_setup_install lucent SDL3::SDL3 SDL3_ttf::SDL3_ttf SDL3_image::SDL3_image setup_ui::setup_ui bug_report::bug_report self_update::self_update rl_achievements)
+target_link_libraries(z3d PRIVATE AzaharCore::azahar_core z3d_setup_install lucent SDL3::SDL3 SDL3_ttf::SDL3_ttf SDL3_image::SDL3_image setup_ui::setup_ui bug_report::bug_report self_update::self_update rl_achievements game_suspend::game_suspend)
 target_include_directories(z3d PRIVATE "${Z3D_RMLUI_BACKENDS}")
 target_compile_definitions(z3d PRIVATE RMLUI_SDL_VERSION_MAJOR=3)
 list(TRANSFORM Z3D_UPDATE_KEYS REPLACE "(.+)" "\"\\1\"" OUTPUT_VARIABLE Z3D_KEY_WORDS)

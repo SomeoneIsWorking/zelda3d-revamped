@@ -64,7 +64,7 @@ std::string now() {
 } // namespace
 
 DebugTools::DebugTools(Emulator &emulator, Files files)
-    : emulator_(emulator), stateFile_(std::move(files.state)) {
+    : emulator_(emulator), stateFile_(std::move(files.state)), uses_(files.used ? 1 : 0) {
   const std::optional<lucent::json::Value> document = readJson(files.manifest);
   if (!document) {
     return;

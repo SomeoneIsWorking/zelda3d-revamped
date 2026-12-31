@@ -13,6 +13,9 @@ namespace z3d::app {
 enum class SurfaceChange : uint8_t {
   // It goes: nothing may present until there is another.
   Away,
+  // It is gone for everyone, and the sound is off: what is to be kept is written now, since the
+  // system may end the app from here on.
+  Left,
   Back,
   // An SDL renderer on the window was made again, and every texture it had is gone.
   RendererRemade,

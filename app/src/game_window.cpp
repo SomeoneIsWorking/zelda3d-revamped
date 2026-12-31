@@ -163,8 +163,7 @@ GameWindow::~GameWindow() {
   SDL_Quit();
 }
 
-void GameWindow::PollEvents() {
-  ++frames_;
+void GameWindow::pumpGame() {
   if (!menuPumps_) {
     pump(true, listener_);
   }
@@ -269,7 +268,12 @@ void GameWindow::setAway(bool away) {
   if (!away) {
     takeSurface();
   }
-  presence_.tell(away ? SurfaceChange::Away : SurfaceChange::Back);
+  if (away) {
+    presence_.tell(SurfaceChange::Away);
+    presence_.tell(SurfaceChange::Left);
+  } else {
+    presence_.tell(SurfaceChange::Back);
+  }
 }
 
 bool GameWindow::lifecycle(void *self, SDL_Event *event) {

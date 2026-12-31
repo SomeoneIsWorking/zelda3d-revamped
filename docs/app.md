@@ -812,7 +812,8 @@ objects. Rebuild the app: `ninja -C build/app`.
   after the loan makes its swapchain again.
 - Rendering: the core's own Vulkan renderer presents to the window's native surface (Wayland or
   X11, from SDL3's window properties). A frame ends when the renderer calls
-  `GameWindow::PollEvents`, which counts it, pumps SDL events and reads the host pad. `shot` frames
+  `GameWindow::PollEvents`, in the middle of a step of the core, which only counts it; the SDL events are pumped and the
+  host pad read after that step (`GameWindow::pumpGame`, from `Emulator::runFrames`), where a state can be taken. `shot` frames
   come from the renderer's screenshot path (XRGB rows), requested before the last frame of a `run`.
 - Sound: the core's own sink (cubeb) when windowed, the null sink, and no microphone, when hidden or with
   `Z3D_SILENT=1` (`AppConfig::silent`). The windowed loop is paced by the core's frame limiter at
@@ -839,6 +840,14 @@ objects. Rebuild the app: `ninja -C build/app`.
   `<user>/Azahar/log/z3d_core.log` and the app's is `z3d.log` beside it; the last run's are `*.last.log`. A run that did
   not end in order is named on the next start's title screen, with a report of it under `bug-reports` (`run_mark.*`).
 - Applets: the core's default ones (the software keyboard enters the console's user name).
+- A game the system ended in the background goes on where it was left (`suspended_game.*`, on `shared/game-suspend`; plan 0169). As the
+  app is left (`SurfaceChange::Away`, sound and surface first, then `Left`) the game's whole state is written to
+  `<user>/suspended/<game>.suspended`, between two steps of the core and straight through zstd, held in memory nowhere
+  (`System::WriteState`, the fork). Coming back, quitting and going to the title screen remove it; an app the system closes while it is away
+  keeps it. The next start loads it before the title screen is up, once: `.tried` lies beside it for as long as a load has not worked. It is
+  removed, with the reason in the log (`[suspend] ... not gone on with, and removed`), when another build of the app or the core wrote it, when
+  the set, the dump or the game's save changed since, when it is damaged, or when a start ended while it loaded it. No save is ever written
+  from it. Only Android tells an app that it is left, so a computer writes none.
 
 ## Invariants
 - One core per process (`Core::System` is a singleton).
@@ -871,6 +880,8 @@ program sees the test's presses.
 - `POST /finger?id=<n>&phase=down|move|up|cancel&x=<0..100000>&y=<0..100000>` is a finger on the window
   (shares of it), needing no `/attach`. The log channel `touch-zones` (`LUCENT_DEBUG`, set by the
   test) names the touch buttons that are up and their middles, so `Fingers` presses them by name.
+- `POST /app?away=1` and `away=0` push the events Android sends as the app is left and come back to; the answer comes when the app has
+  dealt with them, so what it writes is on the disk (`Phone` in the test).
 - `Gamepad` in the test attaches on first use and keeps `hold`, `button`, `dpad` and `stick`.
 - Seen 2026-11-18: every scenario that uses the pad (oot3d, slots, slots-small, slots-mm3d,
   slots-mm3d-small, masks-mm3d, verbs-mm3d, gaps, notebook-mm3d, map-zoom-mm3d, menu-pad, picker,

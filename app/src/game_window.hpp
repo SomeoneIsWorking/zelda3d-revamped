@@ -79,9 +79,13 @@ public:
   GameWindow(GameWindow &&) = delete;
   GameWindow &operator=(GameWindow &&) = delete;
 
-  // Called by the renderer at the end of every emulated frame; it pumps the events unless a menu
-  // pumps them itself (pollMenu) while it runs a game.
-  void PollEvents() override;
+  // Called by the renderer at the end of every emulated frame, in the middle of the core's step.
+  void PollEvents() override {
+    ++frames_;
+  }
+  // The events of a game in play, after the step that ended a frame: an app that is left then takes
+  // the game's state between two steps. Nothing while a menu pumps them itself (pollMenu).
+  void pumpGame();
   // The compositor ended under the app: the window's loop is asked to close. From any thread.
   void OnDisplayLost() override;
   void setMenuPumps(bool menuPumps) {
@@ -196,6 +200,10 @@ public:
   }
   [[nodiscard]] bool closeRequested() const {
     return closeRequested_;
+  }
+  // Whether the app is in the background.
+  [[nodiscard]] bool away() const {
+    return away_;
   }
   // As if the player had closed the window.
   void close() {

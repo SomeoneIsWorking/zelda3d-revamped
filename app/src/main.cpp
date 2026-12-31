@@ -46,6 +46,7 @@
 #include "screen_view.hpp"
 #include "set_install.hpp"
 #include "slot_link.hpp"
+#include "suspended_game.hpp"
 #include "term_signal.hpp"
 #include "test_pad.hpp"
 #include "typed_name.hpp"
@@ -54,6 +55,7 @@
 #include "base/refused.hpp"
 
 #include <SDL3/SDL_main.h>
+#include <SDL3_ttf/SDL_ttf.h>
 #include <lucent/log.h>
 #include <self_update/self_update.h>
 
@@ -140,15 +142,18 @@ std::vector<GameSetup> setupsOf(const GameLibrary &library) {
 }
 
 // What a game reads only as it boots.
-struct BootOptions {
-  uint8_t language = 0;
-  std::vector<std::string> layers;
-  bool operator==(const BootOptions &) const = default;
-};
-
-BootOptions bootOptions(const Language &language, const GameOptions &options) {
+SuspendedGame::Boot bootOptions(const Language &language, const GameOptions &options) {
   return {language.system(), options.setup().romfsLayers};
 }
+
+// How a game is being gone into: with what it booted, and what to go on with, if anything.
+struct Entered {
+  SuspendedGame::Boot boot;
+  // The play from before a boot for an option it reads as it boots.
+  std::optional<PlayKeeper::Kept> kept;
+  // The state an earlier run of the app was left in, loaded already.
+  std::optional<SuspendedGame::Left> left;
+};
 
 // The next boot of a game that is to be played on, with the play to go back to if one was under
 // way.
@@ -163,13 +168,15 @@ struct BootAgain {
 std::optional<BootAgain> play(const AppConfig &config, GameWindow &window, PadInput &pad,
                               Emulator &emulator, GameOptions &options, Language &language,
                               AchievementBook &book, const std::string &title,
-                              const GameSetup &game, UnseenBoot *unseen,
-                              const std::optional<PlayKeeper::Kept> &kept) {
+                              const GameSetup &game, SuspendedGame &suspended, UnseenBoot *unseen,
+                              const Entered &entered) {
   const std::filesystem::path manifest = config.userDir / game.options;
   ModSwap mods(emulator, manifest.parent_path(), options.blockAddress());
   const LawnHost lawn(emulator, manifest);
   const VineHost vines(emulator, manifest);
-  DebugTools debug(emulator, {.manifest = manifest, .state = debugState(config, game)});
+  DebugTools debug(emulator, {.manifest = manifest,
+                              .state = debugState(config, game),
+                              .used = entered.left && entered.left->debugged});
   const Achievements achievements(emulator, debug, book, manifest);
   const auto keyboard = std::make_shared<KeyboardApplet>();
   // Without the art there is no keyboard to ask on, and the core's stand-in answers.
@@ -180,8 +187,10 @@ std::optional<BootAgain> play(const AppConfig &config, GameWindow &window, PadIn
   LinkName named(emulator, manifest);
   AskedName &name = named.asks() && asks ? static_cast<AskedName &>(named) : *keyboard;
   PlayKeeper keeper(emulator, debug, manifest);
-  const BootOptions booted = bootOptions(language, options);
   BootAgain again;
+  std::optional<SuspendedGame::Playing> playing;
+  // Left in the options, it is come back to there.
+  bool held = entered.left && entered.left->held;
   const auto boots = [&] {
     const PlayKeeper::Answer answer = keeper.ask();
     if (answer == PlayKeeper::Answer::Kept) {
@@ -201,17 +210,31 @@ std::optional<BootAgain> play(const AppConfig &config, GameWindow &window, PadIn
     FrameInterpolation interpolation(emulator, manifest);
     Player player(emulator, window, mods, options, pad, link, interpolation, name, config.record);
     if (unseen != nullptr) {
-      if (kept) {
-        (void)keeper.goBack(*kept, window);
+      if (entered.kept) {
+        (void)keeper.goBack(*entered.kept, window);
       }
       unseen->shown(emulator);
       unseen = nullptr;
     }
+    if (!playing) {
+      playing.emplace(
+          suspended, emulator, game, entered.boot,
+          SuspendedGame::Playing::Asked{.debugged =
+                                            [&debug] {
+                                              return debug.uses() != 0;
+                                            },
+                                        // The core's states leave the console's own keyboard out.
+                                        .refusal =
+                                            [&keyboard] {
+                                              return std::string(
+                                                  keyboard->waiting() ? "The keyboard is up." : "");
+                                            }});
+    }
     bool remake = false;
     while (!remake) {
-      player.setBoots(bootOptions(language, options) != booted ? std::function<bool()>(boots)
-                                                               : nullptr);
-      const Player::Left left = player.run();
+      player.setBoots(bootOptions(language, options) != entered.boot ? std::function<bool()>(boots)
+                                                                     : nullptr);
+      const Player::Left left = std::exchange(held, false) ? Player::Left::Settings : player.run();
       if (left == Player::Left::Closed || left == Player::Left::Menu) {
         return std::nullopt;
       }
@@ -225,6 +248,9 @@ std::optional<BootAgain> play(const AppConfig &config, GameWindow &window, PadIn
       if (left == Player::Left::Boot) {
         lucent::info("z3d", "booting again, {}", again.kept ? "to the same place" : "to the title");
         (void)emulator.settle();
+        if (again.kept) {
+          playing->keepOverBoot();
+        }
         return again;
       }
       if (config.font.empty()) {
@@ -234,6 +260,7 @@ std::optional<BootAgain> play(const AppConfig &config, GameWindow &window, PadIn
       // On Wayland a second presenter on the window's surface is a protocol error.
       const WindowLoan loan(emulator);
       const MenuCanvas canvas(window, config);
+      playing->hold(true);
       if (left == Player::Left::Report) {
         const ReportedRun run{title, game, options, mods.patchOn(), mods.texturesOn()};
         (void)BugReportScreen(canvas, window, pad, emulator, config, run).run();
@@ -257,6 +284,7 @@ std::optional<BootAgain> play(const AppConfig &config, GameWindow &window, PadIn
           window.relayout();
         }
       }
+      playing->hold(false);
       if (window.closeRequested()) {
         return std::nullopt;
       }
@@ -266,25 +294,35 @@ std::optional<BootAgain> play(const AppConfig &config, GameWindow &window, PadIn
 }
 
 // Boots a game and plays it, again for each option it reads as it boots, until the player leaves
-// it.
-void bootAndPlay(const AppConfig &config, GameWindow &window, PadInput &pad, GameOptions &options,
-                 Language &language, AchievementBook &book, const std::string &title,
-                 const GameSetup &game) {
-  std::optional<PlayKeeper::Kept> kept;
+// it. `left`: the state to go on with; false when it did not load, and nothing was played.
+bool bootAndPlay(const AppConfig &config, GameWindow &window, PadInput &pad, GameOptions &options,
+                 Language &language, AchievementBook &book, SuspendedGame &suspended,
+                 const std::string &title, const GameSetup &game,
+                 const std::optional<SuspendedGame::Left> &left = std::nullopt) {
+  Entered entered{.boot = left ? left->boot : bootOptions(language, options),
+                  .kept = std::nullopt,
+                  .left = left};
   while (true) {
     // The window keeps the last picture until the play goes on.
     std::optional<UnseenBoot> unseen;
-    if (kept) {
+    if (entered.kept || entered.left) {
       unseen.emplace();
     }
-    const auto running = std::make_unique<Emulator>(game.rom, window, language.system());
-    options.apply(*running, pad);
-    std::optional<BootAgain> again = play(config, window, pad, *running, options, language, book,
-                                          title, game, unseen ? &*unseen : nullptr, kept);
-    if (!again) {
-      return;
+    const auto running = std::make_unique<Emulator>(game.rom, window, entered.boot.language);
+    if (entered.left && !suspended.load(*running, *entered.left)) {
+      return false;
     }
-    kept = std::move(again->kept);
+    options.apply(*running, pad);
+    std::optional<BootAgain> again =
+        play(config, window, pad, *running, options, language, book, title, game, suspended,
+             unseen ? &*unseen : nullptr, entered);
+    if (!again) {
+      suspended.quit(game.name);
+      return true;
+    }
+    entered = {.boot = bootOptions(language, options),
+               .kept = std::move(again->kept),
+               .left = std::nullopt};
     applyGameSettings(options.setup());
     window.relayout();
   }
@@ -312,7 +350,8 @@ int direct(const AppConfig &config, const GameSetup &game, PadInput &pad) {
   }
   AchievementBook book = achievementBook(config, {game});
   if (language) {
-    bootAndPlay(config, window, pad, options, *language, book, config.title, game);
+    SuspendedGame suspended(window, config.userDir);
+    bootAndPlay(config, window, pad, options, *language, book, suspended, config.title, game);
     return 0;
   }
   Emulator emulator(game.rom, window);
@@ -336,13 +375,35 @@ int direct(const AppConfig &config, const GameSetup &game, PadInput &pad) {
   return 0;
 }
 
-// Plays a game of the library until the player leaves it.
-void playGame(const AppConfig &config, GameWindow &window, PadInput &pad, const Game &game,
-              GameOptions &options, Language &language, AchievementBook &book) {
+// Plays a game of the library until the player leaves it; bootAndPlay's answer.
+bool playGame(const AppConfig &config, GameWindow &window, PadInput &pad, const Game &game,
+              GameOptions &options, Language &language, AchievementBook &book,
+              SuspendedGame &suspended,
+              const std::optional<SuspendedGame::Left> &left = std::nullopt) {
   lucent::info("z3d", "booting {}", game.title);
-  applyGameSettings(options.setup());
+  GameSetup setup = options.setup();
+  if (left) {
+    setup.romfsLayers = left->boot.layers;
+  }
+  applyGameSettings(setup);
   window.boot(game.title);
-  bootAndPlay(config, window, pad, options, language, book, game.title, game.setup);
+  return bootAndPlay(config, window, pad, options, language, book, suspended, game.title,
+                     game.setup, left);
+}
+
+// What stands in the window until a game that is gone on with has its first picture.
+void showLoading(GameWindow &window, const AppConfig &config) {
+  constexpr float kTall = 0.06F;
+  const MenuCanvas canvas(window, config);
+  const SDL_FPoint size = canvas.size();
+  TTF_Text *const words = canvas.label(canvas.font(size.y * kTall), "Loading", kMenuDim);
+  int width = 0;
+  int height = 0;
+  TTF_GetTextSize(words, &width, &height);
+  canvas.clear();
+  canvas.draw(words, (size.x - static_cast<float>(width)) / 2.0F,
+              (size.y - static_cast<float>(height)) / 2.0F);
+  canvas.present();
 }
 
 // --play: one game, without the picker; leaving it ends the app.
@@ -380,7 +441,8 @@ int straight(const AppConfig &config, PadInput &pad) {
   }
   AchievementBook book = achievementBook(config, {game->setup});
   Language language = gamesLanguage(config);
-  playGame(config, window, pad, *game, options[index], language, book);
+  SuspendedGame suspended(window, config.userDir);
+  playGame(config, window, pad, *game, options[index], language, book, suspended);
   return 0;
 }
 
@@ -410,6 +472,15 @@ void setUpHanded(const AppConfig &config, GameWindow &window, PadInput &pad,
   handed.answer(failure);
 }
 #endif
+
+// The games that can be booted as they are.
+std::vector<GameSetup> readyGames(const GameLibrary &library, const SetInstall &install) {
+  std::vector<GameSetup> ready = setupsOf(library);
+  std::erase_if(ready, [&install](const GameSetup &game) {
+    return install.wanted(game);
+  });
+  return ready;
+}
 
 // `ended`: the report of a last run that did not end in order, or empty.
 int picker(const AppConfig &config, PadInput &pad, const std::filesystem::path &ended) {
@@ -444,6 +515,23 @@ int picker(const AppConfig &config, PadInput &pad, const std::filesystem::path &
   // Said until a game is played.
   std::filesystem::path lastRun = ended;
   FolderSetup folders(window, config, player);
+  SuspendedGame suspended(window, config.userDir);
+  if (const std::optional<SuspendedGame::Left> left =
+          suspended.next(readyGames(library, install))) {
+    const auto index = static_cast<size_t>(std::ranges::find(library.games(), left->game,
+                                                             [](const Game &known) {
+                                                               return known.setup.name;
+                                                             }) -
+                                           library.games().begin());
+    showLoading(window, config);
+    (void)playGame(config, window, pad, library.games()[index], options[index], language, book,
+                   suspended, left);
+    if (window.closeRequested()) {
+      return 0;
+    }
+    applyGameSettings(GameSetup{});
+    window.boot(config.title);
+  }
   std::string on;
   while (true) {
     std::optional<TitlePicker::Picked> picked;
@@ -476,7 +564,7 @@ int picker(const AppConfig &config, PadInput &pad, const std::filesystem::path &
       options[*chosen] = loadOptions(config, game.setup);
     }
     lastRun.clear();
-    playGame(config, window, pad, game, options[*chosen], language, book);
+    playGame(config, window, pad, game, options[*chosen], language, book, suspended);
     if (window.closeRequested()) {
       return 0;
     }

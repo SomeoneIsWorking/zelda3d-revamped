@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 UI_FONT = Path("app") / "fonts" / "OpenSans-Bold.ttf"
 
 # The fork's z3d-harness branch the app is built against.
-AZAHAR_REVISION = "abf20a19f"
+AZAHAR_REVISION = "bc573f214"
 TOOLCHAIN = "clang"
 COMPILERS = ["-DCMAKE_C_COMPILER=clang", "-DCMAKE_CXX_COMPILER=clang++"]
 AZAHAR_OPTIONS = {
@@ -147,7 +147,8 @@ def _build(cfg: Config, builder: Builder) -> Path:
     tree = builder.tree(cfg)
     prefix = core(cfg, builder)
     configure = ["cmake", "--fresh", "-S", str(cfg.repo / "app"), "-B", str(tree), "-G", "Ninja",
-                 "-DCMAKE_BUILD_TYPE=Release", *builder.compilers, f"-DCMAKE_PREFIX_PATH={prefix}", *_release_flags(cfg, builder), *builder.flags(cfg)]
+                 "-DCMAKE_BUILD_TYPE=Release", *builder.compilers, f"-DCMAKE_PREFIX_PATH={prefix}",
+                 f"-DZ3D_ZSTD_SOURCE={cfg.azahar_source}/externals/zstd", *_release_flags(cfg, builder), *builder.flags(cfg)]
     stamp = tree / CONFIGURED
     # A tree configured otherwise (another core revision, other flags) is configured from scratch:
     # its cache keeps what the old configure found.

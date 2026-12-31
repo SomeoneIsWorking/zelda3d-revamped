@@ -37,6 +37,18 @@ public final class GameActivity extends AndroidActivity {
         super.onActivityResult(requestCode, resultCode, data);
     }
 
+    /**
+     * Android may end the app once this returns, and gives it less of the processor: the game that is being left is on
+     * the disk by then (app/src/suspended_game.hpp).
+     */
+    @Override
+    protected void onStop() {
+        super.onStop();
+        awaitLeave();
+    }
+
+    private static native void awaitLeave();
+
     // For native code (app/src/chosen_folders_android.cpp).
 
     public void askFolder(String name) {

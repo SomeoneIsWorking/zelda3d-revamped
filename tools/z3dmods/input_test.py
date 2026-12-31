@@ -378,6 +378,17 @@ class TestInput:
             reply.read()
 
 
+class Phone(TestInput):
+    """The app left and come back to as Android tells of it, on the test's channel."""
+
+    def leave(self) -> None:
+        """Answered once the app has dealt with it: what it keeps is on the disk."""
+        self._send("app", away=1)
+
+    def come_back(self) -> None:
+        self._send("app", away=0)
+
+
 class Gamepad(TestInput):
     """The app's test pad, attached on first use: only the app sees it."""
 
@@ -3327,6 +3338,241 @@ def _state_loads(session: Session, file_1: Callable[[Session], None]) -> None:
     session.shot("end")
 
 
+# How far a picture may be from the one the app was left on, in brightness out of 255: grass, water and Link's breath
+# go on, and the shot after a start comes a moment later.
+SAME_MOMENT = 6.0
+# From a start to the game's first picture.
+GOES_ON_WITHIN = 60
+
+
+class Resumed:
+    """The app ended while it was in the background and opened again, over and over, on one player's files
+    (docs/plans/0169-android-a-killed-game-resumes.md)."""
+
+    def __init__(self, first: Session, game: str) -> None:
+        self.session = first
+        self.game = game
+        self.file = first.out / "user" / "suspended" / f"{game}.suspended"
+        self._first = first
+        self._starts = 0
+        low = GameSet.named(config.REPO, game).title_id[8:].lower()
+        self._card = next((first.out / "user").rglob(f"title/*/{low}/data/00000001"))
+
+    def saves(self) -> dict[str, bytes]:
+        return {str(path.relative_to(self._card)): path.read_bytes() for path in self._card.rglob("*") if path.is_file()}
+
+    def left(self) -> str:
+        """The app is left, and its state is there; the app's line of how that went."""
+        Phone(self.session).leave()
+        line = self.session.expect("[suspend] written in", 10)
+        with (self._first.out / "times.txt").open("a") as times:
+            times.write(line + "\n")
+        if not self.file.exists():
+            raise RuntimeError(f"{self.file} is missing")
+        return line
+
+    def kill(self) -> None:
+        self.session.crash(signal.SIGKILL)
+
+    def open(self) -> None:
+        """The app is opened again, whatever it does then."""
+        self.close()
+        self._starts += 1
+        self.session = self._first.again(f"start-{self._starts}")
+        self.session.__enter__()
+
+    def close(self) -> None:
+        if self.session is not self._first:
+            self.session.__exit__()
+
+    def goes_on(self) -> None:
+        """This start went straight on with the game, and the file is gone once it runs."""
+        line = self.session.expect("on again after", GOES_ON_WITHIN)
+        with (self._first.out / "times.txt").open("a") as times:
+            times.write(line + "\n")
+        self.session.wait(1.5)
+        if "picker: on" in (self.session.out / "gamescope.log").read_text(errors="replace"):
+            raise RuntimeError("the title selector was up before the game")
+        if self.file.exists():
+            raise RuntimeError(f"{self.file} is still there with the game going on")
+
+    def refused(self, why: str) -> None:
+        """This start dropped the state, said so and is on the title selector."""
+        self.session.expect(f"not gone on with, and removed: {why}", 30)
+        self.session.expect("picker: on ", 30)
+        if self.file.exists():
+            raise RuntimeError(f"{self.file} was refused and is still there")
+
+    def round(self, label: str, moves: bool = False) -> None:
+        """Left at this moment, ended, opened again: the picture is the one it was left on, but for a scene that
+        `moves`, and the card is as it was."""
+        card = self.saves()
+        before = self.session.shot(f"{label}-before")
+        self.left()
+        self.kill()
+        self.open()
+        self.goes_on()
+        after = self.session.shot(f"{label}-after")
+        apart = _picture_change(before, after)
+        with (self._first.out / "pictures.txt").open("a") as pictures:
+            pictures.write(f"{label}: {apart:.1f}\n")
+        if not moves and apart > SAME_MOMENT:
+            raise RuntimeError(f"{label}: the picture is {apart:.1f} from the one it was left on")
+        if self.saves() != card:
+            raise RuntimeError(f"{label}: the card was written")
+
+
+def _resume_pick(session: Session, game: str) -> None:
+    """The picker's `game`, booted."""
+    title = games.TITLES[game]
+    line = session.expect("picker: on ")
+    session.wait(PICKER_LOADED)
+    if title not in line:
+        session.key("menu", "right")
+        session.expect(f"picker: on {title}")
+        session.wait(0.5)
+    session.key("menu", "a")
+    session.expect("booting ", 20)
+
+
+def _resume(session: Session, game: str, file_1: Callable[[Session], None]) -> None:
+    """Android's kill, as near as this computer has it: the app is told that it is left, and is ended with SIGKILL.
+    The next start goes on at that moment: in the title's scene, in play, in the pause menu, in the app's options
+    and in the middle of a save. Coming back to an app that still runs, and leaving the game, remove the state."""
+    _resume_pick(session, game)
+    session.wait(12)
+    resumed = Resumed(session, game)
+    try:
+        resumed.round("title", moves=True)
+        file_1(resumed.session)
+        resumed.session.key("stick", "up", 0.8)
+        resumed.session.wait(1.5)
+        resumed.round("play")
+        # Come back to: nothing is left behind, and the game goes on.
+        resumed.left()
+        resumed.session.wait(1)
+        Phone(resumed.session).come_back()
+        resumed.session.expect("window back", 5)
+        resumed.session.wait(1)
+        if resumed.file.exists():
+            raise RuntimeError("the state is still there after a return")
+        before = resumed.session.shot("returned")
+        resumed.session.key("stick", "down", 1.0)
+        if _picture_change(before, resumed.session.shot("returned-walked")) < 0.5:
+            raise RuntimeError("the game stands still after a return")
+        resumed.session.wait(1.5)
+        resumed.session.key("play", "item_screen")
+        resumed.session.wait(2)
+        resumed.round("pause")
+        # The menu's Save, left while it writes, and gone on with to its end.
+        resumed.session.key("name", "start")
+        resumed.session.wait(0.2)
+        resumed.left()
+        resumed.kill()
+        resumed.open()
+        resumed.goes_on()
+        resumed.session.wait(4)
+        resumed.session.shot("saved")
+        resumed.session.key("menu", "b")
+        resumed.session.wait(2)
+        resumed.session.key("window", "settings")
+        resumed.session.expect("options: open for", 10)
+        resumed.session.wait(1)
+        resumed.round("options")
+        resumed.session.expect("options: open for", 10)
+        resumed.session.key("window", "settings")
+        resumed.session.expect("options: closed", 5)
+        resumed.session.wait(1)
+        resumed.session.shot("options-closed")
+        # A boot for the language, in which the game has no state of its own.
+        _debug_open(resumed.session, "language")
+        resumed.session.wait(0.25)
+        resumed.session.key("menu", "a")
+        resumed.session.expect("options: language = ", 5)
+        resumed.session.key("window", "settings")
+        resumed.session.expect("booting again, to the same place", 30)
+        resumed.session.wait(0.3)
+        Phone(resumed.session).leave()
+        resumed.session.expect("stands in", 10)
+        resumed.kill()
+        resumed.open()
+        resumed.goes_on()
+        resumed.session.expect("kept play: back", 60)
+        resumed.session.wait(2)
+        resumed.session.shot("language")
+        # Out of the game: nothing to go on with.
+        resumed.session.key("window", "settings")
+        resumed.session.expect("options: open for", 10)
+        option_category(resumed.session, "titles", lambda way: (resumed.session.wait(0.2), resumed.session.key("menu", way)))
+        resumed.session.wait(0.25)
+        resumed.session.key("menu", "a")
+        resumed.session.expect("picker: on ", 20)
+        Phone(resumed.session).leave()
+        resumed.kill()
+        if resumed.file.exists():
+            raise RuntimeError("the title selector left a state")
+    finally:
+        resumed.close()
+
+
+def _resume_refused(session: Session, _pad: Gamepad) -> None:
+    """The states a start does not go on with: each is said to be dropped, removed, and the title selector comes
+    up. One the system closes in the background without a kill stays."""
+    _resume_pick(session, "oot3d")
+    session.wait(12)
+    resumed = Resumed(session, "oot3d")
+    resumed.left()
+    # Closed by the system while away: the app ends in order.
+    assert session._app is not None and session._gamescope
+    os.kill(session._app, signal.SIGTERM)
+    session._gamescope.wait(timeout=30)
+    good = resumed.file.read_bytes()
+    save = max(resumed._card.rglob("*.bin"), key=lambda path: path.stat().st_size)
+
+    def cut() -> None:
+        resumed.file.write_bytes(good[:len(good) // 2])
+
+    def changed() -> None:
+        resumed.file.write_bytes(good[:len(good) // 2] + b"changed" + good[len(good) // 2 + 7:])
+
+    def no_header() -> None:
+        resumed.file.write_bytes(b"nothing")
+
+    def another() -> None:
+        at = good.index(b"z3d ") + 4
+        resumed.file.write_bytes(good[:at] + b"9" + good[at + 1:])
+
+    def tried() -> None:
+        resumed.file.with_suffix(".tried").write_bytes(b"")
+
+    def saved() -> None:
+        data = save.read_bytes()
+        save.write_bytes(bytes([data[0] ^ 1]) + data[1:])
+
+    try:
+        for spoil, why in ((cut, "The suspended game is damaged"), (changed, "The suspended game is damaged"),
+                           (no_header, "The suspended game is damaged"), (another, "It was suspended by another version"),
+                           (tried, "An earlier start ended while it was loading it"),
+                           (saved, "The game's save has changed since")):
+            resumed.file.write_bytes(good)
+            spoil()
+            resumed.open()
+            resumed.refused(why)
+            resumed.session.wait(1)
+        # The first state as it was, with the save as it was, still goes.
+        saved()
+        resumed.file.write_bytes(good)
+        resumed.open()
+        resumed.goes_on()
+        resumed.session.shot("goes-on")
+        # Quit in front.
+        resumed.close()
+        if resumed.file.exists():
+            raise RuntimeError("a quit left a state")
+    finally:
+        resumed.close()
+
+
 # The places a game's stored pipelines are gathered in, (area, place) as the Debug menu lists them.
 PIPELINE_WARPS = {"oot3d": (("Towns", "Kakariko Village"), ("Overworld", "Lake Hylia")),
                   "mm3d": (("Overworld", "Termina Field"), ("Towns", "West Clock Town"))}
@@ -4095,11 +4341,13 @@ PREPARE = {"gallery": _gallery_file, "button-icons": _oot3d_slots_file, "button-
            "state-loads": _oot3d_slots_file, "state-loads-wayland": _oot3d_slots_file, "state-loads-mm3d": _mm3d_slots_file,
            "pipelines-stored": _oot3d_slots_file, "pipelines-stored-mm3d": _mm3d_slots_file,
            "options-kept": _options_kept_files,
+           "resume": _oot3d_slots_file, "resume-mm3d": _mm3d_slots_file, "resume-refused": _oot3d_slots_file,
            "setup": _without_set,
            "setup-wrong-dump": _without_set, "setup-archive": _without_set,
            "setup-plain": _without_set}
 # Scenarios on the picker as `z3dmods play` starts it, on the test's own user folder.
-PICKER = {"options-kept": _options_kept, "ended": _ended, "touch-picker": _touch_picker, "touch-picker-twice": lambda session, pad: _touch_picker(session, pad, True), "language": _language, "title-setup": _first_run, "title-setup-tall": _title_tall, "achievements": _achievements, "menu-pad": _menu_pad, "stage": _stage, "held-pad": _held_pad, "setup": _setup, "setup-wrong-dump": _setup_refused, "setup-archive": _setup_archive,
+PICKER = {"resume": lambda session, pad: _resume(session, "oot3d", _oot3d_file_1), "resume-mm3d": lambda session, pad: _resume(session, "mm3d", _mm3d_file_1),
+          "resume-refused": _resume_refused, "options-kept": _options_kept, "ended": _ended, "touch-picker": _touch_picker, "touch-picker-twice": lambda session, pad: _touch_picker(session, pad, True), "language": _language, "title-setup": _first_run, "title-setup-tall": _title_tall, "achievements": _achievements, "menu-pad": _menu_pad, "stage": _stage, "held-pad": _held_pad, "setup": _setup, "setup-wrong-dump": _setup_refused, "setup-archive": _setup_archive,
           "setup-plain": _setup_plain}
 # The player's files a picker scenario runs on, when they are not the config's.
 FILES = {"setup-wrong-dump": _wrong_dump, "setup-archive": _archived_pack, "setup-plain": _no_mods}

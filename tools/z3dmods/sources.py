@@ -18,7 +18,7 @@ from z3dmods.config import Config
 
 # The shared checkouts app/CMakeLists.txt builds from, under the home folder.
 HOME_CHECKOUTS = {"lucent": "repo/lucent", "setup-ui": "repo/shared/setup-ui", "bug-report": "repo/shared/bug-report",
-                  "self-update": "repo/shared/self-update",
+                  "self-update": "repo/shared/self-update", "game-suspend": "repo/shared/game-suspend",
                   "RmlUi": "repo/RmlUi", "RecompAchievements": "repo/RecompAchievements",
                   "target-platform": "repo/shared/target-platform", "android-port": "repo/shared/android-port",
                   "ubuntu-build-image": "repo/shared/ubuntu-build-image"}
@@ -59,6 +59,8 @@ SOURCES = (
            _home("bug-report")),
     Source("self-update", "https://github.com/SomeoneIsWorking/self-update", "31cbdcd26941e27be2719c230b7ef778421c5459",
            _home("self-update")),
+    Source("game-suspend", "https://github.com/SomeoneIsWorking/game-suspend", "9213b6337c26defcb29d2f6369895cfae3185080",
+           _home("game-suspend")),
     Source("RmlUi", "https://github.com/mikke89/RmlUi", "ba95ffe8bfb6370efb2cdcca927eaad4710c5413", _home("RmlUi")),
     # RecompLauncher's achievements library, under its own licence: a game may use it, a launcher may not.
     Source("RecompAchievements", "https://github.com/elripalda/RecompAchievements",

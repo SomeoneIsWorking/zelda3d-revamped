@@ -5,6 +5,7 @@
 
 #include "app_config.hpp"
 #include "frame.hpp"
+#include "state_stream.hpp"
 #include "window_presence.hpp"
 
 #include <chrono>
@@ -13,6 +14,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <span>
 #include <string>
@@ -155,8 +157,15 @@ public:
   // saveState in two halves: settle() steps until a state is safe to take, on the window's
   // thread; serializeState() then takes it on any thread, while nothing else steps this emulator.
   [[nodiscard]] bool settle();
+  [[nodiscard]] bool settle(std::chrono::steady_clock::time_point until);
   [[nodiscard]] std::optional<std::vector<uint8_t>> serializeState();
   [[nodiscard]] bool loadState(std::vector<uint8_t> state);
+  // The state, once settled, as it is made and not compressed: a few hundred megabytes, mostly
+  // zeros, that are held nowhere. Throws what `put` throws.
+  void writeState(PutBytes put);
+  // Loads what writeState gave. False when this core refuses it, and whenever it fails; the
+  // emulator may then no longer be run.
+  [[nodiscard]] bool readState(GetBytes get);
   // How many states were loaded, or tried: each leaves a new renderer, without what the old one was
   // given to draw.
   [[nodiscard]] uint32_t loads() const {
@@ -203,6 +212,8 @@ private:
   std::map<uint64_t, std::function<void()>> frameObservers_;
   uint64_t nextObserver_ = 0;
   uint32_t loads_ = 0;
+  // One state is made at a time: a bug report's is made on a thread of its own.
+  std::mutex serializing_;
   WindowPresence::Watch presence_;
 };
 

@@ -40,7 +40,7 @@
 - `tools/z3dmods/host_install.py`: `z3dmods shortcut --host`: the package in another machine's `~/Games/z3d`, the player's data there kept and copied aside, with its shortcuts.
 - `tools/z3dmods/package.py`: `z3dmods package`: the Linux package folder (an AppDir): app, every library it links but the C and C++ runtimes, the kit, assets, the source's commits (`SOURCE.txt`) and the licences of what is not ours (`licenses/`); and the AppImage of that folder. Refuses a package that needs a newer glibc than the container's or names this machine's folders.
 - `tools/z3dmods/launcher_file.py`: `recomplauncher.json` (repository root, what RecompLauncher and Quiver Launcher read) into every package, refused when a setting of it no longer matches the games' options; and the achievement list its website takes (`z3dmods achievements`).
-- `tools/z3dmods/sources.py`: the checkouts the app is built from besides this one (the core, Lucent, setup-ui, bug-report, self-update, RmlUi, port-assets, RecompAchievements) and the AppImage runtime: where each lives, the revision `z3dmods sources` fetches where one is missing, and the commit a build names as its source.
+- `tools/z3dmods/sources.py`: the checkouts the app is built from besides this one (the core, Lucent, setup-ui, bug-report, self-update, game-suspend, RmlUi, port-assets, RecompAchievements) and the AppImage runtime: where each lives, the revision `z3dmods sources` fetches where one is missing, and the commit a build names as its source.
 - `.github/workflows/release.yml`: the hosted build of the package, by hand or from a release tag (plans/packed-app.md, "The release"); `packaging/Containerfile.glyphs` is its ImageMagick.
 - `docs/releases/<tag>.md`: a release's notes.
 - `tools/z3dmods/symbols.py`: reads each game's decomp (function maps, header offsets, globals) and generates a patch's guest constants.
@@ -79,6 +79,8 @@
   - `core_log`: the core's log backend for the app's lifetime.
   - `asked_name`: a text a game waits for, by the console's keyboard applet or the link block (MM3D's new file).
   - `offered_name`: the name a new file is offered, one no file has.
+  - `suspended_game`, `suspended_game_android`: the running game's state written as the app is left and loaded by the next start, with what it must match; Android's call that waits for it.
+  - `state_stream`: the core's state as a C++ stream over callbacks that take or give bytes.
   - `run_mark`, `crash_note`: how a run ended, on the disk, and the next start's report of one that ended badly.
   - `game_library`: the picker's games: the player's dumps we have a set for, titles from each dump's SMDH.
   - `game_options`: a game's options and their categories: the patch's switches from its manifest (the game's own included) plus layout and textures, the player's stored choices, the write into the guest block.

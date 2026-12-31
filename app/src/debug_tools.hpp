@@ -50,6 +50,8 @@ public:
     std::filesystem::path manifest;
     // Where the saved state is kept.
     std::filesystem::path state;
+    // The game goes on from a run that had used them (suspended_game.hpp).
+    bool used = false;
   };
   DebugTools(Emulator &emulator, Files files);
 

@@ -3,6 +3,7 @@
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_gamepad.h>
+#include <SDL3/SDL_init.h>
 #include <SDL3/SDL_joystick.h>
 #include <SDL3/SDL_sensor.h>
 #include <SDL3/SDL_stdinc.h>
@@ -73,6 +74,10 @@ std::optional<int> integer(const std::optional<std::string> &text) {
   }
   return value;
 }
+
+// What SDL tells of an app that Android puts in the background, and brings back.
+constexpr SDL_EventType kLeft = SDL_EVENT_WILL_ENTER_BACKGROUND;
+constexpr SDL_EventType kBack = SDL_EVENT_DID_ENTER_FOREGROUND;
 
 // SDL's call at each read of the pad, before it takes the state set so far. SDL_SetJoystickVirtual*
 // wait for a read under way, so the first call after one of them reads what it set.
@@ -184,6 +189,19 @@ Response TestPad::finger(const std::vector<lucent::http::FormField> &fields) {
   return Response::text(200, "OK", "ok\n");
 }
 
+Response TestPad::app(bool away) {
+  // On the thread that pumps the events, as Android's own are told.
+  const bool told = SDL_RunOnMainThread(
+      [](void *type) {
+        SDL_Event event{};
+        event.type = *static_cast<const SDL_EventType *>(type);
+        SDL_PushEvent(&event);
+      },
+      const_cast<SDL_EventType *>(away ? &kLeft : &kBack), true);
+  return told ? Response::text(200, "OK", "ok\n")
+              : Response::text(500, "Internal Server Error", std::string(SDL_GetError()) + "\n");
+}
+
 Response TestPad::turn(const std::vector<lucent::http::FormField> &fields) {
   constexpr float kRadians = std::numbers::pi_v<float> / 180.0F;
   constexpr float kThousandth = 0.001F * kRadians;
@@ -229,6 +247,9 @@ Response TestPad::serve(const lucent::http::Request &request) {
   }
   if (path == "/finger") {
     return finger(fields);
+  }
+  if (path == "/app") {
+    return app(field(fields, "away") == "1");
   }
   if (joystick_ == nullptr) {
     return Response::text(409, "Conflict", "not attached\n");

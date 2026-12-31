@@ -53,7 +53,8 @@ SOURCE = """z3d links Azahar's core (GPL-2.0-or-later), so this build as a whole
 this build was made from:
   https://github.com/SomeoneIsWorking/zelda3d-revamped at {revision}
 {sources}
-azahar is the core, with its submodules; lucent, setup-ui, bug-report, self-update, RmlUi and RecompAchievements are built into the app;
+azahar is the core, with its submodules; lucent, setup-ui, bug-report, self-update, game-suspend, RmlUi and RecompAchievements are
+built into the app;
 port-assets is assets/ and what kit/prebuilt/glyphs/ is drawn from.
 lib/ holds SDL3, SDL3_ttf and SDL3_image built from the release tarballs that
 packaging/Containerfile names, and Ubuntu 22.04's own builds of the rest (apt source <package>).
@@ -62,7 +63,7 @@ LICENSES = """The licences of what this package holds that is not ours.
 
 azahar/             the core, lib/libazahar_core.so: license.txt (GPL-2.0), and under externals/
                     the libraries its source tree carries, of which the core builds in a part
-lucent/, setup-ui/, bug-report/, self-update/, RmlUi/
+lucent/, setup-ui/, bug-report/, self-update/, game-suspend/, RmlUi/
                     built into the app; self-update/monocypher.md is its signature library's
 RecompAchievements/ built into the app: RecompLauncher's own licence, which lets an open-source game use it
                     under the game's; rcheevos.txt and cjson.txt (MIT) are what it carries
