@@ -31,7 +31,8 @@ Progress:
 - [x] Measured on the Ally's harness (2027-01-01), each fade at the game's 60 frames a second and the load at the host's time:
       Ocarina 45 and 45 frames of fades with 43 of load, about 2.2 s, now 17 and 17 with 0.14 s of load, about 0.7 s; Majora 63 and 63
       with 28, about 2.6 s, now 24 and 23 with 0.11 s, about 0.9 s.
-- [ ] The same on a phone.
+- [ ] The same on a phone. Asked for on 2027-01-01: a short fade is right between areas; what is not is a stop, a black screen and a start again. So the
+      time in black between the two fades is what counts, with the sound going on through it. Measured on the phone with the load's pace mended.
 - [ ] Music and sound right after the change, with a scene that has other music and one that has the same.
 
 ## Clock Town without changes
