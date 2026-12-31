@@ -83,7 +83,7 @@ public:
     return touched_;
   }
 
-  // The stick's full deflection, in points from its middle.
+  // The drawn stick's reach, in points from its middle; the push is full before it.
   static constexpr float kStickRadius = 52.0F;
 
 private:

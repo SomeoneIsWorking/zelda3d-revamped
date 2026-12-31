@@ -15,6 +15,11 @@ constexpr uint64_t kTapMost = 300;
 constexpr float kTapSlop = 12.0F;
 // The stick's middle rests this share of its radius.
 constexpr float kStickRest = 0.12F;
+// From this share of it on the push is full: a thumb held there wanders without slowing Link.
+constexpr float kStickFull = 0.65F;
+// The middle comes along only once the thumb is this many radii away, so that the thumb then has
+// all from there down to kStickFull to wander in.
+constexpr float kStickLeash = 1.5F;
 constexpr uint32_t kUseShift = 8;
 
 // The router's zone of a target; 0 is none.
@@ -109,11 +114,11 @@ void TouchControls::apply(const lucent::touch::Event &event) {
   press->strayed = press->strayed ||
                    std::hypot(at.x - press->origin.x, at.y - press->origin.y) > kTapSlop * unit_;
   if (target.use == TouchUse::Stick) {
-    // A thumb that goes further takes the stick's middle with it, so turning back is at once.
-    const float radius = kStickRadius * unit_;
+    // A thumb that goes further takes the stick's middle with it, so turning back is never far.
+    const float leash = kStickLeash * kStickRadius * unit_;
     const float far = std::hypot(at.x - press->origin.x, at.y - press->origin.y);
-    if (far > radius) {
-      const float pull = (far - radius) / far;
+    if (far > leash) {
+      const float pull = (far - leash) / far;
       press->origin.x += (at.x - press->origin.x) * pull;
       press->origin.y += (at.y - press->origin.y) * pull;
     }
@@ -159,7 +164,7 @@ TouchHeld TouchControls::held() const {
         const float x = (press.at.x - press.origin.x) / radius;
         const float y = (press.at.y - press.origin.y) / radius;
         const float far = std::hypot(x, y);
-        const float push = std::clamp((far - kStickRest) / (1.0F - kStickRest), 0.0F, 1.0F);
+        const float push = std::clamp((far - kStickRest) / (kStickFull - kStickRest), 0.0F, 1.0F);
         if (far > 0.0F) {
           // The window's y grows downward; the 3DS's grows upward.
           held.stick = {x / far * push, -y / far * push};

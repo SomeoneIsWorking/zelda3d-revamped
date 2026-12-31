@@ -695,9 +695,13 @@ void Hud::touchStick() {
   };
   const float reach = TouchControls::kStickRadius * screen_.point;
   ring(stick->middle, reach);
-  // The knob stands out by its darker glass.
-  ring(stick->at, reach * kKnobShare);
-  ring(stick->at, reach * kKnobShare);
+  // The knob stays within the ring, where the thumb may be further out; it stands out by its darker
+  // glass.
+  const SDL_FPoint out{stick->at.x - stick->middle.x, stick->at.y - stick->middle.y};
+  const float share = std::min(1.0F, reach / std::max(std::hypot(out.x, out.y), 1.0F));
+  const SDL_FPoint knob{stick->middle.x + out.x * share, stick->middle.y + out.y * share};
+  ring(knob, reach * kKnobShare);
+  ring(knob, reach * kKnobShare);
 }
 
 void Hud::touchButton(const Element &element, const ViewRect &box) {
