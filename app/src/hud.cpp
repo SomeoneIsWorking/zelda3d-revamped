@@ -138,6 +138,13 @@ constexpr std::array kTouchButtons{
 // Where the touch buttons lie, for the input test's fingers (tools/z3dmods/input_test.py).
 constexpr lucent::Channel kZonesChannel{"touch-zones"};
 
+// Whether the box that asks is in the picture's lower half.
+bool answersAtFoot(const SlotLink::Answers &answers) {
+  const float middle =
+      answers.first + (static_cast<float>(answers.count) - 1.0F) * answers.pitch / 2.0F;
+  return middle > kViewHeight / 2.0F;
+}
+
 // A touch button by name; nothing for the free areas.
 std::string zoneName(TouchTarget target) {
   switch (target.use) {
@@ -671,7 +678,7 @@ void Hud::layTouch(View view) {
   if (asked) {
     touchAnswers(pad_.lastDevice() == HostDevice::Touch);
     // A tap on its row in the box gives it too.
-    for (uint8_t i = 0; i < answers.count; ++i) {
+    for (uint8_t i = 0; answers.pitch > 0.0F && i < answers.count; ++i) {
       const float middle = answers.first + static_cast<float>(i) * answers.pitch;
       const ViewRect row = viewWindowRect(
           screen_.view, {0.0F, middle - answers.pitch / 2.0F, kViewWidth, answers.pitch});
@@ -716,8 +723,7 @@ void Hud::touchAnswers(bool drawn) {
   const float gap = points(kAnswerGap);
   const float side = points(kAnswerSide);
   // Beside the game's box: over one at the foot, under one at the top.
-  const bool foot = answers.first + (count - 1.0F) * answers.pitch / 2.0F >
-                    static_cast<float>(kViewHeight) / 2.0F;
+  const bool foot = answersAtFoot(answers);
   const float edge =
       viewWindowRect(screen_.view, {0.0F, foot ? kAnswerFoot : kAnswerHead, 0.0F, 0.0F}).y;
   const float room = foot ? edge - safe.y - gap : safe.y + safe.h - edge - gap;
@@ -769,7 +775,15 @@ void Hud::touchStick(bool shown) {
   if (!stick && shown) {
     // At rest in the corner a thumb comes down in.
     const float in = kStickHome * screen_.point;
-    const SDL_FPoint home{screen_.safe.x + in, screen_.safe.y + screen_.safe.h - in};
+    // Clear of a box at the foot, whose text it would cover.
+    const SlotLink::Answers &answers = link_.answers();
+    const float foot = answersAtFoot(answers)
+                           ? viewWindowRect(screen_.view, {0.0F, kAnswerFoot, 0.0F, 0.0F}).y
+                           : screen_.safe.y + screen_.safe.h;
+    const float reach = TouchControls::kStickRadius * screen_.point;
+    const SDL_FPoint home{screen_.safe.x + in,
+                          std::max(screen_.safe.y + reach,
+                                   std::min(screen_.safe.y + screen_.safe.h - in, foot - reach))};
     stick = {home, home};
   }
   if (!stick) {

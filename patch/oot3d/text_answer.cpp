@@ -9,14 +9,11 @@
 namespace z3dmods::oot3d {
 namespace {
 
-using LineYFn = int32_t (*)(uintptr_t text, int32_t line);
-
 // Message_GetState's while a question waits.
 inline constexpr int32_t kTextStateChoice = 4;
-// A row's middle below the top of its line, as the game's cursor stands.
-inline constexpr float kRowMiddle = 8.0F;
-
-inline constexpr float kBoxTop = 0.0F;
+// The box's lower rows, on the top screen. Where the box stands is not read, so the app is given
+// no rows to tap (a pitch of 0).
+inline constexpr float kBoxFoot = 204.0F;
 
 constinit TextAnswer textAnswer{};
 constinit TextLines lines{};
@@ -26,12 +23,7 @@ TextAnswers answersOf() {
     return {};
   }
   const auto count = guest::read<int32_t>(kMessageManager + kMessageManagerAnswers);
-  const auto line = guest::read<int32_t>(kMessageManager + kMessageManagerLines) - count;
-  const auto lineY = guest::function<LineYFn>(kMessageLineY);
-  const int32_t top = lineY(kMessageManager + kMessageManagerText, line);
-  const int32_t next = lineY(kMessageManager + kMessageManagerText, line + 1);
-  return {count, guest::read<int32_t>(kMessageManager + kMessageManagerAnswer),
-          kBoxTop + static_cast<float>(top) + kRowMiddle, static_cast<float>(next - top)};
+  return {count, guest::read<int32_t>(kMessageManager + kMessageManagerAnswer), kBoxFoot, 0.0F};
 }
 
 } // namespace

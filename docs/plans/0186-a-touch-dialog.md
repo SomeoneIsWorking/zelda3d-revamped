@@ -16,4 +16,5 @@ chosen with a stick that could not be seen. The pad and the keyboard keep the ga
 ## Progress
 
 - The answers are buttons beside the game's box, with the words the game laid out (`TextLines`, `patch/common/text_answer.hpp`; `Hud::touchAnswers`).
+- In Ocarina the rows' places in the box are not known by line, so there only the buttons take taps. The resting stick stays clear of a box at the foot.
 - The text itself is still in the game's box.
