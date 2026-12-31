@@ -72,3 +72,4 @@ Where it stands (2027-01-01): in the Ally's harness Link walks from section to s
 the stick's direction kept, the last picture up through the load (`loading` = 2, `kLoadingHeld`), no black, and the place not named
 again (`CommonData.showTitleCard`). The first arrival in North and in East still plays the game's own look at the place. Not walked: the
 Laundry Pool's passage. Not begun: the passages' far ends.
+Installed on the phone on 2027-01-01, not tried there yet.

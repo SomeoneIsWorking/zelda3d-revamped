@@ -1,7 +1,7 @@
 ---
 id: 0169
 title: "A game that was closed resumes where it was left: an Android kill, and openSU's Suspend game"
-status: in progress
+status: in-progress
 created: 2026-12-31
 ---
 
