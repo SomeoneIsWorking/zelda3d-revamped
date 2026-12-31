@@ -10,6 +10,10 @@ namespace z3dmods::oot3d {
 bool textUp();
 
 void updateSlotItems(void *play);
+// A text's answer the player tapped, given (text_answer.cpp).
+void answerText(void *play);
+// A letter about to be laid out by a text's renderer, where the pen is (text_answer.cpp).
+void noteLetter(const void *renderer, uint32_t character);
 // The buttons in a saved file as the game has them (slot_items.cpp).
 void beforeSave();
 // The Debug menu's requests: first, so a warp asks before the game's update (debug_tools.cpp).

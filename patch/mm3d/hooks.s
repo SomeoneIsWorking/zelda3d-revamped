@@ -735,3 +735,19 @@ name_keyboard:
     pop {r0, r1, r2, r3, r4, lr}
     beq kSwkbdLaunch
     bx lr
+@ TextElement_AddGlyph, observed: the message window's letters as it lays them out (text_answer.cpp).
+.section .patch.text_letter, "ax", %progbits
+    b text_letter
+.section .expect.text_letter, "", %progbits
+    .word 0xE92D4FF0 @ push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+.text
+text_letter:
+    push {r0, r1, r2, r3, r12, lr}
+    vpush {d0}
+    mov r2, r3
+    ldr r3, [sp, #32]
+    bl noteLetter
+    vpop {d0}
+    pop {r0, r1, r2, r3, r12, lr}
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b kTextElementAddGlyph + 4

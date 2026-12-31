@@ -28,6 +28,7 @@ public:
     updateHudButtons(play);
     updateOcarinaPages(play);
     updateSlotItems(play);
+    answerText(play);
     updateAutosave(play);
     updateMenuSave(play);
     updateActorReach(play);

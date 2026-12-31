@@ -3,6 +3,7 @@
 #include "font_atlas.hpp"
 
 #include "../common/guest.hpp"
+#include "play_update.hpp"
 #include "symbols.hpp"
 
 #include <stdint.h>
@@ -120,6 +121,7 @@ FontGlyph fontGlyph(const void *font, uint32_t character) {
 
 // TextRenderer_AddGlyph, overridden: the game's, with the character it adds known to its lookups.
 int32_t addGlyph(void *renderer, uint32_t character) {
+  noteLetter(renderer, character);
   const uint32_t outer = adding;
   adding = character;
   const int32_t added = addGlyphGame(renderer, character);

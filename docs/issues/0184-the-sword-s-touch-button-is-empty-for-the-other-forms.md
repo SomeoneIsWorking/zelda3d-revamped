@@ -1,0 +1,19 @@
+---
+id: 0184
+title: The sword's touch button is empty for Link's other forms
+status: investigating
+symptom: "As Deku Link with magic the bottom right touch button shows nothing, though it blows the bubble"
+state_items: [S018]
+tags: app,touch,mm3d
+created: 2027-01-01
+updated: 2027-01-01
+---
+
+# The sword's touch button is empty for Link's other forms
+
+Asked for on 2027-01-01 after playing Deku Link on the phone.
+
+**Cause.** The button shows the sword's picture, which only human Link and the Fierce Deity have.
+
+**Fix.** Deku Link's shows a bubble once he has magic (the game has no picture of one, so it is painted as the other marks are), Goron and Zora Link's the
+game's word for a punch.

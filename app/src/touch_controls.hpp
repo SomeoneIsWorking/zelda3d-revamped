@@ -30,6 +30,8 @@ enum class TouchUse : uint8_t {
   Verb,
   Slot,
   Button,
+  // A row of a text's answers, given by a tap.
+  Answer,
   // The app's options over the game.
   Options
 };
@@ -66,6 +68,10 @@ public:
   // How far the free side was dragged since the last call, in points.
   [[nodiscard]] SDL_FPoint takeLook() {
     return std::exchange(look_, {});
+  }
+  // The answer tapped since the last call, 0 the first.
+  [[nodiscard]] std::optional<uint8_t> takeAnswer() {
+    return std::exchange(answer_, std::nullopt);
   }
   // Whether the options' button was pressed since the last call.
   [[nodiscard]] bool takeOptions() {
@@ -105,6 +111,7 @@ private:
   std::vector<Press> presses_;
   SDL_FPoint look_{};
   bool options_ = false;
+  std::optional<uint8_t> answer_;
   bool confirms_ = false;
   float unit_ = 1.0F;
   std::optional<uint64_t> touched_;

@@ -597,6 +597,24 @@ label_when = [{ at = ["PlayState.bButtonDoActionActive"], through = "gPlayState"
 value = { at = ["gCommonData", "CommonData.save", "SaveData.equipment", "EquipmentData.buttonItems", "EQUIP_BUTTON_B"], bytes = 1 }
 value_when = [{ at = ["gCommonData", "CommonData.save", "SaveData.playerForm"], bytes = 1, mask = 3, most = 0 }]
 status = { at = ["gCommonData", "CommonData.buttonStatus", "EQUIP_BUTTON_B"], bytes = 1 }
+# What the other forms do with it, which the game does not show: Deku Link blows a bubble once he has magic,
+# but drops nuts in flight (`lent`); a Goron and a Zora punch (the word's number, decomp docs/hud.md).
+looks = [
+  { mark = "bubble", when = [
+    { at = ["gCommonData", "CommonData.save", "SaveData.playerForm"], bytes = 1, equals = "PLAYER_FORM_DEKU" },
+    { at = ["gCommonData", "CommonData.save", "SaveData.magicAcquired"], bytes = 1, least = 1 },
+    { at = ["PLAYER_STATE_FLAGS_3"], of = "player", bytes = 4, mask = "PLAYER_STATE3_FLYING_WITH_NUTS", most = 0 },
+    { at = ["PlayState.bButtonDoActionActive"], through = "gPlayState", bytes = 2, most = 0 },
+  ] },
+  { word = "30", when = [
+    { at = ["gCommonData", "CommonData.save", "SaveData.playerForm"], bytes = 1, equals = "PLAYER_FORM_GORON" },
+    { at = ["PlayState.bButtonDoActionActive"], through = "gPlayState", bytes = 2, most = 0 },
+  ] },
+  { word = "30", when = [
+    { at = ["gCommonData", "CommonData.save", "SaveData.playerForm"], bytes = 1, equals = "PLAYER_FORM_ZORA" },
+    { at = ["PlayState.bButtonDoActionActive"], through = "gPlayState", bytes = 2, most = 0 },
+  ] },
+]
 
 [[element]]
 kind = "button"

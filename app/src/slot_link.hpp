@@ -11,7 +11,9 @@
 #include <cstdint>
 #include <filesystem>
 #include <optional>
+#include <string>
 #include <utility>
+#include <vector>
 
 namespace z3d::app {
 
@@ -53,6 +55,23 @@ public:
   // Whether a text box is up, anywhere on the screen.
   [[nodiscard]] bool textUp() const {
     return textUp_;
+  }
+  // The rows of the answers a text waits for one of, on the top screen's 240: the first one's
+  // middle and the way to the next.
+  struct Answers {
+    uint8_t count = 0;
+    float first = 0.0F;
+    float pitch = 0.0F;
+    // The one the game's cursor is on, and the words of each.
+    uint8_t on = 0;
+    std::vector<std::string> words;
+  };
+  [[nodiscard]] const Answers &answers() const {
+    return answers_;
+  }
+  // Gives one, 0 the first.
+  void answer(uint8_t which) {
+    answered_ = which;
   }
   // Whether the patch runs, so that what its block holds is so now.
   [[nodiscard]] bool alive() const {
@@ -96,11 +115,20 @@ private:
     uint32_t screenUp = 0;
     uint32_t textUp = 0;
     uint32_t stylusUp = 0;
+    uint32_t answers = 0;
+    uint32_t answerRows = 0;
+    uint32_t answer = 0;
+    uint32_t answerOn = 0;
+    uint32_t answerText = 0;
+    // How many the block has room for, and each one's letters.
+    uint32_t answersMost = 0;
+    uint32_t answerLetters = 0;
     // Where the patch draws a pad's prompts by it; 0 where it does not.
     uint32_t padArt = 0;
   };
 
   void update(const Layout &layout);
+  void updateAnswers(const Layout &layout);
 
   Emulator &emulator_;
   PadInput &pad_;
@@ -111,6 +139,8 @@ private:
   bool textUp_ = false;
   bool living_ = false;
   bool stylusUp_ = false;
+  Answers answers_;
+  std::optional<uint8_t> answered_;
   // The block's beat as last read, and the frame it last moved in; none before it ever has.
   uint8_t beat_ = 0;
   std::optional<uint64_t> alive_;

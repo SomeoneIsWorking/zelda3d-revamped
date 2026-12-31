@@ -3904,14 +3904,24 @@ def _touch_statue_mm3d(session: Session, fingers: Fingers) -> None:
     session.expect("the screen is for text", 5)
     session.wait(1.5)
     session.shot("text")
+    asked = False
     for _ in range(12):
-        fingers.tap(0.7, 0.5)
+        answer = fingers.buttons().get("answer1")
+        if answer and not asked:
+            # "No", on its own row.
+            asked = True
+            session.shot("question")
+            fingers.tap(*answer)
+        else:
+            fingers.tap(0.7, 0.3)
         try:
             session.expect("the screen is for play", 1.5)
         except RuntimeError:
             continue
         session.wait(1)
         session.shot("text-over")
+        if not asked:
+            raise RuntimeError("the statue's question had no answers to tap")
         return
     raise RuntimeError("taps did not end the statue's text")
 

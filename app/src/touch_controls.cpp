@@ -80,6 +80,7 @@ void TouchControls::release() {
   presses_.clear();
   look_ = {};
   options_ = false;
+  answer_.reset();
 }
 
 void TouchControls::route(int64_t contact, SDL_FPoint at, lucent::touch::Phase phase) {
@@ -133,6 +134,8 @@ void TouchControls::apply(const lucent::touch::Event &event) {
     presses_.erase(press);
   } else if (tapped && confirms_ && target.use == TouchUse::Stick) {
     *press = {kConfirm, std::nullopt, at, at, now};
+  } else if (tapped && target.use == TouchUse::Answer) {
+    answer_ = target.which;
   }
 }
 
@@ -174,6 +177,7 @@ TouchHeld TouchControls::held() const {
     case TouchUse::Look:
     case TouchUse::Stylus:
     case TouchUse::Options:
+    case TouchUse::Answer:
       break;
     }
   }

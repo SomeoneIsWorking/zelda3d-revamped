@@ -26,6 +26,8 @@ void loadFile(void *play, int32_t file);
 // Called at the start of Play_SaveAtStatue (hooks.s, slot_items.cpp).
 void beforeSave();
 void updateSlotItems(void *play);
+// A text's answer the player tapped, given (text_answer.cpp).
+void answerText(void *play);
 // Plays a learned song list entry on the ocarina once play is back (slot_items.cpp).
 void playSongFromMenu(uint32_t entry);
 // The arrows on the buttons and in the slots changed for others, both inventory slots (arrows.cpp).

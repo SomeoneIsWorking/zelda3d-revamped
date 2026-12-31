@@ -193,8 +193,9 @@ HudSprite HudAtlas::arc(int size, int step, int steps) {
   return place(key, drawnSvg(art.str(), size, size));
 }
 
-HudSprite HudAtlas::plate(int width, int height) {
-  const std::string key = "plate@" + std::to_string(width) + "x" + std::to_string(height);
+HudSprite HudAtlas::plate(int width, int height, bool lit) {
+  const std::string key =
+      (lit ? "plate-lit@" : "plate@") + std::to_string(width) + "x" + std::to_string(height);
   if (const auto found = sprites_.find(key); found != sprites_.end()) {
     return found->second;
   }
@@ -203,7 +204,8 @@ HudSprite HudAtlas::plate(int width, int height) {
   art << "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " << width << " " << height
       << "\" width=\"" << width << "\" height=\"" << height << "\"><rect x=\"" << rim << "\" y=\""
       << rim << "\" width=\"" << width - 2 * rim << "\" height=\"" << height - 2 * rim << "\" rx=\""
-      << height * kPlateRound << "\" fill=\"#101820\" fill-opacity=\"0.8\" stroke=\"" << kGold
+      << height * kPlateRound << "\" fill=\"" << (lit ? "#5a4a1c" : "#101820")
+      << "\" fill-opacity=\"" << (lit ? 0.95 : 0.8) << "\" stroke=\"" << kGold
       << "\" stroke-width=\"" << rim << "\"/></svg>";
   return place(key, drawnSvg(art.str(), width, height));
 }

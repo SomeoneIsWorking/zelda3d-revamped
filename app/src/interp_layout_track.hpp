@@ -54,8 +54,11 @@ public:
       if (layout == 0 || current_.contains(layout)) {
         continue;
       }
-      Widgets &widgets = current_[layout];
-      walk(replay, layout + addresses_.root, widgets, 0);
+      // A layout made during the section stood in freed memory at its start: it has no place there
+      // to blend from, and is drawn as it is.
+      if (Widgets widgets; walk(replay, layout + addresses_.root, widgets, 0)) {
+        current_.emplace(layout, std::move(widgets));
+      }
     }
   }
 
@@ -107,15 +110,23 @@ private:
   // A layout's widgets and its sub-layouts' come to a few hundred; past these the tree is not one.
   static constexpr int kDepth = 16;
   static constexpr uint32_t kChildren = 256;
+  static constexpr std::size_t kWidgets = 4096;
   // A widget whose screen place moved further than this in one tick jumped (pixels).
   static constexpr float kJump = 24.0F;
   // The translation's places in a widget's world transform.
   static constexpr std::size_t kTranslateX = 3;
   static constexpr std::size_t kTranslateY = 7;
 
-  void walk(Core::SectionReplay &replay, uint32_t widget, Widgets &widgets, int depth) const {
-    if (depth > kDepth || widgets.contains(widget)) {
-      return;
+  // Whether what stands at `widget` is a tree of widgets.
+  bool walk(Core::SectionReplay &replay, uint32_t widget, Widgets &widgets, int depth) const {
+    if (widgets.contains(widget)) {
+      return true;
+    }
+    if (depth > kDepth || widgets.size() >= kWidgets ||
+        !replay.Mapped(widget + addresses_.world, sizeof(Mtx34)) ||
+        !replay.Mapped(widget + addresses_.children, sizeof(uint32_t)) ||
+        !replay.Mapped(widget + addresses_.layout, sizeof(uint32_t))) {
+      return false;
     }
     widgets[widget] = Widget{
         .world = readStart<Mtx34>(replay, widget + addresses_.world),
@@ -123,24 +134,26 @@ private:
     };
     const auto children = readStart<uint32_t>(replay, widget + addresses_.children);
     const uint32_t count =
-        children != 0 ? std::min(readStart<uint32_t>(replay, widget + addresses_.childCount),
-                                 kChildren)
-                      : 0;
+        children != 0 ? readStart<uint32_t>(replay, widget + addresses_.childCount) : 0;
+    if (count > kChildren || (count != 0 && !replay.Mapped(children, count * 4))) {
+      return false;
+    }
     for (uint32_t i = 0; i < count; ++i) {
-      if (const auto child = readStart<uint32_t>(replay, children + i * 4); child != 0) {
-        walk(replay, child, widgets, depth + 1);
+      if (const auto child = readStart<uint32_t>(replay, children + i * 4);
+          child != 0 && !walk(replay, child, widgets, depth + 1)) {
+        return false;
       }
     }
-    if (const auto sub = readStart<uint32_t>(replay, widget + addresses_.layout); sub != 0) {
-      walk(replay, sub + addresses_.root, widgets, depth + 1);
-    }
+    const auto sub = readStart<uint32_t>(replay, widget + addresses_.layout);
+    return sub == 0 || walk(replay, sub + addresses_.root, widgets, depth + 1);
   }
 
   // A widget the layout never worked out holds what its memory held.
   static bool finite(const Widget &widget) {
     return std::isfinite(widget.alpha) &&
-           std::all_of(widget.world.begin(), widget.world.end(),
-                       [](float value) { return std::isfinite(value); });
+           std::all_of(widget.world.begin(), widget.world.end(), [](float value) {
+             return std::isfinite(value);
+           });
   }
 
   static bool jumped(const Widgets &from, const Widgets &to) {

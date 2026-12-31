@@ -215,9 +215,13 @@ int32_t tabTakingShoulders() {
   return -1;
 }
 
+// The tabs there are: the notebook's, the last, comes with the notebook.
+int32_t tabsShown() {
+  return notebookOwned() ? kTabHostCount : kTabHostCount - 1;
+}
+
 bool tabOpens(int32_t tab) {
-  return tab >= 0 && tab < kTabHostCount &&
-         (kTabHosts[tab].tab != MenuTab::Notebook || notebookOwned());
+  return tab >= 0 && tab < tabsShown();
 }
 
 bool itemScreen(const uint8_t *screen) {
@@ -259,7 +263,7 @@ int32_t tabAt(const MenuPoint &at) {
   }
   const auto tab = static_cast<int32_t>((at.x - kMenuTabLeft) / kMenuTabPitch);
   const float left = kMenuTabLeft + kMenuTabPitch * static_cast<float>(tab);
-  return tab < kTabHostCount && at.x < left + kAtlasTabOn.width ? tab : -1;
+  return tab < tabsShown() && at.x < left + kAtlasTabOn.width ? tab : -1;
 }
 
 // The button of the footer's prompt under the point, half the gap round it.
@@ -690,7 +694,8 @@ void drawHeader(MenuTab selected) {
     drawTitle(kTabText[static_cast<size_t>(selected)]);
     return;
   }
-  for (size_t i = 0; i < kMenuTabCount; ++i) {
+  const auto tabs = static_cast<size_t>(tabsShown());
+  for (size_t i = 0; i < tabs; ++i) {
     const float left = kMenuTabLeft + kMenuTabPitch * static_cast<float>(i);
     const bool lit = i == static_cast<size_t>(selected);
     canvas.piece(lit ? kAtlasTabOn : kAtlasTabOff, left, kMenuTabTop);
@@ -702,7 +707,7 @@ void drawHeader(MenuTab selected) {
     drawButton(texts.stepLeft, kMenuTextButtonL, kStepLeft, kHeaderMiddle, Align::Left,
                kStepIconSize);
     drawButton(texts.stepRight, kMenuTextButtonR,
-               kMenuTabLeft + kMenuTabPitch * static_cast<float>(kMenuTabCount) + kStepRightGap,
+               kMenuTabLeft + kMenuTabPitch * static_cast<float>(tabs) + kStepRightGap,
                kHeaderMiddle, Align::Left, kStepIconSize);
   }
   drawClock();

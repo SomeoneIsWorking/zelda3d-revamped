@@ -63,6 +63,7 @@ void updatePlay(void *play) {
   updateDebugTools(play);
   updateCutsceneSkip();
   updateSlotItems(play);
+  answerText(play);
   updateAutosave(play);
   updateNotebook(play);
   freeOcarinaView(play);

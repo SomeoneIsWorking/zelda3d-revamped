@@ -51,7 +51,7 @@ public:
   // The running game's parts it reads: the item slots, the screen that is up, and what was just
   // earned.
   struct Shown {
-    const SlotLink &link;
+    SlotLink &link;
     const GameScreens &screens;
     const Achievements &achievements;
   };
@@ -87,6 +87,9 @@ private:
   struct Look {
     std::vector<GuestCondition> when;
     std::string art;
+    // Or on a touch button: a painted mark, or one of the game's words by its number.
+    std::string mark;
+    std::string word;
   };
 
   enum class Kind : uint8_t { Hearts, Meter, Counter, Button, Prompt, Panel };
@@ -208,7 +211,10 @@ private:
   [[nodiscard]] bool usable(const Element &element) const;
   [[nodiscard]] static std::optional<TouchTarget> target(const Element &element);
   void touchButton(const Element &element, const ViewRect &box);
-  void touchStick();
+  // The stick where a finger has it, or with `shown` at rest too.
+  void touchStick(bool shown);
+  // A question's answers as buttons, beside the text's box, and where a finger taps them.
+  void touchAnswers(bool drawn);
   // Where fingers land: the buttons up, then what the rest of the screen is for.
   void layTouch(View view);
   // Logs the zones' middles, as shares of the window, when they changed.
@@ -232,7 +238,7 @@ private:
   GameWindow &window_;
   Emulator &emulator_;
   PadInput &pad_;
-  const SlotLink &link_;
+  SlotLink &link_;
   const GameScreens &screens_;
   const Achievements &achievements_;
   const GameOptions &options_;

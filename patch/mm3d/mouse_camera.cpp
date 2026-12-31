@@ -162,8 +162,9 @@ public:
       asked_ = mode;
       return mode == kCamModeFree && leaves(camera) ? kCamModeNormal : mode;
     }
-    // A target taken, or a talk begun, leaves the free camera as the game has it; the flower
-    // does not. While it lasts the stick takes the camera again.
+    // A target taken, or a talk begun, leaves the free camera as the game has it. While it lasts
+    // the stick takes the camera again. In a Deku Flower it has it only while it turns: the game's
+    // own camera there swings behind Link, the way he will fly.
     const bool begins = mode != asked_ && mode != kCamModeDekuFlower;
     asked_ = mode;
     auto *play = guest::read<void *>(camera, kCamPlay);
@@ -174,8 +175,10 @@ public:
       return mode;
     }
     const bool free = guest::read<uint16_t>(camera, kCamMode) == kCamModeFree;
-    if (!free && guest::function<NeutralFn>(kCStickNeutral)(static_cast<uint8_t *>(play) +
-                                                            kPlayInput) != 0) {
+    const bool turns =
+        guest::function<NeutralFn>(kCStickNeutral)(static_cast<uint8_t *>(play) + kPlayInput) == 0;
+    turned_ = turns ? kTurnRest : (turned_ > 0 ? turned_ - 1 : 0);
+    if (mode == kCamModeDekuFlower ? turned_ == 0 : !free && !turns) {
       return mode;
     }
     // Player_Update has just said the free camera ended.
@@ -204,7 +207,11 @@ private:
     return true;
   }
 
+  // Updates a turn outlasts its last movement: a mouse's and a finger's come with gaps.
+  static constexpr int32_t kTurnRest = 10;
+
   uint32_t asked_ = 0;
+  int32_t turned_ = 0;
 };
 
 constinit FreeOverModes freeOverModes;

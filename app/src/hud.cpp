@@ -56,6 +56,18 @@ constexpr float kWordTall = 0.36F;
 constexpr uint32_t kPressedTint = 0xFFD35A;
 // Fingers press this far outside a button too, in points.
 constexpr float kZoneRoom = 3.0F;
+// Where a stick nobody holds is drawn, in points from the corner's two sides.
+constexpr float kStickHome = 96.0F;
+// A question's answers: a button's height, the least width, the way between two and to the screen's
+// side, in points; the letters' share of it; and on the view's 240, where they end over a box at
+// the foot and start under one at the top.
+constexpr float kAnswerTall = 48.0F;
+constexpr float kAnswerWide = 128.0F;
+constexpr float kAnswerGap = 10.0F;
+constexpr float kAnswerSide = 24.0F;
+constexpr float kAnswerLetters = 0.32F;
+constexpr float kAnswerFoot = 134.0F;
+constexpr float kAnswerHead = 106.0F;
 // The knob against the stick's reach, and how long the buttons outside play stay after a touch.
 constexpr float kKnobShare = 0.5F;
 constexpr uint64_t kOutsideFor = 5000;
@@ -139,6 +151,8 @@ std::string zoneName(TouchTarget target) {
                            ->first);
   case TouchUse::Options:
     return "options";
+  case TouchUse::Answer:
+    return "answer" + std::to_string(target.which);
   default:
     return {};
   }
@@ -344,7 +358,8 @@ Hud::Hud(GameWindow &window, Emulator &emulator, PadInput &pad, const Shown &sho
     if (const lucent::json::Value *looks = entry.find("looks");
         looks != nullptr && looks->array() != nullptr) {
       for (const lucent::json::Value &look : *looks->array()) {
-        element.looks.push_back({conditions(look, "when"), text(look, "art")});
+        element.looks.push_back(
+            {conditions(look, "when"), text(look, "art"), text(look, "mark"), text(look, "word")});
       }
     }
     element.dim = guest(entry, "dim");
@@ -406,7 +421,13 @@ void Hud::requireArt() {
   bool buttons = false;
   for (const Element &element : elements_) {
     std::ranges::for_each(element.art, piece);
-    std::ranges::for_each(element.looks, piece, &Look::art);
+    for (const Look &look : element.looks) {
+      if (!look.mark.empty()) {
+        atlas().requireSvg(kMarkSet, look.mark);
+      } else if (look.word.empty()) {
+        piece(look.art);
+      }
+    }
     if (!element.mark.empty()) {
       atlas().requireSvg(kMarkSet, element.mark);
     }
@@ -640,17 +661,29 @@ void Hud::layTouch(View view) {
   TouchControls &touch = window_.touch();
   const auto wide = static_cast<float>(screen_.view.window.width);
   const auto tall = static_cast<float>(screen_.view.window.height);
-  if (kZonesChannel) {
-    reportZones(wide, tall);
-  }
   const SDL_FRect left{0.0F, 0.0F, wide / 2.0F, tall};
   const SDL_FRect right{wide / 2.0F, 0.0F, wide / 2.0F, tall};
   const bool talk =
       link_.textUp() && !link_.stylusUp() && !link_.screenUp() && view != View::Assign;
   std::string_view use = "stylus";
+  const SlotLink::Answers &answers = link_.answers();
+  const bool asked = talk && answers.count != 0;
+  if (asked) {
+    touchAnswers(pad_.lastDevice() == HostDevice::Touch);
+    // A tap on its row in the box gives it too.
+    for (uint8_t i = 0; i < answers.count; ++i) {
+      const float middle = answers.first + static_cast<float>(i) * answers.pitch;
+      const ViewRect row = viewWindowRect(
+          screen_.view, {0.0F, middle - answers.pitch / 2.0F, kViewWidth, answers.pitch});
+      zones_.push_back({{TouchUse::Answer, i}, {row.x, row.y, row.w, row.h}});
+    }
+  }
+  if (kZonesChannel) {
+    reportZones(wide, tall);
+  }
   if (talk) {
-    // A tap anywhere goes on; the left side's stick still moves a choice.
-    use = "text";
+    // A tap anywhere else goes on, and gives the answer the left side's stick has moved to.
+    use = asked ? "answers" : "text";
     zones_.push_back({{TouchUse::Stick, 0}, left});
     zones_.push_back({{TouchUse::Button, Settings::NativeButton::A}, right});
   } else if (link_.mode() == PadMode::Play && !link_.stylusUp() && !link_.screenUp()) {
@@ -661,12 +694,60 @@ void Hud::layTouch(View view) {
     zones_.push_back({{TouchUse::Stylus, 0}, {0.0F, 0.0F, wide, tall}});
   }
   touch.setZones(zones_, screen_.point, talk);
+  if (const auto given = touch.takeAnswer()) {
+    link_.answer(*given);
+  }
   if (use != touchFor_) {
     touchFor_ = use;
     lucent::info("touch", "the screen is for {}", use);
   }
   if (pad_.lastDevice() == HostDevice::Touch) {
-    touchStick();
+    touchStick(asked);
+  }
+}
+
+void Hud::touchAnswers(bool drawn) {
+  const SlotLink::Answers &answers = link_.answers();
+  const auto points = [this](float size) {
+    return std::round(size * screen_.point);
+  };
+  const SDL_FRect &safe = screen_.safe;
+  const auto count = static_cast<float>(answers.count);
+  const float gap = points(kAnswerGap);
+  const float side = points(kAnswerSide);
+  // Beside the game's box: over one at the foot, under one at the top.
+  const bool foot = answers.first + (count - 1.0F) * answers.pitch / 2.0F >
+                    static_cast<float>(kViewHeight) / 2.0F;
+  const float edge =
+      viewWindowRect(screen_.view, {0.0F, foot ? kAnswerFoot : kAnswerHead, 0.0F, 0.0F}).y;
+  const float room = foot ? edge - safe.y - gap : safe.y + safe.h - edge - gap;
+  const float tall = std::min(points(kAnswerTall), std::floor((room + gap) / count) - gap);
+  if (tall <= 0.0F) {
+    return;
+  }
+  const auto letters = static_cast<int>(std::round(tall * kAnswerLetters));
+  std::vector<HudSprite> words;
+  float wide = points(kAnswerWide);
+  for (const std::string &text : answers.words) {
+    words.push_back(text.empty() ? HudSprite{} : atlas().text(text, letters, HudInk::Light));
+    wide = std::max(wide, words.back().w + 2.0F * side);
+  }
+  wide = std::min(wide, safe.w - 2.0F * side);
+  const float left = std::round(safe.x + safe.w - side - wide);
+  const float top = std::round(foot ? edge - count * (tall + gap) + gap : edge);
+  for (uint8_t i = 0; i < answers.count; ++i) {
+    const ViewRect box{left, top + static_cast<float>(i) * (tall + gap), wide, tall};
+    zones_.push_back({{TouchUse::Answer, i}, {box.x, box.y, box.w, box.h}});
+    if (!drawn) {
+      continue;
+    }
+    quad(atlas().plate(static_cast<int>(wide), static_cast<int>(tall), i == answers.on), box);
+    const HudSprite &text = words[i];
+    const float shrink = text.w > 0.0F ? std::min(1.0F, (wide - side) / text.w) : 1.0F;
+    quad(text, {std::round(left + (wide - text.w * shrink) / 2.0F),
+                std::round(box.y + (tall + static_cast<float>(letters) * shrink) / 2.0F -
+                           text.base * shrink),
+                text.w * shrink, text.h * shrink});
   }
 }
 
@@ -683,8 +764,14 @@ void Hud::reportZones(float wide, float tall) {
   }
 }
 
-void Hud::touchStick() {
-  const std::optional<TouchControls::Stick> stick = window_.touch().stick();
+void Hud::touchStick(bool shown) {
+  std::optional<TouchControls::Stick> stick = window_.touch().stick();
+  if (!stick && shown) {
+    // At rest in the corner a thumb comes down in.
+    const float in = kStickHome * screen_.point;
+    const SDL_FPoint home{screen_.safe.x + in, screen_.safe.y + screen_.safe.h - in};
+    stick = {home, home};
+  }
   if (!stick) {
     return;
   }
@@ -722,12 +809,42 @@ void Hud::touchButton(const Element &element, const ViewRect &box) {
     return ViewRect{std::round(box.x + (box.w - sprite.w) / 2.0F),
                     std::round(box.y + (box.h - sprite.h) / 2.0F), sprite.w, sprite.h};
   };
+  const auto painted = [&](const std::string &name, float opacity) {
+    const auto size = static_cast<int>(std::round(box.w * kMarkShare));
+    const HudSprite mark = atlas().svg(kMarkSet, name, size, size);
+    quad(mark, middle(mark), opacity);
+  };
+  // One of the game's words, under the item if there is one, across the ring's foot.
+  const auto wordOf = [&](const std::string &number, bool below) {
+    const std::string name = words_ + number;
+    if (words_.empty() || !art_.contains(name)) {
+      return false;
+    }
+    HudSprite word = art(name, 0.0F, std::round(box.h * kWordTall));
+    if (const float room = box.w * kWordShare; word.w > room) {
+      word = art(name, 0.0F, std::floor(word.h * room / word.w));
+    }
+    ViewRect at = middle(word);
+    if (below) {
+      at.y = std::round(box.y + box.h - word.h);
+    }
+    quad(word, at);
+    return true;
+  };
   const float dim = read(element.dim).value_or(0) != 0 ? kDimmed : 1.0F;
   if (const auto look = std::ranges::find_if(element.looks,
                                              [this](const Look &each) {
                                                return hold(each.when);
                                              });
       look != element.looks.end()) {
+    if (!look->mark.empty()) {
+      painted(look->mark, dim);
+      return;
+    }
+    if (!look->word.empty()) {
+      (void)wordOf(look->word, false);
+      return;
+    }
     const float size = std::round(box.w * kIconShare);
     HudSprite icon = art(look->art, 0.0F, size);
     if (icon.w > size) {
@@ -744,24 +861,10 @@ void Hud::touchButton(const Element &element, const ViewRect &box) {
     content(box, shown.item, std::nullopt,
             element.status.bytes != 0 && read(element.status) == disabled_, lend);
   }
-  const std::optional<uint32_t> number =
-      element.slot || words_.empty() ? std::nullopt : action(element);
-  if (number && art_.contains(words_ + std::to_string(*number))) {
-    const std::string name = words_ + std::to_string(*number);
-    HudSprite word = art(name, 0.0F, std::round(box.h * kWordTall));
-    if (const float room = box.w * kWordShare; word.w > room) {
-      word = art(name, 0.0F, std::floor(word.h * room / word.w));
-    }
-    ViewRect at = middle(word);
-    if (shown.item) {
-      // Under the item, across the ring's foot.
-      at.y = std::round(box.y + box.h - word.h);
-    }
-    quad(word, at);
-  } else if (!element.slot && !shown.item && !element.mark.empty()) {
-    const auto size = static_cast<int>(std::round(box.w * kMarkShare));
-    const HudSprite mark = atlas().svg(kMarkSet, element.mark, size, size);
-    quad(mark, middle(mark), dim);
+  const std::optional<uint32_t> number = element.slot ? std::nullopt : action(element);
+  const bool worded = number && wordOf(std::to_string(*number), shown.item.has_value());
+  if (!worded && !element.slot && !shown.item && !element.mark.empty()) {
+    painted(element.mark, dim);
   }
 }
 
