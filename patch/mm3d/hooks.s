@@ -693,6 +693,16 @@ _ZN7z3dmods4mm3d12idleDoorGameEPvS1_:
     b _ZN7z3dmods4mm3d12drawIcePointEPvS1_
 .section .expect.ice_point, "", %progbits
     .word 0xE92D4030 @ push {r4, r5, lr}
+@ Player_HandleExits overridden: Clock Town's passages (town_walk.cpp).
+.section .patch.player_exits, "ax", %progbits
+    b _ZN7z3dmods4mm3d17playerHandleExitsEPvS1_S1_i
+.section .expect.player_exits, "", %progbits
+    .word 0xE92D4FFF @ push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
+.text
+.global _ZN7z3dmods4mm3d21playerHandleExitsGameEPvS1_S1_i
+_ZN7z3dmods4mm3d21playerHandleExitsGameEPvS1_S1_i:
+    push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b kPlayerHandleExits + 4
 @ Player_SetAction overridden: the sword left out (sword_glitch.cpp).
 .section .patch.player_action, "ax", %progbits
     b _ZN7z3dmods4mm3d15setPlayerActionEPvS1_jj

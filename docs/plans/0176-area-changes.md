@@ -43,16 +43,19 @@ Said again on 2027-01-01 after playing it: one town. The next section is seen th
 jump forward. The change below (the load hidden, Link at the next section's own entrance) is not that; it is what this grows from.
 
 ### The sections fit
-Read from the five scenes' collision (USA rev 1; exits, spawns and floors): all of them lie on one plan, each moved by one amount, at one height.
-What the first design below says against it is wrong.
+The five rooms' models were cut from one town. Each lies on South's plan by one amount (read from the rooms' mesh entries, USA rev 1), and each
+section already draws a plain copy of what is seen through its passages. The amounts and the lines across the passages are
+`patch/mm3d/town_passages.hpp`.
 
-| Section | Scene | Moved by x, z, in South's frame |
+| Section | Scene | On South's plan, x, z |
 | --- | --- | --- |
 | South | `z2_clocktower` | 0, 0 |
-| West | `z2_ichiba` | 0, 0: at the north passage South's exit starts at x -1204 and West's ends at -1200 |
-| East | `z2_town` | along both passages still to be set (0 to -128), -360 |
-| North | `z2_backtown` | -21, -650; its passage to East gives -654 |
-| Laundry Pool | `z2_alley` | about 0, 277, still to be measured |
+| West | `z2_ichiba` | -400, 0 |
+| East | `z2_town` | 480, -360 |
+| North | `z2_backtown` | -21, -653 |
+| Laundry Pool | `z2_alley` | made up: -100, 277, and 16 up |
+
+On the stairs between South and East neither section has ground from x 448 to 640 of the plan, so Link is moved over it until it is laid in set-up.
 
 ### Design
 1. Crossing: a passage is a line across it. Past the line Link, the camera and what follows him are moved by the difference of the two sections'

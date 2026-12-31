@@ -23,6 +23,7 @@ SECTIONS {
   .patch.layout_draw kLayoutDrawManagerDraw : { KEEP(*(.patch.layout_draw)) }
   .patch.cutscene_interpreter kCutsceneInterpreter : { KEEP(*(.patch.cutscene_interpreter)) }
   .patch.camera_mode kCameraChangeMode : { KEEP(*(.patch.camera_mode)) }
+  .patch.player_exits kPlayerHandleExits : { KEEP(*(.patch.player_exits)) }
   .patch.player_action kPlayerSetAction : { KEEP(*(.patch.player_action)) }
   .patch.printer_update kPrinterUpdate : { KEEP(*(.patch.printer_update)) }
   .patch.message_icon kMessageIconCell : { KEEP(*(.patch.message_icon)) }

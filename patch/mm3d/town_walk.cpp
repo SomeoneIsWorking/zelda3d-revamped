@@ -6,15 +6,20 @@
 #include "options.hpp"
 #include "play_update.hpp"
 #include "symbols.hpp"
+#include "town_passages.hpp"
 
 #include <stdint.h>
 
 namespace z3dmods::mm3d {
 
+// The game's Player_HandleExits, from hooks.s.
+uint32_t playerHandleExitsGame(void *play, void *player, void *polygon, int32_t body);
+
 namespace {
 
 typedef float (*AngleFn)(uint16_t angle) __attribute__((pcs("aapcs-vfp")));
 using StandFn = void (*)(void *player, void *play);
+using ExitIndexFn = uint32_t (*)(void *collision, void *polygon, int32_t body);
 
 // The yaw in a direction of pitch, yaw and roll.
 constexpr uint32_t kDirYaw = 2;
@@ -25,7 +30,7 @@ struct Vec {
 
 enum class Way : uint8_t { None, Leaving, Arriving };
 
-// What goes over from one section to the next: the camera is kept from Link's place and facing.
+// What goes over from one section to the next: Link's and the camera's places on the town's plan.
 struct Walk {
   Way way;
   // Updates since he arrived, and since the fade was over.
@@ -36,6 +41,7 @@ struct Walk {
   int16_t cameraYaw;
   uint16_t entrance;
   float speed;
+  Vec link;
   Vec at;
   Vec eye;
 };
@@ -46,12 +52,6 @@ Walk walk;
 constexpr uint8_t kShownAfter = 2;
 // A next area whose fade does not come on is shown all the same.
 constexpr uint8_t kLongestHold = 20;
-
-// The five sections' entrance scenes follow each other.
-bool inTown(uint16_t entrance) {
-  const uint32_t scene = entrance >> kEntranceSceneShift;
-  return scene >= kEntranceSceneTownFirst && scene <= kEntranceSceneTownLast;
-}
 
 uint8_t *playerIn(void *play) {
   return static_cast<uint8_t *>(const_cast<void *>(playerOf(play)));
@@ -68,16 +68,34 @@ void setVec(void *base, uint32_t offset, const Vec &value) {
   guest::write(base, offset + 8, value.z);
 }
 
-Vec from(const Vec &point, const Vec &origin) {
-  return {point.x - origin.x, point.y - origin.y, point.z - origin.z};
+// A place in the section of `entrance` on the town's plan, and back.
+Vec onPlan(const Vec &place, uint16_t entrance) {
+  const town::Offset &offset = town::offsetOf(entrance);
+  return {place.x + offset.x, place.y + offset.y, place.z + offset.z};
 }
 
-// `offset` turned by `angle` about the upright axis, from `origin`.
-Vec placed(const Vec &origin, const Vec &offset, uint16_t angle) {
-  const float sine = guest::function<AngleFn>(kMathSinS)(angle);
-  const float cosine = guest::function<AngleFn>(kMathCosS)(angle);
-  return {origin.x + offset.x * cosine + offset.z * sine, origin.y + offset.y,
-          origin.z + offset.z * cosine - offset.x * sine};
+Vec offPlan(const Vec &place, uint16_t entrance) {
+  const town::Offset &offset = town::offsetOf(entrance);
+  return {place.x - offset.x, place.y - offset.y, place.z - offset.z};
+}
+
+float along(town::Axis axis, const Vec &place) {
+  return axis == town::Axis::X ? place.x : place.z;
+}
+
+// Whether Link, on an exit's ground, is past its line and on his way out; one coming in walks over
+// the same ground.
+bool passes(const uint8_t *player, const town::Passage &passage) {
+  const Vec place =
+      onPlan(vecAt(player, kActorWorld), guest::read<uint16_t>(kCommonData + kCommonEntrance));
+  const auto way = static_cast<float>(passage.way);
+  if ((along(passage.axis, place) - static_cast<float>(passage.line)) * way < 0.0F) {
+    return false;
+  }
+  const auto yaw = static_cast<uint16_t>(guest::read<int16_t>(player, kPlayerYaw));
+  const float ahead =
+      guest::function<AngleFn>(passage.axis == town::Axis::X ? kMathSinS : kMathCosS)(yaw);
+  return ahead * way * guest::read<float>(player, kPlayerSpeed) > 0.0F;
 }
 
 // The fade is over at once and never seen; another kind of transition runs as it does.
@@ -94,26 +112,44 @@ void endFade(void *play) {
 // An exit of the town into the town, walked through: no warp, no fall and no script.
 bool walksOver(const void *play, const uint8_t *player) {
   return guest::read<int8_t>(play, kPlayTransitionTrigger) != 0 &&
-         inTown(guest::read<uint16_t>(kCommonData + kCommonEntrance)) &&
-         inTown(guest::read<uint16_t>(play, kPlayNextEntrance)) &&
+         town::in(guest::read<uint16_t>(kCommonData + kCommonEntrance)) &&
+         town::passageTo(guest::read<uint16_t>(play, kPlayNextEntrance)) != nullptr &&
          guest::read<int32_t>(kCommonData + kCommonRespawnFlag) == 0 &&
          guest::read<uint8_t>(play, kPlayCutscene + kCsState) == 0 &&
          (guest::read<uint32_t>(player, kPlayerStateFlags1) & kPlayerState1Leaving) != 0;
 }
 
-void leave(void *play, const uint8_t *player) {
+// Where he and the camera are as the old section's picture is made.
+void follow(const void *play, const uint8_t *player) {
   const uint8_t *const camera = static_cast<const uint8_t *>(play) + kPlayMainCamera;
-  const Vec link = vecAt(player, kActorWorld);
-  walk = {.way = Way::Leaving,
-          .arrived = 0,
-          .clear = 0,
-          .yaw = guest::read<int16_t>(player, kPlayerYaw),
-          .inputYaw = guest::read<int16_t>(camera, kCamInputDir + kDirYaw),
-          .cameraYaw = guest::read<int16_t>(camera, kCamDir + kDirYaw),
-          .entrance = guest::read<uint16_t>(play, kPlayNextEntrance),
-          .speed = guest::read<float>(player, kPlayerSpeed),
-          .at = from(vecAt(camera, kCamAt), link),
-          .eye = from(vecAt(camera, kCamEye), link)};
+  const auto here = guest::read<uint16_t>(kCommonData + kCommonEntrance);
+  walk.link = onPlan(vecAt(player, kActorWorld), here);
+  walk.at = onPlan(vecAt(camera, kCamAt), here);
+  walk.eye = onPlan(vecAt(camera, kCamEye), here);
+  walk.inputYaw = guest::read<int16_t>(camera, kCamInputDir + kDirYaw);
+  walk.cameraYaw = guest::read<int16_t>(camera, kCamDir + kDirYaw);
+}
+
+void leave(void *play, const uint8_t *player) {
+  walk.way = Way::Leaving;
+  walk.arrived = 0;
+  walk.clear = 0;
+  walk.yaw = guest::read<int16_t>(player, kPlayerYaw);
+  walk.entrance = guest::read<uint16_t>(play, kPlayNextEntrance);
+  walk.speed = guest::read<float>(player, kPlayerSpeed);
+  follow(play, player);
+}
+
+// Link where he was, on the next section's ground.
+Vec standing() {
+  const town::Passage &passage = *town::passageTo(walk.entrance);
+  Vec place = walk.link;
+  float &out = passage.axis == town::Axis::X ? place.x : place.z;
+  const auto ground = static_cast<float>(passage.ground);
+  if ((out - ground) * static_cast<float>(passage.way) < 0.0F) {
+    out = ground;
+  }
+  return place;
 }
 
 void keepSpeed(uint8_t *player) {
@@ -121,25 +157,33 @@ void keepSpeed(uint8_t *player) {
   guest::write(player, kActorSpeed, walk.speed);
 }
 
-// The first update of the next section: Link is the player's at once, as fast as he was, and seen
-// from where he was seen from.
+// The first update of the next section: Link is the player's at once, where he was, as fast and
+// facing as he was, and seen from where he was seen from.
 void arrive(void *play, uint8_t *player) {
-  const auto yaw = guest::read<int16_t>(player, kPlayerYaw);
   guest::function<StandFn>(kPlayerSetStanding)(player, play);
   const auto flags = guest::read<uint32_t>(player, kPlayerStateFlags1);
   guest::write<uint32_t>(player, kPlayerStateFlags1, flags & ~kPlayerState1InCutscene);
   keepSpeed(player);
-  guest::write(player, kPlayerYaw, yaw);
+  const Vec stood = standing();
+  const Vec link = offPlan(stood, walk.entrance);
+  setVec(player, kActorWorld, link);
+  setVec(player, kActorPrevPos, link);
+  guest::write(player, kPlayerYaw, walk.yaw);
+  guest::write(player, kActorWorld + kPosRotYaw, walk.yaw);
+  guest::write(player, kActorShape + kDirYaw, walk.yaw);
 
   uint8_t *const camera = static_cast<uint8_t *>(play) + kPlayMainCamera;
-  const Vec link = vecAt(player, kActorWorld);
-  const auto turn = static_cast<uint16_t>(yaw - walk.yaw);
-  const Vec eye = placed(link, walk.eye, turn);
-  setVec(camera, kCamAt, placed(link, walk.at, turn));
+  // The camera goes with him over ground neither section has.
+  const Vec moved{stood.x - walk.link.x, stood.y - walk.link.y, stood.z - walk.link.z};
+  const auto seen = [&moved](const Vec &place) {
+    return offPlan({place.x + moved.x, place.y + moved.y, place.z + moved.z}, walk.entrance);
+  };
+  const Vec eye = seen(walk.eye);
+  setVec(camera, kCamAt, seen(walk.at));
   setVec(camera, kCamEye, eye);
   setVec(camera, kCamEyeNext, eye);
-  guest::write(camera, kCamInputDir + kDirYaw, static_cast<int16_t>(walk.inputYaw + turn));
-  guest::write(camera, kCamDir + kDirYaw, static_cast<int16_t>(walk.cameraYaw + turn));
+  guest::write(camera, kCamInputDir + kDirYaw, walk.inputYaw);
+  guest::write(camera, kCamDir + kDirYaw, walk.cameraYaw);
 }
 
 // Whether the next section, with no fade over it, is on the screen.
@@ -158,6 +202,25 @@ void holdPicture() {
 }
 
 } // namespace
+
+// Player_HandleExits, overridden (hooks.s): a way over into the next section of the town lets Link
+// go on to the passage's line, which the ground that asks for the change begins well before.
+uint32_t playerHandleExits(void *play, void *player, void *polygon, int32_t body) {
+  if (options().walkThroughTown != 0 && player == playerIn(play) &&
+      town::in(guest::read<uint16_t>(kCommonData + kCommonEntrance)) && polygon != nullptr) {
+    const uint32_t exit = guest::function<ExitIndexFn>(kBgCheckGetExitIndex)(
+        static_cast<uint8_t *>(play) + kPlayCollision, polygon, body);
+    if (exit != 0) {
+      const auto exits = guest::read<uintptr_t>(play, kPlayExitList);
+      const auto entrance = guest::read<uint16_t>(exits + (exit - 1) * sizeof(uint16_t));
+      const town::Passage *passage = town::passageTo(entrance);
+      if (passage != nullptr && !passes(static_cast<uint8_t *>(player), *passage)) {
+        return 0;
+      }
+    }
+  }
+  return playerHandleExitsGame(play, player, polygon, body);
+}
 
 void beforeTownWalk(void *play) {
   if (walk.way != Way::None) {
@@ -185,6 +248,7 @@ void afterTownWalk(void *play) {
     }
     // The old section's last updates have the request up.
     if (guest::read<uint16_t>(kCommonData + kCommonEntrance) != walk.entrance) {
+      follow(play, player);
       return;
     }
     arrive(play, player);
