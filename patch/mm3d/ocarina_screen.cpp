@@ -1,6 +1,7 @@
 // The Ocarina screen on the top screen (decomp docs/ocarina.md "The screen"): its draw queues the
 // game's own pages there, "Play your instrument" or the song list, small in the top left corner
-// clear of Link, with Cancel kept at full size in the bottom left corner. The game hit-tests where
+// clear of Link, with Cancel kept at full size in the bottom left corner and the button to the
+// other page in the bottom right one, the corners their art is made for. The game hit-tests where
 // it draws, so the stylus spreads across the top screen (top_touch_screen.cpp readTouch).
 //
 // On the song list A, a press on the prompt or a second press on the song on show plays that song:
@@ -32,21 +33,31 @@ void queueTop(void *manager, void *layout, int32_t order) {
   guest::function<LayoutDrawFn>(kLayoutDrawManagerDraw)(manager, layout, kDrawQueueTop2, order);
 }
 
-// A page with Cancel's group off its scale. Found once for each page layout.
+// The top screen's right edge is this far right of the touch screen's.
+inline constexpr float kRightCorner = 80.0F;
+
+// A page with its corner buttons off its scale. Found once for each page layout.
 class Page {
 public:
+  constexpr explicit Page(const char *turnName) : turnName_(turnName) {
+  }
+
   void place(void *layout) {
     kFrame.place(layout);
     if (layout != layout_) {
       layout_ = layout;
       cancel_ = ui::find(layout, "btn_quit_g");
+      turn_ = ui::find(layout, turnName_);
     }
     kFrame.keepFullSize(cancel_);
+    kFrame.keepFullSize(turn_, kRightCorner);
   }
 
 private:
+  const char *turnName_;
   void *layout_ = nullptr;
   uint8_t *cancel_ = nullptr;
+  uint8_t *turn_ = nullptr;
 };
 
 void drawPage(Page &page, void *manager, void *layout, int32_t order) {
@@ -54,8 +65,8 @@ void drawPage(Page &page, void *manager, void *layout, int32_t order) {
   queueTop(manager, layout, order);
 }
 
-constinit Page playPage;
-constinit Page listPage;
+constinit Page playPage{"btn_music_g"};
+constinit Page listPage{"btn_inst_g"};
 constinit FrameRoots roots;
 
 // The song list's prompt: right of Cancel, on its middle.

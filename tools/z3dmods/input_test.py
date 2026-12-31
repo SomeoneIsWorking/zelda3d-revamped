@@ -948,10 +948,9 @@ def _mm3d(session: Session, pad: Gamepad) -> None:
         second.shot("offered-lonk")
 
 
-# The ocarina screen's song list button on the touch screen, and the place and scale the patch has
-# the game draw that screen at on the top one (patch/mm3d/ocarina_screen.cpp).
-MM3D_SONG_LIST = (290, 215)
-MM3D_OCARINA_FRAME = (4, 4, 0.55)
+# The ocarina screen's song list button in the top screen's right corner, where the patch puts it
+# (patch/mm3d/ocarina_screen.cpp).
+MM3D_SONG_LIST = (370, 215)
 
 
 def _slots_mm3d(session: Session, pad: Gamepad) -> None:
@@ -1002,8 +1001,7 @@ def _slots_mm3d(session: Session, pad: Gamepad) -> None:
     pad.dpad("down")
     session.wait(3)
     session.shot("ocarina")
-    left, top, scale = MM3D_OCARINA_FRAME
-    session.click_top(left + MM3D_SONG_LIST[0] * scale, top + MM3D_SONG_LIST[1] * scale)
+    session.click_top(*MM3D_SONG_LIST)
     session.wait(1.5)
     pad.dpad("up")
     session.wait(0.5)

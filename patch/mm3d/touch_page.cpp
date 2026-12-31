@@ -31,11 +31,11 @@ void PageFrame::moveArea(uint8_t *area, float touchX, float touchY, float toX, f
   ui::place(area, (toX - left - touchX) / scale, (toY - top - touchY) / scale, 1.0F / scale);
 }
 
-void PageFrame::keepFullSize(uint8_t *group) const {
+void PageFrame::keepFullSize(uint8_t *group, float right) const {
   if (group == nullptr) {
     return;
   }
-  ui::place(group, -left / scale, -top / scale, 1.0F / scale);
+  ui::place(group, (right - left) / scale, -top / scale, 1.0F / scale);
 }
 
 void FrameRoots::place(void *layout, const PageFrame &frame) {

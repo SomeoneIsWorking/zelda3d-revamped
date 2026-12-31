@@ -72,6 +72,22 @@ struct Game {
     guest::function<CloseTextboxFn>(kMessageCloseTextbox)(play);
   }
 
+  static void learnSong(const void *script, uint16_t frame) {
+    const uint32_t action = CutsceneScript(script).ocarinaActionAt(frame);
+    if (action < kOcarinaActionPlaybackFirst || action > kOcarinaActionPlaybackLast) {
+      return;
+    }
+    // The ocarina's order has Saria's Song, Epona's and the Lullaby the other way round.
+    constexpr uint32_t kSariasSong = 6;
+    constexpr uint32_t kZeldasLullaby = 8;
+    uint32_t song = action - kOcarinaActionPlaybackFirst;
+    if (song >= kSariasSong && song <= kZeldasLullaby) {
+      song = kSariasSong + kZeldasLullaby - song;
+    }
+    const uint32_t items = kSaveContext + kSaveInventory + kInventoryQuestItems;
+    guest::write<uint32_t>(items, guest::read<uint32_t>(items) | 1U << (kQuestSongMinuet + song));
+  }
+
   // Same minimum as the game's title-demo skip: one second of cutscene frames. That skip also
   // requires the in-cutscene flag (0x5043D4+0x18) clear, which blocks every gameplay cutscene.
   static uint32_t minimumFrames() {

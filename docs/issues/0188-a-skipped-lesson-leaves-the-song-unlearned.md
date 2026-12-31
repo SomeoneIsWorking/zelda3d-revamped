@@ -1,0 +1,24 @@
+---
+id: 0188
+title: Skipping a scene that teaches a song leaves the song unlearned
+status: investigating
+symptom: "Majora's Mask: after getting the ocarina on the clock tower and skipping the memory, the Song of Time does nothing"
+state_items: []
+tags: oot3d,mm3d,cutscene-skip,ocarina
+created: 2027-01-01
+updated: 2027-01-01
+---
+
+# Skipping a scene that teaches a song leaves the song unlearned
+
+Reported on 2027-01-01 from the phone: the prompt to play is up on the clock tower, the right notes are played, and nothing happens.
+
+**Cause.** The game gives a song when the player has repeated it after the teacher, in a text entry of the scene's script (type 2, with what the ocarina
+is to do). The skip closed that entry like any text, so the song was never given. Ten scenes in Majora's Mask and all of Ocarina's lessons but the ones
+an actor gives go this way. Read from the scripts of both games' scenes.
+
+**Fix.** A skipped script gives the song of the lesson it passes (`learnSong` in both `cutscene_skip.cpp`). A Majora file that has the ocarina but
+not the Song of Time gets it back in play, since nothing else in the game gives one without the other. The other songs cannot be told apart from ones not
+yet reached; their teachers' scenes play again where the game allows it.
+
+- [ ] Each lesson's scene skipped in both games, the song learned.
