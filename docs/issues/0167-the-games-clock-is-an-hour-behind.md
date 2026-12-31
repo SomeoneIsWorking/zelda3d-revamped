@@ -1,7 +1,7 @@
 ---
 id: 0167
 title: The games' clock is an hour behind where the time zone has moved
-status: investigating
+status: resolved
 symptom: a save's time on file select reads an hour earlier than the computer's clock
 state_items: S012
 tags: [core, clock]
@@ -22,4 +22,7 @@ system is affected, not macOS alone.
 ## Fix
 
 Core fork 17f2b8866 (`src/core/hle/kernel/shared_page.cpp`) takes both ends in today's offset. A small program with the same
-arithmetic gave local time in six time zones, before and after summer time. To do: pin the core, build it, see file select's time.
+arithmetic gave local time in six time zones, before and after summer time.
+
+Seen in the app at UTC+3 in Turkey's zone: a save made at 04:16 read 03:16 with the core before it, and one made at 04:31 reads 04:31
+(`inputtest touch-tabs`). For the version after v0.18.0.
