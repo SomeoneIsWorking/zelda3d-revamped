@@ -219,11 +219,29 @@ jobs:
           # package_android.py names the versions; the runner's own SDK holds others.
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358" "build-tools;36.1.0" "platforms;android-35" > /dev/null
           echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+      # The core and the libraries take most of the time and change seldom.
+      - id: core
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/dev/azahar-core/*/prefix
+            ~/.local/share/android-port-deps
+          key: android-core-${{ hashFiles('tools/z3dmods/app.py', 'tools/z3dmods/sources.py', 'platform/android/android-port-profile.json') }}
       - name: Package
+        env:
+          # The container that draws the icon sees work/ alone.
+          TMPDIR: ${{ runner.temp }}
         run: |
           uv run --frozen z3dmods package --android --unsigned
           # Started by hand, also the one for tests over adb.
           if [ "$GITHUB_REF_TYPE" != tag ]; then uv run --frozen z3dmods package --android --unsigned --debuggable; fi
+      - if: always() && steps.core.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/dev/azahar-core/*/prefix
+            ~/.local/share/android-port-deps
+          key: android-core-${{ hashFiles('tools/z3dmods/app.py', 'tools/z3dmods/sources.py', 'platform/android/android-port-profile.json') }}
       - name: Attest that this run built the packages
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
