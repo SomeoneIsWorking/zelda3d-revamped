@@ -73,3 +73,6 @@ Southern Swamp, Great Bay Coast, Ikana Canyon and West Clock Town, a bit over fo
 
 The first is still bad, so on a phone's driver (Qualcomm's and Arm's own) a draw does not wait any more: what is new is drawn once its pipeline is
 built (1b515fa35). Quads still wait. To be seen on the phone. The Ally was shared and slow in these runs: they say nothing about the speed.
+
+**Judged by the player, 2027-01-01:** leaving out what has no pipeline yet is not accepted; it trades the stop for a wrong picture. Plan 0173 builds
+the pipelines before play and takes the leaving out away again.
