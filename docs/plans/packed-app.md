@@ -195,6 +195,8 @@ maintainer's:
   package would stand in for the one the desktop's graphics driver needs.
 
 ### The release
+- Before publishing, the package of a platform the change touches is started as a player starts it. A change that is the same everywhere (a game
+  patch) is tried on one platform.
 - Before the tag, the full static check, whose slow checks run nowhere else: `tidy_cache.py release <repo> -p <build tree>`
   (re-harness `tools/`); it covers what changed since the last tag and must exit 0.
 - A release is a tag `v<version>` (`pyproject.toml`'s) with `zelda3d-revamped-x86_64.AppImage` (before v0.8.6 `z3d-x86_64.AppImage`) and its
@@ -225,6 +227,10 @@ maintainer's:
   Those stay on the maintainer's machines.
 
 ### Seen (2026-12-30 and 31)
+- `v0.20.1` (commit 508e35d), signed, `compare` 0, the first with an Android package. Its packages were started after it was published. Linux:
+  both games, set up from nothing and over v0.20.0's settings. Windows under Wine: the same, the folder chosen in the system's window. A new
+  Ocarina was seen up to its opening on both. Android in an emulator (Android 15, the ARM code translated): installs, starts and sets Ocarina up
+  (about 6 minutes there); starting a game not tried in that package. A theme change ended the app (0178). macOS not started.
 - `v0.20.0` (commit c3ccca4), signed, `compare` 0. Published without starting its packages: both Linux machines were on hold and the
   maintainer wanted no release to wait. The notes say so. Afterwards on the Mac:
   both games set up again and played from the published zip, Ocarina's item menu opened six times without a hang. To do when they are free: `first-run-appimage` with the published package, and
