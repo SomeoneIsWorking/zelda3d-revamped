@@ -21,6 +21,10 @@
 
 namespace z3dmods::mm3d {
 
+HostDevice deviceInUse() {
+  return static_cast<HostDevice>(slotLink().device);
+}
+
 // The game's UiScreenContext_StepChange, from hooks.s.
 void stepScreensGame(void *context);
 
@@ -109,10 +113,6 @@ struct ShownSlots {
   bool drawn = false;
 };
 constinit ShownSlots shownSlots;
-
-HostDevice deviceInUse() {
-  return static_cast<HostDevice>(slotLink().device);
-}
 
 bool keyboardInUse() {
   return deviceInUse() == HostDevice::Keyboard;

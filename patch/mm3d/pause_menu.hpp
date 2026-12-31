@@ -4,12 +4,16 @@
 
 #include "menu_canvas.hpp"
 #include "menu_text.hpp"
+#include "slot_link.hpp"
 #include "symbols.hpp"
 
 #include <stddef.h>
 #include <stdint.h>
 
 namespace z3dmods::mm3d {
+
+// What the player last used, which the app says.
+HostDevice deviceInUse();
 
 // The header's tabs, in its order.
 enum class MenuTab : uint8_t { Items, Masks, Gear, Songs, Map, Notebook };

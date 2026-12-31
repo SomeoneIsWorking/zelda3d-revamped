@@ -2,6 +2,7 @@
 
 #include "../common/guest.hpp"
 #include "game.hpp"
+#include "prompts.hpp"
 #include "symbols.hpp"
 
 #include <stdint.h>
@@ -15,6 +16,10 @@ namespace {
 
 // Where the map's art ends on the canvas, which goes to the view's corner.
 inline constexpr float kRight = 392.0F;
+// By touch the thumb's buttons have that corner, and the map stands under the hearts and magic: its
+// right edge there, and how far up from its own place.
+inline constexpr float kTouchRight = 92.0F;
+inline constexpr float kTouchUp = -124.0F;
 // A mirrored map (Master Quest) ends this much further right than the game's table says.
 inline constexpr float kMirroredPast = 8.0F;
 // A layout's model, and a model's transform's x and y offsets.
@@ -54,6 +59,10 @@ Shift minimapShift() {
     return {};
   }
   const bool mirrored = guest::read<uint8_t>(kSaveContext + kSaveMasterQuest) == 1;
+  if (deviceInUse() == HostDevice::Touch) {
+    return {kTouchRight - edge() - (mirrored ? kMirroredPast : 0.0F) + view().toLeft(),
+            kTouchUp + view().toTop()};
+  }
   return {kRight - edge() - (mirrored ? kMirroredPast : 0.0F) + view().toRight(), view().toFoot()};
 }
 

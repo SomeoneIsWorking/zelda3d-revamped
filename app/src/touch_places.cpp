@@ -11,7 +11,7 @@ namespace z3d::app {
 namespace {
 
 // A side's buttons take at most this share of the window's width.
-constexpr float kSideShare = 0.44F;
+constexpr float kSideShare = 0.55F;
 
 float number(const lucent::json::Value *value, const std::string &where) {
   const std::optional<double> found = value != nullptr ? value->real() : std::nullopt;

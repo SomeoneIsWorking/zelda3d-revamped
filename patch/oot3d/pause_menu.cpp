@@ -1171,7 +1171,8 @@ void drawSaveMenu() {
 
 // The game's screens' prompts, in the touch screen's pixels widened to the top screen's: the step
 // buttons on the tabs they step to, the device's B over BACK's, and A's and the stick's words in
-// the room between BACK and the tabs, in the paper's colour over the book.
+// the room between BACK and the tabs, in the paper's colour over the book. By touch only
+// BACK's: a tab and a cell are tapped where they are.
 void drawScreenPrompts(PauseScreen screen) {
   if (!canvas.ready()) {
     return;
@@ -1199,6 +1200,11 @@ void drawScreenPrompts(PauseScreen screen) {
   }
   const PauseTabs drawn = pauseTabs(screen);
   canvas.begin(alpha);
+  if (deviceInUse() == HostDevice::Touch) {
+    drawBackGlyph(drawn.back);
+    canvas.end();
+    return;
+  }
   // A step's glyph rides the top right corner of its tab, as BACK's B rides its top.
   constexpr float kTabIcon = 14.0F;
   constexpr float kTabIconInset = 4.0F;

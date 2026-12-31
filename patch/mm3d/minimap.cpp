@@ -24,6 +24,8 @@ struct Box {
   float most;
 };
 constexpr Box kInPlay{396.0F, 236.0F, 76.0F, 64.0F, 0.6F};
+// By touch the thumb's buttons have that corner, and the map stands under the hearts and magic.
+constexpr Box kByTouch{84.0F, 110.0F, 76.0F, 64.0F, 0.6F};
 // On the Map screen (map_screen.cpp): over the game's button in its corner, over our footer, and
 // for a dungeon's floors, which have the page to themselves, between its items and the slider; none
 // while the page shows Termina.
@@ -100,7 +102,7 @@ void extend(uintptr_t batch, Extent &extent) {
 
 const Box &boxNow() {
   if (screens::active() != screens::at(kUiScreenMap)) {
-    return kInPlay;
+    return deviceInUse() == HostDevice::Touch ? kByTouch : kInPlay;
   }
   if (!singleScreenMenus()) {
     return kOnGameMap;

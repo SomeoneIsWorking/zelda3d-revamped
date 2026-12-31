@@ -79,8 +79,26 @@ float joinedEdge(const QuadTables &uvs, uint32_t beside, float edge) {
   return edge > high && edge - high < kNear ? high : edge;
 }
 
-// Whether `batch` is of a page that parks quads beside the touch screen, up now. File select's
-// files have their dates in batches of their own.
+// Whether `batch` holds icons of a map's, the minimap's or the dungeon map page's.
+bool mapIcons(uintptr_t batch) {
+  constexpr uint32_t kQuads = 8;
+  constexpr uint32_t kFields[] = {kMinimapIcons, kMinimapOtherIcons, kMinimapPageIcons,
+                                  kMinimapOtherPageIcons};
+  if (guest::read<uintptr_t>(kMinimap + kMinimapLayout) == 0) {
+    return false;
+  }
+  for (const uint32_t field : kFields) {
+    const auto icons = guest::read<uintptr_t>(kMinimap + field);
+    if (icons != 0 && guest::read<uintptr_t>(icons + kQuads) == batch) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Whether `batch` is of a page that parks quads beside the touch screen, up now, or a map's icons,
+// of which those not on the map are parked there too. File select's files have their dates in
+// batches of their own.
 bool parksQuads(uintptr_t batch) {
   if (guest::read<uint32_t>(kFileChoose + kFileChooseActive) != 0) {
     return true;
@@ -90,8 +108,16 @@ bool parksQuads(uintptr_t batch) {
        batch == guest::read<uintptr_t>(kDialogBatches + sizeof(uint32_t)))) {
     return true;
   }
-  return guest::read<int32_t>(kSaveMenuState) != kMenuScreenClosed &&
-         batch == guest::read<uintptr_t>(kSaveMenu + kSaveMenuQuads);
+  if (guest::read<int32_t>(kSaveMenuState) != kMenuScreenClosed &&
+      batch == guest::read<uintptr_t>(kSaveMenu + kSaveMenuQuads)) {
+    return true;
+  }
+  if (guest::read<int32_t>(kMapMenuState) != kMenuScreenClosed &&
+      (batch == guest::read<uintptr_t>(kMapMenu + kMapMenuQuads) ||
+       batch == guest::read<uintptr_t>(kMapMenu + kMapMenuOtherQuads))) {
+    return true;
+  }
+  return mapIcons(batch);
 }
 
 // Takes away what `batch` draws wholly outside the touch screen: what a page parks beside itself,

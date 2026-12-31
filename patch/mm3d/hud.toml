@@ -81,8 +81,8 @@ heart_1 = [482, 50, 12, 12]
 heart_2 = [482, 34, 12, 12]
 heart_3 = [482, 18, 12, 12]
 heart_4 = [482, 2, 12, 12]
-view = [444, 119, 40, 30]
-view_return = [444, 166, 40, 30]
+view = [444, 121, 40, 26]
+view_return = [444, 168, 40, 26]
 tatl_target = [88, 0, 25, 26]
 tatl_hint = [114, 0, 25, 26]
 tatl_words = [140, 0, 25, 26]
@@ -186,7 +186,7 @@ when = [
 kind = "prompt"
 device = "pad"
 verb = "first_person"
-rect = [290, 6, 24, 18]
+rect = [290, 7.2, 24, 15.6]
 looks = [
   { art = "view_return", when = [{ at = ["gPictographOn"], bytes = 2, least = 1 }] },
   { art = "view_return", when = [{ at = ["PLAYER_VIEW_MODE"], of = "player", bytes = 1, equals = "PLAYER_VIEW_FIRST_PERSON" }] },
@@ -197,7 +197,7 @@ looks = [
 kind = "prompt"
 device = "keyboard"
 verb = "first_person"
-rect = [292, 40, 24, 18]
+rect = [292, 41.2, 24, 15.6]
 looks = [
   { art = "view_return", when = [{ at = ["gPictographOn"], bytes = 2, least = 1 }] },
   { art = "view_return", when = [{ at = ["PLAYER_VIEW_MODE"], of = "player", bytes = 1, equals = "PLAYER_VIEW_FIRST_PERSON" }] },
@@ -579,18 +579,19 @@ rect = [338, 209, 20, 20]
 
 # Touch: the HUD is the buttons. `touch` places one for a thumb: its `middle` that many
 # density-independent points inward from the `side` of the window's safe area and down (up when
-# negative) from the top screen's `row`, `size` points wide. The right thumb's stand on the
-# minimap's top edge, the left side is the stick's, which has no place of its own, and what is free on
-# the right turns the camera. A slot is there while it holds something; `mark` is a button's
-# silhouette (port-assets touch-controls) while it shows no item and no word.
+# negative) from the top screen's `row`, `size` points wide. The right thumb's fan out from the
+# sword in the corner: what is always there on the first arc, the slots on two more, one there while
+# it holds something. What is pressed seldom is a row in the corner above. The left side is the
+# stick's, which has no place of its own, and what is free on the right turns the camera. The
+# buttons show the game's own pictures; `mark` is one painted to go with them (port-assets
+# touch-painted) where the game has none. The action's shows its word, and nothing without one.
 
 [[element]]
 kind = "button"
 device = "touch"
 frame = "ring"
 verb = "sword"
-mark = "sword"
-touch = { side = "right", row = 168, middle = [44, -44], size = 76 }
+touch = { side = "right", row = 240, middle = [52, -52], size = 76 }
 label = { at = ["PlayState.bButtonDoAction"], through = "gPlayState", bytes = 2 }
 label_when = [{ at = ["PlayState.bButtonDoActionActive"], through = "gPlayState", bytes = 2, least = 1 }]
 value = { at = ["gCommonData", "CommonData.save", "SaveData.equipment", "EquipmentData.buttonItems", "EQUIP_BUTTON_B"], bytes = 1 }
@@ -602,8 +603,7 @@ kind = "button"
 device = "touch"
 frame = "ring"
 verb = "action"
-mark = "use"
-touch = { side = "right", row = 168, middle = [124, -38], size = 64 }
+touch = { side = "right", row = 240, middle = [134, -52], size = 58 }
 label = { at = ["PlayState.aButtonDoAction"], through = "gPlayState", bytes = 2 }
 
 [[element]]
@@ -611,118 +611,119 @@ kind = "button"
 device = "touch"
 frame = "ring"
 verb = "shield"
-mark = "shield"
-touch = { side = "right", row = 168, middle = [36, -122], size = 56 }
+looks = [
+  { art = "82", when = [{ at = ["gCommonData", "CommonData.save", "SaveData.equipment", "EquipmentData.swordShield"], bytes = 2, mask = "EQUIPPED_SHIELD_MASK", shift = 4, equals = "EQUIPPED_SHIELD_MIRROR" }] },
+  { art = "81" },
+]
+touch = { side = "right", row = 240, middle = [52, -134], size = 54 }
 
 [[element]]
 kind = "button"
 device = "touch"
 frame = "ring"
 slot = 0
-touch = { side = "right", row = 168, middle = [96, -112], size = 54 }
+touch = { side = "right", row = 240, middle = [192, -52], size = 46 }
 
 [[element]]
 kind = "button"
 device = "touch"
 frame = "ring"
 slot = 1
-touch = { side = "right", row = 168, middle = [154, -100], size = 50 }
+touch = { side = "right", row = 240, middle = [181, -106], size = 46 }
 
 [[element]]
 kind = "button"
 device = "touch"
 frame = "ring"
 slot = 2
-touch = { side = "right", row = 168, middle = [188, -50], size = 50 }
+touch = { side = "right", row = 240, middle = [151, -151], size = 46 }
 
 [[element]]
 kind = "button"
 device = "touch"
 frame = "ring"
 slot = 3
-touch = { side = "right", row = 168, middle = [29, -176], size = 46 }
+touch = { side = "right", row = 240, middle = [106, -181], size = 46 }
 
 [[element]]
 kind = "button"
 device = "touch"
 frame = "ring"
 slot = 4
-touch = { side = "right", row = 168, middle = [81, -176], size = 46 }
+touch = { side = "right", row = 240, middle = [52, -192], size = 46 }
 
 [[element]]
 kind = "button"
 device = "touch"
 frame = "ring"
 slot = 5
-touch = { side = "right", row = 168, middle = [133, -176], size = 46 }
+touch = { side = "right", row = 240, middle = [238, -102], size = 44 }
 
 [[element]]
 kind = "button"
 device = "touch"
 frame = "ring"
 slot = 6
-touch = { side = "right", row = 168, middle = [185, -176], size = 46 }
+touch = { side = "right", row = 240, middle = [219, -148], size = 44 }
 
 [[element]]
 kind = "button"
 device = "touch"
 frame = "ring"
 slot = 7
-touch = { side = "right", row = 168, middle = [29, -228], size = 46 }
+touch = { side = "right", row = 240, middle = [188, -188], size = 44 }
 
 [[element]]
 kind = "button"
 device = "touch"
 frame = "ring"
 slot = 8
-touch = { side = "right", row = 168, middle = [81, -228], size = 46 }
+touch = { side = "right", row = 240, middle = [149, -219], size = 44 }
 
 [[element]]
 kind = "button"
 device = "touch"
 frame = "ring"
 slot = 9
-touch = { side = "right", row = 168, middle = [133, -228], size = 46 }
+touch = { side = "right", row = 240, middle = [102, -238], size = 44 }
 
 [[element]]
 kind = "button"
 device = "touch"
 frame = "ring"
 slot = 10
-touch = { side = "right", row = 168, middle = [185, -228], size = 46 }
+touch = { side = "right", row = 240, middle = [52, -245], size = 44 }
 
-# The left hand's: the target above the stick, and under the hearts what is pressed seldom.
 [[element]]
 kind = "button"
 device = "touch"
 frame = "ring"
 verb = "target"
 mark = "target"
-touch = { side = "left", row = 168, middle = [42, -96], size = 64 }
+touch = { side = "right", row = 240, middle = [110, -110], size = 54 }
 
 [[element]]
 kind = "button"
 device = "touch"
 frame = "ring"
 verb = "item_screen"
-mark = "bag"
-touch = { side = "left", row = 44, middle = [30, 24], size = 44 }
+looks = [{ art = "87" }]
+touch = { side = "right", row = 0, middle = [180, 28], size = 42 }
 
 [[element]]
 kind = "button"
 device = "touch"
 frame = "ring"
 verb = "map"
-mark = "map"
-touch = { side = "left", row = 44, middle = [80, 24], size = 44 }
+looks = [{ art = "118" }]
+touch = { side = "right", row = 0, middle = [130, 28], size = 42 }
 
 [[element]]
 kind = "button"
 device = "touch"
 frame = "ring"
 verb = "first_person"
-mark = "view"
-touch = { side = "left", row = 44, middle = [130, 24], size = 44 }
+touch = { side = "right", row = 0, middle = [80, 28], size = 42 }
 looks = [
   { art = "view_return", when = [{ at = ["gPictographOn"], bytes = 2, least = 1 }] },
   { art = "view_return", when = [{ at = ["PLAYER_VIEW_MODE"], of = "player", bytes = 1, equals = "PLAYER_VIEW_FIRST_PERSON" }] },
@@ -738,7 +739,7 @@ device = "touch"
 frame = "ring"
 options = true
 mark = "options"
-touch = { side = "left", row = 44, middle = [180, 24], size = 44 }
+touch = { side = "right", row = 0, middle = [30, 28], size = 42 }
 
 # Outside play (the title, a cutscene), for a while after a touch: what a tap on the picture
 # cannot say. File select takes every tap where it draws.
@@ -750,7 +751,7 @@ when = [{ at = ["gUiScreenContext", "UiScreenContext.activeScreen"], bytes = 4, 
 frame = "ring"
 button = "a"
 mark = "confirm"
-touch = { side = "right", row = 240, middle = [40, -40], size = 56 }
+touch = { side = "right", row = 240, middle = [52, -52], size = 60 }
 
 [[element]]
 kind = "button"
@@ -760,7 +761,7 @@ when = [{ at = ["gUiScreenContext", "UiScreenContext.activeScreen"], bytes = 4, 
 frame = "ring"
 button = "b"
 mark = "back"
-touch = { side = "right", row = 240, middle = [102, -36], size = 48 }
+touch = { side = "right", row = 240, middle = [120, -52], size = 50 }
 
 # Skip: the title, and only while there is something to skip in a file, where Start is the save screen
 # once Link can move.
@@ -775,7 +776,7 @@ when = [
 frame = "ring"
 button = "start"
 mark = "skip"
-touch = { side = "right", row = 0, middle = [36, 36], size = 48 }
+touch = { side = "right", row = 0, middle = [34, 32], size = 48 }
 
 [[element]]
 kind = "button"
@@ -788,7 +789,7 @@ when = [
 frame = "ring"
 button = "start"
 mark = "skip"
-touch = { side = "right", row = 0, middle = [36, 36], size = 48 }
+touch = { side = "right", row = 0, middle = [34, 32], size = 48 }
 
 # Touch's slots on the Items and Masks screens: two columns to tap.
 

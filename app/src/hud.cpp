@@ -27,6 +27,8 @@ namespace z3d::app {
 namespace {
 
 constexpr const char *kHudSet = "hud";
+// Touch buttons' marks, painted as the games' icons are.
+constexpr const char *kMarkSet = "touch-painted";
 // A key's capital against its cap.
 constexpr float kKeyLabelShare = 0.45F;
 // Shares of a button's size: the item icon in its middle and the glyph on its top left corner.
@@ -49,7 +51,6 @@ constexpr float kLabelShare = 0.5F;
 // On touch: a button's silhouette and the game's icon in its ring, the most of it its word is wide
 // and tall, and the ring's tint while a finger holds it.
 constexpr float kMarkShare = 0.58F;
-constexpr float kLookShare = 0.5F;
 constexpr float kWordShare = 0.76F;
 constexpr float kWordTall = 0.36F;
 constexpr uint32_t kPressedTint = 0xFFD35A;
@@ -407,7 +408,7 @@ void Hud::requireArt() {
     std::ranges::for_each(element.art, piece);
     std::ranges::for_each(element.looks, piece, &Look::art);
     if (!element.mark.empty()) {
-      atlas().requireSvg(kTouchSet, element.mark);
+      atlas().requireSvg(kMarkSet, element.mark);
     }
     switch (element.kind) {
     case Kind::Hearts:
@@ -723,7 +724,11 @@ void Hud::touchButton(const Element &element, const ViewRect &box) {
                                                return hold(each.when);
                                              });
       look != element.looks.end()) {
-    const HudSprite icon = art(look->art, 0.0F, std::round(box.h * kLookShare));
+    const float size = std::round(box.w * kIconShare);
+    HudSprite icon = art(look->art, 0.0F, size);
+    if (icon.w > size) {
+      icon = art(look->art, 0.0F, std::floor(size * size / icon.w));
+    }
     quad(icon, middle(icon), dim);
     return;
   }
@@ -751,7 +756,7 @@ void Hud::touchButton(const Element &element, const ViewRect &box) {
     quad(word, at);
   } else if (!element.slot && !shown.item && !element.mark.empty()) {
     const auto size = static_cast<int>(std::round(box.w * kMarkShare));
-    const HudSprite mark = atlas().svg(kTouchSet, element.mark, size, size);
+    const HudSprite mark = atlas().svg(kMarkSet, element.mark, size, size);
     quad(mark, middle(mark), dim);
   }
 }

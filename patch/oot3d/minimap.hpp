@@ -1,5 +1,5 @@
 // The minimap's place on the picture: the bottom right corner, where the game's own A button
-// was; the game has it at the left, under the rupees.
+// was, or by touch under the hearts; the game has it at the left, under the rupees.
 #pragma once
 
 #include "../common/view.hpp"

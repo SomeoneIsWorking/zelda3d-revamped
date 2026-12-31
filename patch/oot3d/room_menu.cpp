@@ -377,6 +377,8 @@ ScreenScale roomMapPlacing(bool overworld) {
 
 void drawRoomMapBack(MenuCanvas &canvas) {
   const RoomArea &opening = kDungeonOpening;
+  // The game draws the map only while its screen is up: until then the scene shows, dark.
+  kParts.darken(canvas, opening);
   const float foot = kDungeonPaperFoot * kDungeonScale;
   kParts.stone(canvas, kDungeonBackStone,
                {opening.x, opening.y, opening.width, kDungeonNameFoot * kDungeonScale}, opening);

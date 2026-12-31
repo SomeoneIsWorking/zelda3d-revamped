@@ -148,9 +148,13 @@ public:
     bevel(canvas, page, false);
   }
 
+  void darken(Canvas &canvas, const RoomArea &area) const {
+    canvas.piece(*art_.shade, area.x, area.y, area.width, area.height);
+  }
+
   // An opening the scene shows through, dark.
   void opening(Canvas &canvas, const RoomArea &opening) const {
-    canvas.piece(*art_.shade, opening.x, opening.y, opening.width, opening.height);
+    darken(canvas, opening);
     bevel(canvas, opening, true);
   }
 

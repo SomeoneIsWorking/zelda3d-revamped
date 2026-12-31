@@ -99,7 +99,8 @@ The same option in `patch/mm3d/options.toml`. The room itself (`patch/common/men
 
 Seen in South Clock Town and Woodfall Temple, with everything and with next to nothing owned: all pages, turns both ways, opening and
 closing, keyboard and pad, clicks on pointers, items, slots and cells, an item, a mask and a song put on slots, a song played from the page,
-the map near and whole, a temple's floors. Not tried: a touch screen in the room.
+the map near and whole, a temple's floors. Not tried: a touch screen in the room. A dungeon map's opening is dark on the pages beside
+the one that faces, as the others' are.
 
 The option is shown in both games' Display options, Tabs by default. The user likes the look (2026-12-31). To do: a touch screen. What else the N64
 games' UI has is plan 0170.
