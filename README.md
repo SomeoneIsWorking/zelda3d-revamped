@@ -17,6 +17,9 @@ Your computer needs a graphics card with Vulkan (on a Mac, Apple silicon is enou
    - **macOS 26 or later**, Apple silicon: `zelda3d-revamped-macos-arm64.zip`. Unzip it and open
      `zelda3d-revamped.app`. Apple has not checked the app (it is not notarized), so macOS refuses it the first
      time: then open System Settings, Privacy & Security, scroll down to Security and choose Open Anyway.
+   - **Android 10 or later**, 64-bit ARM: `zelda3d-revamped-arm64.apk`. Open it on the phone or tablet and allow the browser or
+     file app to install it. The games are played by touch or with a gamepad. A newer version is installed the same way,
+     over the old one.
 2. The title screen shows a box with question marks for a game it has no dump of. Press A or Enter on it, or click
    it, and choose the folder that holds your dumps; folders inside it are looked through too. One game is enough. To check a dump first, compare its CRC32, taken of the whole
    decrypted `.3ds` or `.cci` file:
@@ -37,7 +40,7 @@ Time to the app's command line. Quitting the game then closes the app.
 
 The download holds no game data and no one else's mods. A texture pack is optional: put your own in
 the same folder as your dumps, or a folder inside it, as downloaded or unpacked. If you add it later, choose the folder
-again in the options. There is no Android version yet, and no touch controls.
+again in the options.
 
 ## Showcase
 
