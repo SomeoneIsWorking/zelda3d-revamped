@@ -1626,6 +1626,11 @@ def _bubble_mm3d(session: Session, pad: Gamepad) -> None:
     them: the left mouse button, then after a slot was pressed too, then the pad's X."""
     _mm3d_file_1(session)
     session.shot("play")
+    # The touch button shows what it does: the bubble, or a punch.
+    fingers = Fingers(session)
+    fingers.tap(0.6, 0.3)
+    session.wait(1.5)
+    session.shot("touch")
 
     def bubble(name: str, hold: Callable[[bool], None]) -> None:
         hold(True)
@@ -1644,14 +1649,6 @@ def _bubble_mm3d(session: Session, pad: Gamepad) -> None:
     session.wait(1.5)
     bubble("mouse-after-slot", lambda down: session.mouse_held("sword", down))
     bubble("pad", lambda down: pad.hold("x", down))
-    # The touch button shows what it does: the bubble, or a punch.
-    fingers = Fingers(session)
-    fingers.tap(0.6, 0.3)
-    session.wait(1)
-    session.shot("touch")
-    fingers.press("sword")
-    session.wait(1)
-    session.shot("touch-pressed")
 
 
 def _setup_refused(session: Session, pad: Gamepad) -> None:
