@@ -37,7 +37,32 @@ Progress:
 ## Clock Town without changes
 South, North, East and West Clock Town and the Laundry Pool, each a scene of its own with its own collision, actors, camera and lighting.
 
-Two ways to join them:
+### What is wanted
+Said again on 2027-01-01 after playing it: one town. The next section is seen through the passage and walked into, with no black, no stop and no
+jump forward. The change below (the load hidden, Link at the next section's own entrance) is not that; it is what this grows from.
+
+### The sections fit
+Read from the five scenes' collision (USA rev 1; exits, spawns and floors): all of them lie on one plan, each moved by one amount, at one height.
+What the first design below says against it is wrong.
+
+| Section | Scene | Moved by x, z, in South's frame |
+| --- | --- | --- |
+| South | `z2_clocktower` | 0, 0 |
+| West | `z2_ichiba` | 0, 0: at the north passage South's exit starts at x -1204 and West's ends at -1200 |
+| East | `z2_town` | along both passages still to be set (0 to -128), -360 |
+| North | `z2_backtown` | -21, -650; its passage to East gives -654 |
+| Laundry Pool | `z2_alley` | about 0, 277, still to be measured |
+
+### Design
+1. Crossing: a passage is a line across it. Past the line Link, the camera and what follows him are moved by the difference of the two sections'
+   amounts and nothing else, so he is where he was. The scenes' own exits between the five are not used.
+2. What is seen: each section's room gets the neighbours' geometry that can be seen through its passages, moved into its frame, and the floor to stand
+   on past the line. Made from the player's files in the set-up, as the ivy and the stairs are, so nothing more is loaded in play.
+3. The change of scene behind it: the picture is held for the load, which has to come down to a frame or two. Measured after the fix of the load's
+   pace; then what costs most is done ahead, while he is still in the passage.
+4. The people of the next section are there once the scene is. The passages are bent or long; whether anyone is seen to appear is looked at.
+
+Two ways to join them, as first weighed:
 
 1. One scene holding all five as rooms. The town is a ring (South meets North, East and West, and North meets East), and the sections were
    never made to fit together, so no one placing of them closes every passage. People, schedules, saved flags, music and the map go by the
