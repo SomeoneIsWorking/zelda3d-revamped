@@ -6,6 +6,7 @@
 // message (menu_text.toml splits it), and the tabs that assign show the slots.
 #include "../common/song_sequence.hpp"
 #include "../common/guest.hpp"
+#include "bow_arrows.hpp"
 #include "item_grid.hpp"
 #include "item_menu_nodes.hpp"
 #include "menu_layout.hpp"
@@ -49,6 +50,12 @@ inline constexpr float kWordsAboveSlots = 2.0F;
 inline constexpr Panel kItemsPanel = {184.0F, 148.0F};
 inline constexpr Panel kGearPanel = {184.0F, 150.0F};
 inline constexpr Panel kSongsPanel = {232.0F, 148.0F};
+// The Bow's arrows, a cell a kind under its words; the one it shoots ringed.
+inline constexpr float kArrowsTop = 122.0F;
+inline constexpr float kArrowCell = 22.0F;
+inline constexpr float kArrowPitch = 27.0F;
+inline constexpr float kArrowIcon = 17.0F;
+inline constexpr Panel kBowPanel = {kItemsPanel.left, kArrowsTop};
 // The rule between a tab's cells and its panel, this far left of the panel.
 inline constexpr float kRuleGap = 9.0F;
 inline constexpr float kRuleTop = 34.0F;
@@ -419,7 +426,49 @@ float gridTop(int32_t row) {
   return kMenuGridTop + kMenuCellPitch * static_cast<float>(row);
 }
 
+float arrowLeft(int32_t kind) {
+  return kItemsPanel.left + kArrowPitch * static_cast<float>(kind);
+}
+
+// A click on one of the arrows the panel shows: the Bow shoots them.
+bool clickArrows(float x, float y) {
+  if (itemArrows() == 0 || y < kArrowsTop || y >= kArrowsTop + kArrowCell) {
+    return false;
+  }
+  for (int32_t kind = 0; kind < kArrowKinds; ++kind) {
+    if (arrowsOwned(kind) && x >= arrowLeft(kind) && x < arrowLeft(kind) + kArrowCell) {
+      setBowArrows(kind);
+      return true;
+    }
+  }
+  return false;
+}
+
+// The arrows' cells, the chosen one ringed.
+void drawArrowCells(MenuCanvas &canvas) {
+  const int32_t chosen = bowArrows();
+  constexpr float kGrown = kArrowCell + 2.0F * kMenuCursorGrow;
+  for (int32_t kind = 0; kind < kArrowKinds; ++kind) {
+    canvas.piece(arrowsOwned(kind) ? kAtlasCell : kAtlasCellEmpty, arrowLeft(kind), kArrowsTop,
+                 kArrowCell, kArrowCell);
+  }
+  canvas.piece(kAtlasCursor, arrowLeft(chosen) - kMenuCursorGrow, kArrowsTop - kMenuCursorGrow,
+               kGrown, kGrown);
+}
+
+void drawArrowItems(MenuCanvas &canvas) {
+  for (int32_t kind = 0; kind < kArrowKinds; ++kind) {
+    if (arrowsOwned(kind)) {
+      canvas.item(arrowItem(kind), arrowLeft(kind) + kArrowCell / 2.0F,
+                  kArrowsTop + kArrowCell / 2.0F, kArrowIcon);
+    }
+  }
+}
+
 uint32_t clickItems(float x, float y) {
+  if (clickArrows(x, y)) {
+    return 0;
+  }
   for (int32_t row = 0; row < kGridRows; ++row) {
     for (int32_t column = 0; column < kGridColumns; ++column) {
       if (x < gridLeft(column) || x >= gridLeft(column) + kAtlasCell.width || y < gridTop(row) ||
@@ -587,6 +636,14 @@ int32_t itemMenuAction() {
   return singleScreenMenus() ? kMenuTextTake : kMenuTextMove;
 }
 
+int32_t itemArrows() {
+  const int32_t cursor = itemCursorNode();
+  return itemMovedFrom() < 0 && cursor >= 0 && cursor % kItemMenuColumns < kGridColumns &&
+                 choosesArrows(itemMenuNodes(linkIsChild())[cursor])
+             ? kMenuTextArrows
+             : 0;
+}
+
 void drawGearTabParts(MenuCanvas &canvas, MenuTab tab) {
   if (tab == MenuTab::Gear) {
     drawCellTab(canvas, kGearCells, kGearCount, cursors.gear, false);
@@ -619,9 +676,15 @@ void drawItemsTabParts() {
   const MenuPrompt taken[] = {kMenuSelect,
                               {kIconMenuA, back ? kMenuTextCancel : kMenuTextPlace, kButtonA}};
   const MenuPrompt prompts[] = {kMenuSelect, {kIconMenuA, action, kButtonA}, kMenuClose};
+  const MenuPrompt bow[] = {kMenuSelect,
+                            {kIconMenuX, kMenuTextArrows, kButtonX},
+                            {kIconMenuA, action, kButtonA},
+                            kMenuClose};
   const MenuPrompt idle[] = {kMenuSelect, kMenuClose};
+  const bool arrows = itemArrows() != 0;
   MenuCanvas &menu = movedFrom >= 0
                          ? beginMenu(alpha, MenuTab::Items, kMenuTextAssignHint, taken, 2)
+                     : arrows      ? beginMenu(alpha, MenuTab::Items, 0, bow, 4)
                      : action != 0 ? beginMenu(alpha, MenuTab::Items, 0, prompts, 3)
                                    : beginMenu(alpha, MenuTab::Items, 0, idle, 2);
   drawPanelPieces(menu, kItemsPanel);
@@ -636,7 +699,13 @@ void drawItemsTabParts() {
     menu.piece(kAtlasCursor, gridLeft(cursor % kItemMenuColumns) - kMenuCursorGrow,
                gridTop(cursor / kItemMenuColumns) - kMenuCursorGrow);
   }
+  if (arrows) {
+    drawArrowCells(menu);
+  }
   drawPanelItem(menu, kItemsPanel, shown);
+  if (arrows) {
+    drawArrowItems(menu);
+  }
   for (int32_t row = 0; row < kGridRows; ++row) {
     for (int32_t column = 0; column < kGridColumns; ++column) {
       const int32_t node = row * kItemMenuColumns + column;
@@ -652,7 +721,7 @@ void drawItemsTabParts() {
     menu.item(shown, gridLeft(cursor % kItemMenuColumns) + kAtlasCell.width / 2.0F - kLift,
               gridTop(cursor / kItemMenuColumns) + kAtlasCell.height / 2.0F - kLift, kLiftedIcon);
   }
-  drawPanelText(menu, kItemsPanel, shown);
+  drawPanelText(menu, arrows ? kBowPanel : kItemsPanel, shown);
   if (shownNode >= 0) {
     drawAmmo(menu, shown, nodes[shownNode]);
   }
