@@ -6,6 +6,7 @@
 #include "achievements.hpp"
 #include "app_config.hpp"
 #include "app_update.hpp"
+#include "area_load.hpp"
 #include "bug_report_screen.hpp"
 #ifdef __ANDROID__
 #include "chosen_folders.hpp"
@@ -169,6 +170,7 @@ std::optional<BootAgain> play(const AppConfig &config, GameWindow &window, PadIn
   ModSwap mods(emulator, manifest.parent_path(), options.blockAddress());
   const LawnHost lawn(emulator, manifest);
   const VineHost vines(emulator, manifest);
+  const AreaLoad load(emulator, manifest, config.unpaced);
   DebugTools debug(emulator, {.manifest = manifest, .state = debugState(config, game)});
   const Achievements achievements(emulator, debug, book, manifest);
   const auto keyboard = std::make_shared<KeyboardApplet>();
@@ -330,6 +332,7 @@ int direct(const AppConfig &config, const GameSetup &game, PadInput &pad) {
   FrameInterpolation interpolation(emulator, config.userDir / game.options);
   const LawnHost lawn(emulator, config.userDir / game.options);
   const VineHost vines(emulator, config.userDir / game.options);
+  const AreaLoad load(emulator, config.userDir / game.options, config.unpaced);
   Repl repl(emulator, window, pad, options, mods, aim, interpolation, debug);
   std::cout << "ready\n" << std::flush;
   repl.serve(std::cin, std::cout);

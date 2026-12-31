@@ -50,6 +50,8 @@ void applyCoreSettings(const AppConfig &config) {
   values.dump_textures = config.dumpTextures;
   values.frame_limit = config.unpaced ? 0.0 : kRealTime;
   values.use_vsync = !config.unpaced;
+  // The console's card took its time over every file, most of a change of area's.
+  values.instant_files = true;
   // A tool run outpaces asynchronous texture loading; each frame waits for its textures instead.
   values.async_custom_loading = !config.unpaced;
   values.output_type = config.silent ? AudioCore::SinkType::Null : AudioCore::SinkType::Auto;

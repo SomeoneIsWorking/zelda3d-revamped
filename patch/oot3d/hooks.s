@@ -40,6 +40,11 @@
     b _ZN7z3dmods5oot3d11destroyPlayEPv
 .section .expect.play_destroy, "", %progbits
     .word 0xE92D4010 @ push {r4, lr}
+@ Audio_FadeOutScene overridden: its ticks by the option (area_change.cpp).
+.section .patch.fade_out_scene, "ax", %progbits
+    b _ZN7z3dmods5oot3d12fadeOutSceneEv
+.section .expect.fade_out_scene, "", %progbits
+    .word 0xE92D4010 @ push {r4, lr}
 @ Gameplay_Draw's call of Actor_DrawAll: the actors, then the lawn's grass and the vines (lawn_grass.cpp).
 .section .patch.draw_actors, "ax", %progbits
     bl _ZN7z3dmods5oot3d10drawActorsEPvS1_

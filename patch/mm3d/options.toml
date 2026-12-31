@@ -20,6 +20,14 @@ label = "Quick Text"
 default = true
 
 [[option]]
+id = "faster_area_changes"
+category = "Gameplay"
+group = "Faster actions"
+field = "fasterAreaChanges"
+label = "Faster area changes"
+default = true
+
+[[option]]
 id = "autosave"
 category = "Gameplay"
 group = "Saving"

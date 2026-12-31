@@ -74,6 +74,7 @@ SECTIONS {
   .patch.load_game_return kFileSelectLoadGame + kFileSelectLoadGameReturn : { KEEP(*(.patch.load_game_return)) }
   .patch.play_destroy kGameplayDestroy : { KEEP(*(.patch.play_destroy)) }
   .patch.message_box_init kMessageBoxInit : { KEEP(*(.patch.message_box_init)) }
+  .patch.fade_out_scene kAudioFadeOutScene : { KEEP(*(.patch.fade_out_scene)) }
   .patch.view_apply_to kViewApplyTo : { KEEP(*(.patch.view_apply_to)) }
   .patch.gear_menu_init kGearMenuInit : { KEEP(*(.patch.gear_menu_init)) }
   .patch.save_menu_init kSaveMenuInit : { KEEP(*(.patch.save_menu_init)) }
