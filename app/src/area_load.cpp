@@ -13,8 +13,8 @@ namespace z3d::app {
 namespace {
 
 // A play state can also end in one the patch does not see, such as the file select screen: past
-// this many frames it is no area's load, and the console's time holds again.
-constexpr uint32_t kLongestLoad = 600;
+// this many of the console's frames it is no area's load, and the console's time holds again.
+constexpr uint64_t kLongestLoad = 120;
 // The patch's AreaLoading (patch/common/area_change.hpp) that keeps the last picture up.
 constexpr uint8_t kLoadingHeld = 2;
 
@@ -56,24 +56,27 @@ void AreaLoad::update() {
   if (!emulator_.read(field_, loading)) {
     loading = {};
   }
-  hold(loading[0] == kLoadingHeld && frames_ < kLongestLoad);
+  const uint64_t frame = emulator_.framesRun();
   if (loading[0] == 0) {
-    if (frames_ != 0) {
+    hold(false);
+    if (from_) {
       const auto took = std::chrono::duration_cast<std::chrono::milliseconds>(
           std::chrono::steady_clock::now() - begun_);
       lucent::info("z3d", "an area loaded in {} ms, {} frames of the console's", took.count(),
-                   frames_);
-      frames_ = 0;
+                   frame - *from_);
+      from_.reset();
       pace(true);
     }
     return;
   }
-  if (frames_ == 0) {
+  if (!from_) {
+    from_ = frame;
     begun_ = std::chrono::steady_clock::now();
     pace(false);
   }
-  ++frames_;
-  if (frames_ == kLongestLoad) {
+  const bool over = frame - *from_ >= kLongestLoad;
+  hold(loading[0] == kLoadingHeld && !over);
+  if (over) {
     pace(true);
   }
 }

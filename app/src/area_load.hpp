@@ -9,6 +9,7 @@
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
+#include <optional>
 
 namespace z3d::app {
 
@@ -32,8 +33,8 @@ private:
   bool unpaced_;
   // The window keeps the last picture.
   bool held_ = false;
-  // Frames of the load so far, 0 outside one.
-  uint32_t frames_ = 0;
+  // The console's frame the load began in, none outside one. An observer runs many times a frame.
+  std::optional<uint64_t> from_;
   std::chrono::steady_clock::time_point begun_;
   Emulator::Observation frameObservation_;
 };
