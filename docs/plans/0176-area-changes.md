@@ -1,0 +1,70 @@
+---
+id: 0176
+title: "Clock Town walked through without scene changes, and faster area changes everywhere else"
+status: in-progress
+created: 2026-12-31
+---
+
+# Clock Town walked through without scene changes, and faster area changes everywhere else
+
+Asked 2026-12-31: in Majora's Mask, the town's sections joined so that one walks from one into the next; in both games, every other
+change of area quicker.
+
+## Faster area changes, both games
+What one costs in the games (decomps' `docs/frame.md`):
+
+| Part | Ocarina | Majora | Now |
+| --- | --- | --- | --- |
+| Fade or wipe out | 42 units at the update rate | 60 units, 2 a tick (1 s) | three times as fast |
+| Music's fade out, waited for | 21 ticks at least | not waited for | 8 ticks, sound with it |
+| Files opened and read | 9.4 ms an opening, 0.7 ms and more a read, as measured on the console | the same | the host's own time |
+| Making the scene | the console's processor time | the same | the host's speed: no frame limit until the next area's first tick |
+| Fade or wipe in | as out | as out | three times as fast |
+
+- `patch/common/area_change.hpp` runs the transition's own update more often a tick, so every kind of fade and wipe is covered; a script's
+  transitions keep their time with its music. The option is "Faster area changes", on by default.
+- The link block's `loading` byte tells the app (`app/src/area_load.cpp`), which lifts the frame limit and logs what each load took.
+- The core's `Settings::values.instant_files` takes the card's delays away.
+
+Progress:
+- [x] Written.
+- [ ] Measured before and after: fade, load and fade in, in both games, on the PC and a phone.
+- [ ] Music and sound right after the change, with a scene that has other music and one that has the same.
+
+## Clock Town without changes
+South, North, East and West Clock Town and the Laundry Pool, each a scene of its own with its own collision, actors, camera and lighting.
+
+Two ways to join them:
+
+1. One scene holding all five as rooms. The town is a ring (South meets North, East and West, and North meets East), and the sections were
+   never made to fit together, so no one placing of them closes every passage. People, schedules, saved flags, music and the map go by the
+   scene's number throughout the game's code. Not chosen.
+2. The scene still changes, and the player does not notice: this one.
+   - At a passage's exit, Link's place, facing and speed and the camera's are kept against each other. No fade is drawn and no walk out is
+     played; the last picture stays up.
+   - The next section is made at the host's speed (`loading`, above). Link stands at its entrance with his kept speed under the player's
+     control at once, the camera turned with him, so the stick goes on meaning the same.
+   - The music goes on, as it does between the town's sections already. The area's name does not come up again.
+   - The time of the load is what is left to see. It is measured first. If it shows, the parts of it that cost most are done natively:
+     unpacking the files is the likely one, and would help every load in both games.
+   - Last, what lies behind a passage is drawn in it, so that it no longer ends in the dark.
+
+The way over needs no table of passages: the exit gives the entrance, and the entrance gives the place and facing. Which exits count is
+a list of the five scenes' numbers, where both the scene left and the one entered are on it, and the exit was walked through rather than warped by.
+
+- [ ] The load's time between two sections, and what it is made of.
+- [ ] Link and the camera carried over.
+- [ ] No fade, no walk, no name.
+- [ ] The passages' far ends drawn.
+
+What the code gives for it (USA rev 1 addresses; to be named in the decomp with the step that uses them):
+- 0x2106D8 is the player's exits and falls (play, player, floor). It calls 0x23A79C (play, exit's index, whether it is a return) to set
+  `nextEntrance` from the scene's exit list (`PlayState` +0xC4E8), then 0x216F80 for the walk out, and sets state flags 0x20000001.
+  Overriding 0x23A79C sees every exit that is walked through and no warp.
+- A fill's `isDone` (+1) and alpha (+4) set as the transition starts end it unseen, on the way out and on the way in.
+- Three calls end a scripted walk and give Link back: 0x20BEA8 (play, player), 0x211734 (play, player), 0x2265D0 (player, play), as
+  0x20BD10 does it.
+
+Where it stands (2026-12-31): the faster changes are written in both patches, the app and the core (0a85fb9b1, pushed), on branch `areas`.
+Not compiled as a whole and not run. Next: build, then time each part with the option off and on, then the music after a change.
+Clock Town: nothing written.

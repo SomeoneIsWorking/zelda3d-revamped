@@ -57,6 +57,9 @@ bool sceneSkipReachedScript();
 // Between two of a skip's ticks: the camera update the frame's draw would have run
 // (scene_skip.cpp).
 void betweenTicks(void *play);
+// Around the game's update: the way to the next area shortened, with the option (area_change.cpp).
+void beforeAreaChange(void *play);
+void afterAreaChange(void *play);
 // Inside the game's Play_Update.
 bool playUpdating();
 

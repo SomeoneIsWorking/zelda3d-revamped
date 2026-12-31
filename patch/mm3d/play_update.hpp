@@ -58,6 +58,10 @@ bool sceneSkipReachedScript();
 // Between two of a skip's ticks: what the frame runs besides Play_Update (scene_skip.cpp).
 void betweenTicks(void *play);
 
+// Around the game's update: the way to the next area shortened, with the option (area_change.cpp).
+void beforeAreaChange(void *play);
+void afterAreaChange(void *play);
+
 // Around a tick after the Inverted Song of Time: false when the clock runs as usual
 // (slow_time.cpp).
 bool slowClock();
