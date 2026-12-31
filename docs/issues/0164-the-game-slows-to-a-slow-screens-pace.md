@@ -1,7 +1,7 @@
 ---
 id: 0164
 title: The game slows to the pace of a screen under 60 Hz, a Steam Deck's Gaming Mode among them
-status: investigating
+status: resolved
 symptom: on a Steam Deck OLED Ocarina of Time 3D runs well in Desktop Mode, but in Gaming Mode it is slow and the sound crackles without end
 state_items: S012
 tags: [performance, pacing, sound, steam-deck, linux]
@@ -31,13 +31,14 @@ only the newest, so the picture is not a full queue late. A screen that keeps up
 
 Seen 2026-12-31: `slow-screen` (50 Hz) and `slow-screen-limit` (30 Hz) hold speed 1.000 where the first read 0.835; `interp` at 60 Hz shows
 every image (no late one). Not seen on a Steam Deck itself, nor was the player's sound heard: the crackle follows from the speed.
-The Mac's hidden window, at 0.70 to 0.86, may be the same.
 
 ## macOS
 
-Seen 2026-12-31 on the Mac with v0.17.0, hidden: speed 0.71 to 0.94 in both games, as before the fix. MoltenVK does not wait for the
-window's next picture where Vulkan says to (`vkAcquireNextImageKHR`) but inside the submission that draws to it (`nextDrawable` under
-`vkQueueSubmit`). The present thread made that submission holding the renderer's submit lock, so the worker's submissions waited for it
-and the emulation for the worker.
+MoltenVK does not wait for the window's next picture where Vulkan says to (`vkAcquireNextImageKHR`) but inside the submission that draws
+to it (`nextDrawable` under `vkQueueSubmit`). In v0.17.0 the present thread made that submission holding the renderer's submit lock, and the
+worker's submissions waited for it (seen in the stacks on the Mac). Since core 3ab10f32d (v0.18.0) the copy to the window and its present
+go to a queue of their own there, which takes no lock, and that wait is gone from the stacks.
 
-Fix, not yet seen on a Mac: there the copy to the window and its present go to a queue of their own, which takes no lock.
+The low speeds read on the Mac before (0.70 to 0.94, v0.16.0 to v0.17.0) were not the game's: macOS gave every program started from
+that session late timers, a 14 ms wait ending about 90 ms late. Started as an interactive job, hidden, v0.17.0 and v0.18.0 both hold 1.000 in
+Ocarina and v0.18.0 in Majora (2026-12-31). A screen that is slow itself has not been tried on macOS.
