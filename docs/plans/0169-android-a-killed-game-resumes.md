@@ -14,18 +14,21 @@ The same feature serves openSU's Suspend game (decided 2026-12-31): openSU asks 
 and asks for it back at the next start. This app is to be the first real port with it.
 
 ## Where it stands (2026-12-31)
-Written on branch `resume`, for Android's kill; neither built nor run. The changed app sources pass a syntax check only.
-- Done in code: the state written as the app is left and loaded by the next start before the title screen (`app/src/suspended_game.*`,
-  docs/app.md), the event pump moved out of the core's step, Android's `onStop` waiting up to 4 s for the write, and the input tests
-  `resume`, `resume-mm3d` and `resume-refused`.
-- It needs two commits that are only on this computer: the core's bc573f214 (branch `resume` of the azahar checkout: a state written to and
-  read from a stream) and game-suspend's 9213b63 (main; its own test passed: a damaged header is told of, `clear` removes a cut-off write).
-- Untested: the link, any run in a game, the state's size and times, the Android package, a kill on Android. Assumed and to be seen: a
-  state loads right after a boot, and `SDL_RunOnMainThread` runs while the app waits in `SDL_WaitEvent`.
-- Next: build the core and the app; `z3dmods install` and the three input tests on a copy of the player's folders (XDG_DATA_HOME and
-  XDG_CONFIG_HOME elsewhere: the picker would else make the installed sets again through the `load` link); the older tests the pump touches
-  (`boot-options`, `state-loads`, `touch`, `ended`, `interp`); the Android package and an emulator; then the phone.
-- openSU's Suspend game is not begun.
+On branch `resume`, for Android's kill; shown on the PC in both games, not on Android.
+- Built: the state written as the app is left and loaded by the next start before the title screen (`app/src/suspended_game.*`,
+  docs/app.md), the event pump moved out of the core's step, Android's `onStop` waiting up to 4 s for the write.
+- Shown on the PC with SIGKILL (`resume` and `resume-mm3d`, twice each): back at the same moment on the title, in play, in the pause menu, in
+  the app's options, from the middle of a save and from a boot for the language; a return without a kill goes on and removes the file, as
+  leaving for the title screen does. `resume-refused`: cut, changed, headerless, another version's, already tried and older than the save are each dropped
+  with a line in the log, and a quit removes the state.
+- Times there, on a busy machine: 354 to 581 ms from the leave to the file on the disk, 310 MB of state packed to 23 to 27 MB; 0.9 to 1.9 s to load it. The
+  phone's are not measured.
+- The first runs found a crash of the core that loading a state makes likely: a custom texture decoded after its surface was dropped got an
+  image that was deleted before its first command was recorded. Fixed in the core (7ee76ee04); no crash in 25 starts after it, one in 11 before.
+- One picture of Majora's Mask 3D a second after a start was black, before that fix; it has not come again and its cause was not found.
+- It needs commits that are only on this computer: the core's 7ee76ee04 (branch `resume` of the azahar checkout) and game-suspend's 9213b63
+  (main: a damaged header is told of, `clear` removes a cut-off write).
+- Left: a cutscene and a message box in play, a kill on Android, the phone. openSU's Suspend game is not begun.
 
 ## What is there
 - The core saves the whole machine to memory, compressed (`Emulator::saveState`), and loads it again. The Debug tab's states and bug

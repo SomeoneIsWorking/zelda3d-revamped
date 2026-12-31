@@ -3385,14 +3385,19 @@ class Resumed:
         if self.session is not self._first:
             self.session.__exit__()
 
-    def goes_on(self) -> None:
-        """This start went straight on with the game, and the file is gone once it runs."""
+    def goes_on(self, held: bool = False) -> None:
+        """This start went straight on with the game, and the file is gone once it runs: not yet when a menu of the
+        app's `held` it."""
         line = self.session.expect("on again after", GOES_ON_WITHIN)
         with (self._first.out / "times.txt").open("a") as times:
             times.write(line + "\n")
         self.session.wait(1.5)
         if "picker: on" in (self.session.out / "gamescope.log").read_text(errors="replace"):
             raise RuntimeError("the title selector was up before the game")
+        if not held:
+            self.runs()
+
+    def runs(self) -> None:
         if self.file.exists():
             raise RuntimeError(f"{self.file} is still there with the game going on")
 
@@ -3403,21 +3408,29 @@ class Resumed:
         if self.file.exists():
             raise RuntimeError(f"{self.file} was refused and is still there")
 
-    def round(self, label: str, moves: bool = False) -> None:
+    def round(self, label: str, moves: bool = False, held: bool = False) -> None:
         """Left at this moment, ended, opened again: the picture is the one it was left on, but for a scene that
         `moves`, and the card is as it was."""
         card = self.saves()
+        earlier = self.session.shot(f"{label}-earlier")
+        self.session.wait(2)
         before = self.session.shot(f"{label}-before")
+        alone = _picture_change(earlier, before)
         self.left()
         self.kill()
         self.open()
-        self.goes_on()
-        after = self.session.shot(f"{label}-after")
-        apart = _picture_change(before, after)
+        self.goes_on(held)
+        since = time.monotonic()
+        apart = []
+        for number in range(1 if moves else 4):
+            shot = self.session.shot(f"{label}-after-{number}")
+            apart.append((time.monotonic() - since, _picture_change(before, shot)))
+            self.session.wait(1.5)
         with (self._first.out / "pictures.txt").open("a") as pictures:
-            pictures.write(f"{label}: {apart:.1f}\n")
-        if not moves and apart > SAME_MOMENT:
-            raise RuntimeError(f"{label}: the picture is {apart:.1f} from the one it was left on")
+            pictures.write(f"{label}: {alone:.1f} by itself before; after, " +
+                           ", ".join(f"{change:.1f} at {at:.1f} s" for at, change in apart) + "\n")
+        if not moves and apart[0][1] > SAME_MOMENT:
+            raise RuntimeError(f"{label}: the picture is {apart[0][1]:.1f} from the one it was left on")
         if self.saves() != card:
             raise RuntimeError(f"{label}: the card was written")
 
@@ -3478,12 +3491,13 @@ def _resume(session: Session, game: str, file_1: Callable[[Session], None]) -> N
         resumed.session.key("window", "settings")
         resumed.session.expect("options: open for", 10)
         resumed.session.wait(1)
-        resumed.round("options")
+        resumed.round("options", held=True)
         resumed.session.expect("options: open for", 10)
         resumed.session.key("window", "settings")
         resumed.session.expect("options: closed", 5)
         resumed.session.wait(1)
         resumed.session.shot("options-closed")
+        resumed.runs()
         # A boot for the language, in which the game has no state of its own.
         _debug_open(resumed.session, "language")
         resumed.session.wait(0.25)
