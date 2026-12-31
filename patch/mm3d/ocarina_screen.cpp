@@ -36,7 +36,7 @@ void queueTop(void *manager, void *layout, int32_t order) {
 // The top screen's right edge is this far right of the touch screen's.
 inline constexpr float kRightCorner = 80.0F;
 
-// A page with its corner buttons off its scale. Found once for each page layout.
+// A page with its corner buttons at full size, each laid in its corner once, as the page is made.
 class Page {
 public:
   constexpr explicit Page(const char *turnName) : turnName_(turnName) {
@@ -48,30 +48,29 @@ public:
       layout_ = layout;
       cancel_ = ui::find(layout, "btn_quit_g");
       turn_ = ui::find(layout, turnName_);
-      for (uint32_t i = 0; i < kTurnParts; ++i) {
-        const uint8_t *part = ui::child(turn_, i);
-        partLeft_[i] = part != nullptr ? guest::read<float>(part, kUiWidgetTranslate) : 0.0F;
-      }
     }
-    kFrame.keepFullSize(cancel_);
-    kFrame.keepFullSize(turn_);
-    // The page's animation holds the group's own place across, so its parts are moved.
-    for (uint32_t i = 0; i < kTurnParts; ++i) {
-      if (uint8_t *part = ui::child(turn_, i); part != nullptr) {
-        ui::moveX(part, partLeft_[i] + kRightCorner - kMargin);
-      }
-    }
+    layInCorner(cancel_, 0.0F);
+    layInCorner(turn_, kRightCorner);
   }
 
 private:
-  // More than the button has.
-  static constexpr uint32_t kTurnParts = 8;
+  // The page's animations move a button's group, never its parts, so the parts carry the place.
+  static void layInCorner(uint8_t *group, float right) {
+    if (group == nullptr || !ui::scale(group, 1.0F / kScale, 1.0F / kScale)) {
+      return; // laid already
+    }
+    const uint32_t parts = guest::read<uint32_t>(group, kUiWidgetChildCount);
+    for (uint32_t i = 0; i < parts; ++i) {
+      uint8_t *const part = ui::child(group, i);
+      ui::moveX(part, guest::read<float>(part, kUiWidgetTranslate) + right - kMargin);
+      ui::moveY(part, guest::read<float>(part, kUiWidgetTranslate + sizeof(float)) - kMargin);
+    }
+  }
 
   const char *turnName_;
   void *layout_ = nullptr;
   uint8_t *cancel_ = nullptr;
   uint8_t *turn_ = nullptr;
-  float partLeft_[kTurnParts] = {};
 };
 
 void drawPage(Page &page, void *manager, void *layout, int32_t order) {
