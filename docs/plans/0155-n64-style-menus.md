@@ -39,10 +39,12 @@ Read in zeldaret/oot `z_kaleido_scope.c`, and as the pictures show it:
   item's name, and the Z and R tabs at the sides, stand still before the room; the tabs draw back during a turn.
 
 ## How it can be drawn
-The single-screen menus' canvas already draws under a projection the patch sets (`patch/oot3d/one_screen.cpp`, where the Map tab is
-scaled). A page drawn flat as today, under a matrix that puts the touch screen's plane on its wall and then through the eye, is that wall:
-the graphics unit divides by depth itself. `MenuCanvas::split` hands over what is drawn so far, so a turn draws two or three pages, each
-under its own matrix. Tried 2026-12-31: with the matrix's
+The single-screen menus' layouts are drawn in the touch screen's layers under a projection the patch sets
+(`patch/oot3d/one_screen.cpp`), and each layout's model has a world matrix of its own (`kModelSetMatrix`, a MTX34). All that lies flat is at
+depth 0, so one projection whose divisor is 1 + k * depth leaves it as it is, and a page's layouts turned by their matrix stand as
+its wall. `MenuCanvas` then draws a page as today and gives the page's matrix to the layouts it used (`split` parts one page's from
+the next's), so a turn draws two or three pages.
+Tried 2026-12-31: with the matrix's
 row for across added to its row for depth, today's Items, Gear and Quest pages stood as one tilted wall in true perspective, text and icons too.
 So the first step is today's pages on the walls of a room that turns; the N64 frames, colours and places follow page
 by page.
