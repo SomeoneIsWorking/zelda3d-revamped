@@ -225,6 +225,11 @@ maintainer's:
   Those stay on the maintainer's machines.
 
 ### Seen (2026-12-30 and 31)
+- `v0.19.0` (commit 736a784), signed, `compare` 0. Two drafts, at 85aeb95 and 4f636e2, were thrown away unpublished: the Map page of the
+  Nintendo 64 style showed a blue or bare opening (0155). Before it was published, with the draft's own packages: `first-run-appimage` on
+  the Ally; under Wine both games into play from the Windows zip over games already set up, and each started by `--play` alone; on the Mac
+  both games with the Nintendo 64 menus. The public v0.18.0 then updated itself to it on Linux (`updatetest --live`). The player's copy on the
+  Ally is the AppImage's content. Not tried: the update on Windows and macOS, a real Steam Deck, the new menus on a touch screen.
 - `v0.18.0` (commit 860d311), signed, `compare` 0. A first draft at aaeba60 was thrown away unpublished: the Ally's try of it found the
   B that closes the options quitting the app (0165). Before it was published, with the draft's own packages: `first-run-appimage` on the
   Ally, both games into play from the Windows zip under Wine over games already set up, and on the Mac Quit in both games, Esc on the
