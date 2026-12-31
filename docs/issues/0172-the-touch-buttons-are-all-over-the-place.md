@@ -32,6 +32,7 @@ back, skip) is painted to go with them, port-assets `touch-painted`. With nothin
 ## Icons parked beside the screen
 On a phone's wide picture a skull stood in Ocarina's play and a chest and a key beside its dungeon map: the game parks icons it does not show just past
 the edge of its own screen. They are taken away where they are drawn (`menu_quads.cpp` hideParked), as file select's were. By touch the
-game's own menus no longer show the shoulder buttons' marks on their tabs, which are tapped.
+game's own menus no longer show the shoulder buttons' marks on their tabs, which are tapped; the tabs stand in the middle under
+the map there and in a wide window (`pause_quads.cpp`), where they stood right of it to leave room for prompts.
 
 Checked by the touch tests of both games, in a 16:9 window and in the phone's shape, 2026-12-31.

@@ -1,8 +1,8 @@
 // A pause screen layout's quads our way, once the game builds them (decomp docs/pause.md): BACK in
 // the view's corner, the tabs' bar off the screen and the tabs (Gear, Map, Items) along the
-// bottom as the game lays them, their open sides on the screen's edge, moved right to leave room
-// beside BACK for the screen's prompts (pause_menu.cpp drawScreenPrompts); and where it draws BACK
-// and the tabs for its hit tests.
+// bottom as the game lays them, their open sides on the screen's edge, moved right where the
+// screen's prompts need more room beside BACK (pause_menu.cpp drawScreenPrompts); and where it
+// draws BACK and the tabs for its hit tests.
 #pragma once
 
 #include "menu_quads.hpp"
@@ -46,7 +46,8 @@ public:
   // Places the quads of `batch`, built from `layout`'s tables, our way; where `hidden`, its tabs
   // and BACK off the screen (the single-screen menus' Map tab: the header's tabs and B do theirs).
   void build(uintptr_t batch, const PauseLayout &layout, bool hidden = false);
-  // Before the screen is drawn: the quads placed again where the view's shape has changed.
+  // Before the screen is drawn: the quads placed again where the view's shape or the device in
+  // use has changed.
   void follow(uintptr_t batch);
   // Whether `asked`, a hit test's rect, is a tab's where the game drew it, and then where we draw
   // that tab, in `drawn`.
@@ -70,6 +71,8 @@ private:
   bool hidden_ = false;
   // Where BACK was moved.
   Shift corner_;
+  // How far right the tabs were.
+  float across_ = 0.0F;
   Box tabs_[kTabs] = {};
 };
 

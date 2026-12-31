@@ -2,6 +2,7 @@
 
 #include "../common/guest.hpp"
 #include "game.hpp"
+#include "prompts.hpp"
 #include "symbols.hpp"
 
 namespace z3dmods::oot3d {
@@ -9,9 +10,17 @@ namespace {
 
 // Each tab's face and three frames.
 inline constexpr uint32_t kTabFrames = 3;
-// The tabs moved right of the game's places, leaving room between BACK and the Gear tab for the
-// screen's prompts; the Items tab still ends left of the item screen's slot column.
-inline constexpr float kTabsShift = 24.0F;
+// The room the screen's prompts need between BACK and the Gear tab past what the game's places
+// leave, with BACK in the canvas's corner; the Items tab still ends left of the item screen's slot
+// column.
+inline constexpr float kPromptsRoom = 24.0F;
+
+// How far right of the game's places, which stand in the middle, the tabs are drawn: by touch there
+// are no prompts, and a wide view has BACK further off.
+float tabsAcross() {
+  const float across = kPromptsRoom + view().toLeft();
+  return deviceInUse() == HostDevice::Touch || across < 0.0F ? 0.0F : across;
+}
 
 } // namespace
 
@@ -25,10 +34,11 @@ void PauseQuads::build(uintptr_t batch, const PauseLayout &layout, bool hidden) 
   layout_ = layout;
   hidden_ = hidden;
   corner_ = backShift();
+  across_ = tabsAcross();
   constexpr Shift kOff{kOffScreen, 0.0F};
   const Shift back = hidden ? kOff : corner_;
   // Their open sides stay on the picture's foot.
-  const Shift tabs = hidden ? kOff : Shift{kTabsShift, corner_.y};
+  const Shift tabs = hidden ? kOff : Shift{across_, corner_.y};
   shiftQuads(batch, layout.tables, {layout.back, kBackQuads}, back);
   shiftQuads(batch, layout.tables, {layout.backLit, layout.backLitQuads}, back);
   shiftQuads(batch, layout.tables, {layout.bar, kBarQuads}, kOff);
@@ -43,7 +53,7 @@ void PauseQuads::build(uintptr_t batch, const PauseLayout &layout, bool hidden) 
 }
 
 void PauseQuads::follow(uintptr_t batch) {
-  if (!hidden_ && !(corner_ == backShift())) {
+  if (!hidden_ && !(corner_ == backShift() && across_ == tabsAcross())) {
     build(batch, layout_);
   }
 }
