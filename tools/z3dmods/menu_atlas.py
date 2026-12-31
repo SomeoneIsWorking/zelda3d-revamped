@@ -24,7 +24,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
-from z3dmods import ctxb, pica_texture
+from z3dmods import ctxb, pica_texture, room_art
 
 # The games whose patch draws these menus.
 GAMES = ("mm3d", "oot3d")
@@ -115,6 +115,8 @@ class Piece:
     # One colour the patch stretches: read this far inside its edges, or the clear texels beside it
     # show as a lighter band at the edges of what it fills.
     inset: int = 0
+    # Made whole at `scale` pixels a point rather than by `draw`.
+    image: Callable[[float], Image.Image] | None = None
 
 
 def _box(d: ImageDraw.ImageDraw, s: float, box: tuple[float, float, float, float], radius: float,
@@ -398,7 +400,31 @@ MM3D = (
     Piece("now", 4, 4, lambda d, s: d.rectangle((0, 0, 4 * s, 4 * s), fill=STAMP)),
 )
 
+def _room() -> tuple[Piece, ...]:
+    """The menu that stands as a room's walls (room_art.py)."""
+    def made(name: str, width: int, height: int, image: Callable[[float], Image.Image]) -> Piece:
+        return Piece(name, width, height, lambda d, s: None, image=image)
+
+    names = (("tl", "t", "tr"), ("l", None, "r"), ("bl", "b", "br"))
+    sides = (room_art.BEVEL, room_art.BEVEL_MIDDLE, room_art.BEVEL)
+    return (
+        made("room_stone", room_art.STONE, room_art.STONE, room_art.stone),
+        *(made(f"room_bevel_{name}", sides[column], sides[row], room_art.bevel(column, row))
+          for row, line in enumerate(names) for column, name in enumerate(line) if name),
+        Piece("room_shade", 4, 4, room_art.shade, inset=1),
+        Piece("room_corner", room_art.CORNER, room_art.CORNER, room_art.corner),
+        Piece("room_picked", room_art.PICKED, room_art.PICKED, room_art.picked),
+        Piece("room_pointer", *room_art.POINTER, room_art.pointer),
+        Piece("room_note", *room_art.NOTE, room_art.note),
+        *(Piece(f"room_digit{n}", *room_art.DIGIT, room_art.digit(str(n))) for n in range(10)),
+        made("room_wheel", room_art.WHEEL, room_art.WHEEL, room_art.wheel),
+        made("room_heart", room_art.HEART, room_art.HEART, room_art.heart(full=False)),
+        made("room_heart_full", room_art.HEART, room_art.HEART, room_art.heart(full=True)),
+    )
+
+
 OOT3D = (
+    *_room(),
     *_tabs(52),
     Piece("slot_cell", SLOT_WIDTH, SLOT_HEIGHT, _slot_cell),
     Piece("slot_chord", CHORD_BADGE[2] - CHORD_BADGE[0], CHORD_BADGE[3] - CHORD_BADGE[1],
@@ -455,6 +481,8 @@ def _layout(atlas: Atlas) -> list[Placed]:
 def _drawn(piece: Piece, scale: float, supersample: int, look: str) -> Image.Image:
     """The piece, as `look` (a Piece field) has it, or as it is where it has none, at `scale` pixels a point, drawn larger and reduced for smooth edges."""
     size = (round(piece.width * scale), round(piece.height * scale))
+    if piece.image is not None:
+        return piece.image(scale).resize(size, Image.LANCZOS)
     times = supersample
     while times > 1 and size[0] * size[1] * times * times > SUPERSAMPLE_PIXELS:
         times -= 1
@@ -576,6 +604,14 @@ def generate(game: str, out: Path) -> Path | None:
     if "lane1" in names:
         lines += ["inline constexpr AtlasPiece kAtlasLanes[3] = {kAtlasLane1, kAtlasLane2, kAtlasLane3};",
                   "inline constexpr AtlasPiece kAtlasDayHeads[3] = {kAtlasDayHead1, kAtlasDayHead2, kAtlasDayHead3};"]
+    if "room_stone" in names:
+        lines += ["inline constexpr AtlasPiece kAtlasRoomDigits[10] = {"
+                  + ", ".join(f"kAtlasRoomDigit{n}" for n in range(10)) + "};",
+                  "// The bevel's slices round a middle, from the top left, by rows.",
+                  "inline constexpr const AtlasPiece *kAtlasRoomBevel[3][3] = {"
+                  "{&kAtlasRoomBevelTl, &kAtlasRoomBevelT, &kAtlasRoomBevelTr}, "
+                  "{&kAtlasRoomBevelL, nullptr, &kAtlasRoomBevelR}, "
+                  "{&kAtlasRoomBevelBl, &kAtlasRoomBevelB, &kAtlasRoomBevelBr}};"]
     if "slot_ring_round" in names:
         rings = [f"kAtlasSlotRing{_glyph_kind(button).capitalize()}" for row in SLOT_ROWS for button in row]
         lines += [f"// Each slot's ring, by slot.\ninline constexpr AtlasPiece kAtlasSlotRings[{len(rings)}] = {{"

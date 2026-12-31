@@ -60,6 +60,9 @@ SECTIONS {
   .patch.top_hud_buttons kTopHudUpdateButtons : { KEEP(*(.patch.top_hud_buttons)) }
   .patch.top_hud_draw kTopHudDraw : { KEEP(*(.patch.top_hud_draw)) }
   .patch.map_menu_update kMapMenuUpdate : { KEEP(*(.patch.map_menu_update)) }
+  .patch.menu_backdrop_draw kMenuBackdropDraw : { KEEP(*(.patch.menu_backdrop_draw)) }
+  .patch.menu_text_open kMessageOpenMenuText : { KEEP(*(.patch.menu_text_open)) }
+  .patch.menu_model kTopHudSetMenuModel : { KEEP(*(.patch.menu_model)) }
   .patch.map_menu_draw kMapMenuDraw : { KEEP(*(.patch.map_menu_draw)) }
   .patch.hud_draw kHudDraw : { KEEP(*(.patch.hud_draw)) }
   .patch.item_menu_update kItemMenuUpdate : { KEEP(*(.patch.item_menu_update)) }

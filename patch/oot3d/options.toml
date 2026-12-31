@@ -129,6 +129,18 @@ choices = ["Game screens", "Single screen"]
 default = "Single screen"
 hidden = true
 
+# The single-screen design's look (docs/plans/0155-n64-style-menus.md): its tabs on paper, or the N64
+# game's four pages of stone round a room that turns (room_menu.cpp). Hidden until every page is done.
+[[option]]
+id = "menu_room"
+category = "Display"
+group = "HUD and menus"
+field = "menuRoom"
+label = "Pause menu style"
+choices = ["Tabs", "Nintendo 64"]
+default = "Tabs"
+hidden = true
+
 # A 60 Hz in-between of each two 30 Hz ticks, the game's draw run again (docs/plans/replay-interpolation.md).
 [[option]]
 id = "frame_interpolation"

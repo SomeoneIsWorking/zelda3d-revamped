@@ -5,6 +5,7 @@
 
 #include "menu_canvas.hpp"
 #include "menu_text.hpp"
+#include "stylus.hpp"
 #include "symbols.hpp"
 
 #include <stddef.h>
@@ -19,11 +20,15 @@ inline constexpr size_t kMenuTabCount = 5;
 
 // The player's choice (options.toml menu_layout): the single-screen design over the game's screens.
 bool singleScreenMenus();
+// Whether that design is the N64 game's room of pages (room_menu.hpp) rather than the tabs.
+bool roomMenus();
 
 // The single-screen menus over the scene: while the item, gear or map screen is up (its state word
 // not MENU_SCREEN_CLOSED) they are drawn over the game's own top screen, not swapped onto it
 // (one_screen.cpp), and come in and go as the game's screens open and close.
 bool menusComposited();
+// Whether the room is up: nothing of the top screen's own menu parts shows with it.
+bool roomUp();
 // How much of the menus shows, 0 to 1: up over the game's opening (state word 13, its top screen
 // dimming), down over its closing (14). 1 in the game-screens design.
 float menuPresence();
@@ -49,6 +54,11 @@ bool overworldMapShown();
 // projection is scaled by it (one_screen.cpp), and the menus' frame and the stylus's hit
 // tests undo it.
 bool mapTabScale(ScreenScale &placing);
+// Where a touch on the map falls on the game's own map screen, which is drawn smaller on the Map
+// tab and on the room's page.
+PagePoint onMapScreen(const PagePoint &touch);
+// Whether the map screen is up in the single-screen design.
+bool mapTabUp();
 // SaveMenu_Draw (0x425298), overridden: the game's, and the device's B over BACK's.
 void drawSaveMenu();
 // From ItemMenu_Draw (pause_screens.cpp): whether the Items tab was drawn in place of the screen.

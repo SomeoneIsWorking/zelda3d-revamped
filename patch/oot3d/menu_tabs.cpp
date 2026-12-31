@@ -9,19 +9,14 @@
 #include "item_grid.hpp"
 #include "item_menu_nodes.hpp"
 #include "menu_layout.hpp"
+#include "menu_state.hpp"
 #include "pause_menu.hpp"
-#include "slot_link.hpp"
+#include "room_menu.hpp"
 #include "song_player.hpp"
 #include "symbols.hpp"
 
 namespace z3dmods::oot3d {
 namespace {
-
-using CellOwnedFn = uint32_t (*)(int32_t cell);
-using EquipFn = void (*)(int32_t kind, int32_t index);
-
-// GearMenu.state while an equip's icon flies (decomp docs/pause.md).
-inline constexpr int32_t kGearMenuFlight = 3;
 
 // The item grid: five columns of four, the cursor's node from the game.
 inline constexpr int32_t kGridRows = kItemMenuRows;
@@ -118,10 +113,6 @@ inline constexpr GearCell kQuestCells[] = {
 };
 inline constexpr int32_t kGearCount = sizeof(kGearCells) / sizeof(kGearCells[0]);
 inline constexpr int32_t kQuestCount = sizeof(kQuestCells) / sizeof(kQuestCells[0]);
-// Four pieces make a heart.
-inline constexpr uint32_t kPiecesPerHeart = 4;
-// The equip cells' count: a kind's three in a row.
-inline constexpr int32_t kEquipCells = kGearMenuEquipKinds * 3;
 
 // The Songs tab: the list's rows, each a song's name and its notes, the cursor's lit, and the
 // cursor's song on the right, its notes on the staff by pitch.
@@ -169,52 +160,6 @@ inline constexpr float kFlightSwell = 0.35F;
 inline constexpr float kLift = 5.0F;
 inline constexpr float kLiftedIcon = 26.0F;
 
-// The Items tab's ammo: each item's upgrade, its words, and whether the game has its capacity.
-struct Ammo {
-  uint8_t item;
-  int32_t message;
-  int32_t upgrade;
-};
-inline constexpr int32_t kNoUpgrade = -1;
-inline constexpr Ammo kAmmo[] = {
-    {kItemStick, kMenuTextAmmoCarried, kUpgSticks},
-    {kItemNut, kMenuTextAmmoCarried, kUpgNuts},
-    {kItemBomb, kMenuTextAmmoBombBag, kUpgBombBag},
-    {kItemBow, kMenuTextAmmoQuiver, kUpgQuiver},
-    {kItemSlingshot, kMenuTextAmmoBulletBag, kUpgBulletBag},
-    {kItemBombchu, kMenuTextAmmoCarried, kNoUpgrade},
-    {kItemBean, kMenuTextAmmoCarried, kNoUpgrade},
-};
-// gUpgradeCapacities: four levels an upgrade.
-inline constexpr uint32_t kUpgradeLevels = 4;
-// The ammo of the inventory's first sixteen slots (Inventory.ammo).
-inline constexpr uint8_t kAmmoSlots = 16;
-
-uint32_t cellOwned(int32_t cell) {
-  return guest::function<CellOwnedFn>(kGearMenuCellOwned)(cell);
-}
-
-// The item a gear cell shows: its level's for the upgrades, the ocarina owned for the ocarina's,
-// none for one not owned.
-uint8_t cellItem(int32_t cell) {
-  const uint32_t owned = cellOwned(cell);
-  if (owned == 0) {
-    return kItemNone;
-  }
-  if ((cell >= kGearMenuCellBag && cell < kGearMenuCellHeartPieces) ||
-      cell == kGearMenuCellOcarina) {
-    return static_cast<uint8_t>(owned);
-  }
-  return static_cast<uint8_t>(guest::read<int32_t>(kGearMenuCellItems + cell * sizeof(int32_t)));
-}
-
-bool cellEquipped(int32_t cell) {
-  if (cell >= kEquipCells) {
-    return false;
-  }
-  return guest::read<int32_t>(kGearMenuEquipped + (cell / 3) * sizeof(int32_t)) == cell % 3;
-}
-
 // The nearest cell from `from` in the pad's direction, or `from`.
 int32_t step(const GearCell *cells, int32_t count, int32_t from, uint32_t direction) {
   int32_t best = from;
@@ -239,19 +184,8 @@ int32_t step(const GearCell *cells, int32_t count, int32_t from, uint32_t direct
   return best;
 }
 
-// The pad's direction this frame, repeated while held: one of the four, or 0.
-uint32_t direction(uint32_t repeated) {
-  constexpr uint32_t kDirections[] = {kButtonUp, kButtonDown, kButtonLeft, kButtonRight};
-  for (const uint32_t button : kDirections) {
-    if ((repeated & button) != 0) {
-      return button;
-    }
-  }
-  return 0;
-}
-
 void move(int32_t &cursor, const GearCell *cells, int32_t count, uint32_t repeated) {
-  const uint32_t to = direction(repeated);
+  const uint32_t to = padDirection(repeated);
   if (to == 0) {
     return;
   }
@@ -266,11 +200,6 @@ void move(int32_t &cursor, const GearCell *cells, int32_t count, uint32_t repeat
 int32_t rowSong(int32_t row) {
   constexpr int32_t kWarpSongs = 6;
   return row < kWarpSongs ? row + kWarpSongs : row - kWarpSongs;
-}
-
-bool songLearned(int32_t song) {
-  const auto learned = guest::read<uint32_t>(kSaveContext + kSaveInventory + kInventoryQuestItems);
-  return ((learned >> (kQuestSongMinuet + song)) & 1U) != 0;
 }
 
 float wordsHeight(const Panel &panel, float firstMiddle) {
@@ -379,11 +308,7 @@ void drawFlight(MenuCanvas &canvas) {
 void drawCellTab(MenuCanvas &canvas, const GearCell *cells, int32_t count, int32_t cursor,
                  bool quest) {
   const int32_t cell = cells[cursor].cell;
-  // The heart pieces' cell names its piece while none is held, too.
-  const uint8_t item =
-      cell == kGearMenuCellHeartPieces
-          ? static_cast<uint8_t>(guest::read<int32_t>(kGearMenuCellItems + cell * sizeof(int32_t)))
-          : cellItem(cell);
+  const uint8_t item = cellNamedItem(cell);
   drawPanelPieces(canvas, kGearPanel);
   drawCells(canvas, cells, count, cursor);
   drawPanelItem(canvas, kGearPanel, item);
@@ -461,21 +386,6 @@ void drawSongsTab(MenuCanvas &canvas) {
   drawMenuSlots(canvas, kSongsPanel.left, kSongsPanel.slotsTop, kItemNone, learned ? song : -1);
 }
 
-// The slot holding the song a row shows, or -1: the Songs tab plays a song through its slot.
-int32_t songSlot(int32_t row) {
-  const int32_t song = rowSong(row);
-  if (!songLearned(song)) {
-    return -1;
-  }
-  const volatile SlotLink &link = slotLink();
-  for (uint32_t slot = 0; slot < kSlotCount; ++slot) {
-    if (static_cast<int32_t>(link.songs[slot]) == song + 1) {
-      return static_cast<int32_t>(slot);
-    }
-  }
-  return -1;
-}
-
 // The cell of `cells` under (x, y), or -1.
 int32_t cellAt(const GearCell *cells, int32_t count, float x, float y) {
   for (int32_t i = 0; i < count; ++i) {
@@ -528,23 +438,6 @@ uint32_t clickItems(float x, float y) {
   return 0;
 }
 
-// The entry of `item`, held in `slot`, among those with a count; null for one without.
-const Ammo *ammoOf(uint8_t item, uint8_t slot) {
-  if (slot < kAmmoSlots) {
-    for (const Ammo &ammo : kAmmo) {
-      if (ammo.item == item) {
-        return &ammo;
-      }
-    }
-  }
-  return nullptr;
-}
-
-uint32_t ammoCount(uint8_t slot) {
-  const auto count = guest::read<int8_t>(kSaveContext + kSaveInventory + kInventoryAmmo + slot);
-  return count > 0 ? static_cast<uint32_t>(count) : 0;
-}
-
 // An item's count on the bottom right corner of its cell at (x, y).
 void drawCellCount(MenuCanvas &canvas, uint32_t count, float x, float y) {
   constexpr uint32_t kTwoDigits = 10;
@@ -567,17 +460,8 @@ void drawAmmo(MenuCanvas &canvas, uint8_t item, uint8_t slot) {
   const float x = kItemsPanel.left + kAtlasCellBig.width + kNameGap;
   const float width =
       canvas.text(ammo->message, x, kNoteMiddle, Align::Left, kNoteSize, Ink::Faded);
-  uint32_t capacity = 0;
-  if (ammo->upgrade != kNoUpgrade) {
-    const auto upgrades = guest::read<uint32_t>(kSaveContext + kSaveInventory + kInventoryUpgrades);
-    const uint32_t level =
-        (upgrades & guest::read<uint32_t>(kUpgradeMasks + ammo->upgrade * sizeof(uint32_t))) >>
-        guest::read<uint8_t>(kUpgradeShifts + ammo->upgrade);
-    capacity = guest::read<uint16_t>(kUpgradeCapacities +
-                                     (ammo->upgrade * kUpgradeLevels + level) * sizeof(uint16_t));
-  }
-  drawMenuCount(canvas, ammoCount(slot), capacity, x + width + kNameGap / 2.0F, kNoteMiddle,
-                kCountScale);
+  drawMenuCount(canvas, ammoCount(slot), ammoCapacity(*ammo), x + width + kNameGap / 2.0F,
+                kNoteMiddle, kCountScale);
 }
 
 } // namespace
@@ -592,16 +476,14 @@ uint32_t updateGearTab(MenuTab tab, uint32_t pressed, uint32_t repeated) {
     move(cursors.gear, kGearCells, kGearCount, repeated);
     const int32_t cell = kGearCells[cursors.gear].cell;
     if ((pressed & kButtonA) != 0 && cell < kEquipCells && cellOwned(cell) != 0) {
-      guest::function<EquipFn>(kGearMenuEquip)(cell / 3, cell % 3);
-      // GearMenu_Equip starts the game's flight when it equips.
-      if (guest::read<int32_t>(kGearMenuState) == kGearMenuFlight) {
+      if (equipCell(cell)) {
         flight = {cell, 0};
       }
     }
   } else if (tab == MenuTab::Quest) {
     move(cursors.quest, kQuestCells, kQuestCount, repeated);
   } else if (tab == MenuTab::Songs) {
-    const uint32_t to = direction(repeated);
+    const uint32_t to = padDirection(repeated);
     const int32_t next = to == kButtonDown ? (cursors.song + 1) % kSongRows
                          : to == kButtonUp ? (cursors.song + kSongRows - 1) % kSongRows
                                            : cursors.song;
@@ -619,7 +501,7 @@ uint32_t updateGearTab(MenuTab tab, uint32_t pressed, uint32_t repeated) {
     }
     // X plays the song: the menus close, and its slot is pressed once play is back, which takes
     // the ocarina out on the slot's button and plays the notes (slot_items.cpp, song_player.cpp).
-    if (const int32_t slot = songSlot(cursors.song);
+    if (const int32_t slot = songSlot(rowSong(cursors.song));
         (pressed & kButtonX) != 0 && slot >= 0 && !cursors.songTaken) {
       pressSlotInPlay(static_cast<uint32_t>(slot));
       playMenuSound(kSfxMenuDecide);
@@ -630,13 +512,17 @@ uint32_t updateGearTab(MenuTab tab, uint32_t pressed, uint32_t repeated) {
 }
 
 int32_t menuSongTaken() {
+  if (roomMenus()) {
+    return menuSongShown() >= 0 ? roomSongTaken() : -1;
+  }
   return cursors.songTaken && menuSongShown() >= 0 ? menuSongShown() : -1;
 }
 
 void dropMenuSong(bool sound) {
-  if (cursors.songTaken && sound) {
+  if ((cursors.songTaken || roomSongTaken() >= 0) && sound) {
     playMenuSound(kSfxMenuCancel);
   }
+  dropRoomSong();
   cursors.songTaken = false;
 }
 
@@ -673,7 +559,7 @@ size_t gearTabPrompts(MenuTab tab, MenuPrompt *prompts) {
     if (songLearned(rowSong(cursors.song))) {
       prompts[count++] = {kIconMenuA, kMenuTextTake, kButtonA};
     }
-    if (songSlot(cursors.song) >= 0) {
+    if (songSlot(rowSong(cursors.song)) >= 0) {
       prompts[count++] = {kIconMenuX, kMenuTextPlay, kButtonX};
     }
     return count;

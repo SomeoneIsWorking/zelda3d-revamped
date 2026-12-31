@@ -186,6 +186,20 @@
     b _ZN7z3dmods5oot3d11drawMapMenuEv
 .section .expect.map_menu_draw, "", %progbits
     .word 0xE92D4010 @ push {r4, lr}
+.section .patch.menu_backdrop_draw, "ax", %progbits
+    b _ZN7z3dmods5oot3d14drawMenuObjectEPv
+.section .expect.menu_backdrop_draw, "", %progbits
+    .word 0xE59F1030 @ ldr r1, =gDrawnScreen
+@ TopHud_SetMenuModel and MessageManager_OpenMenuText overridden: no spinning item or description
+@ behind the room (pause_menu.cpp).
+.section .patch.menu_model, "ax", %progbits
+    b _ZN7z3dmods5oot3d12setMenuModelEi
+.section .expect.menu_model, "", %progbits
+    .word 0xE92D4070 @ push {r4, r5, r6, lr}
+.section .patch.menu_text_open, "ax", %progbits
+    b _ZN7z3dmods5oot3d12openMenuTextEPvji
+.section .expect.menu_text_open, "", %progbits
+    .word 0xE92D41F0 @ push {r4-r8, lr}
 .section .patch.save_menu_draw, "ax", %progbits
     b _ZN7z3dmods5oot3d12drawSaveMenuEv
 .section .expect.save_menu_draw, "", %progbits
@@ -425,6 +439,18 @@ _ZN7z3dmods5oot3d16gearMenuDrawGameEv:
 _ZN7z3dmods5oot3d15mapMenuDrawGameEv:
     push {r4, lr}
     b kMapMenuDraw + 4
+.global _ZN7z3dmods5oot3d18drawMenuObjectGameEPv
+_ZN7z3dmods5oot3d18drawMenuObjectGameEPv:
+    ldr r1, =kDrawnScreen
+    b kMenuBackdropDraw + 4
+.global _ZN7z3dmods5oot3d16setMenuModelGameEi
+_ZN7z3dmods5oot3d16setMenuModelGameEi:
+    push {r4, r5, r6, lr}
+    b kTopHudSetMenuModel + 4
+.global _ZN7z3dmods5oot3d16openMenuTextGameEPvji
+_ZN7z3dmods5oot3d16openMenuTextGameEPvji:
+    push {r4, r5, r6, r7, r8, lr}
+    b kMessageOpenMenuText + 4
 .global _ZN7z3dmods5oot3d16saveMenuDrawGameEv
 _ZN7z3dmods5oot3d16saveMenuDrawGameEv:
     push {r4, lr}

@@ -18,6 +18,7 @@
 #include "menu_layout.hpp"
 #include "menu_quads.hpp"
 #include "ocarina_letters.hpp"
+#include "pause_menu.hpp"
 #include "prompts.hpp"
 #include "slot_column.hpp"
 #include "slot_link.hpp"
@@ -347,7 +348,9 @@ void initOcarinaQuads() {
 // the song list with the slots' column.
 void drawTopHud(void *state) {
   guest::write<uint8_t>(kTopHud + kTopHudDrawNode78, 0);
-  topHudGame(state);
+  if (!roomUp()) {
+    topHudGame(state);
+  }
   switch (guest::read<int32_t>(kOcarinaScreenState)) {
   case kOcarinaScreenSongList:
     drawSongListSlots();

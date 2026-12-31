@@ -301,11 +301,10 @@ int touchInRect(int x, int y, int width, int height, int phase) {
   const auto top = static_cast<uint32_t>(y);
   auto [touchX, touchY] = ocarinaPagePoint(stylus);
   // The Map tab scales the map: a touch on it is where it would be at the game's size.
-  if (ScreenScale placing; mapTabScale(placing)) {
-    const float atX = placing.undoX(static_cast<float>(touchX));
-    const float atY = placing.undoY(static_cast<float>(touchY));
-    touchX = atX > 0.0F ? static_cast<uint32_t>(atX) : 0;
-    touchY = atY > 0.0F ? static_cast<uint32_t>(atY) : 0;
+  if (mapTabUp()) {
+    const PagePoint at = onMapScreen({static_cast<float>(touchX), static_cast<float>(touchY)});
+    touchX = at.x > 0.0F ? static_cast<uint32_t>(at.x) : 0;
+    touchY = at.y > 0.0F ? static_cast<uint32_t>(at.y) : 0;
   }
   return static_cast<int>(touchX >= left && left + static_cast<uint32_t>(width) >= touchX &&
                           touchY >= top && top + static_cast<uint32_t>(height) >= touchY);

@@ -49,4 +49,20 @@ row for across added to its row for depth, today's Items, Gear and Quest pages s
 So the first step is today's pages on the walls of a room that turns; the N64 frames, colours and places follow page
 by page.
 
-To be settled: where a touch lands on a page while it stands square on (a scale and a shift), and none taken during a turn.
+## Ocarina's room (built 2026-12-31, hidden option)
+The option `menu_room` ("Pause menu style": Tabs or Nintendo 64) is in `patch/oot3d/options.toml`, hidden until all of it is seen. With
+it the item, gear and map screens stay the hosts, and one room of four pages stands over them:
+
+- `menu_room.cpp`: the room's measures, the turn, the four walls' matrices and the projection. Everything the menus draw goes through
+  `MenuBackdrop_Draw`, so the game's own map screen stands on its wall too.
+- `room_menu.cpp`: the pages, all in our own drawings (`tools/z3dmods/room_art.py`): the stone frames, the cursor, the counts, the hexagon
+  of medallions, the heart, the notes and the staff; the items are the game's icons. The name's plate and the two pointers stand before it.
+- The slots stand in one row over the page: an item, or a song on Quest, goes to a slot as with the tabs.
+- Extra items of the 3DS game (the boots, the ocarina in its own slot) keep the item screen's grid of five by four rather than the N64's six.
+- The game's own badge, spinning item, description and most of its dimming are left out while the room is up.
+- A touch or click on the page that faces is taken by a scale and a shift (`MenuRoom::onPage`); none is taken during a turn.
+- The room takes 8 ticks to rise, to be seen rising, and 4 to go.
+
+Seen in the Deku Tree, with a full inventory and on the overworld's map: all four pages, turns both ways, opening and closing.
+
+To do: Majora's room (its reference first), and the user's judgement of Ocarina's.

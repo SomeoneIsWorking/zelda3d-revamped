@@ -83,6 +83,17 @@ public:
     }
   }
 
+  // The same, one colour at its left corners and another at its right.
+  void tintAcross(uint32_t quad, const float (&left)[3], const float (&right)[3]) const {
+    auto *colors = guest::read<volatile float *>(quads() + kQuadBatchColors) + quad * kQuadFloats;
+    for (uint32_t corner = 0; corner < kCorners; ++corner) {
+      const float (&at)[3] = corner % 2 == 0 ? left : right;
+      for (uint32_t part = 0; part < 3; ++part) {
+        colors[corner * 4 + part] = at[part];
+      }
+    }
+  }
+
   // Every quad at `alpha`, uploaded with its counts.
   void fade(float alpha) const {
     auto *at = reinterpret_cast<void *>(layout_);

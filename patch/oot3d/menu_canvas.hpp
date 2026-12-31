@@ -8,6 +8,7 @@
 
 #include "menu_atlas.hpp"
 #include "menu_layout.hpp"
+#include "menu_room.hpp"
 #include "symbols.hpp"
 
 #include <stddef.h>
@@ -17,8 +18,16 @@ namespace z3dmods::oot3d {
 
 enum class Align : uint8_t { Left, Centre, Right };
 
-// The menus' text colours: dark ink, faded ink, the paper's own colour and gold.
-enum class Ink : uint8_t { Dark, Faded, Paper, Gold };
+// The menus' text colours: dark ink, faded ink, the paper's own colour, gold, white and what is
+// carved in stone.
+enum class Ink : uint8_t { Dark, Faded, Paper, Gold, White, Carved };
+
+// A colour an atlas piece's own is multiplied by.
+struct Tint {
+  float red = 1.0F;
+  float green = 1.0F;
+  float blue = 1.0F;
+};
 
 // A button's glyph, named by its cell of the message text's prompt sheet (message/parts.ctxb,
 // decomp z3Dmessage.hpp MESSAGE_ICON_*), in its pixels, and drawn from ours (prompts.hpp): the
@@ -55,22 +64,6 @@ constexpr MenuIcon slotIcon(uint32_t slot) {
   return {static_cast<int16_t>(slot * kMessageIconCell), 6 * kMessageIconCell};
 }
 
-// A scale of the touch screen's pixels, across and down, about a point.
-struct ScreenScale {
-  float across = 1.0F;
-  float down = 1.0F;
-  float aboutX = 0.0F;
-  float aboutY = 0.0F;
-
-  // The place that the scale puts at `x` or `y`.
-  [[nodiscard]] float undoX(float x) const {
-    return aboutX + (x - aboutX) / across;
-  }
-  [[nodiscard]] float undoY(float y) const {
-    return aboutY + (y - aboutY) / down;
-  }
-};
-
 class MenuCanvas {
 public:
   // With the pause screens (pause_screens.cpp initItemMenu): the layouts made before are gone with
@@ -91,9 +84,22 @@ public:
   void undoScale(const ScreenScale &placing) {
     placing_ = placing;
   }
+  // From here to the next split the frame stands on a wall of the menus' room (menu_room.hpp),
+  // a page's places on it from the canvas's top left. begin and split lay it flat again.
+  void standOn(const WallMatrix &wall) {
+    wall_ = wall;
+    walled_ = true;
+  }
   // A piece with its top left at (x, y), at its own size or stretched to width x height.
   void piece(const AtlasPiece &piece, float x, float y);
   void piece(const AtlasPiece &piece, float x, float y, float width, float height);
+  // The same in a colour, or from `left` to `right` across it.
+  void piece(const AtlasPiece &piece, float x, float y, float width, float height, const Tint &left,
+             const Tint &right);
+  void piece(const AtlasPiece &piece, float x, float y, float width, float height,
+             const Tint &tint) {
+    this->piece(piece, x, y, width, height, tint, tint);
+  }
   // A button's glyph, `size` square, with its top left at (x, y). Glyphs go over the rest of the
   // frame, drawn together at its end.
   void icon(const MenuIcon &icon, float x, float y, float size);
@@ -119,14 +125,14 @@ public:
 private:
   enum class Kind : uint8_t { Atlas, Items, Glyphs, Icons };
   static constexpr size_t kKinds = 4;
-  static constexpr size_t kLayouts = 18;
+  static constexpr size_t kLayouts = 24;
   struct Pool {
     Kind kind;
     uint32_t quads;
     size_t layouts;
   };
   static constexpr Pool kPools[kKinds] = {
-      {Kind::Atlas, 48, 5}, {Kind::Items, 40, 2}, {Kind::Glyphs, 64, 8}, {Kind::Icons, 48, 3}};
+      {Kind::Atlas, 48, 9}, {Kind::Items, 40, 4}, {Kind::Glyphs, 64, 8}, {Kind::Icons, 48, 3}};
   // The glyphs icon asked for this frame, drawn at its end.
   struct PendingIcon {
     MenuIcon icon;
@@ -137,6 +143,8 @@ private:
   static constexpr size_t kPendingIcons = 24;
 
   void build();
+  // Makes layout `index`, on the first frame that needs it: the designs need different ones.
+  void make(size_t index);
   // A quad from the kind's layout in use, or the kind's next free one; false when they are spent.
   bool take(Kind kind, size_t &layout, uint32_t &quad);
   // A glyph's or an icon's quad at (x, y), `size` square, from its sheet's cell at (u, v).
@@ -146,6 +154,10 @@ private:
   void cell(Kind kind, float u, float v, float cellSide, float x, float y, float size, Ink ink);
 
   MenuLayout layouts_[kLayouts];
+  bool made_[kLayouts] = {};
+  void *atlas_ = nullptr;
+  void *font_ = nullptr;
+  void *icons_ = nullptr;
   Kind kinds_[kLayouts] = {};
   uint32_t counts_[kLayouts] = {};
   uint32_t used_[kLayouts] = {};
@@ -157,6 +169,8 @@ private:
   size_t pendingCount_ = 0;
   float alpha_ = 1.0F;
   ScreenScale placing_;
+  WallMatrix wall_{};
+  bool walled_ = false;
   // A place in the touch screen's pixels taken back by undoScale's.
   [[nodiscard]] float atX(float x) const {
     return placing_.undoX(x);

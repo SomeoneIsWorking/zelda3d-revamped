@@ -66,6 +66,8 @@ inline constexpr int kFillBottom = 1;
 inline constexpr int kFillLeft = 2;
 inline constexpr int kFillRight = 3;
 inline constexpr int kFillEdges = 4;
+// How much of the menus' dimming the scene behind the room gets.
+inline constexpr float kRoomDim = 0.4F;
 
 using ViewportFn = void (*)(int x, int y, int width, int height);
 using MovieDrawFn = void (*)(void *movie);
@@ -276,6 +278,9 @@ void touchProjection(void *camera, float *projection, const float *position) {
         line[1] *= placing.down;
       }
     }
+    if (roomUp()) {
+      roomProjection(widenedProjection);
+    }
     setMatricesGame(camera, widenedProjection, position);
     return;
   }
@@ -355,7 +360,9 @@ __attribute__((pcs("aapcs-vfp"))) void *queueFill(void *queue, uint32_t lane, co
                             spread(rect[kFillBottom], kCanvasHeight, shown.squeezeY()),
                             spread(rect[kFillLeft], kCanvasWidth, shown.squeezeX()),
                             spread(rect[kFillRight], kCanvasWidth, shown.squeezeX())};
-    return queueFillGame(queue, lane, rgba, filled, order, angle);
+    // The scene shows through the room's openings: dimmed less than behind the game's menus.
+    const float lighter[] = {rgba[0], rgba[1], rgba[2], rgba[3] * (roomUp() ? kRoomDim : 1.0F)};
+    return queueFillGame(queue, lane, lighter, filled, order, angle);
   }
   if (!wholePageUp()) {
     return nullptr;

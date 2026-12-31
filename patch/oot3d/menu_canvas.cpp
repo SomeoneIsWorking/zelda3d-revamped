@@ -50,7 +50,9 @@ struct Rgb {
 inline constexpr Rgb kInks[] = {{58.0F / 255.0F, 40.0F / 255.0F, 28.0F / 255.0F},
                                 {150.0F / 255.0F, 130.0F / 255.0F, 105.0F / 255.0F},
                                 {236.0F / 255.0F, 224.0F / 255.0F, 196.0F / 255.0F},
-                                {214.0F / 255.0F, 170.0F / 255.0F, 70.0F / 255.0F}};
+                                {214.0F / 255.0F, 170.0F / 255.0F, 70.0F / 255.0F},
+                                {1.0F, 1.0F, 1.0F},
+                                {0.08F, 0.08F, 0.08F}};
 inline constexpr Rgb kWhite = {1.0F, 1.0F, 1.0F};
 
 void *messageFont() {
@@ -170,30 +172,35 @@ bool MenuCanvas::ready() {
 }
 
 void MenuCanvas::build() {
-  void *atlas = makeTexture(kMenuAtlasCtxb);
-  void *font = loadRomTexture(kFontSheet);
-  void *icons = promptSheet();
+  atlas_ = makeTexture(kMenuAtlasCtxb);
+  font_ = loadRomTexture(kFontSheet);
+  icons_ = promptSheet();
   size_t next = 0;
   for (const Pool &pool : kPools) {
     for (size_t i = 0; i < pool.layouts && next < kLayouts; ++i, ++next) {
-      MenuLayout &layout = layouts_[next];
-      layout.create(pool.quads);
       kinds_[next] = pool.kind;
       counts_[next] = pool.quads;
       used_[next] = 0;
       taken_[next] = false;
-      // The atlas's rects are in texture units: a 1 by 1 sheet.
-      if (pool.kind == Kind::Atlas) {
-        layout.sheet(atlas, 1.0F, 1.0F);
-      } else if (pool.kind == Kind::Glyphs) {
-        layout.sheet(font, kFontSheetSide, kFontSheetSide);
-      } else if (pool.kind == Kind::Icons) {
-        usePromptSheet(layout, icons);
-      }
+      made_[next] = false;
     }
   }
   ordered_ = 0;
   built_ = true;
+}
+
+void MenuCanvas::make(size_t index) {
+  MenuLayout &layout = layouts_[index];
+  layout.create(counts_[index]);
+  // The atlas's rects are in texture units: a 1 by 1 sheet.
+  if (kinds_[index] == Kind::Atlas) {
+    layout.sheet(atlas_, 1.0F, 1.0F);
+  } else if (kinds_[index] == Kind::Glyphs) {
+    layout.sheet(font_, kFontSheetSide, kFontSheetSide);
+  } else if (kinds_[index] == Kind::Icons) {
+    usePromptSheet(layout, icons_);
+  }
+  made_[index] = true;
 }
 
 void MenuCanvas::begin(float alpha) {
@@ -205,6 +212,7 @@ void MenuCanvas::begin(float alpha) {
   pendingCount_ = 0;
   alpha_ = alpha;
   placing_ = {};
+  walled_ = false;
 }
 
 void MenuCanvas::icon(const MenuIcon &icon, float x, float y, float size) {
@@ -224,6 +232,9 @@ bool MenuCanvas::take(Kind kind, size_t &layout, uint32_t &quad) {
   }
   for (size_t i = 0; i < kLayouts; ++i) {
     if (built_ && kinds_[i] == kind && !taken_[i]) {
+      if (!made_[i]) {
+        make(i);
+      }
       taken_[i] = true;
       order_[ordered_++] = i;
       layout = i;
@@ -239,6 +250,11 @@ void MenuCanvas::piece(const AtlasPiece &piece, float x, float y) {
 }
 
 void MenuCanvas::piece(const AtlasPiece &piece, float x, float y, float width, float height) {
+  this->piece(piece, x, y, width, height, Tint{}, Tint{});
+}
+
+void MenuCanvas::piece(const AtlasPiece &piece, float x, float y, float width, float height,
+                       const Tint &left, const Tint &right) {
   size_t layout = 0;
   uint32_t quad = 0;
   if (!take(Kind::Atlas, layout, quad)) {
@@ -247,7 +263,7 @@ void MenuCanvas::piece(const AtlasPiece &piece, float x, float y, float width, f
   const MenuLayout &at = layouts_[layout];
   at.cell(quad, {piece.u, piece.v}, {piece.uWidth, piece.vHeight});
   at.place(quad, atX(x - kWideMargin), atY(y), width / placing_.across, height / placing_.down);
-  at.tint(quad, kWhite.red, kWhite.green, kWhite.blue);
+  at.tintAcross(quad, {left.red, left.green, left.blue}, {right.red, right.green, right.blue});
 }
 
 void MenuCanvas::item(uint8_t item, float x, float y, float size) {
@@ -271,6 +287,10 @@ void MenuCanvas::item(uint8_t item, float x, float y, float size) {
   const float top = atY(y - size / 2.0F);
   // Square: the one tab that is scaled draws no items.
   const float side = size / placing_.across;
+  if (walled_) {
+    at.place(quad, left, top, side, side);
+    return;
+  }
   at.place(quad, static_cast<int32_t>(left), static_cast<int32_t>(top), static_cast<int32_t>(side),
            static_cast<int32_t>(side));
 }
@@ -475,6 +495,7 @@ void MenuCanvas::end() {
     }
     layout.fade(alpha_);
   }
+  const OnWall standing(walled_ ? &wall_ : nullptr);
   for (size_t i = 0; i < ordered_; ++i) {
     layouts_[order_[i]].draw();
   }
@@ -484,6 +505,7 @@ void MenuCanvas::split() {
   end();
   // The layouts drawn stay taken: what follows goes into others.
   ordered_ = 0;
+  walled_ = false;
 }
 
 } // namespace z3dmods::oot3d
