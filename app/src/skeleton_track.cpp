@@ -26,7 +26,8 @@ void SkeletonTrack::sample(Core::SectionReplay &replay) {
     sample.model = readStart<uint32_t>(replay, skeleton + addresses_.model);
     sample.jointTable = readStart<uint32_t>(replay, skeleton + addresses_.jointTable);
     const auto limbs = readStart<uint8_t>(replay, skeleton + addresses_.limbCount);
-    if (sample.jointTable == 0) {
+    // One drawn and then freed in the same tick (MM3D, as its pause menu opens) leads nowhere.
+    if (!replay.Mapped(sample.jointTable, limbs * addresses_.jointSize)) {
       continue;
     }
     sample.joints.reserve(limbs);
