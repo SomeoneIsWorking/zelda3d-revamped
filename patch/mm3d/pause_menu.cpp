@@ -69,7 +69,7 @@ inline constexpr float kSlotsLabelSize = 8.0F;
 inline constexpr float kSlotsLabelMiddle = 5.0F;
 inline constexpr float kSlotsTop = 12.0F;
 inline constexpr float kSlotItemX = 10.0F;
-inline constexpr float kSlotItemY = 8.0F;
+inline constexpr float kSlotItemY = 7.5F;
 inline constexpr float kSlotItemSize = 13.0F;
 // The clock: SaveData.time's turn of the day from midnight, as hours and minutes.
 inline constexpr uint32_t kDayTicks = 0x10000;

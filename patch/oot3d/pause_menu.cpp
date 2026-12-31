@@ -84,7 +84,7 @@ inline constexpr float kSlotsLabelSize = 10.0F;
 inline constexpr float kSlotsLabelMiddle = 5.0F;
 inline constexpr float kSlotsTop = 12.0F;
 inline constexpr float kSlotItemX = 10.0F;
-inline constexpr float kSlotItemY = 8.0F;
+inline constexpr float kSlotItemY = 7.5F;
 inline constexpr float kSlotItemSize = 13.0F;
 inline constexpr uint32_t kPadDirections = kButtonUp | kButtonDown | kButtonLeft | kButtonRight;
 // slot_items.cpp's songs: Minuet first; the item of song n is kItemSongMinuet + n.

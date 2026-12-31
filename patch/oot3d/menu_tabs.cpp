@@ -46,9 +46,9 @@ inline constexpr float kCellCountScale = 0.8F;
 // French and Spanish ones wider than the panel.
 inline constexpr float kWordsRight = 386.0F;
 inline constexpr float kWordsAboveSlots = 2.0F;
-inline constexpr Panel kItemsPanel = {184.0F, 150.0F};
+inline constexpr Panel kItemsPanel = {184.0F, 148.0F};
 inline constexpr Panel kGearPanel = {184.0F, 150.0F};
-inline constexpr Panel kSongsPanel = {232.0F, 150.0F};
+inline constexpr Panel kSongsPanel = {232.0F, 148.0F};
 // The rule between a tab's cells and its panel, this far left of the panel.
 inline constexpr float kRuleGap = 9.0F;
 inline constexpr float kRuleTop = 34.0F;

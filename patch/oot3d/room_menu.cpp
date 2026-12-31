@@ -155,13 +155,13 @@ const RoomCell &cursorCell(RoomPage page) {
 }
 
 inline constexpr float kPlateTextSize = 14.0F;
-// The page's name, carved into its head.
+// The page's name on its head: light over a dark edge, to be read on each of the four stones.
 void drawTitle(MenuCanvas &canvas, RoomPage page) {
   const int32_t title = kPageTitle[static_cast<uint8_t>(page)];
   canvas.text(title, kRoomPageWidth / 2.0F + kRoomTitleEdge, kRoomTitleMiddle + kRoomTitleEdge,
-              Align::Centre, kRoomTitleSize, Ink::Paper);
+              Align::Centre, kRoomTitleSize, Ink::Carved);
   canvas.text(title, kRoomPageWidth / 2.0F, kRoomTitleMiddle, Align::Centre, kRoomTitleSize,
-              Ink::Carved);
+              Ink::White);
 }
 
 float itemLeft(int32_t node) {

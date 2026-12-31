@@ -42,7 +42,7 @@ inline constexpr float kStaffNotePitch = 17.0F;
 inline constexpr float kStaffNoteSize = 9.0F;
 inline constexpr float kDoesTop = 104.0F;
 inline constexpr float kDoesSize = 9.0F;
-inline constexpr float kSlotsTop = 150.0F;
+inline constexpr float kSlotsTop = 148.0F;
 // X plays from the menus, where A takes a song; A plays from the list a slot opened in play.
 inline constexpr MenuPrompt kPlay{kMenuTextButtonX, kMenuTextPlay, kButtonX};
 inline constexpr MenuPrompt kPlayListed{kMenuTextButtonA, kMenuTextPlay, kButtonA};

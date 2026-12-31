@@ -66,10 +66,11 @@ SLOT_ROWS = (("Y", "B", "RB", "^", ">", "v", "<"), ("A", "B", "X", "Y"))
 SLOT_WIDTH = 20
 SLOT_HEIGHT = 24
 SLOT_PITCH = 22
-SLOT_ROW_PITCH = 27
+SLOT_ROW_PITCH = 29
 SLOT_BADGE = 24
-# A slot's button glyph: its middle down the cell and its half size; it hangs past the cell's foot.
-GLYPH_Y = 19
+# A slot's button glyph: its middle down the cell, clear of the item over it, and its half size; it
+# hangs past the cell's foot.
+GLYPH_Y = 21
 GLYPH_HALF = 6
 GLYPH_FOOT = GLYPH_Y + GLYPH_HALF + 1
 # The selected slot's ring: its width outside the cell and the glyph's foot.
@@ -236,7 +237,7 @@ def _chord_badge(d: ImageDraw.ImageDraw, s: float, top: float, words: str = "LB+
 def _slot_cell(d: ImageDraw.ImageDraw, s: float, x: float = 0, y: float = 0) -> None:
     """A slot's cell with its empty ring, its corner at (x, y)."""
     _box(d, s, (x, y, x + SLOT_WIDTH, y + SLOT_HEIGHT), 3, CELL_FILL, CELL_EDGE, 1)
-    d.ellipse(((x + 4) * s, (y + 2) * s, (x + 16) * s, (y + 14) * s), outline=EMPTY_EDGE, width=max(1, round(s)))
+    d.ellipse(((x + 4) * s, (y + 1.5) * s, (x + 16) * s, (y + 13.5) * s), outline=EMPTY_EDGE, width=max(1, round(s)))
 
 
 def _slot_bar(d: ImageDraw.ImageDraw, s: float, words: str = "LB+", glyph=_glyph) -> None:
