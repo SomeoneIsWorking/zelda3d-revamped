@@ -22,4 +22,6 @@ not the Song of Time gets it back in play, since nothing else in the game gives 
 yet reached; their teachers' scenes play again where the game allows it.
 
 - [x] Majora's Mask, the Song of Time: seen working by the user after a skip, 2027-01-01.
-- [ ] Each lesson's scene skipped in both games, the song learned.
+- [x] Each lesson's script run in its own scene on the PC and skipped with Start, the song learned: Ocarina's nine of ten, Majora's Sonata, Goron Lullaby and
+  its intro, New Wave, Oath, Healing, Epona, Soaring and Storms, 2027-01-01. Left: Ocarina's Serenade, whose room the test could not reach. In Majora's
+  laboratory Start does nothing once the notes are being shown; the song is then taught as usual.
