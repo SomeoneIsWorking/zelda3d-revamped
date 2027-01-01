@@ -203,9 +203,10 @@ and every person's errand after a walk in.
 **Still flickering on the phone, 2027-01-01** (the user, build `e417328`, West's lower stairs to South). In a five-second recording the stairs and both
 sections' edges stand still; the floor of the next section, lit by a lamp, goes between two lightings from one picture to the next. So it is the light the
 second room is drawn with, not ground drawn twice. Cause not found yet. The walk through the town stays out of v0.20.3 for it.
-**Footsteps in the air, 2027-01-01** (the user, phone, build `e417328`). In West's lower passage to South, on the sand just before the stairs: from there
-on toward South, Link's footprints are left in the air instead of on the ground. They begin once he is past the line where the sections change, so what
-places them may still go by the section he left (a guess, to be looked at first).
+**Footsteps in the air, 2027-01-01, fixed the same day** (the user, phone, build `e417328`). In West's lower passage to South, on from the line where the sections
+change, Link's footprints hung in the air. They were the ones left before the line: the play state keeps each print's place and matrix
+(`PLAY_FOOTPRINTS`), and a crossing moved Link and the camera but not them, so West's prints stayed 50 above South's ground. `town_walk.cpp` moves
+them too. On the PC all eleven prints of a walk over move as far as Link does, still 0.4 above the ground. Not looked at on the phone yet.
 
 **A crash after some minutes of crossings, 2027-01-01 20:15, fixed the same day** (the user, phone, build `e417328`; the picture stood still in South, the touch
 controls still drawn). `town_scenes.cpp:enterTownScene` runs the scene command that loads the map of the lower screen, which frees none, and the

@@ -115,7 +115,25 @@ Vec shiftBy(uint16_t entrance, uint16_t here) {
   return {from.x - to.x, from.y - to.y, from.z - to.z};
 }
 
-// Link, those who go along, the camera and the view.
+// The prints left on the way, which lie on the ground of the section left.
+void shiftFootprints(uint8_t *in, const Vec &by) {
+  constexpr uint32_t kRow = 4 * sizeof(float);
+  for (uint32_t i = 0; i < kFootprintCount; ++i) {
+    uint8_t *const print = in + kPlayFootprints + i * kFootprintSize;
+    if (guest::read<uint32_t>(print, kFootprintActor) == 0) {
+      continue;
+    }
+    move(print, kFootprintPlace, by);
+    const float steps[] = {by.x, by.y, by.z};
+    uint32_t place = kFootprintMatrix + kRow - sizeof(float);
+    for (const float step : steps) {
+      guest::write(print, place, guest::read<float>(print, place) + step);
+      place += kRow;
+    }
+  }
+}
+
+// Link, those who go along, the prints, the camera and the view.
 void shift(void *play, const Vec &by) {
   uint8_t *const in = static_cast<uint8_t *>(play);
   uint8_t *const actors = in + kPlayActorCtx;
@@ -129,6 +147,7 @@ void shift(void *play, const Vec &by) {
     }
   }
   move(actors, kActorCtxTargetPlace, by);
+  shiftFootprints(in, by);
   uint8_t *const camera = in + kPlayMainCamera;
   for (const uint32_t place : kCameraPlaces) {
     move(camera, place, by);
