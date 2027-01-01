@@ -204,4 +204,5 @@ and every person's errand after a walk in.
 sections' edges stand still; the floor of the next section, lit by a lamp, goes between two lightings from one picture to the next. So it is the light the
 second room is drawn with, not ground drawn twice. Cause not found yet. The walk through the town stays out of v0.20.3 for it.
 **Footsteps in the air, 2027-01-01** (the user, phone, build `e417328`). In West's lower passage to South, on the sand just before the stairs: from there
-on toward South, Link's footprints are left in the air instead of on the ground. Not looked into yet.
+on toward South, Link's footprints are left in the air instead of on the ground. They begin once he is past the line where the sections change, so what
+places them may still go by the section he left (a guess, to be looked at first).
