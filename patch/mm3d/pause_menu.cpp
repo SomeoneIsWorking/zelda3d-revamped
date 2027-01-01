@@ -302,8 +302,6 @@ struct RoomState {
   // How far it has risen, 0 to 1.
   float open = 0.0F;
   bool closing = false;
-  // The notebook was opened from it, and goes back to it.
-  bool notebook = false;
 };
 constinit RoomState pages;
 
@@ -415,7 +413,6 @@ void updateRoom(uint8_t *play) {
     break;
   case RoomPage::Quest:
     if (updateQuestPage(play)) {
-      pages.notebook = true;
       openTab(play, tabOf(MenuTab::Notebook));
       return;
     }
@@ -424,24 +421,9 @@ void updateRoom(uint8_t *play) {
   }
 }
 
-// The pages of the room style that are not the room's own: they have no tabs to step through, and
-// the notebook goes back to the page it was opened from.
-bool leaveForRoom(uint8_t *play, int32_t tab) {
-  const uint32_t pressed = guest::read<uint32_t>(play, kPlayInputPressed);
-  writePressed(play, pressed & ~(kButtonL | kButtonR));
-  if (kTabHosts[tab].tab != MenuTab::Notebook) {
-    pages.notebook = false;
-    return false;
-  }
-  if (!pages.notebook || (pressed & kButtonB) == 0) {
-    return false;
-  }
-  pages.notebook = false;
-  writePressed(play, 0);
-  openTab(play, tabOf(MenuTab::Gear));
-  pages.room.face(RoomPage::Quest);
-  pages.open = 1.0F;
-  return true;
+// The pages of the room style that are not the room's own have no tabs to step through.
+void dropSteps(uint8_t *play) {
+  writePressed(play, guest::read<uint32_t>(play, kPlayInputPressed) & ~(kButtonL | kButtonR));
 }
 
 // A click on the header's tabs or the footer's prompts; whether it changed the tab.
@@ -506,8 +488,8 @@ void updateMenuTabs() {
     return;
   }
   const int32_t tab = singleScreenMenus() ? tabTakingShoulders() : -1;
-  if (tab >= 0 && roomMenus() && leaveForRoom(play, tab)) {
-    return;
+  if (tab >= 0 && roomMenus()) {
+    dropSteps(play);
   }
   if (tab >= 0 && clickFrame(play, tab)) {
     return;

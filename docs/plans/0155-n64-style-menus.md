@@ -84,7 +84,7 @@ The same option in `patch/mm3d/options.toml`. The room itself (`patch/common/men
 - `menu_room.cpp`: her layouts are drawn one by one through one view and one projection (decomp docs/ui.md "The layouts' camera"), which
   the patch sets anew at each layout that starts another wall.
 - `room_menu.cpp`: the pages, all four one olive stone. Items is the 3DS game's five by four, Masks six by four, in dark openings. Quest
-  Status has the notebook, which A opens and B comes back from, the heart, the instruments, the kept items, twelve songs over the staff,
+  Status has the notebook, which A opens and B closes with the menu (issue 0190), the heart, the instruments, the kept items, twelve songs over the staff,
   the remains in their cross, and the sword, shield and bags. The cursor is four circling rings, and what a slot holds has a white frame.
 - The map is the game's own, models and labels, drawn whole into the page's opening by a smaller viewport between the layouts' queues
   (`insetTopMap`). It is there only while its page faces. In a temple the floors lie on paper. The game leaves the scene out while it
