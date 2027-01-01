@@ -109,5 +109,6 @@ after 600 looks at the patch's block, taking them for the console's frames, but 
 was let go and the load kept the console's pace. On the Ally that was a few hundredths of a second, on the phone about half of one. It counts the
 console's frames now.
 Played on the phone again on 2027-01-01 (the build of cdb2870): still not good. At a crossing the game stands still for a moment; the stairs then carry
-Link along like a slide; and where he stood by a passage, the wall ended in open sky, the next part of town not there. The phone's log has the
+Link along like a slide; and where he stood by a passage, the wall ended in open sky, the next part of town not there. The stairs carry him upward where
+only their lower part is there. The phone's log has the
 town's loads at 0.15 to 0.9 s, against 0.17 to 0.2 s on the Ally.
