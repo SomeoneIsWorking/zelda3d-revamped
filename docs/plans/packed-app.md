@@ -226,6 +226,11 @@ maintainer's:
 - Not run on a runner: anything that needs a dump (the setup, the input tests, the harness).
   Those stay on the maintainer's machines.
 
+### Seen (2027-01-02)
+- `v0.21.0` (commit 77351d7), signed, `compare` 0. Before it was published, with the draft's own AppImage on the PC: `first-run-appimage`, both games set
+  up from a folder chosen in the app, Ocarina from nothing up to the name, Majora over the last version's options up to its opening, and a saved game
+  walked in in both. Not started: the Windows, macOS and Android packages; a testing package of the same commit is on the phone.
+
 ### Seen (2026-12-30 and 31)
 - `v0.20.2` (commit 1d5a135), signed, `compare` 0: Ocarina's magic arrows (0177), a game patch alone. Before it was published, its AppImage on the
   Ally from nothing: the folder chosen in the app's list, both games set up and started; Majora seen in play, Ocarina up to its opening.
