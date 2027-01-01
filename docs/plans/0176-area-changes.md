@@ -128,6 +128,7 @@ drawn), and the town should build on that. Not all five sections are needed at o
 
 **The user's design on the freeze, 2027-01-01.** A shorter freeze is not the aim: the crossing has to be built so that none can happen, on the game's own
 seamless change from one room to the next. So the scene is not loaded anew at a passage; the next section is there before Link walks into it.
+This is for the passages walked through alone: doors and every other area change may go on fading out, standing still for the load and fading in.
 
 **Why the next area was not there, fixed 2027-01-01.** A way over went unnoticed in two cases, and Link stayed in the section behind him, in its
 stand-in of the next one. `town_walk.cpp:passes` went by Link's speed, which is 0 while Deku Link's spin or a roll moves him by its animation; and the
