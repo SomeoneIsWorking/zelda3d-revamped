@@ -59,6 +59,16 @@ bool sceneSkippable(void *play);
 bool sceneSkipReachedScript();
 // Between two of a skip's ticks: what the frame runs besides Play_Update (scene_skip.cpp).
 void betweenTicks(void *play);
+// Waits for the objects asked for, as the game does between two frames, a second at most.
+void waitForObjects(void *play);
+// Whether the cutscene skip's button is down, with the skip on.
+bool skipAsked(const void *play);
+
+// A transformation mask's change of Link (form_change.cpp): under way; before a tick, `skips` with
+// the skip's button; and after `ticks` of a frame, whether another is to run in it.
+bool formChanging(const void *play);
+void beforeFormChange(void *play, bool skips);
+bool changeForm(void *play, uint32_t ticks);
 
 // Around the game's update: the way to the next area shortened, with the option (area_change.cpp).
 void beforeAreaChange(void *play);

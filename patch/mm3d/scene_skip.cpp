@@ -121,12 +121,20 @@ void betweenTicks(void *play) {
   }
   guest::function<CutsceneManagerUpdateFn>(kCutsceneManagerUpdate)(play);
   guest::function<CutsceneManagerClearWaitingFn>(kCutsceneManagerClearWaiting)();
+  waitForObjects(play);
+  skip.beforeTick(play);
+}
+
+void waitForObjects(void *play) {
   auto *objects = static_cast<uint8_t *>(play) + kPlayObjectCtx;
   for (int step = 0; step < kLoadWaitSteps && objectLoading(objects); step++) {
     guest::function<SleepThreadFn>(kSvcSleepThread)(kLoadWaitStep);
     guest::function<ObjectFn>(kObjectUpdateEntries)(objects);
   }
-  skip.beforeTick(play);
+}
+
+bool skipAsked(const void *play) {
+  return Game::enabled() && Game::startDown(play);
 }
 
 } // namespace z3dmods::mm3d

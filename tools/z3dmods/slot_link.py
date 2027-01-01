@@ -69,6 +69,7 @@ FIELDS = (
     Field("learned_songs", "uint32_t", 4, 1, "patch: while the ocarina takes the player's notes, the table's rows that are learned songs, bit n for row n; 0 otherwise"),
     Field("grave_songs", "uint32_t", 4, 1, "patch: the rows whose song does what cannot be undone, so the app has to be surer of them"),
     Field("skippable", "uint8_t", 1, 1, "patch: 1 while Start skips what is on: a scripted cutscene, or a scene the game holds the player in"),
+    Field("tap_skips", "uint8_t", 1, 1, "patch: 1 while a tap anywhere on the screen does what Start does: a mask's transformation"),
     Field("loading", "uint8_t", 1, 1, "patch: the AreaLoading: whether the next area loads, and whether the last picture stays up meanwhile"),
     Field("heard_song", "uint8_t", 1, 1, "app: the row, plus one, of the song it heard the player sing; the patch plays it and writes 0"),
     Field("view", "float", 4, 2, "app: how much the picture is to show of the plane around the top screen's 400x240, the window's shape: across and down"),
@@ -90,7 +91,7 @@ FIELDS = (
 # and types on the game's own keyboard for a new file's name where it finds that keyboard's.
 OOT3D_FIELDS = ("pad_art", "view", "view_safe", "view_drawn", "stylus", "name_entry", "name_typed")
 # And MM3D's: the app draws the keyboard for a new file's name where it finds these (the game asks the console's).
-MM3D_FIELDS = ("name_screen", "name_asked", "name_answer", "name")
+MM3D_FIELDS = ("tap_skips", "name_screen", "name_asked", "name_answer", "name")
 # A row of either game's song table (OCARINA_SONG_BUTTONS_SIZE).
 SONG_ROW = 9
 

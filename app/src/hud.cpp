@@ -728,6 +728,9 @@ Hud::View Hud::view() {
     played_ = SDL_GetTicks();
     return View::Play;
   }
+  if (link_.tapSkips()) {
+    return View::Outside;
+  }
   const std::optional<uint64_t> touched = window_.touch().lastTouched();
   const uint64_t now = SDL_GetTicks();
   const bool lately =
@@ -813,6 +816,9 @@ void Hud::layTouch(View view) {
     use = asked ? "answers" : "text";
     zones_.push_back({{TouchUse::Stick, 0}, left});
     zones_.push_back({{TouchUse::Button, Settings::NativeButton::A}, right});
+  } else if (link_.tapSkips()) {
+    use = "the skip";
+    zones_.push_back({{TouchUse::Button, Settings::NativeButton::Start}, {0.0F, 0.0F, wide, tall}});
   } else if (link_.mode() == PadMode::Play && !link_.screenUp()) {
     use = "play";
     zones_.push_back({{TouchUse::Stick, 0}, left});

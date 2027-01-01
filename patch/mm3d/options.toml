@@ -45,6 +45,15 @@ field = "dayScenes"
 label = "Scenes at dawn and nightfall"
 default = true
 
+# A transformation mask changes Link where he stands, without its scene (form_change.cpp).
+[[option]]
+id = "quick_masks"
+category = "Gameplay"
+group = "Cutscenes and text"
+field = "quickMasks"
+label = "Quick mask transformations"
+default = true
+
 [[option]]
 id = "autosave"
 category = "Gameplay"

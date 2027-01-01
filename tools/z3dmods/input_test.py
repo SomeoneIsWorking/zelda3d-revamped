@@ -4285,6 +4285,26 @@ def _touch_skip(session: Session, pad: Gamepad, game: str) -> None:
         raise RuntimeError(f"play did not go on after Skip; up are {sorted(fingers.buttons())}")
 
 
+# A transformation mask's scene takes 6.6 s to put one on and 4 to take it off: a skip is over in this.
+MASK_SKIPPED = 1.5
+
+
+def _touch_mask_mm3d(session: Session, pad: Gamepad) -> None:
+    """The Deku Mask on the first slot, put on and taken off with its scene: a tap in the middle of the screen,
+    as soon as the scene is on, ends it."""
+    fingers = Fingers(session)
+    _touch_file_1(session, fingers, "mm3d")
+    for shot in ("on", "off"):
+        session.wait(1)
+        fingers.press("slot0")
+        session.expect("the screen is for the skip", 2)
+        session.shot(f"scene-{shot}")
+        fingers.tap(0.5, 0.45)
+        session.expect("the screen is for play", MASK_SKIPPED)
+        session.wait(0.5)
+        session.shot(f"mask-{shot}")
+
+
 # Keys of the stone keyboard's first page and its OK, by their middles on its 320x240 screen
 # (app/src/name_keyboard.cpp).
 STONE_KEYS = {"m": (212, 156), "i": (212, 104), "r": (108, 104), "a": (43, 130), "OK": (268, 220)}
@@ -4396,6 +4416,7 @@ DIRECT = {"button-icons": lambda session, pad: _button_icons(session, pad, _oot3
           "touch-tabs-mm3d": lambda session, pad: _touch_tabs(session, pad, "mm3d"),
           "touch-skip": lambda session, pad: _touch_skip(session, pad, "oot3d"),
           "touch-skip-mm3d": lambda session, pad: _touch_skip(session, pad, "mm3d"),
+          "touch-mask-mm3d": _touch_mask_mm3d,
           "touch-name-mm3d": _touch_name_mm3d, "touch": _touch, "touch-mm3d": _touch_mm3d,
           "touch-phone": _touch, "touch-phone-mm3d": _touch_mm3d,
           "display-gone": _display_gone, "display-gone-mm3d": _display_gone, "display-gone-wayland": _display_gone,
@@ -4456,7 +4477,7 @@ DIRECT = {"button-icons": lambda session, pad: _button_icons(session, pad, _oot3
                                                                     "mm3d-clock-town.json")}
 # The game a direct scenario launches, when it is not the scenario's name.
 DIRECT_GAME = {"touch-ocarina": "oot3d", "touch-ocarina-mm3d": "mm3d", "touch-tabs": "oot3d", "touch-tabs-mm3d": "mm3d",
-               "touch-skip": "oot3d", "touch-skip-mm3d": "mm3d", "touch-name-mm3d": "mm3d", "touch": "oot3d", "touch-mm3d": "mm3d", "touch-phone": "oot3d", "touch-phone-mm3d": "mm3d",
+               "touch-skip": "oot3d", "touch-skip-mm3d": "mm3d", "touch-mask-mm3d": "mm3d", "touch-name-mm3d": "mm3d", "touch": "oot3d", "touch-mm3d": "mm3d", "touch-phone": "oot3d", "touch-phone-mm3d": "mm3d",
                "achievements-mm3d": "mm3d", "button-icons": "oot3d", "button-icons-mm3d": "mm3d", "display-gone": "oot3d", "display-gone-mm3d": "mm3d", "display-gone-wayland": "oot3d", "hum": "oot3d", "hum-mm3d": "mm3d", "ocarina-mouse": "oot3d", "ocarina-keys": "oot3d", "ocarina-keys-mm3d": "mm3d", "ocarina-list": "oot3d", "ocarina-list-mm3d": "mm3d",
                "ocarina-mouse-mm3d": "mm3d", "options-mm3d": "mm3d", "name-mm3d": "mm3d", "name-oot3d": "oot3d", "hotswap": "mm3d", "slots": "oot3d", "slots-small": "oot3d", "slots-mm3d": "mm3d", "slots-mm3d-small": "mm3d",
                "aim": "oot3d", "view-hold": "oot3d", "shield-key": "oot3d", "aim-mm3d": "mm3d", "verbs-mm3d": "mm3d", "map-first-mm3d": "mm3d", "gaps": "oot3d", "notebook-mm3d": "mm3d", "notebook-close-mm3d": "mm3d", "notebook-close-room-mm3d": "mm3d", "map-zoom-mm3d": "mm3d", "masks-mm3d": "mm3d",
@@ -4484,7 +4505,7 @@ WAYLAND = ("display-gone-wayland", "state-loads-wayland")
 SIZES = {"title-setup-tall": (720, 1280), "touch-phone": PHONE, "fast-forward-phone": PHONE, "touch-phone-mm3d": PHONE, "slots-small": SMALL, "slots-mm3d-small": SMALL}
 # The options a direct scenario runs with, over the player's (`--option`): the games' own pause screens.
 OPTIONS = {**{name: ("menu_layout=0",) for name in ("touch", "touch-mm3d", "touch-phone", "touch-phone-mm3d", "touch-ocarina", "touch-ocarina-mm3d")},
-           "pause-wide": ("menu_layout=0",), "menus-old-mm3d": ("menu_layout=0",),
+           "touch-mask-mm3d": ("quick_masks=0",), "pause-wide": ("menu_layout=0",), "menus-old-mm3d": ("menu_layout=0",),
            "notebook-close-room-mm3d": ("menu_room=1",),
            "aim-inverted": ("first_person_invert=3",), "aim-inverted-mm3d": ("first_person_invert=3",),
            "hum": ("ocarina_microphone=1",), "hum-mm3d": ("ocarina_microphone=1",)}
@@ -4527,6 +4548,7 @@ PREPARE = {"gallery": _gallery_file, "button-icons": _oot3d_slots_file, "button-
            "fire-gallery": lambda cfg, user, out: _gallery_file(cfg, user, out, over=False),
            "fire-target-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, aimed_on_y=True),
            "fire-hookshot-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, aimed_on_y=True, aimed="HOOKSHOT"),
+           "touch-mask-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, aimed_on_y=True, aimed="MASK_DEKU"),
            "bubble-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, form="DEKU"),
            "fins-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, form="ZORA"),
            "interp-off": lambda cfg, user, out: _store_options(cfg, user, "oot3d", {"frame_interpolation": 0}),

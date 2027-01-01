@@ -156,6 +156,10 @@ Each ships as the `code.ips` that rides on the set's `code.bin`.
 - Dawn and nightfall without their scenes, MM3D, a choice (`day_scenes`, "Scenes at dawn and
   nightfall" in the options): the clock goes on where Link stands, as it does indoors. Read as a
   scene, or a part of the town, starts; the last dawn stays (`patch/mm3d/day_scenes.cpp`).
+- Quick mask transformations, MM3D, a choice (`quick_masks`, on unless turned off): a transformation mask changes Link
+  where he stands, swims or runs, in the frame of the press, with no scene. Off, the scene plays and a tap anywhere on the
+  touch screen, or Start, ends it from its first moment (`patch/mm3d/form_change.cpp`,
+  [plans/0196](plans/0196-mask-transformations.md)).
 - The drawbridge's chains as 3D links in place of crossed cards, OoT3D, as a replacement actor
   archive (no code): [plans/0081](plans/0081-3d-chains-on-the-drawbridge.md).
 - MM3D's chest in place of OoT3D's treasure chest where the player has both games (no code):

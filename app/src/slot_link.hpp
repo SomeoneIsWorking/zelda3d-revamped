@@ -52,6 +52,10 @@ public:
   [[nodiscard]] bool screenUp() const {
     return screenUp_;
   }
+  // Whether a tap anywhere does what the Skip button does.
+  [[nodiscard]] bool tapSkips() const {
+    return tapSkips_;
+  }
   // Whether a text box is up, anywhere on the screen.
   [[nodiscard]] bool textUp() const {
     return textUp_;
@@ -148,6 +152,8 @@ private:
     uint32_t answerLetters = 0;
     // Where the patch draws a pad's prompts by it; 0 where it does not.
     uint32_t padArt = 0;
+    // 0 where the game has nothing a tap skips.
+    uint32_t tapSkips = 0;
   };
 
   void update();
@@ -161,6 +167,7 @@ private:
   bool slotsDrawn_ = false;
   bool screenUp_ = false;
   bool textUp_ = false;
+  bool tapSkips_ = false;
   bool living_ = false;
   Ocarina ocarina_;
   Layout layout_;

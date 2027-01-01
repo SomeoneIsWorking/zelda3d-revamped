@@ -810,3 +810,23 @@ step_height:
 .section .expect.day_scenes, "", %progbits
     .word 0xE1D003D8 @ ldrsb r0, [r0, #0x38]
 .text
+@ Player_ActionFormChange overridden (form_change.cpp).
+.section .patch.form_change, "ax", %progbits
+    b _ZN7z3dmods4mm3d15formChangeStartEPvS1_
+.section .expect.form_change, "", %progbits
+    .word 0xE92D4FF0 @ push {r4-r11, lr}
+.text
+.global _ZN7z3dmods4mm3d19formChangeStartGameEPvS1_
+_ZN7z3dmods4mm3d19formChangeStartGameEPvS1_:
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b kPlayerActionFormChange + 4
+@ Player_ActionFormChangeEnd overridden (form_change.cpp).
+.section .patch.form_change_end, "ax", %progbits
+    b _ZN7z3dmods4mm3d13formChangeEndEPvS1_
+.section .expect.form_change_end, "", %progbits
+    .word 0xE92D4FF0 @ push {r4-r11, lr}
+.text
+.global _ZN7z3dmods4mm3d17formChangeEndGameEPvS1_
+_ZN7z3dmods4mm3d17formChangeEndGameEPvS1_:
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b kPlayerActionFormChangeEnd + 4

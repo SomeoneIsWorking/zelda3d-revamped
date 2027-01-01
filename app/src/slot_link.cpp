@@ -55,20 +55,35 @@ SlotLink::SlotLink(Emulator &emulator, PadInput &pad, const std::filesystem::pat
     throw std::runtime_error(manifest.string() +
                              ": the patch's slots are not the app's; install the game's set again");
   }
-  layout_ = {link->at("held"),           link->at("mode"),
-             link->at("items"),          link->at("songs"),
-             link->at("lanes"),          link->at("beat"),
-             link->at("charge"),         link->at("look"),
-             link->at("options"),        link->at("device"),
-             link->at("slots_drawn"),    link->at("screen_up"),
-             link->at("text_up"),        link->at("ocarina"),
-             link->at("ocarina_notes"),  link->at("learned_songs"),
-             link->at("song_table"),     link->at("song_row"),
-             link->at("heard_song"),     link->at("song_put"),
-             link->at("answers"),        link->at("answer_rows"),
-             link->at("answer"),         link->at("answer_on"),
-             link->at("answer_text"),    link->at("answers_most"),
-             link->at("answer_letters"), link->has("pad_art") ? link->at("pad_art") : 0};
+  layout_ = {link->at("held"),
+             link->at("mode"),
+             link->at("items"),
+             link->at("songs"),
+             link->at("lanes"),
+             link->at("beat"),
+             link->at("charge"),
+             link->at("look"),
+             link->at("options"),
+             link->at("device"),
+             link->at("slots_drawn"),
+             link->at("screen_up"),
+             link->at("text_up"),
+             link->at("ocarina"),
+             link->at("ocarina_notes"),
+             link->at("learned_songs"),
+             link->at("song_table"),
+             link->at("song_row"),
+             link->at("heard_song"),
+             link->at("song_put"),
+             link->at("answers"),
+             link->at("answer_rows"),
+             link->at("answer"),
+             link->at("answer_on"),
+             link->at("answer_text"),
+             link->at("answers_most"),
+             link->at("answer_letters"),
+             link->has("pad_art") ? link->at("pad_art") : 0,
+             link->has("tap_skips") ? link->at("tap_skips") : 0};
   frameObservation_ = emulator_.onFrame([this] {
     update();
   });
@@ -166,6 +181,7 @@ void SlotLink::update() {
   std::array<uint8_t, 1> drawn{};
   std::array<uint8_t, 1> screen{};
   std::array<uint8_t, 1> text{};
+  std::array<uint8_t, 1> tap{};
   // A process without the patch's pages (a game still loading) has no slots yet.
   if (!emulator_.write(layout.held, heldBytes) || !emulator_.write(layout.device, device) ||
       (layout.padArt != 0 && !emulator_.write(layout.padArt, art)) ||
@@ -173,7 +189,9 @@ void SlotLink::update() {
       !emulator_.read(layout.songs, songs) || !emulator_.read(layout.lanes, lanes) ||
       !emulator_.read(layout.beat, beat) || !emulator_.read(layout.charge, charge) ||
       !emulator_.read(layout.slotsDrawn, drawn) || !emulator_.read(layout.screenUp, screen) ||
-      !emulator_.read(layout.textUp, text) || mode[0] > static_cast<uint8_t>(PadMode::Menu)) {
+      !emulator_.read(layout.textUp, text) ||
+      (layout.tapSkips != 0 && !emulator_.read(layout.tapSkips, tap)) ||
+      mode[0] > static_cast<uint8_t>(PadMode::Menu)) {
     alive_.reset();
   } else if (beat[0] != beat_ || !alive_) {
     alive_ = beat[0] != beat_ ? std::optional(emulator_.framesRun()) : alive_;
@@ -186,11 +204,13 @@ void SlotLink::update() {
     slotsDrawn_ = false;
     screenUp_ = false;
     textUp_ = false;
+    tapSkips_ = false;
   } else {
     mode_ = static_cast<PadMode>(mode[0]);
     slotsDrawn_ = drawn[0] != 0;
     screenUp_ = screen[0] != 0;
     textUp_ = text[0] != 0;
+    tapSkips_ = tap[0] != 0;
     for (size_t i = 0; i < kSlotCount; ++i) {
       slots_[i] = {items[i] != kNoItem ? std::optional(items[i]) : std::nullopt,
                    songs[i] != 0 ? std::optional(static_cast<uint8_t>(songs[i] - 1)) : std::nullopt,

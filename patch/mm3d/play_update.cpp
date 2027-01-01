@@ -57,6 +57,12 @@ static bool skipsTick(void *play) {
   return cutscene;
 }
 
+// The same, or Link's change of form.
+static bool goesOn(void *play, uint32_t ticks) {
+  const bool changed = changeForm(play, ticks);
+  return skipsTick(play) || changed;
+}
+
 // Play_Update, overridden (hooks.s).
 void updatePlay(void *play) {
   holdCommonOptions();
@@ -71,8 +77,9 @@ void updatePlay(void *play) {
   dropUntakenLook();
   beforeAreaChange(play);
   beforeTownWalk(play);
+  beforeFormChange(play, skipAsked(play));
   playTick(play);
-  while (skipsTick(play)) {
+  for (uint32_t ticks = 1; goesOn(play, ticks); ++ticks) {
     betweenTicks(play);
     playTick(play);
   }
@@ -80,7 +87,9 @@ void updatePlay(void *play) {
   afterTownWalk(play);
   updateTownRooms(play);
   // As the frame ends: a Skip button left up once Link is free would open the save screen.
-  slotLink().skippable = sceneSkippable(play) ? 1 : 0;
+  const bool skippable = sceneSkippable(play);
+  slotLink().skippable = skippable ? 1 : 0;
+  slotLink().tap_skips = skippable && formChanging(play) ? 1 : 0;
 }
 
 } // namespace z3dmods::mm3d
