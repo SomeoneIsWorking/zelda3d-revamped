@@ -26,6 +26,6 @@ yet reached; their teachers' scenes play again where the game allows it.
   its intro, New Wave, Oath, Healing, Epona, Soaring and Storms, 2027-01-01. Left: Ocarina's Serenade, whose room the test could not reach. In Majora's
   laboratory Start does nothing once the notes are being shown; the song is then taught as usual.
 - [x] Released in v0.20.3, 2027-01-01: v0.20.2 with this fix alone.
-- [ ] v0.20.3's AppImage started as a player does and looked at. It was published before this. Its patches come from Clang 22 on GitHub and are not
-  byte for byte the ones the lessons above ran on (Clang 23); the sources are the same.
+- [x] v0.20.3's AppImage started as a player does, after it was published, 2027-01-01: files chosen in it, both games set up and started, and a saved Majora
+  game loaded and walked in. A lesson was not skipped in it: its patches come from Clang 22 on GitHub, the lessons above ran on Clang 23's of the same sources.
 - [ ] The two players who reported it on RecompLauncher (250965, 251656) answered, once the launcher offers v0.20.3.
