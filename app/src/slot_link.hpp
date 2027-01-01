@@ -77,10 +77,27 @@ public:
   [[nodiscard]] bool alive() const {
     return living_;
   }
-  // Whether what is up over play is tapped where it draws, text or not: the ocarina.
-  [[nodiscard]] bool stylusUp() const {
-    return stylusUp_;
+  // The ocarina (ocarina_screen.hpp), in the patch's order: put away; played freely, when a song of
+  // the list can be played; played for what the game asks; played by somebody else.
+  enum class OcarinaState : uint8_t { Away, Free, Asked, Heard };
+  struct Ocarina {
+    OcarinaState state = OcarinaState::Away;
+    // The notes that sound, bit n for note n, 0 to 4 low to high.
+    uint8_t notes = 0;
+    // Free: the rows of the game's song table that are learned songs, bit n for row n; none while
+    // a song plays itself.
+    uint32_t learned = 0;
+    // The song table, `songRow` bytes a row: a count, then the notes.
+    uint32_t table = 0;
+  };
+  [[nodiscard]] const Ocarina &ocarina() const {
+    return ocarina_;
   }
+  // The notes of a row of the song table, low to high 0 to 4.
+  [[nodiscard]] std::vector<uint8_t> songNotes(uint8_t row) const;
+  // Plays the song of that row on the ocarina that is out, and puts it on a slot.
+  void playSong(uint8_t row);
+  void putSong(uint8_t row, size_t slot);
   // Whether the running patch takes the free camera's turn (look()).
   [[nodiscard]] bool looks() const {
     return mode_ != PadMode::ByName;
@@ -114,7 +131,13 @@ private:
     uint32_t slotsDrawn = 0;
     uint32_t screenUp = 0;
     uint32_t textUp = 0;
-    uint32_t stylusUp = 0;
+    uint32_t ocarina = 0;
+    uint32_t ocarinaNotes = 0;
+    uint32_t learnedSongs = 0;
+    uint32_t songTable = 0;
+    uint32_t songRow = 0;
+    uint32_t heardSong = 0;
+    uint32_t songPut = 0;
     uint32_t answers = 0;
     uint32_t answerRows = 0;
     uint32_t answer = 0;
@@ -127,8 +150,9 @@ private:
     uint32_t padArt = 0;
   };
 
-  void update(const Layout &layout);
-  void updateAnswers(const Layout &layout);
+  void update();
+  void updateAnswers();
+  void updateOcarina();
 
   Emulator &emulator_;
   PadInput &pad_;
@@ -138,7 +162,8 @@ private:
   bool screenUp_ = false;
   bool textUp_ = false;
   bool living_ = false;
-  bool stylusUp_ = false;
+  Ocarina ocarina_;
+  Layout layout_;
   Answers answers_;
   std::optional<uint8_t> answered_;
   // The block's beat as last read, and the frame it last moved in; none before it ever has.

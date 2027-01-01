@@ -26,6 +26,12 @@ PagePoint pressedAt(const StylusPoint &stylus);
 // is where the game has BACK, and a press past the canvas, or where BACK was, is a point of
 // nothing.
 StylusPoint onWholePage(const StylusPoint &stylus);
+// The game's point for a press on whatever is up: a point of nothing while the ocarina is out,
+// whose page is not drawn.
+StylusPoint onPage(const StylusPoint &stylus);
+// TouchPoint_Get, overridden (hooks.s touch_point): the stylus's point, as onPage has it, and
+// whether it is down.
+void touchPoint(uint16_t *x, uint16_t *y, uint8_t *held);
 
 // The boss gallery hit-tests its sprites where they are drawn, by a point of its own that may be
 // past the touch screen: `held`, its press's flags, then x and y, just read from the game's.

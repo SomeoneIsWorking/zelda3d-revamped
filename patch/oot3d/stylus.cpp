@@ -4,6 +4,9 @@
 #include "../common/view.hpp"
 #include "game.hpp"
 #include "menu_quads.hpp"
+#include "ocarina_pages.hpp"
+#include "one_screen.hpp"
+#include "symbols.hpp"
 
 namespace z3dmods::oot3d {
 namespace {
@@ -53,6 +56,21 @@ StylusPoint onWholePage(const StylusPoint &stylus) {
             static_cast<uint32_t>(within(moved.y, 0.0F, kTouchHeight - kIn))};
   }
   return onCanvas && !onBack(at, kBackRight) ? stylus : kNothing;
+}
+
+StylusPoint onPage(const StylusPoint &stylus) {
+  if (ocarinaOut()) {
+    return kNothing;
+  }
+  return wholePageUp() ? onWholePage(stylus) : stylus;
+}
+
+void touchPoint(uint16_t *x, uint16_t *y, uint8_t *held) {
+  const StylusPoint point = onPage({guest::read<uint16_t>(kTouchPoint + kTouchPointX),
+                                    guest::read<uint16_t>(kTouchPoint + kTouchPointY)});
+  *x = static_cast<uint16_t>(point.x);
+  *y = static_cast<uint16_t>(point.y);
+  *held = ocarinaOut() ? uint8_t{0} : guest::read<uint8_t>(kTouchPoint + kTouchPointHeld);
 }
 
 // BossGallery_Update's own read of the stylus, from hooks.s boss_gallery_stylus.

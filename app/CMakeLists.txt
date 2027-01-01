@@ -96,6 +96,7 @@ target_sources(z3d PRIVATE
   src/game_options.cpp
   src/options_menu.cpp
   src/name_keyboard.cpp
+  src/ocarina_screen.cpp
   src/typed_name.cpp
   src/typed_text.cpp
   src/debug_tools.cpp

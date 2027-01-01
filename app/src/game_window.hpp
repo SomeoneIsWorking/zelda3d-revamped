@@ -132,6 +132,10 @@ public:
   [[nodiscard]] TouchControls &touch() {
     return touch_;
   }
+  // The left mouse button presses what fingers do: the app's own screen is up over the game.
+  void setPointerPresses(bool presses) {
+    pointerPresses_ = presses;
+  }
   // What the game shows on the top screen from now on.
   void showScreen(const ScreenMode &mode);
   // How much of the plane around the top screen the game's picture shows from now on.
@@ -259,6 +263,9 @@ private:
   // Whether the stylus down is a finger's.
   bool touchingByFinger_ = false;
   TouchControls touch_;
+  bool pointerPresses_ = false;
+  // Whether the mouse holds one of them.
+  bool pointerDown_ = false;
   // The finger on a menu: where it came down and was last, and whether it went further than a tap.
   struct MenuFinger {
     SDL_FingerID id;

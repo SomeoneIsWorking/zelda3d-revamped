@@ -13,8 +13,6 @@ bool answerTatl(void *play);
 uint8_t padTouchButtons(bool pressed);
 // Whether ZR is held in play, though the game does not see it.
 bool padHoldsZr();
-// Start or Select on the Ocarina screen since this was last asked (ocarina_screen.cpp).
-bool padTurnsOcarina();
 
 // The look button under water changes Zora Link between his fast and his slow swim
 // (zora_swim.cpp); false when he does not swim.

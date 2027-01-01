@@ -49,6 +49,8 @@ public:
   [[nodiscard]] HudSprite arc(int size, int step, int steps);
   // A dark rounded plate with a gold rim, for lettering to lie on; `lit` as the one chosen.
   [[nodiscard]] HudSprite plate(int width, int height, bool lit = false);
+  // A light line for notes to stand on.
+  [[nodiscard]] HudSprite bar(int width, int height);
   // Lettering in port-assets' key typeface with capitals `height` pixels tall, cut to its ink.
   [[nodiscard]] HudSprite text(const std::string &text, int height, HudInk ink);
   // The outline's width around lettering of that height that has one.

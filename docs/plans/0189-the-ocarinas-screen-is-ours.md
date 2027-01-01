@@ -19,8 +19,8 @@ far the game's touch page is shown small in the top left corner with its corner 
 - Both games have the same screen.
 
 ## Steps
-- [ ] The state and the requests in the link block, both games.
-- [ ] The screen for touch, the pad and the keyboard.
-- [ ] The song list.
-- [ ] Lessons: the teacher's notes and the player's on one staff.
-- [ ] The game's pages and what moves them (`patch/mm3d/ocarina_screen.cpp`, `patch/oot3d/ocarina_{letters,pages,touch}.cpp`) taken out.
+- [x] The state and the requests in the link block, both games.
+- [x] The screen for touch, the pad and the keyboard: written, to be seen.
+- [x] The song list: written, to be seen.
+- [ ] Lessons: the teacher's notes and the player's on one staff. For now the game's own staff shows them in its text box.
+- [x] The game's pages and what moved them taken out.

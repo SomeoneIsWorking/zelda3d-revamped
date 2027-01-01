@@ -8,7 +8,7 @@ outside = "touch_menus"
 [screens]
 UI_SCREEN_BLACK = "top_only"
 UI_SCREEN_MAIN = { mode = "play", hidden = "top_only" }
-UI_SCREEN_OCARINA = "touch_menus"
+UI_SCREEN_OCARINA = "top_only"
 UI_SCREEN_GEAR = "touch_menus"
 UI_SCREEN_ITEMS = "touch_menus"
 UI_SCREEN_MASKS = "touch_menus"
@@ -25,7 +25,7 @@ UI_SCREEN_DROP_SPOT = "top_only"
 
 # The game draws the title's, file select's and the Items, Masks, Gear, Map, notebook and Ocarina
 # screens' touch menus across the top screen (item_screens.cpp, gear_screen.cpp, map_screen.cpp,
-# notebook_screen.cpp, ocarina_screen.cpp) and hit-tests touches where it draws them: the pointer
+# notebook_screen.cpp) and hit-tests touches where it draws them: the pointer
 # over the top screen is the stylus, whose 320 columns the game spreads back over the 400
 # (top_touch_screen.cpp readTouch).
 [modes.touch_menus]

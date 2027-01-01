@@ -33,7 +33,9 @@ enum class TouchUse : uint8_t {
   // A row of a text's answers, given by a tap.
   Answer,
   // The app's options over the game.
-  Options
+  Options,
+  // One of the ocarina screen's own (ocarina_screen.hpp).
+  Ocarina
 };
 
 struct TouchTarget {
@@ -72,6 +74,10 @@ public:
   // The answer tapped since the last call, 0 the first.
   [[nodiscard]] std::optional<uint8_t> takeAnswer() {
     return std::exchange(answer_, std::nullopt);
+  }
+  // What of the ocarina's screen was pressed since the last call.
+  [[nodiscard]] std::optional<uint8_t> takeOcarina() {
+    return std::exchange(ocarina_, std::nullopt);
   }
   // Whether the options' button was pressed since the last call.
   [[nodiscard]] bool takeOptions() {
@@ -112,6 +118,7 @@ private:
   SDL_FPoint look_{};
   bool options_ = false;
   std::optional<uint8_t> answer_;
+  std::optional<uint8_t> ocarina_;
   bool confirms_ = false;
   float unit_ = 1.0F;
   std::optional<uint64_t> touched_;

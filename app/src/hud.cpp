@@ -3,6 +3,7 @@
 #include "achievements.hpp"
 #include "emulator.hpp"
 #include "game_window.hpp"
+#include "ocarina_screen.hpp"
 #include "prompt_art.hpp"
 #include "texture_variants.hpp"
 
@@ -68,6 +69,8 @@ constexpr float kAnswerSide = 24.0F;
 constexpr float kAnswerLetters = 0.32F;
 constexpr float kAnswerFoot = 134.0F;
 constexpr float kAnswerHead = 106.0F;
+// A text's box at the foot, on the top screen's 400x240.
+constexpr ViewRect kTextBox{50.0F, 154.0F, 300.0F, 80.0F};
 // The knob against the stick's reach, and how long the buttons outside play stay after a touch.
 constexpr float kKnobShare = 0.5F;
 constexpr uint64_t kOutsideFor = 5000;
@@ -94,6 +97,13 @@ std::string wordsPrefix(const lucent::json::Value &hud, uint8_t language) {
     }
   }
   return kWordArt + std::to_string(chosen) + "_";
+}
+
+// The manifest's key for what is said in a 3DS's system language.
+std::string_view languageKey(uint8_t language) {
+  constexpr uint8_t kFrench = 2;
+  constexpr uint8_t kSpanish = 5;
+  return language == kFrench ? "fr" : language == kSpanish ? "es" : "en";
 }
 
 // A song's note (hud set), white for the song's colour to tint.
@@ -133,6 +143,10 @@ std::optional<Verb> verbNamed(const std::string &name) {
 constexpr std::array kTouchButtons{
     std::pair{std::string_view("a"), uint8_t{Settings::NativeButton::A}},
     std::pair{std::string_view("b"), uint8_t{Settings::NativeButton::B}},
+    std::pair{std::string_view("x"), uint8_t{Settings::NativeButton::X}},
+    std::pair{std::string_view("y"), uint8_t{Settings::NativeButton::Y}},
+    std::pair{std::string_view("l"), uint8_t{Settings::NativeButton::L}},
+    std::pair{std::string_view("r"), uint8_t{Settings::NativeButton::R}},
     std::pair{std::string_view("start"), uint8_t{Settings::NativeButton::Start}}};
 
 // Where the touch buttons lie, for the input test's fingers (tools/z3dmods/input_test.py).
@@ -160,6 +174,8 @@ std::string zoneName(TouchTarget target) {
     return "options";
   case TouchUse::Answer:
     return "answer" + std::to_string(target.which);
+  case TouchUse::Ocarina:
+    return "ocarina" + std::to_string(target.which);
   default:
     return {};
   }
@@ -283,12 +299,18 @@ Hud::Hud(GameWindow &window, Emulator &emulator, PadInput &pad, const Shown &sho
       ammoFull_.push_back(at);
     }
   }
-  if (const lucent::json::Value *colours = hud->find("song_colours");
-      colours != nullptr && colours->array() != nullptr) {
-    for (const lucent::json::Value &colour : *colours->array()) {
-      songColours_.push_back(colour.integer() ? static_cast<uint32_t>(*colour.integer())
-                                              : HudAtlas::kNoTint);
+  if (const lucent::json::Value *list = hud->find("songs");
+      list != nullptr && list->array() != nullptr) {
+    const uint8_t language = emulator_.systemLanguage();
+    std::vector<OcarinaScreen::Song> songs;
+    for (const lucent::json::Value &entry : *list->array()) {
+      const std::string named = text(entry, languageKey(language));
+      songs.push_back({static_cast<uint8_t>(tableInteger(entry, "row", 0)),
+                       tableInteger(entry, "colour", HudAtlas::kNoTint),
+                       named.empty() ? text(entry, "en") : named});
+      songColours_.push_back(songs.back().colour);
     }
+    ocarina_ = std::make_unique<OcarinaScreen>(window_, pad_, link_, language, std::move(songs));
   }
   const auto slotOf = [&](const lucent::json::Value &object,
                           std::string_view key) -> std::optional<size_t> {
@@ -475,6 +497,10 @@ void Hud::requireArt() {
       for (const auto &[pad, glyph] : kPadGlyphs) {
         atlas().requireSvg(set, std::string(glyph));
       }
+      for (const SDL_GamepadAxis trigger :
+           {SDL_GAMEPAD_AXIS_LEFT_TRIGGER, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER}) {
+        atlas().requireSvg(set, std::string(glyphOf(trigger)));
+      }
     }
     for (const auto &[mouse, cap] : kMouseCaps) {
       atlas().requireSvg(kKeySet, std::string(cap));
@@ -584,6 +610,9 @@ void Hud::update() {
 }
 
 void Hud::showGame() {
+  if (ocarina_) {
+    ocarina_->update();
+  }
   const View view = this->view();
   if (view != View::None) {
     const HostDevice device = pad_.lastDevice();
@@ -597,12 +626,45 @@ void Hud::showGame() {
       }
     }
   }
+  if (ocarina_) {
+    showOcarina();
+  }
   layTouch(view);
   notice();
 }
 
+void Hud::showOcarina() {
+  const SDL_FRect &safe = screen_.safe;
+  const ViewRect box = viewWindowRect(screen_.view, kTextBox);
+  const bool text = link_.textUp();
+  ocarina_->draw({atlas(), safe, screen_.point, text ? box.y : safe.y + safe.h,
+                  text ? box.x : safe.x + safe.w, text ? box.x + box.w : safe.x, text,
+                  [this](const HudSprite &sprite, const ViewRect &at, float opacity) {
+                    quad(sprite, at, opacity);
+                  },
+                  [this](const Prompt &by, SDL_FPoint at, float size) {
+                    prompt(by, at.x, at.y, size);
+                  },
+                  [this](size_t slot, const ViewRect &at) {
+                    slotContent(slot, at);
+                  },
+                  [this](size_t slot) -> std::optional<ViewRect> {
+                    const auto button =
+                        std::ranges::find_if(elements_, [slot](const Element &element) {
+                          return element.place && element.slot == slot;
+                        });
+                    return button != elements_.end() ? std::optional(boxOf(*button)) : std::nullopt;
+                  },
+                  [this](TouchTarget target, const ViewRect &at) {
+                    zones_.push_back({target, {at.x, at.y, at.w, at.h}});
+                  }});
+}
+
 // A screen that assigns slots shows the slots; play shows the rest.
 Hud::View Hud::view() {
+  if (link_.ocarina().state == SlotLink::OcarinaState::Free) {
+    return View::None;
+  }
   if (link_.mode() == PadMode::Assign) {
     return View::Assign;
   }
@@ -670,8 +732,8 @@ void Hud::layTouch(View view) {
   const auto tall = static_cast<float>(screen_.view.window.height);
   const SDL_FRect left{0.0F, 0.0F, wide / 2.0F, tall};
   const SDL_FRect right{wide / 2.0F, 0.0F, wide / 2.0F, tall};
-  const bool talk =
-      link_.textUp() && !link_.stylusUp() && !link_.screenUp() && view != View::Assign;
+  const bool plays = ocarina_ && ocarina_->up();
+  const bool talk = link_.textUp() && !plays && !link_.screenUp() && view != View::Assign;
   std::string_view use = "stylus";
   const SlotLink::Answers &answers = link_.answers();
   const bool asked = talk && answers.count != 0;
@@ -688,12 +750,14 @@ void Hud::layTouch(View view) {
   if (kZonesChannel) {
     reportZones(wide, tall);
   }
-  if (talk) {
+  if (plays) {
+    use = "the ocarina";
+  } else if (talk) {
     // A tap anywhere else goes on, and gives the answer the left side's stick has moved to.
     use = asked ? "answers" : "text";
     zones_.push_back({{TouchUse::Stick, 0}, left});
     zones_.push_back({{TouchUse::Button, Settings::NativeButton::A}, right});
-  } else if (link_.mode() == PadMode::Play && !link_.stylusUp() && !link_.screenUp()) {
+  } else if (link_.mode() == PadMode::Play && !link_.screenUp()) {
     use = "play";
     zones_.push_back({{TouchUse::Stick, 0}, left});
     zones_.push_back({{TouchUse::Look, 0}, right});
@@ -1170,7 +1234,9 @@ void Hud::prompt(const Prompt &by, float x, float y, float size) {
     return atlas().svg(set, std::string(name), static_cast<int>(size), static_cast<int>(size));
   };
   if (pad_.lastDevice() != HostDevice::Keyboard) {
-    if (by.pad && !glyphOf(*by.pad).empty()) {
+    if (by.trigger) {
+      quad(sized(padSet(pad_.inUse().art), glyphOf(*by.trigger)), at);
+    } else if (by.pad && !glyphOf(*by.pad).empty()) {
       quad(sized(padSet(pad_.inUse().art), glyphOf(*by.pad)), at);
     }
     return;

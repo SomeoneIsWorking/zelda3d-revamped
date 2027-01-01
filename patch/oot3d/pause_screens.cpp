@@ -12,7 +12,6 @@
 #include "inventory_screen.hpp"
 #include "menu_quads.hpp"
 #include "ocarina_pages.hpp"
-#include "ocarina_touch.hpp"
 #include "pause_menu.hpp"
 #include "pause_quads.hpp"
 #include "slot_column.hpp"
@@ -277,13 +276,9 @@ void initSaveMenu() {
 
 // NOLINTNEXTLINE(bugprone-easily-swappable-parameters): Touch_InRect's own arguments.
 int touchInRect(int x, int y, int width, int height, int phase) {
-  if (menuTakesTouch()) {
+  // The app draws the ocarina's screen and takes what is pressed on it.
+  if (menuTakesTouch() || ocarinaOut()) {
     return 0;
-  }
-  // A page of the ocarina turns when the stylus is lifted from its button, the only place asked
-  // about then: a turn asked for by the pad has it lifted.
-  if (ocarinaPageTurns()) {
-    return 1;
   }
   if (hudButtonAnswers({x, y, width, height}, phase)) {
     return 1;
@@ -299,7 +294,7 @@ int touchInRect(int x, int y, int width, int height, int phase) {
   }
   const auto left = static_cast<uint32_t>(x);
   const auto top = static_cast<uint32_t>(y);
-  auto [touchX, touchY] = ocarinaPagePoint(stylus);
+  auto [touchX, touchY] = onPage(stylus);
   // The Map tab scales the map: a touch on it is where it would be at the game's size.
   if (mapTabUp()) {
     const PagePoint at = onMapScreen({static_cast<float>(touchX), static_cast<float>(touchY)});

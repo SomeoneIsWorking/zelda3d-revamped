@@ -146,6 +146,7 @@ struct InUse {
 // chord held or not), and a key or a mouse button (SDL_BUTTON_*).
 struct Prompt {
   std::optional<SDL_GamepadButton> pad;
+  std::optional<SDL_GamepadAxis> trigger;
   bool chord = false;
   std::optional<SDL_Scancode> key;
   std::optional<uint8_t> mouse;
@@ -200,7 +201,7 @@ public:
   void bindGame(std::string_view titleId);
   // The table from the next readHost on, and whether the ocarina's screen is up.
   void setMode(PadMode mode, bool ocarinaUp = false) {
-    mode_ = mode;
+    mode_ = assigns_ ? PadMode::Assign : mode;
     ocarinaUp_ = ocarinaUp;
   }
   [[nodiscard]] PadMode mode() const {
@@ -218,6 +219,24 @@ public:
   // The game gets nothing of what is held, which a keyboard over it reads as a menu does.
   void withhold(bool withheld) {
     withheld_ = withheld;
+  }
+  // The app's own screen takes a slot: the host's inputs are the slots', and the game still gets
+  // nothing of them (withhold).
+  void assignSlots(bool assigns) {
+    assigns_ = assigns;
+    mode_ = assigns ? PadMode::Assign : PadMode::ByName;
+  }
+  // The ocarina's note `note`, 0 to 4 low to high: the 3DS button that plays it in this game, and
+  // what presses it. What puts the ocarina away.
+  static constexpr size_t kNotes = 5;
+  [[nodiscard]] Settings::NativeButton::Values noteButton(size_t note) const;
+  [[nodiscard]] Prompt notePrompt(size_t note) const;
+  [[nodiscard]] Settings::NativeButton::Values awayButton() const;
+  [[nodiscard]] Prompt awayPrompt() const;
+  // What opens the ocarina's song list, and whether it is held.
+  [[nodiscard]] static Prompt songsPrompt();
+  [[nodiscard]] bool songsHeld() const {
+    return songsHeld_;
   }
   // The slots held now, bit n for slot n.
   [[nodiscard]] uint16_t slotsHeld() const {
@@ -321,6 +340,8 @@ public:
   }
 
 private:
+  // What presses a 3DS button outside play.
+  [[nodiscard]] static Prompt namePrompt(Settings::NativeButton::Values button);
   struct MenuReads {
     // Held now.
     const MenuPad &held;
@@ -370,6 +391,8 @@ private:
   uint64_t backUntil_ = 0;
   bool typing_ = false;
   bool withheld_ = false;
+  bool assigns_ = false;
+  bool songsHeld_ = false;
   uint16_t slots_ = 0;
   bool chord_ = false;
   HostDevice lastDevice_ = HostDevice::Pad;

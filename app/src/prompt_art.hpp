@@ -78,6 +78,11 @@ inline constexpr std::array kPadGlyphs{
   return {};
 }
 
+// The glyph of a trigger.
+[[nodiscard]] constexpr std::string_view glyphOf(SDL_GamepadAxis trigger) {
+  return trigger == SDL_GAMEPAD_AXIS_LEFT_TRIGGER ? "lt" : "rt";
+}
+
 // The cap of each mouse button a prompt can name (SDL_BUTTON_*), in the key set.
 inline constexpr std::array kMouseCaps{
     std::pair{uint8_t{SDL_BUTTON_LEFT}, std::string_view("mouse_left")},

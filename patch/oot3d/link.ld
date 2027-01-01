@@ -24,7 +24,6 @@ SECTIONS {
   .patch.item_node_position kItemMenuNodePosition : { KEEP(*(.patch.item_node_position)) }
   .patch.item_update_touch kItemMenuUpdateTouch : { KEEP(*(.patch.item_update_touch)) }
   .patch.item_update_cursor kItemMenuUpdateCursor : { KEEP(*(.patch.item_update_cursor)) }
-  .patch.song_notes kOcarinaScreenPlaceSongNotes : { KEEP(*(.patch.song_notes)) }
   .patch.item_buttons_draw kHudItemButtonsDraw : { KEEP(*(.patch.item_buttons_draw)) }
   .patch.item_buttons_update kHudItemButtonsUpdateAmmo : { KEEP(*(.patch.item_buttons_update)) }
   .patch.touch_point kTouchPointGet : { KEEP(*(.patch.touch_point)) }
@@ -55,7 +54,6 @@ SECTIONS {
   .patch.gear_menu_draw kGearMenuDraw : { KEEP(*(.patch.gear_menu_draw)) }
   .patch.save_menu_draw kSaveMenuDraw : { KEEP(*(.patch.save_menu_draw)) }
   .patch.get_note kOcarinaScreenGetNote : { KEEP(*(.patch.get_note)) }
-  .patch.ocarina_draw kOcarinaScreenDraw : { KEEP(*(.patch.ocarina_draw)) }
   .patch.dialog_draw kDialogDraw : { KEEP(*(.patch.dialog_draw)) }
   .patch.top_hud_buttons kTopHudUpdateButtons : { KEEP(*(.patch.top_hud_buttons)) }
   .patch.top_hud_draw kTopHudDraw : { KEEP(*(.patch.top_hud_draw)) }
@@ -78,7 +76,6 @@ SECTIONS {
   .patch.view_apply_to kViewApplyTo : { KEEP(*(.patch.view_apply_to)) }
   .patch.gear_menu_init kGearMenuInit : { KEEP(*(.patch.gear_menu_init)) }
   .patch.save_menu_init kSaveMenuInit : { KEEP(*(.patch.save_menu_init)) }
-  .patch.ocarina_init kOcarinaScreenInit : { KEEP(*(.patch.ocarina_init)) }
   .patch.map_menu_init kMapMenuInit : { KEEP(*(.patch.map_menu_init)) }
   .patch.file_choose_init_quads kFileChooseInitQuads : { KEEP(*(.patch.file_choose_init_quads)) }
   .patch.item_menu_init kItemMenuInit : { KEEP(*(.patch.item_menu_init)) }

@@ -14,7 +14,6 @@
 #include "inventory_screen.hpp"
 #include "item_menu_nodes.hpp"
 #include "menu_layout.hpp"
-#include "ocarina_pages.hpp"
 #include "prompts.hpp"
 #include "slot_link.hpp"
 #include "slot_places.hpp"
@@ -112,7 +111,6 @@ public:
     void *prompts = promptSheet();
     usePromptSheet(rings_, prompts);
     usePromptSheet(labels_, prompts);
-    buildOcarinaButtons(prompts);
     for (uint32_t slot = 0; slot < kSlotCount; ++slot) {
       setPrompt(rings_, kPlates + slot, kSlotRingCell[0], kSlotRingCell[1]);
     }
@@ -252,15 +250,6 @@ void updateItemButtons(void *buttons) {
 
 void drawSlotColumn() {
   slotColumn.draw();
-}
-
-void drawSongListSlots() {
-  slotColumn.update(1.0F, 0.0F);
-  slotColumn.draw();
-}
-
-float songListRight() {
-  return slotColumn.edge();
 }
 
 } // namespace z3dmods::oot3d

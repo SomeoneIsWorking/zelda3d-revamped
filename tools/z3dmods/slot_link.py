@@ -52,7 +52,9 @@ FIELDS = (
     Field("slots_drawn", "uint8_t", 1, 1, "patch: 1 while the screen that assigns slots draws them itself, so the app draws none over it"),
     Field("screen_up", "uint8_t", 1, 1, "patch: 1 while a pause screen is up, which B closes: Escape closes it in place of opening the app's options"),
     Field("text_up", "uint8_t", 1, 1, "patch: 1 while a text box is up, which can lie anywhere on the screen: the app's HUD keeps only its counters"),
-    Field("stylus_up", "uint8_t", 1, 1, "patch: 1 while the ocarina's screen is up: a finger taps its notes, where a tap on another text goes on"),
+    Field("ocarina", "uint8_t", 1, 1, "patch: the OcarinaState, for the app's ocarina screen"),
+    Field("ocarina_notes", "uint8_t", 1, 1, "patch: the notes that sound while the ocarina is out, bit n for note n, 0 to 4 low to high"),
+    Field("song_put", "uint8_t", 1, 2, "app: a song to put on a slot: its row of the song table plus one, then the slot; the patch does it and writes 0"),
     Field("answers", "uint8_t", 1, 1, "patch: how many answers the text that is up waits for one of, 0 for none"),
     Field("answer_rows", "float", 4, 2, "patch: with answers, the middle of the first one's row on the top screen, from its top, and how much lower the next is"),
     Field("answer_on", "uint8_t", 1, 1, "patch: with answers, the one the game's cursor is on"),
@@ -105,6 +107,9 @@ DEBUG_STATES = ("NotInPlay", "Ready", "Cutscene", "SceneChange", "Busy", "Down")
 NAME_ENTRIES = ("None", "Letters", "Answer")
 # NameAnswer, in the app's order (app/src/asked_name.hpp).
 NAME_ANSWERS = ("None", "Given", "Cancelled")
+# OcarinaState, in the app's order (app/src/slot_link.hpp): put away; the player plays freely; the
+# player plays what is asked for; somebody else plays.
+OCARINA_STATES = ("Away", "Free", "Asked", "Heard")
 DEBUG_ASKS = ("None", "Warp", "Refill", "Time", "File", "Keep", "Return")
 
 
@@ -132,6 +137,7 @@ def generate(out: Path) -> Path:
              "enum class DebugState : uint8_t { " + ", ".join(DEBUG_STATES) + " };",
              "enum class NameEntry : uint8_t { " + ", ".join(NAME_ENTRIES) + " };",
              "enum class NameAnswer : uint8_t { " + ", ".join(NAME_ANSWERS) + " };",
+             "enum class OcarinaState : uint8_t { " + ", ".join(OCARINA_STATES) + " };",
              "enum class DebugAsk : uint8_t { " + ", ".join(DEBUG_ASKS) + " };", "", "struct SlotLink {"]
     for field in FIELDS:
         array = f"[{field.count}]" if field.count > 1 else ""

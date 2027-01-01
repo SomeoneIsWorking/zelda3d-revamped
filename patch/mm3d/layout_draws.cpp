@@ -85,9 +85,10 @@ constexpr Site kPresentPhotoSites[] = {{kPresentPage, 1, drawPresentPhoto},
                                        {kPresentPhotoBackdrop, 1, drawPresentPhoto}};
 constexpr Site kLapTimeSites[] = {{kLapTimePage, 1, drawLapTime},
                                   {kLapTimeBackground, 1, skipLayout}};
-constexpr Site kOcarinaSites[] = {{kOcarinaScreenPlayLayout, 1, drawOcarinaPlay},
-                                  {kOcarinaScreenListLayout, 1, drawOcarinaList},
-                                  {kOcarinaScreenCursor, 1, drawOcarinaCursor}};
+// The app draws the ocarina's screen (app/src/ocarina_screen.hpp).
+constexpr Site kOcarinaSites[] = {{kOcarinaScreenPlayLayout, 1, skipLayout},
+                                  {kOcarinaScreenListLayout, 1, skipLayout},
+                                  {kOcarinaScreenCursor, 1, skipLayout}};
 constexpr Site kTitleSites[] = {{kTitlePressStart, 1, drawTitlePressStart}};
 constexpr Site kFileSites[] = {{kFileSelectDetails, 1, drawFileDetails},
                                {kFileSelectTitleBar, 1, skipLayout},

@@ -36,10 +36,6 @@ void skipLayout(void *manager, void *layout, int32_t queue, int32_t order);
 void drawMapPage(void *manager, void *layout, int32_t queue, int32_t order);
 void drawMapInfo(void *manager, void *layout, int32_t queue, int32_t order);
 
-// The Ocarina screen's play page, song list and its cursor (ocarina_screen.cpp).
-void drawOcarinaPlay(void *manager, void *layout, int32_t queue, int32_t order);
-void drawOcarinaList(void *manager, void *layout, int32_t queue, int32_t order);
-void drawOcarinaCursor(void *manager, void *layout, int32_t queue, int32_t order);
 
 // The title's PRESS START, file select's list and prompts (top_touch_screen.cpp) and its details
 // (file_start_page.cpp).

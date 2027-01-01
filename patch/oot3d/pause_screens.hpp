@@ -35,7 +35,7 @@ void placeMapNameBox();
 void drawItemMenu();
 // Touch_InRect, overridden (hooks.s touch_in_rect): whether the stylus is in the rect in the
 // phase; while a pause screen is open, BACK's and its tabs' rects are where we draw them, and
-// on the ocarina's screen the stylus is where the copy of it shows (ocarina_touch.hpp).
+// none is while the ocarina is out, whose screen the app draws.
 int touchInRect(int x, int y, int width, int height, int phase);
 
 } // namespace z3dmods::oot3d

@@ -654,9 +654,10 @@ void PadInput::readHost() {
     held |= game_->buttons[static_cast<size_t>(Verb::Action)];
   }
   if (SDL_GetTicks() < backUntil_) {
-    held |= bit(Settings::NativeButton::B);
+    held |= bit(ocarinaUp_ ? awayButton() : Settings::NativeButton::B);
   }
   MenuPad menu;
+  menu.b = SDL_GetTicks() < backUntil_;
   MenuPad menuDown;
   for (const MenuKey &binding : kMenuKeys) {
     menu.*binding.held = menu.*binding.held || keys[binding.key];
@@ -792,11 +793,12 @@ void PadInput::readHost() {
     state.buttons[i] = ((held >> i) & 1U) != 0;
   }
   gameHeld_ = held != 0 || slots != 0;
+  songsHeld_ = ((held >> Settings::NativeButton::ZR) & 1U) != 0;
   if (mode_ == PadMode::None || withheld_) {
     gameHeld_ = false;
     state.buttons = {};
     state.sticks = {};
-    slots = 0;
+    slots = assigns_ ? slots : uint16_t{0};
     chord = false;
   }
   buttonsDown_.reset();
@@ -830,6 +832,52 @@ Prompt PadInput::slotPrompt(size_t slot) {
     prompt.key = kSlotKeys[slot];
   }
   return prompt;
+}
+
+Button PadInput::noteButton(size_t note) const {
+  const Button button = kNoteKeys.at(note).button;
+  return button == Settings::NativeButton::A && game_ != nullptr && game_->ocarinaSwaps
+             ? Settings::NativeButton::B
+             : button;
+}
+
+Button PadInput::awayButton() const {
+  return game_ != nullptr && game_->ocarinaSwaps ? Settings::NativeButton::A
+                                                 : Settings::NativeButton::B;
+}
+
+Prompt PadInput::namePrompt(Button button) {
+  Prompt prompt;
+  if (button == Settings::NativeButton::L) {
+    prompt.trigger = SDL_GAMEPAD_AXIS_LEFT_TRIGGER;
+  } else if (button == Settings::NativeButton::R) {
+    prompt.trigger = SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
+  } else if (const auto *pad = std::ranges::find(kNameButtons, button, &PadBinding::button);
+             pad != kNameButtons.end()) {
+    prompt.pad = pad->pad;
+  }
+  if (const auto *key = std::ranges::find(kNameKeys, button, &KeyBinding::button);
+      key != kNameKeys.end()) {
+    prompt.key = key->key;
+  }
+  return prompt;
+}
+
+Prompt PadInput::notePrompt(size_t note) const {
+  Prompt prompt = namePrompt(noteButton(note));
+  prompt.key = kNoteKeys.at(note).key;
+  return prompt;
+}
+
+Prompt PadInput::awayPrompt() const {
+  Prompt prompt = namePrompt(awayButton());
+  // The keys give B's meaning to what puts it away in every game.
+  prompt.key = namePrompt(Settings::NativeButton::B).key;
+  return prompt;
+}
+
+Prompt PadInput::songsPrompt() {
+  return namePrompt(Settings::NativeButton::ZR);
 }
 
 Prompt PadInput::verbPrompt(Verb verb) {

@@ -75,7 +75,7 @@ public:
       link.slots_drawn = 0;
       link.screen_up = 0;
       link.text_up = 0;
-      link.stylus_up = 0;
+      link.ocarina = static_cast<uint8_t>(OcarinaState::Away);
       link.mode = static_cast<uint8_t>(mode);
       return;
     }
@@ -106,11 +106,8 @@ public:
         table.assign(first, kSlotCount, assigning, value);
         finishItemAssign();
       }
-    } else if (guest::read<int32_t>(kOcarinaScreenState) == kOcarinaScreenSongList) {
-      mode = PadMode::Assign;
-      const int32_t song = songOnShow();
-      table.assign(first, kSlotCount, pressed,
-                   song >= 0 ? static_cast<uint8_t>(kFirstSong + song) : kNoValue);
+    } else if (ocarinaOut()) {
+      putSong(table, first);
     } else if (const int32_t song = menuSongShown(); song >= 0) {
       // The single-screen menus' Songs tab (pause_menu.cpp): A takes the song, as on Items.
       const int32_t taken = menuSongTaken();
@@ -146,11 +143,10 @@ public:
     link.slots_drawn = mode == PadMode::Assign && !singleScreenMenus() ? 1 : 0;
     const bool screenUp = guest::read<int32_t>(kItemMenuState) != kMenuScreenClosed ||
                           guest::read<int32_t>(kGearMenuState) != kMenuScreenClosed ||
-                          guest::read<int32_t>(kMapMenuState) != kMenuScreenClosed ||
-                          guest::read<int32_t>(kOcarinaScreenState) == kOcarinaScreenSongList;
+                          guest::read<int32_t>(kMapMenuState) != kMenuScreenClosed || ocarinaOut();
     link.screen_up = screenUp ? 1 : 0;
     link.text_up = textUp() ? 1 : 0;
-    link.stylus_up = guest::read<int32_t>(kOcarinaScreenState) != kOcarinaScreenClosed ? 1 : 0;
+    link.ocarina = static_cast<uint8_t>(ocarinaState(play));
     link.mode = static_cast<uint8_t>(mode);
   }
 
@@ -160,6 +156,20 @@ public:
   }
 
 private:
+  // The song the app's list puts on a slot, by its row of the song table.
+  static void putSong(Slots &table, uint32_t first) {
+    volatile SlotLink &link = slotLink();
+    const uint32_t row = link.song_put[0];
+    const uint32_t slot = link.song_put[1];
+    link.song_put[0] = 0;
+    if (row == 0 || slot >= kSlotCount) {
+      return;
+    }
+    if (const uint8_t song = songOfRow(row - 1); song < kSongCount) {
+      table.assign(first, kSlotCount, 1U << slot, static_cast<uint8_t>(kFirstSong + song));
+    }
+  }
+
   // A file new to the slots: the items on the game's four buttons, and the ocarina on Down.
   static void seed(volatile Store *store) {
     Slots table(store->table);

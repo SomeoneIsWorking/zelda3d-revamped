@@ -12,7 +12,6 @@
 #include "file_start_page.hpp"
 #include "pause_menu.hpp"
 #include "notebook_screen.hpp"
-#include "ocarina_screen.hpp"
 #include "layout_draws.hpp"
 #include "menu_room.hpp"
 #include "symbols.hpp"
@@ -253,7 +252,8 @@ bool readTouch(void *reader, void *status) {
                  static_cast<uint16_t>(static_cast<float>(x) * kTopWidth / kTouchWidth + 0.5F));
   }
   if (active == kOcarinaUiScreen) {
-    readOcarinaTouch(status);
+    // Its page is not drawn: the app's own screen takes what is pressed there.
+    guest::write<uint8_t>(status, kTouchStatusTouched, 0);
   }
   if (!readMenuTouch(status)) {
     readNotebookTouch(status);

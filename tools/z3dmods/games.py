@@ -251,7 +251,7 @@ ACHIEVEMENT_KINDS = ("story", "win", "missable", "bonus")
 # hud.toml's tables every button shares: the counts and when each is full, the statuses, the
 # minigames' lent items and the songs' colours.
 HUD_SHARED = ("ammo", "ammo_index", "ammo_full", "upgrades", "upgrade_masks", "upgrade_shifts",
-              "upgrade_capacities", "upgrade_levels", "status", "disabled", "status_lanes", "lent", "song_colours")
+              "upgrade_capacities", "upgrade_levels", "status", "disabled", "status_lanes", "lent", "songs")
 
 # The keys whose string value is one of the decomp's defines.
 DEFINED = ("mask", "shift", "equals", "except", "item", "upgrade", "full")

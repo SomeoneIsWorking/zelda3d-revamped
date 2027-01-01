@@ -64,11 +64,22 @@ lent = [
     { at = ["gTopHud", "TopHud.bButtonMode"], bytes = 4, equals = "B_BUTTON_HORSEBACK_ARCHERY" },
   ] },
 ]
-# A song's note by its place among the quest items' songs: the warp songs in their own colours
-# (Minuet to Prelude), then Zelda's Lullaby, Epona's, Saria's, the Sun's, Time and Storms.
-song_colours = [
-  0x35C24A, 0xE8403A, 0x3A7BE8, 0xF09A2A, 0x8A4AE0, 0xF2D82A,
-  0xF2A0C8, 0xD9925A, 0x9BE07A, 0xFFF0A0, 0x8FD0F7, 0xB8C4D4,
+# A song by its place among the quest items' songs: the warp songs in their own colours
+# (Minuet to Prelude), then Zelda's Lullaby, Epona's, Saria's, the Sun's, Time and Storms: its row
+# of the game's song table, its note's colour and the game's names for it.
+songs = [
+  { row = 0, colour = 0x35C24A, en = "Minuet of Forest", fr = "Menuet de la forêt", es = "Minueto del bosque" },
+  { row = 1, colour = 0xE8403A, en = "Bolero of Fire", fr = "Boléro du feu", es = "Bolero del fuego" },
+  { row = 2, colour = 0x3A7BE8, en = "Serenade of Water", fr = "Sérénade de l'eau", es = "Serenata del agua" },
+  { row = 3, colour = 0xF09A2A, en = "Requiem of Spirit", fr = "Requiem des esprits", es = "Réquiem del espíritu" },
+  { row = 4, colour = 0x8A4AE0, en = "Nocturne of Shadow", fr = "Nocturne de l'ombre", es = "Nocturno de la sombra" },
+  { row = 5, colour = 0xF2D82A, en = "Prelude of Light", fr = "Prélude de la lumière", es = "Preludio de la luz" },
+  { row = 8, colour = 0xF2A0C8, en = "Zelda's Lullaby", fr = "Berceuse de Zelda", es = "Nana de Zelda" },
+  { row = 7, colour = 0xD9925A, en = "Epona's Song", fr = "Chant d'Épona", es = "Canción de Epona" },
+  { row = 6, colour = 0x9BE07A, en = "Saria's Song", fr = "Chant de Saria", es = "Canción de Saria" },
+  { row = 9, colour = 0xFFF0A0, en = "Sun's Song", fr = "Chant du soleil", es = "Canción del Sol" },
+  { row = 10, colour = 0x8FD0F7, en = "Song of Time", fr = "Chant du temps", es = "Canción del tiempo" },
+  { row = 11, colour = 0xB8C4D4, en = "Song of Storms", fr = "Chant des tempêtes", es = "Canción de la tormenta" },
 ]
 
 # An item's frame in the sheet is its id.

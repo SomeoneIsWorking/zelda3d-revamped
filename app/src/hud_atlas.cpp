@@ -210,6 +210,18 @@ HudSprite HudAtlas::plate(int width, int height, bool lit) {
   return place(key, drawnSvg(art.str(), width, height));
 }
 
+HudSprite HudAtlas::bar(int width, int height) {
+  const std::string key = "bar@" + std::to_string(width) + "x" + std::to_string(height);
+  if (const auto found = sprites_.find(key); found != sprites_.end()) {
+    return found->second;
+  }
+  SDL_Surface *line = SDL_CreateSurface(width, height, SDL_PIXELFORMAT_RGBA32);
+  if (line != nullptr) {
+    SDL_FillSurfaceRect(line, nullptr, SDL_MapSurfaceRGBA(line, 214, 196, 150, 190));
+  }
+  return place(key, line);
+}
+
 int HudAtlas::outline(int height) {
   return std::max(1, static_cast<int>(std::lround(static_cast<float>(height) * kOutlineShare)));
 }

@@ -158,7 +158,7 @@
     b _ZN7z3dmods5oot3d11touchInRectEiiiii
 .section .expect.touch_in_rect, "", %progbits
     .word 0xE92D0070 @ push {r4, r5, r6}
-@ TouchPoint_Get overridden: the stylus on the ocarina's screen where its copy shows (ocarina_touch.cpp).
+@ TouchPoint_Get overridden: the stylus on the page that is up (stylus.cpp).
 .section .patch.touch_point, "ax", %progbits
     b _ZN7z3dmods5oot3d10touchPointEPtS1_Ph
 .section .expect.touch_point, "", %progbits
@@ -301,11 +301,6 @@
     b _ZN7z3dmods5oot3d12ocarinaNotesEv
 .section .expect.get_note, "", %progbits
     .word 0xE59F0004 @ ldr r0, [pc, #4]
-@ OcarinaScreen_Init overridden: its pages' quads as the top screen shows them (ocarina_pages.cpp).
-.section .patch.ocarina_init, "ax", %progbits
-    b ocarina_init
-.section .expect.ocarina_init, "", %progbits
-    .word 0xE92D47F0 @ push {r4-r10, lr}
 @ Minimap_Draw overridden: the map in the bottom right corner (minimap.cpp).
 .section .patch.minimap_draw, "ax", %progbits
     b _ZN7z3dmods5oot3d11drawMinimapEv
@@ -355,7 +350,7 @@
     b _ZN7z3dmods5oot3d10foldSelectEv
 .section .expect.fold_select, "", %progbits
     .word 0xE8900006 @ ldm r0, {r1, r2}
-@ TopHud_Draw overridden: the ocarina's buttons over the top screen's HUD (ocarina_pages.cpp).
+@ TopHud_Draw overridden: without its A button's ring (ocarina_pages.cpp).
 .section .patch.top_hud_draw, "ax", %progbits
     b _ZN7z3dmods5oot3d10drawTopHudEPv
 .section .expect.top_hud_draw, "", %progbits
@@ -378,16 +373,6 @@
     b _ZN7z3dmods5oot3d14initMessageBoxEPv
 .section .expect.message_box_init, "", %progbits
     .word 0xE92D41F0 @ push
-@ OcarinaScreen_PlaceSongNotes replaced and OcarinaScreen_Draw overridden: the pages' letters from our
-@ own sheet (ocarina_letters.cpp).
-.section .patch.song_notes, "ax", %progbits
-    b _ZN7z3dmods5oot3d14placeSongNotesEv
-.section .expect.song_notes, "", %progbits
-    .word 0xE92D4FF0 @ push
-.section .patch.ocarina_draw, "ax", %progbits
-    b _ZN7z3dmods5oot3d17drawOcarinaScreenEv
-.section .expect.ocarina_draw, "", %progbits
-    .word 0xE92D4010 @ push
 @ FileChoose_Draw and Dialog_Draw overridden: BACK's button for the device in use; GameState_Destroy:
 @ what it is drawn with let go (back_prompt.cpp).
 .section .patch.file_choose_draw, "ax", %progbits
@@ -403,15 +388,6 @@
 .section .expect.state_destroy, "", %progbits
     .word 0xE92D4010 @ push
 .text
-@ The game's own reads r6 as its caller left it.
-ocarina_init:
-    push {r4, lr}
-    bl ocarina_init_game
-    bl _ZN7z3dmods5oot3d16initOcarinaQuadsEv
-    pop {r4, pc}
-ocarina_init_game:
-    push {r4, r5, r6, r7, r8, r9, r10, lr}
-    b kOcarinaScreenInit + 4
 save_entry:
     push {r0-r3, r12, lr}
     bl _ZN7z3dmods5oot3d10beforeSaveEv
@@ -648,10 +624,6 @@ _ZN7z3dmods5oot3d18messageElementGameEPvf:
 _ZN7z3dmods5oot3d14messageBoxGameEPv:
     push {r4, r5, r6, r7, r8, lr}
     b kMessageBoxInit + 4
-.global _ZN7z3dmods5oot3d21ocarinaScreenDrawGameEv
-_ZN7z3dmods5oot3d21ocarinaScreenDrawGameEv:
-    push {r4, lr}
-    b kOcarinaScreenDraw + 4
 .global _ZN7z3dmods5oot3d18fileChooseDrawGameEv
 _ZN7z3dmods5oot3d18fileChooseDrawGameEv:
     push {r4, r5, r6, lr}

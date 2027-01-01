@@ -10,10 +10,5 @@ void buildSlotColumn();
 void updateItemButtons(void *buttons);
 // Under the item screen's layout at +0x40 (pause_screens.cpp drawItemMenu).
 void drawSlotColumn();
-// Over the ocarina's song list on the top screen, in its pixels (ocarina_pages.cpp).
-void drawSongListSlots();
-// The column's left edge on the canvas: the ocarina's song list is centred between the view's left
-// and it (ocarina_touch.cpp).
-float songListRight();
 
 } // namespace z3dmods::oot3d

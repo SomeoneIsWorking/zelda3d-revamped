@@ -120,13 +120,13 @@ laid out by `tools/z3dmods/slot_link.py`), and `PadInput` reads the host through
   buttons of the same names, LT and RT are L and R, LB and RB are ZL and ZR, the right stick the
   C-stick; the keys are `name` in `z3d --keys` (R is ZR, the ocarina's song list) and `note`, the ocarina's five
   notes on 1 to 5 from the lowest (its `away` is what puts the ocarina away). Our OoT3D patch gives the
-  ocarina the pad's A and B exchanged, so `PadInput` exchanges the keys' there first (`ocarinaSwaps`), but not on the song list, where A plays the song; the
+  ocarina the pad's A and B exchanged, so `PadInput` exchanges the keys' there first (`ocarinaSwaps`); the
   right and middle mouse buttons are R and L, as the shield's and the target's are in play.
 - Play: verbs on fixed buttons, each pressing the 3DS buttons the bound game reads for it
   (`kGames`), and the eleven item slots, which go to the patch as bits of the link's `held`, not
   as 3DS buttons. LB (Shift on the keyboard) is the chord: held, A, B, X and Y are slots 8 to 11
   and Menu is Pause.
-- Assign (a game's own item screen, the ocarina's song list, an item, mask or song taken on the
+- Assign (a game's own item screen, an item, mask or song taken on the
   single-screen menus): the play table with the left mouse button left as the stylus (the right one is still
   the shield's R, OoT3D's next item-screen page); Menu and Backspace leave the screen
   (`GameVerbs::leave`).
@@ -562,9 +562,9 @@ each of its touch screens (and one for while its HUD visibility hides that scree
 - `top_only` (the game blanks the touch screen, or its HUD visibility hides the main one: an
   area's title card, a cutscene): no touches;
 - `touch_menus` (outside play: boot, the title, file select; Items, Masks, Gear, the map, the
-  Bombers' Notebook and the ocarina), where the patch has the game draw those touch menus across
+  Bombers' Notebook), where the patch has the game draw those touch menus across
   the top screen (`patch/mm3d/top_touch_screen.cpp`, `file_start_page.cpp`, `item_screens.cpp`,
-  `gear_screen.cpp`, `map_screen.cpp`, `notebook_screen.cpp`, `ocarina_screen.cpp`). Its `touch`
+  `gear_screen.cpp`, `map_screen.cpp`, `notebook_screen.cpp`). Its `touch`
   rectangle is the whole top screen: the game hit-tests touches where it draws them and the patch
   spreads the stylus's 320 columns back over the top screen's 400.
 
@@ -687,11 +687,15 @@ events of fingers and no fingers of the mouse, so a touch acts once; menus get a
 - On a screen that assigns slots, a tap on a slot puts the selected item there. On MM3D's own Items
   and Masks screens a tap on a cell moves the cursor to it (`patch/mm3d/item_menu.cpp`), where the
   game's own would lift the item.
-- The ocarina's screen takes the stylus although text is up (`stylus_up` in the slot link). OoT3D's is
-  drawn smaller, over the picture: `patch/oot3d/ocarina_touch.cpp` takes a tap there back to the page.
-- A song on the ocarina's song list is played from there (docs/plans/0126-play-from-the-ocarinas-song-list.md):
-  A, the Play button or a second press on the song shown turns to the page that takes notes, where the
-  song player plays it (`patch/oot3d/ocarina_pages.cpp`, `patch/mm3d/ocarina_screen.cpp`).
+- The ocarina's screen is the app's in both games (`ocarina_screen`, docs/plans/0189-the-ocarinas-screen-is-ours.md):
+  five note buttons (under the thumbs on touch, in a row at the foot elsewhere), what puts the ocarina away, the song
+  list, and a staff of the notes last played where the game shows none in a text box. The list opens with R, RB or its
+  button: A, a click or a tap plays a song, X or "Put on a button" and then a slot's own button put it there, B goes
+  back to the notes. The left mouse button presses what a finger would (`GameWindow::setPointerPresses`), and the game
+  gets nothing of what is held while the list is up. The game stays on its page that takes notes; the patch draws
+  nothing of it, gives it no touches, and tells the app through the link block whether the ocarina is away, played
+  freely, asked for a song or only heard (`ocarina`), the notes sounding, the learned songs and where the song table is;
+  the app asks for a song played (`heard_song`) or put on a slot (`song_put`).
 
 Seen in a window with real pad and key events at 1280x720 and 854x480 (`z3dmods inputtest
 slots`, `slots-small`, `slots-mm3d`, `slots-mm3d-small`; crops by `scratch/ctl/crops.py`): the

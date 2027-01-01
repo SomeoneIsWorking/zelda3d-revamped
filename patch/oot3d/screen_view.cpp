@@ -2,7 +2,7 @@
 // projections squeezed so that its buffer holds the whole view. The scene shows more at the sides
 // or above and below, and what the game places in the screen's pixels keeps its size about the
 // view's middle; what lies in a corner is moved there by what draws it (minimap.hpp,
-// menu_quads.hpp, ocarina_touch.hpp). Culling and what follows a place in the scene read the
+// menu_quads.hpp). Culling and what follows a place in the scene read the
 // squeezed projection as the game does. The touch screen's pages are one_screen.cpp's (decomp
 // docs/camera.md "The view's projections", docs/frame.md "The screens").
 #include "../common/guest.hpp"

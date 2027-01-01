@@ -55,19 +55,22 @@ SlotLink::SlotLink(Emulator &emulator, PadInput &pad, const std::filesystem::pat
     throw std::runtime_error(manifest.string() +
                              ": the patch's slots are not the app's; install the game's set again");
   }
-  const Layout layout{link->at("held"),           link->at("mode"),
-                      link->at("items"),          link->at("songs"),
-                      link->at("lanes"),          link->at("beat"),
-                      link->at("charge"),         link->at("look"),
-                      link->at("options"),        link->at("device"),
-                      link->at("slots_drawn"),    link->at("screen_up"),
-                      link->at("text_up"),        link->at("stylus_up"),
-                      link->at("answers"),        link->at("answer_rows"),
-                      link->at("answer"),         link->at("answer_on"),
-                      link->at("answer_text"),    link->at("answers_most"),
-                      link->at("answer_letters"), link->has("pad_art") ? link->at("pad_art") : 0};
-  frameObservation_ = emulator_.onFrame([this, layout] {
-    update(layout);
+  layout_ = {link->at("held"),           link->at("mode"),
+             link->at("items"),          link->at("songs"),
+             link->at("lanes"),          link->at("beat"),
+             link->at("charge"),         link->at("look"),
+             link->at("options"),        link->at("device"),
+             link->at("slots_drawn"),    link->at("screen_up"),
+             link->at("text_up"),        link->at("ocarina"),
+             link->at("ocarina_notes"),  link->at("learned_songs"),
+             link->at("song_table"),     link->at("song_row"),
+             link->at("heard_song"),     link->at("song_put"),
+             link->at("answers"),        link->at("answer_rows"),
+             link->at("answer"),         link->at("answer_on"),
+             link->at("answer_text"),    link->at("answers_most"),
+             link->at("answer_letters"), link->has("pad_art") ? link->at("pad_art") : 0};
+  frameObservation_ = emulator_.onFrame([this] {
+    update();
   });
 }
 
@@ -80,7 +83,8 @@ void SlotLink::look(const Turn &turn) {
   look_.down += turn.down;
 }
 
-void SlotLink::updateAnswers(const Layout &layout) {
+void SlotLink::updateAnswers() {
+  const Layout &layout = layout_;
   std::array<uint8_t, 1> count{};
   std::array<uint8_t, 1> on{};
   std::array<uint8_t, sizeof(float) * 2> rows{};
@@ -104,7 +108,44 @@ void SlotLink::updateAnswers(const Layout &layout) {
   }
 }
 
-void SlotLink::update(const Layout &layout) {
+void SlotLink::updateOcarina() {
+  std::array<uint8_t, 1> state{};
+  std::array<uint8_t, 1> notes{};
+  std::array<uint8_t, sizeof(uint32_t)> learned{};
+  std::array<uint8_t, sizeof(uint32_t)> table{};
+  ocarina_ = {};
+  if (!living_ || !emulator_.read(layout_.ocarina, state) ||
+      !emulator_.read(layout_.ocarinaNotes, notes) ||
+      !emulator_.read(layout_.learnedSongs, learned) || !emulator_.read(layout_.songTable, table) ||
+      state[0] > static_cast<uint8_t>(OcarinaState::Heard)) {
+    return;
+  }
+  ocarina_.state = static_cast<OcarinaState>(state[0]);
+  ocarina_.notes = notes[0];
+  std::memcpy(&ocarina_.learned, learned.data(), learned.size());
+  std::memcpy(&ocarina_.table, table.data(), table.size());
+}
+
+std::vector<uint8_t> SlotLink::songNotes(uint8_t row) const {
+  std::vector<uint8_t> bytes(layout_.songRow);
+  if (ocarina_.table == 0 || bytes.empty() ||
+      !emulator_.read(ocarina_.table + row * layout_.songRow, bytes) || bytes[0] >= bytes.size()) {
+    return {};
+  }
+  return {bytes.begin() + 1, bytes.begin() + 1 + bytes[0]};
+}
+
+void SlotLink::playSong(uint8_t row) {
+  (void)emulator_.write(layout_.heardSong, std::array<uint8_t, 1>{static_cast<uint8_t>(row + 1)});
+}
+
+void SlotLink::putSong(uint8_t row, size_t slot) {
+  (void)emulator_.write(layout_.songPut, std::array<uint8_t, 2>{static_cast<uint8_t>(row + 1),
+                                                                static_cast<uint8_t>(slot)});
+}
+
+void SlotLink::update() {
+  const Layout &layout = layout_;
   // The request comes outside play too, where nothing beats.
   if (std::array<uint8_t, 1> options{}; emulator_.read(layout.options, options)) {
     optionsAsked_ = optionsAsked_ || (optionsCount_ && *optionsCount_ != options[0]);
@@ -125,7 +166,6 @@ void SlotLink::update(const Layout &layout) {
   std::array<uint8_t, 1> drawn{};
   std::array<uint8_t, 1> screen{};
   std::array<uint8_t, 1> text{};
-  std::array<uint8_t, 1> stylus{};
   // A process without the patch's pages (a game still loading) has no slots yet.
   if (!emulator_.write(layout.held, heldBytes) || !emulator_.write(layout.device, device) ||
       (layout.padArt != 0 && !emulator_.write(layout.padArt, art)) ||
@@ -133,8 +173,7 @@ void SlotLink::update(const Layout &layout) {
       !emulator_.read(layout.songs, songs) || !emulator_.read(layout.lanes, lanes) ||
       !emulator_.read(layout.beat, beat) || !emulator_.read(layout.charge, charge) ||
       !emulator_.read(layout.slotsDrawn, drawn) || !emulator_.read(layout.screenUp, screen) ||
-      !emulator_.read(layout.textUp, text) || !emulator_.read(layout.stylusUp, stylus) ||
-      mode[0] > static_cast<uint8_t>(PadMode::Menu)) {
+      !emulator_.read(layout.textUp, text) || mode[0] > static_cast<uint8_t>(PadMode::Menu)) {
     alive_.reset();
   } else if (beat[0] != beat_ || !alive_) {
     alive_ = beat[0] != beat_ ? std::optional(emulator_.framesRun()) : alive_;
@@ -147,21 +186,20 @@ void SlotLink::update(const Layout &layout) {
     slotsDrawn_ = false;
     screenUp_ = false;
     textUp_ = false;
-    stylusUp_ = false;
   } else {
     mode_ = static_cast<PadMode>(mode[0]);
     slotsDrawn_ = drawn[0] != 0;
     screenUp_ = screen[0] != 0;
     textUp_ = text[0] != 0;
-    stylusUp_ = stylus[0] != 0;
     for (size_t i = 0; i < kSlotCount; ++i) {
       slots_[i] = {items[i] != kNoItem ? std::optional(items[i]) : std::nullopt,
                    songs[i] != 0 ? std::optional(static_cast<uint8_t>(songs[i] - 1)) : std::nullopt,
                    lanes[i], static_cast<float>(charge[i]) / kCharged};
     }
   }
-  updateAnswers(layout);
-  pad_.setMode(mode_, stylusUp_);
+  updateAnswers();
+  updateOcarina();
+  pad_.setMode(mode_, ocarina_.state != OcarinaState::Away);
   const Turn turn = std::exchange(look_, {});
   std::array<uint8_t, sizeof(int16_t) * 2> bytes{};
   if ((turn.right == 0 && turn.down == 0) || !alive_ || !emulator_.read(layout.look, bytes)) {

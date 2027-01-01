@@ -1,5 +1,5 @@
 // The game on one screen. The 3DS draws the top screen, then its touch screen; here the touch
-// screen's pass draws the page that is up (file select, the pause screens, a dialog, the ocarina)
+// screen's pass draws the page that is up (file select, the pause screens, a dialog)
 // over the finished top picture, and no second picture is made. With no page up the pass goes to
 // the touch screen's own buffer as in the game, and nobody sees it.
 //
@@ -7,15 +7,14 @@
 // view, so everything keeps its size and place about the middle, its backdrop covers the view, and
 // what is moved past the touch screen's edges shows: BACK, cornered by FileChoose_InitQuads and
 // Dialog_InitQuads, overridden here, and by the pause screens (pause_screens.cpp; decomp
-// docs/frame.md "The screens", docs/file_select.md, docs/pause.md). The ocarina's page is drawn
-// smaller, in a place of its own (ocarina_touch.hpp).
+// docs/frame.md "The screens", docs/file_select.md, docs/pause.md). The
+// ocarina's screen is the app's (ocarina_pages.cpp).
 #include "one_screen.hpp"
 
 #include "../common/guest.hpp"
 #include "../common/view.hpp"
 #include "game.hpp"
 #include "menu_quads.hpp"
-#include "ocarina_touch.hpp"
 #include "pause_menu.hpp"
 #include "symbols.hpp"
 
@@ -121,7 +120,7 @@ void cornerBossQuit() {
 
 // What the touch screen's pass has to show.
 struct Page {
-  enum class Kind : uint8_t { None, Whole, Ocarina };
+  enum class Kind : uint8_t { None, Whole };
   Kind kind = Kind::None;
   // Drawn on the top picture as it is, without the touch screen's backdrop between them.
   bool overPicture = false;
@@ -136,9 +135,6 @@ Page pageUp() {
   }
   if (gameMode() == kGameModeBossGallery) {
     return {Page::Kind::Whole, false};
-  }
-  if (guest::read<int32_t>(kOcarinaScreenState) != kOcarinaScreenClosed) {
-    return {Page::Kind::Ocarina, true};
   }
   return {};
 }
@@ -156,9 +152,6 @@ public:
     bindPicture();
     if (gameMode() == kGameModeBossGallery) {
       cornerBossQuit();
-    }
-    if (page_.kind == Page::Kind::Ocarina) {
-      place(ocarinaPlace());
     }
   }
 
@@ -185,22 +178,6 @@ private:
   void bindPicture() const {
     bindTargetGame(renderer_, kRendererTargetTop);
     guest::write<uint32_t>(renderer_, kRendererTarget, kRendererTargetTouch);
-  }
-
-  // The picture lies on its side in its buffer: a row is a column of the screen from the right, and
-  // each holds the screen's height from the bottom, at twice the pixels. The buffer holds the whole
-  // view, and `page` is in the canvas's pixels.
-  static void place(const PagePlace &page) {
-    const View &shown = view();
-    const float width = kTouchWidth * page.scale * shown.squeezeX();
-    const float height = kTouchHeight * page.scale * shown.squeezeY();
-    const float left = (page.left + shown.marginX()) * shown.squeezeX();
-    const float top = (page.top + shown.marginY()) * shown.squeezeY();
-    constexpr float kAcross = 2.0F;
-    guest::function<ViewportFn>(kGlViewport)(
-        static_cast<int>((kTouchHeight - top - height) * kAcross),
-        static_cast<int>(kTopWidth - left - width), static_cast<int>(height * kAcross),
-        static_cast<int>(width));
   }
 
   void *renderer_ = nullptr;

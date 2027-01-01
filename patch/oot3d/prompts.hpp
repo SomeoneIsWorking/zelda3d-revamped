@@ -1,6 +1,6 @@
 // Our sheet of button prompts (sets/hud/oot3d-prompts.json): each prompt once a device, drawn by
 // the setup (app/setup/imaging/prompt_sheet.hpp) and picked here by the device in use. What the
-// game draws a prompt with is overridden to use it (message_prompts.cpp, ocarina_letters.cpp,
+// game draws a prompt with is overridden to use it (message_prompts.cpp,
 // back_prompt.cpp), and our own screens draw from it, so no texture is swapped.
 #pragma once
 

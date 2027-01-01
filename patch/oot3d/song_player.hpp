@@ -15,5 +15,7 @@ const uint8_t *songNotes(uint8_t song);
 
 // Plays `song` when the ocarina next comes out; forgotten if it does not come soon.
 void playSong(uint8_t song);
+// The song in that row of the song table; kSongCount for none of them.
+uint8_t songOfRow(uint32_t row);
 
 } // namespace z3dmods::oot3d

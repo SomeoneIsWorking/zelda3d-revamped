@@ -81,6 +81,7 @@ void TouchControls::release() {
   look_ = {};
   options_ = false;
   answer_.reset();
+  ocarina_.reset();
 }
 
 void TouchControls::route(int64_t contact, SDL_FPoint at, lucent::touch::Phase phase) {
@@ -101,6 +102,9 @@ void TouchControls::apply(const lucent::touch::Event &event) {
     });
     presses_.push_back({target, event.contact_id, at, at, now});
     options_ = options_ || target.use == TouchUse::Options;
+    if (target.use == TouchUse::Ocarina) {
+      ocarina_ = target.which;
+    }
     return;
   }
   const auto press = std::ranges::find(presses_, std::optional(event.contact_id), &Press::contact);
@@ -150,7 +154,7 @@ TouchHeld TouchControls::held() const {
     if (!counts(press, now)) {
       continue;
     }
-    const uint32_t bit = 1U << press.target.which;
+    const uint32_t bit = 1U << (press.target.which % 32U);
     switch (press.target.use) {
     case TouchUse::Verb:
       held.verbs |= bit;
@@ -178,6 +182,7 @@ TouchHeld TouchControls::held() const {
     case TouchUse::Stylus:
     case TouchUse::Options:
     case TouchUse::Answer:
+    case TouchUse::Ocarina:
       break;
     }
   }

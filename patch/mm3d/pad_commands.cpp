@@ -1,7 +1,7 @@
 // The main touch screen's buttons from the pad, in play: ZL is View, Select is Items, and with ZR
 // held Start is Gear, Select the Map, A the Ocarina, and X and Y the items on I and II (the app's
 // pad_input.cpp sends these). ZL is the next arrows with the bow out and the other swim for Zora
-// Link in water, and Start and Select turn the Ocarina screen's page. The
+// Link in water. The
 // game knows Select as a second Start (Pad_SelectAsStart) and ZL and ZR as a second L and R
 // (Input_Update), so in play Select stays itself and they are taken out of the pad
 // as it is read, with what is pressed under ZR; a command then lets go of the game's own touch
@@ -44,11 +44,8 @@ public:
     taken_ &= held;
     zr_ = false;
     if (screens::gameState() != nullptr && screens::active() == screens::at(kUiScreenOcarina)) {
-      constexpr uint32_t kTurns = kButtonStart | kButtonSelect;
-      turnsOcarina_ = turnsOcarina_ || (pressed & kTurns) != 0;
-      taken_ |= pressed & kTurns;
-    } else {
-      turnsOcarina_ = false;
+      // The game has ZL and ZR as a second L and R, which are notes.
+      taken_ |= pressed & (kChord | kButtonStart | kButtonSelect);
     }
     if (screens::active() == screens::at(kScreenMain) && screens::gameState() != nullptr) {
       const bool chord = (held & kButtonZR) != 0;
@@ -94,12 +91,6 @@ public:
 
   [[nodiscard]] bool zr() const {
     return zr_;
-  }
-
-  bool turnsOcarina() {
-    const bool turns = turnsOcarina_;
-    turnsOcarina_ = false;
-    return turns;
   }
 
 private:
@@ -148,7 +139,6 @@ private:
   uint8_t touchHeld_ = 0;
   uint8_t touchPressed_ = 0;
   bool zr_ = false;
-  bool turnsOcarina_ = false;
 };
 
 constinit PadCommands padCommands;
@@ -161,10 +151,6 @@ uint8_t padTouchButtons(bool pressed) {
 
 bool padHoldsZr() {
   return padCommands.zr();
-}
-
-bool padTurnsOcarina() {
-  return padCommands.turnsOcarina();
 }
 
 // PadReader_Read, overridden (hooks.s).

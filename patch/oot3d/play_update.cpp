@@ -26,7 +26,7 @@ public:
     updateDebugTools(play);
     updateCutsceneSkip();
     updateHudButtons(play);
-    updateOcarinaPages(play);
+    updateOcarinaPad(play);
     updateSlotItems(play);
     answerText(play);
     updateAutosave(play);

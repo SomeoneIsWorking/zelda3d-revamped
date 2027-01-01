@@ -52,12 +52,25 @@ lent = [
     { at = ["PlayState.bButtonAmmoPlusOne"], through = "gPlayState", bytes = 1, least = 2, most = 127 },
   ] },
 ]
-# A song's note by its entry in the ocarina's song list: Time, Healing, Epona's, Soaring, Storms,
+# A song by its entry in the ocarina's song list: Time, Healing, Epona's, Soaring, Storms,
 # the Sonata, the Goron Lullaby, its intro, the New Wave, the Elegy, the Oath, the Inverted Song
-# of Time, the Song of Double Time and the scarecrow's.
-song_colours = [
-  0x8FD0F7, 0xF2A0C8, 0xD9925A, 0xF2F7FA, 0xB8C4D4, 0x35C24A, 0xE8403A,
-  0xF09A8A, 0x3A7BE8, 0xF09A2A, 0x8A4AE0, 0x5AA0C8, 0xC8E8FF, 0xF2D82A,
+# of Time, the Song of Double Time and the scarecrow's: its row of the game's song table, its
+# note's colour and the game's names for it.
+songs = [
+  { row = 6, colour = 0x8FD0F7, en = "Song of Time", fr = "Chant du temps", es = "Canción del tiempo" },
+  { row = 7, colour = 0xF2A0C8, en = "Song of Healing", fr = "Chant de l'apaisement", es = "Canción de curación" },
+  { row = 8, colour = 0xD9925A, en = "Epona's Song", fr = "Chant d'Épona", es = "Canción de Epona" },
+  { row = 9, colour = 0xF2F7FA, en = "Song of Soaring", fr = "Chant de l'envol", es = "Canción de vuelo" },
+  { row = 10, colour = 0xB8C4D4, en = "Song of Storms", fr = "Chant des tempêtes", es = "Canción de la tormenta" },
+  { row = 0, colour = 0x35C24A, en = "Sonata of Awakening", fr = "Sonate de l'éveil", es = "Sonata del despertar" },
+  { row = 1, colour = 0xE8403A, en = "Goron Lullaby", fr = "Berceuse des Gorons", es = "Nana goron" },
+  { row = 14, colour = 0xF09A8A, en = "Lullaby Intro", fr = "Intro de la Berceuse", es = "Inicio de la nana" },
+  { row = 2, colour = 0x3A7BE8, en = "New Wave Bossa Nova", fr = "Bossa-nova des flots", es = "Bossanova de las olas" },
+  { row = 3, colour = 0xF09A2A, en = "Elegy of Emptiness", fr = "Hymne du vide", es = "Elegía al vacío" },
+  { row = 4, colour = 0x8A4AE0, en = "Oath to Order", fr = "Ode de l'appel", es = "Oda al orden" },
+  { row = 12, colour = 0x5AA0C8, en = "Inverted Song of Time", fr = "Chant du temps inversé", es = "Canción del tiempo invertida" },
+  { row = 13, colour = 0xC8E8FF, en = "Song of Double Time", fr = "Chant du temps accéléré", es = "Canción del doble tiempo" },
+  { row = 15, colour = 0xF2D82A, en = "Scarecrow's Song", fr = "Chanson de l'épouvantail", es = "Canción del espantapájaros" },
 ]
 
 [icons]

@@ -19,6 +19,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <set>
 #include <string>
@@ -30,6 +31,7 @@ namespace z3d::app {
 
 class Achievements;
 class GameWindow;
+class OcarinaScreen;
 
 // What draws over the game in the HUD's place (name_keyboard.hpp): its art, and what cutouts and
 // system bars leave of the window, in pixels.
@@ -219,6 +221,8 @@ private:
   void layTouch(View view);
   // Logs the zones' middles, as shares of the window, when they changed.
   void reportZones(float wide, float tall);
+  // The ocarina's own screen (ocarina_screen.hpp), while it is out.
+  void showOcarina();
   // The achievement just earned: its art and title on a plate at the left, over anything.
   void notice();
   void quad(const HudSprite &sprite, const ViewRect &at, float opacity = 1.0F);
@@ -280,6 +284,7 @@ private:
   uint32_t upgradeLevels_ = 0;
   // A song's colour by its number, 0xRRGGBB.
   std::vector<uint32_t> songColours_;
+  std::unique_ptr<OcarinaScreen> ocarina_;
   // <icons>/<name>.png: the game's or the pack's art, an item's icon by its id; `art_` names
   // what is there.
   std::filesystem::path icons_;

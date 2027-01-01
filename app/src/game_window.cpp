@@ -22,6 +22,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace z3d::app {
 namespace {
@@ -37,6 +38,8 @@ constexpr float kDisplayShare = 0.85F;
 constexpr float kPointerMoved = 16.0F;
 // The app works once its events were read this many times.
 constexpr uint32_t kWorkingPumps = 60;
+// The mouse among the fingers, whose own numbers start at 1.
+constexpr SDL_FingerID kPointer = 0;
 
 // `metalView` receives the view a macOS window's layer lives in, for the window to free.
 Frontend::EmuWindow::WindowSystemInfo nativeSurface(SDL_Window *window, SDL_MetalView &metalView) {
@@ -381,7 +384,10 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
         pad_.setDevice(HostDevice::Keyboard);
       }
       if (event.button.button == SDL_BUTTON_LEFT && !mouseCaptured_) {
-        if (inGame) {
+        if (inGame && pointerPresses_) {
+          pointerDown_ = true;
+          touch_.began(kPointer, pixels(event.button.x, event.button.y));
+        } else if (inGame) {
           touchingByFinger_ = false;
           stylus(pixels(event.button.x, event.button.y));
         } else {
@@ -390,7 +396,9 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
       }
       break;
     case SDL_EVENT_MOUSE_BUTTON_UP:
-      if (event.button.button == SDL_BUTTON_LEFT && touching_) {
+      if (event.button.button == SDL_BUTTON_LEFT && std::exchange(pointerDown_, false)) {
+        touch_.ended(kPointer, pixels(event.button.x, event.button.y));
+      } else if (event.button.button == SDL_BUTTON_LEFT && touching_) {
         stylus(std::nullopt);
       }
       break;
@@ -400,7 +408,9 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
         mouseMotion_.y += event.motion.yrel;
         break;
       }
-      if (touching_ && !touchingByFinger_) {
+      if (pointerDown_) {
+        touch_.moved(kPointer, pixels(event.motion.x, event.motion.y));
+      } else if (touching_ && !touchingByFinger_) {
         stylus(pixels(event.motion.x, event.motion.y));
       }
       if (event.motion.which != SDL_TOUCH_MOUSEID) {
@@ -431,7 +441,7 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
     pad_.setTouch(touch_.held());
     pad_.readHost();
   }
-  if (pad_.lastDevice() != HostDevice::Touch) {
+  if (pad_.lastDevice() != HostDevice::Touch && !pointerPresses_) {
     // A key or a pad took over: its hands are not on the screen.
     touch_.release();
     pad_.setTouch({});
@@ -454,6 +464,7 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
 void GameWindow::liftFingers() {
   touch_.release();
   menuFinger_.reset();
+  pointerDown_ = false;
 }
 
 void GameWindow::finger(const SDL_TouchFingerEvent &event, bool inGame,

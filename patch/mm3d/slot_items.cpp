@@ -11,7 +11,6 @@
 #include "choice_menu.hpp"
 #include "game.hpp"
 #include "item_menu.hpp"
-#include "ocarina_screen.hpp"
 #include "ocarina_songs.hpp"
 #include "pad_commands.hpp"
 #include "pause_menu.hpp"
@@ -112,7 +111,7 @@ public:
       link.screen_up = 0;
       link.text_up = 0;
       link.learned_songs = 0;
-      link.stylus_up = 0;
+      link.ocarina = static_cast<uint8_t>(OcarinaState::Away);
       link.mode = static_cast<uint8_t>(mode);
       return;
     }
@@ -140,20 +139,7 @@ public:
         dropItem();
       }
     } else if (screen == screens::at(kUiScreenOcarina)) {
-      if (ocarinaSongList(screen)) {
-        mode = PadMode::Assign;
-        table.assign(0, kSlotCount, pressed, songUnderCursor(screen, save));
-      }
-      const uint32_t row = songs::learnedRow(
-          save, static_cast<uint32_t>(guest::read<int32_t>(screen, kOcarinaScreenSongCursor)));
-      if (songListPlayed(play, const_cast<uint8_t *>(screen), row != songs::kNoRow)) {
-        song_.play(songs::buttons(row));
-      }
-      const auto *message = guest::read<const uint8_t *>(kMessageObject);
-      turnOcarinaPage(const_cast<uint8_t *>(screen),
-                      message != nullptr && !song_.playing() &&
-                          guest::read<uint32_t>(message, kMessageOcarinaMode) ==
-                              kMessageOcarinaModeFreePlay);
+      putSong(save, table);
     } else if (songMenuUp()) {
       drawn = true;
       mode = tabMode(songTaken(), held);
@@ -181,14 +167,14 @@ public:
         playRequested(save);
       }
     }
-    playNotes(screen, save);
+    playNotes(screen, save, guest::read<uint32_t>(play, kPlayInputHeld));
     keep(save, store);
     publish(save, table);
     link.slots_drawn = drawn ? 1 : 0;
     link.screen_up = pauseScreenUp(screen) ? 1 : 0;
     // A person's choice of an item has the screen, over the text that asks for it.
     link.text_up = textUp(play) && !choiceUp() ? 1 : 0;
-    link.stylus_up = screen == screens::at(kUiScreenOcarina) ? 1 : 0;
+    link.ocarina = static_cast<uint8_t>(ocarinaState(screen));
     link.mode = static_cast<uint8_t>(mode);
   }
 
@@ -307,12 +293,19 @@ private:
                : kNoValue;
   }
 
-  // The ocarina's song list: the slot value of the entry under the cursor; none on one not learned.
-  static uint8_t songUnderCursor(const uint8_t *screen, const uint8_t *save) {
-    const int32_t entry = guest::read<int32_t>(screen, kOcarinaScreenSongCursor);
-    return entry >= 0 && songs::learnedRow(save, static_cast<uint32_t>(entry)) != songs::kNoRow
-               ? static_cast<uint8_t>(kFirstSong + entry)
-               : kNoValue;
+  // The song the app's list puts on a slot, by its row of the song table.
+  static void putSong(const uint8_t *save, Slots &table) {
+    volatile SlotLink &link = slotLink();
+    const uint32_t row = link.song_put[0];
+    const uint32_t slot = link.song_put[1];
+    link.song_put[0] = 0;
+    for (uint32_t entry = 0; row != 0 && slot < kSlotCount && entry < kOcarinaListSongCount;
+         ++entry) {
+      if (songs::learnedRow(save, entry) == row - 1) {
+        table.assign(0, kSlotCount, 1U << slot, static_cast<uint8_t>(kFirstSong + entry));
+        return;
+      }
+    }
   }
 
   static bool isSong(uint8_t value) {
@@ -468,11 +461,8 @@ private:
   }
 
   // A song under way: its notes go into the next pad update while the ocarina takes them.
-  void playNotes(const uint8_t *screen, const uint8_t *save) {
-    const auto *message = guest::read<const uint8_t *>(kMessageObject);
-    const bool ready =
-        screen == screens::at(kUiScreenOcarina) && ocarinaPlays(screen) && message != nullptr &&
-        guest::read<uint32_t>(message, kMessageOcarinaMode) == kMessageOcarinaModeFreePlay;
+  void playNotes(const uint8_t *screen, const uint8_t *save, uint32_t held) {
+    const bool ready = ocarinaState(screen) == OcarinaState::Free;
     // The Song of Time ends the three days without a question.
     playHeardSong(song_, ready,
                   {.table = kOcarinaSongButtons,
@@ -482,7 +472,31 @@ private:
     if (const uint32_t notes = song_.next(ready, kNoteButtons); notes != 0) {
       auto *injected = reinterpret_cast<volatile uint32_t *>(kPadInjected);
       *injected = *injected | notes;
+      held |= notes;
     }
+    uint32_t sounding = 0;
+    for (uint32_t note = 0; note < kSongNotes; ++note) {
+      sounding |= (held & kNoteButtons[note]) != 0 ? 1U << note : 0;
+    }
+    slotLink().ocarina_notes = static_cast<uint8_t>(sounding);
+  }
+
+  // Who plays the ocarina that is out, and whether as they like.
+  static OcarinaState ocarinaState(const uint8_t *screen) {
+    const auto *message = guest::read<const uint8_t *>(kMessageObject);
+    if (screen != screens::at(kUiScreenOcarina) || message == nullptr ||
+        guest::read<uint8_t>(screen, kOcarinaScreenPlayPage) == 0 ||
+        guest::read<uint8_t>(screen, kOcarinaScreenTurning) != 0) {
+      return OcarinaState::Away;
+    }
+    const uint32_t mode = guest::read<uint32_t>(message, kMessageOcarinaMode);
+    if (mode == kMessageOcarinaModeFreePlay) {
+      return OcarinaState::Free;
+    }
+    // A song the game knew plays itself, or a teacher plays.
+    const bool heard = (mode > kMessageOcarinaModeFreePlay && mode <= kOcarinaModePlayedBack) ||
+                       mode == kOcarinaModeTeacher || mode == kOcarinaModeTeacherPlays;
+    return heard ? OcarinaState::Heard : OcarinaState::Asked;
   }
 
   // What each slot holds and which button it is on, for the app's HUD.

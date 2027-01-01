@@ -39,6 +39,14 @@ const uint8_t *songNotes(uint8_t song) {
                                            kSongRows[song] * kOcarinaSongButtonsSize);
 }
 
+uint8_t songOfRow(uint32_t row) {
+  uint8_t song = 0;
+  while (song < kSongCount && kSongRows[song] != row) {
+    ++song;
+  }
+  return song;
+}
+
 void playSong(uint8_t song) {
   if (song < kSongCount) {
     sequence.play(songNotes(song));
@@ -71,14 +79,15 @@ int32_t isNoteTouched() {
   return noteTouchedGame();
 }
 
-// OcarinaScreen_GetNote, overridden: the notes the pad holds, the one a finger is on, and the song
-// that plays itself.
+// OcarinaScreen_GetNote, overridden: the notes the pad holds and the song that plays itself.
 uint32_t ocarinaNotes() {
-  uint32_t notes = asNotes(guest::read<uint32_t>(kPadMgr + kPadMgrHeld));
-  if (guest::read<int32_t>(kOcarinaScreenNoteTouched) != 0) {
-    notes |= guest::read<uint32_t>(kOcarinaScreenNote);
+  const uint32_t held = asNotes(guest::read<uint32_t>(kPadMgr + kPadMgrHeld)) | nextSongNotes();
+  uint32_t sounding = 0;
+  for (uint32_t note = 0; note < kSongNotes; ++note) {
+    sounding |= (held & kNoteButtons[note]) != 0 ? 1U << note : 0;
   }
-  return notes | nextSongNotes();
+  slotLink().ocarina_notes = static_cast<uint8_t>(sounding);
+  return held;
 }
 
 } // namespace z3dmods::oot3d
