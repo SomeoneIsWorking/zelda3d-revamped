@@ -122,3 +122,6 @@ ramp under drawn steps, while South's was stepped. `zsi::Room::centreOf` gives t
 to South now give the heights South's give: 125, 133, 142, 150, 158, 167, 175.
 The way back was walked 56 times there and back, Deku and human Link, and by a bot turning at random about West's lines with the phone's options: the scene
 changed every time. So the guess above about the phone's picture is not proven, and why West stayed there is open.
+
+**The user's design, 2027-01-01.** The N64 and 3DS games already go from room to room without a break (the next room is loaded while the last one is still
+drawn), and the town should build on that. Not all five sections are needed at once: the one Link is in and the ones its passages lead to.
