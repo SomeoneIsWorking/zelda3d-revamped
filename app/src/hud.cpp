@@ -455,7 +455,7 @@ Hud::Hud(GameWindow &window, Emulator &emulator, PadInput &pad, const Shown &sho
   words_ = wordsPrefix(*hud, emulator_.systemLanguage());
   atlas_.emplace(files.assets);
   requireArt();
-  frameObservation_ = emulator_.onFrame([this] {
+  frameObservation_ = emulator_.onFrameShown([this] {
     update();
   });
 }
@@ -1084,7 +1084,7 @@ void Hud::quad(const HudSprite &sprite, const ViewRect &at, float opacity) {
 }
 
 HudSprite Hud::art(const std::string &name, float width, float height) {
-  return atlas().image(icons_ / (name + ".png"), static_cast<int>(width), static_cast<int>(height));
+  return atlas().image(icons_, name, static_cast<int>(width), static_cast<int>(height));
 }
 
 void Hud::draw(const Element &element) {

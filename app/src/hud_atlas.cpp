@@ -103,16 +103,22 @@ void HudAtlas::clear() {
   image_.reset();
 }
 
-HudSprite HudAtlas::place(const std::string &key, SDL_Surface *surface, float base) {
+const HudSprite *HudAtlas::drawn(const Look &look) const {
+  const auto found = sprites_.find(look);
+  return found != sprites_.end() ? &found->second : nullptr;
+}
+
+HudSprite HudAtlas::place(const Look &look, SDL_Surface *surface, float base) {
+  const Key key{std::string(look.set), std::string(look.name), look.width, look.height, look.tint};
   if (surface == nullptr) {
-    lucent::warn("hud", "no art for {}: {}", key, SDL_GetError());
+    lucent::warn("hud", "no art for {}/{}: {}", key.set, key.name, SDL_GetError());
     return sprites_[key] = {};
   }
   SDL_Surface *rgba = SDL_ConvertSurface(surface, SDL_PIXELFORMAT_RGBA32);
   SDL_DestroySurface(surface);
   if (rgba == nullptr || static_cast<uint32_t>(rgba->w) + kGap > kWidth) {
     SDL_DestroySurface(rgba);
-    lucent::warn("hud", "{} does not fit the atlas", key);
+    lucent::warn("hud", "{}/{} does not fit the atlas", key.set, key.name);
     return sprites_[key] = {};
   }
   const auto width = static_cast<uint32_t>(rgba->w);
@@ -143,14 +149,13 @@ HudSprite HudAtlas::place(const std::string &key, SDL_Surface *surface, float ba
 
 HudSprite HudAtlas::svg(const std::string &set, const std::string &name, int width, int height,
                         uint32_t tint) {
-  const std::string key = set + "/" + name + "@" + std::to_string(width) + "x" +
-                          std::to_string(height) + "#" + std::to_string(tint);
-  if (const auto found = sprites_.find(key); found != sprites_.end()) {
-    return found->second;
+  const Look look{set, name, width, height, tint};
+  if (const HudSprite *found = drawn(look)) {
+    return *found;
   }
   SDL_Surface *surface = loadSetArt(assets_, set, name, width, height);
   if (surface == nullptr || tint == kNoTint) {
-    return place(key, surface);
+    return place(look, surface);
   }
   SDL_Surface *rgba = SDL_ConvertSurface(surface, SDL_PIXELFORMAT_RGBA32);
   SDL_DestroySurface(surface);
@@ -165,14 +170,13 @@ HudSprite HudAtlas::svg(const std::string &set, const std::string &name, int wid
       }
     }
   }
-  return place(key, rgba);
+  return place(look, rgba);
 }
 
 HudSprite HudAtlas::arc(int size, int step, int steps) {
-  const std::string key =
-      "arc@" + std::to_string(size) + ":" + std::to_string(step) + "/" + std::to_string(steps);
-  if (const auto found = sprites_.find(key); found != sprites_.end()) {
-    return found->second;
+  const Look look{"", "arc", size, steps, static_cast<uint32_t>(step)};
+  if (const HudSprite *found = drawn(look)) {
+    return *found;
   }
   // Over the ring's own rim, in gold.
   const double turn = 2.0 * std::numbers::pi * step / steps;
@@ -190,14 +194,13 @@ HudSprite HudAtlas::arc(int size, int step, int steps) {
         << "\"";
   }
   art << " fill=\"none\" stroke=\"" << kGold << "\" stroke-width=\"6\"/></svg>";
-  return place(key, drawnSvg(art.str(), size, size));
+  return place(look, drawnSvg(art.str(), size, size));
 }
 
 HudSprite HudAtlas::plate(int width, int height, bool lit) {
-  const std::string key =
-      (lit ? "plate-lit@" : "plate@") + std::to_string(width) + "x" + std::to_string(height);
-  if (const auto found = sprites_.find(key); found != sprites_.end()) {
-    return found->second;
+  const Look look{"", lit ? "plate-lit" : "plate", width, height};
+  if (const HudSprite *found = drawn(look)) {
+    return *found;
   }
   const double rim = height * kPlateRim;
   std::ostringstream art;
@@ -207,19 +210,19 @@ HudSprite HudAtlas::plate(int width, int height, bool lit) {
       << height * kPlateRound << "\" fill=\"" << (lit ? "#5a4a1c" : "#101820")
       << "\" fill-opacity=\"" << (lit ? 0.95 : 0.8) << "\" stroke=\"" << kGold
       << "\" stroke-width=\"" << rim << "\"/></svg>";
-  return place(key, drawnSvg(art.str(), width, height));
+  return place(look, drawnSvg(art.str(), width, height));
 }
 
 HudSprite HudAtlas::bar(int width, int height) {
-  const std::string key = "bar@" + std::to_string(width) + "x" + std::to_string(height);
-  if (const auto found = sprites_.find(key); found != sprites_.end()) {
-    return found->second;
+  const Look look{"", "bar", width, height};
+  if (const HudSprite *found = drawn(look)) {
+    return *found;
   }
   SDL_Surface *line = SDL_CreateSurface(width, height, SDL_PIXELFORMAT_RGBA32);
   if (line != nullptr) {
     SDL_FillSurfaceRect(line, nullptr, SDL_MapSurfaceRGBA(line, 214, 196, 150, 190));
   }
-  return place(key, line);
+  return place(look, line);
 }
 
 int HudAtlas::outline(int height) {
@@ -269,23 +272,23 @@ SDL_Surface *HudAtlas::lettering(const std::string &text, int height, HudInk ink
 }
 
 HudSprite HudAtlas::text(const std::string &text, int height, HudInk ink) {
-  constexpr std::array kNames{"text/", "full/", "dark/"};
-  const std::string key = kNames[static_cast<size_t>(ink)] + text + "@" + std::to_string(height);
-  if (const auto found = sprites_.find(key); found != sprites_.end()) {
-    return found->second;
+  constexpr std::array kKinds{"text:", "full:", "dark:"};
+  const Look look{kKinds[static_cast<size_t>(ink)], text, 0, height};
+  if (const HudSprite *found = drawn(look)) {
+    return *found;
   }
   float base = 0.0F;
   SDL_Surface *surface = lettering(text, height, ink, base);
-  return place(key, surface, base);
+  return place(look, surface, base);
 }
 
-HudSprite HudAtlas::image(const std::filesystem::path &file, int width, int height) {
-  const std::string key =
-      file.string() + "@" + std::to_string(width) + "x" + std::to_string(height);
-  if (const auto found = sprites_.find(key); found != sprites_.end()) {
-    return found->second;
+HudSprite HudAtlas::image(const std::filesystem::path &folder, const std::string &name, int width,
+                          int height) {
+  const Look look{"image:", name, width, height};
+  if (const HudSprite *found = drawn(look)) {
+    return *found;
   }
-  return place(key, loadPicture(file, width, height));
+  return place(look, loadPicture(folder / (name + ".png"), width, height));
 }
 
 void HudAtlas::requireSvg(const std::string &set, const std::string &name) const {

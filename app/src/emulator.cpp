@@ -228,16 +228,27 @@ void Emulator::runFrames(uint64_t count, Capture capture) {
     }
     const uint64_t shown = window_.framesShown();
     step();
-    if (window_.framesShown() != shown) {
+    const bool showed = window_.framesShown() != shown;
+    if (showed) {
       window_.pumpGame();
     }
     for (const auto &[id, observer] : frameObservers_) {
-      observer();
+      if (showed || !observer.shownOnly) {
+        observer.call();
+      }
     }
   }
 }
 
 Emulator::Observation Emulator::onFrame(std::function<void()> observer) {
+  return observe({std::move(observer), false});
+}
+
+Emulator::Observation Emulator::onFrameShown(std::function<void()> observer) {
+  return observe({std::move(observer), true});
+}
+
+Emulator::Observation Emulator::observe(FrameObserver observer) {
   const uint64_t id = nextObserver_++;
   frameObservers_.emplace(id, std::move(observer));
   return {*this, id};

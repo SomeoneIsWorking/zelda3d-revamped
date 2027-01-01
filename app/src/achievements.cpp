@@ -20,7 +20,7 @@ Achievements::Achievements(Emulator &emulator, const DebugTools &debug, Achievem
     return;
   }
   held_.resize(game_->list.size());
-  frameObservation_ = emulator_.onFrame([this] {
+  frameObservation_ = emulator_.onFrameShown([this] {
     update();
   });
 }

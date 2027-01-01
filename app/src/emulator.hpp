@@ -136,6 +136,8 @@ public:
   // Each is called as runFrames goes, at least once a frame, in the order they were added, while
   // its observation lives.
   [[nodiscard]] Observation onFrame(std::function<void()> observer);
+  // The same, but once for each frame shown, right after it: for what only the next one shows.
+  [[nodiscard]] Observation onFrameShown(std::function<void()> observer);
 
   // False when any page of the range is unmapped in the running process.
   [[nodiscard]] bool read(uint32_t address, std::span<uint8_t> out) const;
@@ -213,7 +215,12 @@ private:
   std::vector<uint32_t> captureRows_;
   std::unique_ptr<WriteWatches> watches_;
   // By the order they were added.
-  std::map<uint64_t, std::function<void()>> frameObservers_;
+  struct FrameObserver {
+    std::function<void()> call;
+    bool shownOnly;
+  };
+  [[nodiscard]] Observation observe(FrameObserver observer);
+  std::map<uint64_t, FrameObserver> frameObservers_;
   uint64_t nextObserver_ = 0;
   uint32_t loads_ = 0;
   // One state is made at a time: a bug report's is made on a thread of its own.

@@ -9,6 +9,8 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <string_view>
+#include <tuple>
 #include <vector>
 
 struct TTF_Font;
@@ -55,8 +57,10 @@ public:
   [[nodiscard]] HudSprite text(const std::string &text, int height, HudInk ink);
   // The outline's width around lettering of that height that has one.
   [[nodiscard]] static int outline(int height);
-  // A raster image (an item icon) scaled to the size; `width` 0 keeps its shape at `height`.
-  [[nodiscard]] HudSprite image(const std::filesystem::path &file, int width, int height);
+  // A raster image (an item icon), <folder>/<name>.png, scaled to the size; `width` 0 keeps its
+  // shape at `height`. Names are of one folder.
+  [[nodiscard]] HudSprite image(const std::filesystem::path &folder, const std::string &name,
+                                int width, int height);
   // At startup: throw, naming the file, unless that art can be read.
   void requireSvg(const std::string &set, const std::string &name) const;
   static void requireImage(const std::filesystem::path &file);
@@ -67,7 +71,34 @@ public:
   [[nodiscard]] std::shared_ptr<const Settings::OverlayImage> image();
 
 private:
-  [[nodiscard]] HudSprite place(const std::string &key, SDL_Surface *surface, float base = 0.0F);
+  // What a sprite shows: `set` is the SVGs' set or the kind of the others, `tint` the colour or
+  // what else tells two of a name and size apart. Looked up each frame, so by views, no text made.
+  struct Look {
+    std::string_view set;
+    std::string_view name;
+    int width = 0;
+    int height = 0;
+    uint32_t tint = kNoTint;
+  };
+  struct Key {
+    std::string set;
+    std::string name;
+    int width = 0;
+    int height = 0;
+    uint32_t tint = kNoTint;
+  };
+  struct Before {
+    using is_transparent = void;
+    template <class A, class B> bool operator()(const A &a, const B &b) const {
+      const auto order = [](const auto &key) {
+        return std::tuple(key.width, key.height, key.tint, std::string_view(key.name),
+                          std::string_view(key.set));
+      };
+      return order(a) < order(b);
+    }
+  };
+  [[nodiscard]] const HudSprite *drawn(const Look &look) const;
+  [[nodiscard]] HudSprite place(const Look &look, SDL_Surface *surface, float base = 0.0F);
   [[nodiscard]] SDL_Surface *lettering(const std::string &text, int height, HudInk ink,
                                        float &base);
 
@@ -75,7 +106,7 @@ private:
   TTF_Font *font_ = nullptr;
   // A capital's height against the font's size.
   float capShare_ = 0.0F;
-  std::map<std::string, HudSprite> sprites_;
+  std::map<Key, HudSprite, Before> sprites_;
   std::vector<uint8_t> pixels_;
   uint32_t height_ = 0;
   // The shelf being filled: its top, its height and how far along it is.
