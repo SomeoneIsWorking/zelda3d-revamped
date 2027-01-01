@@ -238,3 +238,8 @@ controls still drawn). `town_scenes.cpp:enterTownScene` runs the scene command t
 game frees it only as play ends: each crossing left a 512 KB texture and two batches behind, and after 32 the system's heap was used up. Now
 the map left is given back first (`Minimap_Destroy`). On the PC the 33rd crossing crashed before; sixty pass now with both heaps the same after each
 as after the second. Not looked at on the phone yet.
+
+**A wall without a top, and a hole over a beam, at the Laundry Pool's mouth, 2027-01-02, fixed the same day** (the user, phone: "visible from the top but it was never meant to be
+so"). From the way out of South one looks down on the quay by the canal, of which the game has the walls only, and into the ends of two beams and a ledge of the
+pool's wall, cut at the line. Setup gives the quay a top of the pool's own ground, and the beams their ends (`app/setup/models/seams.cpp`, `kTops` and `kEnds`). Seen on the PC
+from the phone's place, with the camera low and high. Not yet seen on the phone.

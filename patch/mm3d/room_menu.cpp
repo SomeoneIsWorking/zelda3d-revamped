@@ -59,7 +59,7 @@ struct RoomCell {
 inline constexpr uint8_t kNoGear = 0xFF;
 inline constexpr int8_t kNoSong = -1;
 inline constexpr float kSongSide = 17.0F;
-inline constexpr float kSongPitch = 19.0F;
+inline constexpr float kSongPitch = 18.0F;
 inline constexpr float kSongsLeft = 14.0F;
 constexpr RoomCell gear(int cell, float x, float y, float side) {
   return {static_cast<uint8_t>(cell), kNoSong, x, y, side};
@@ -79,8 +79,7 @@ inline constexpr float kWornSide = 26.0F;
 inline constexpr RoomCell kQuestCells[] = {
     gear(kGearCellNotebook, 10.0F, 21.0F, 24.0F),
     gear(kGearCellHeartPieces, 39.0F, 18.0F, 34.0F),
-    // The ocarina is the song list's row, which a slot takes.
-    {kNoGear, kSongMenuRows - 1, 80.0F, 20.0F, 20.0F},
+    {kNoGear, kOcarinaRow, 80.0F, 20.0F, 20.0F},
     gear(kGearCellDekuPipes, 103.0F, 20.0F, 20.0F),
     gear(kGearCellGoronDrums, 80.0F, 42.0F, 20.0F),
     gear(kGearCellZoraGuitar, 103.0F, 42.0F, 20.0F),
@@ -96,6 +95,7 @@ inline constexpr RoomCell kQuestCells[] = {
     song(3, 3, kSongsFirst),
     song(4, 4, kSongsFirst),
     song(10, 5, kSongsFirst),
+    song(kSongListRow, 6, kSongsFirst),
     song(5, 0, kSongsSecond),
     song(6, 1, kSongsSecond),
     song(7, 2, kSongsSecond),
@@ -234,7 +234,7 @@ void drawGridPage(MenuCanvas &canvas, RoomPage page, bool lit) {
 }
 
 void drawSong(MenuCanvas &canvas, const RoomCell &at) {
-  if (at.song == kSongMenuRows - 1) {
+  if (at.song == kOcarinaRow) {
     if (songRowKnown(at.song)) {
       canvas.item(inventoryItem(kSlotOcarina), at.x + at.side / 2.0F, at.y + at.side / 2.0F,
                   at.side, false);

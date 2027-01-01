@@ -14,6 +14,8 @@ inline constexpr uint32_t kNoRow = UINT32_MAX;
 inline constexpr uint32_t kSongOfTime = 6;
 // The entry after the song list's songs: the list itself, which a slot opens.
 inline constexpr uint32_t kSongList = kOcarinaListSongCount;
+// Then the ocarina alone, to be played freely: the Items screen has no place for it.
+inline constexpr uint32_t kOcarina = kSongList + 1;
 
 // The quest item that has a row of the song table learned, or kNoRow.
 inline uint32_t questItem(uint32_t row) {

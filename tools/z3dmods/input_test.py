@@ -802,6 +802,38 @@ def _take(session: Session, pad: Gamepad, assign: Callable[[], None]) -> None:
     session.wait(0.5)
 
 
+def _ocarina_slot(session: Session, pad: Gamepad, file_1: Callable[[Session], None], right: int, down: int) -> None:
+    """A song put over the ocarina on the D-pad's Down, which then plays the song, and the ocarina put
+    back there from the Songs tab, `right` tabs on and `down` rows under its first: Down brings it out to be
+    played freely."""
+    file_1(session)
+
+    def songs() -> None:
+        pad.button("start")
+        session.wait(2)
+        for _ in range(right):
+            pad.trigger("righttrigger")
+            session.wait(1)
+
+    songs()
+    _take(session, pad, lambda: pad.dpad("down"))
+    session.shot("song-over-it")
+    for _ in range(down):
+        pad.stick(0, 32767, 0.12)
+        session.wait(0.25)
+    session.shot("ocarina-row")
+    _take(session, pad, lambda: pad.dpad("down"))
+    session.shot("ocarina-back")
+    pad.button("b")
+    session.wait(2)
+    session.shot("play")
+    pad.dpad("down")
+    session.wait(3)
+    session.shot("ocarina-out")
+    session.wait(2)
+    session.shot("still-out")
+
+
 def _slots(session: Session, pad: Gamepad) -> None:
     """OoT3D's item slots from a real pad and keyboard, in a file with items, the ocarina and
     songs and no slot set but the ocarina's: Menu opens the Items tab, where A takes the item under
@@ -4417,6 +4449,8 @@ DIRECT = {"button-icons": lambda session, pad: _button_icons(session, pad, _oot3
           "touch-skip": lambda session, pad: _touch_skip(session, pad, "oot3d"),
           "touch-skip-mm3d": lambda session, pad: _touch_skip(session, pad, "mm3d"),
           "touch-mask-mm3d": _touch_mask_mm3d,
+          "ocarina-slot": lambda session, pad: _ocarina_slot(session, pad, _oot3d_file_1, 3, 12),
+          "ocarina-slot-mm3d": lambda session, pad: _ocarina_slot(session, pad, _mm3d_file_1, 3, 13),
           "touch-name-mm3d": _touch_name_mm3d, "touch": _touch, "touch-mm3d": _touch_mm3d,
           "touch-phone": _touch, "touch-phone-mm3d": _touch_mm3d,
           "display-gone": _display_gone, "display-gone-mm3d": _display_gone, "display-gone-wayland": _display_gone,
@@ -4477,7 +4511,7 @@ DIRECT = {"button-icons": lambda session, pad: _button_icons(session, pad, _oot3
                                                                     "mm3d-clock-town.json")}
 # The game a direct scenario launches, when it is not the scenario's name.
 DIRECT_GAME = {"touch-ocarina": "oot3d", "touch-ocarina-mm3d": "mm3d", "touch-tabs": "oot3d", "touch-tabs-mm3d": "mm3d",
-               "touch-skip": "oot3d", "touch-skip-mm3d": "mm3d", "touch-mask-mm3d": "mm3d", "touch-name-mm3d": "mm3d", "touch": "oot3d", "touch-mm3d": "mm3d", "touch-phone": "oot3d", "touch-phone-mm3d": "mm3d",
+               "touch-skip": "oot3d", "touch-skip-mm3d": "mm3d", "touch-mask-mm3d": "mm3d", "ocarina-slot": "oot3d", "ocarina-slot-mm3d": "mm3d", "touch-name-mm3d": "mm3d", "touch": "oot3d", "touch-mm3d": "mm3d", "touch-phone": "oot3d", "touch-phone-mm3d": "mm3d",
                "achievements-mm3d": "mm3d", "button-icons": "oot3d", "button-icons-mm3d": "mm3d", "display-gone": "oot3d", "display-gone-mm3d": "mm3d", "display-gone-wayland": "oot3d", "hum": "oot3d", "hum-mm3d": "mm3d", "ocarina-mouse": "oot3d", "ocarina-keys": "oot3d", "ocarina-keys-mm3d": "mm3d", "ocarina-list": "oot3d", "ocarina-list-mm3d": "mm3d",
                "ocarina-mouse-mm3d": "mm3d", "options-mm3d": "mm3d", "name-mm3d": "mm3d", "name-oot3d": "oot3d", "hotswap": "mm3d", "slots": "oot3d", "slots-small": "oot3d", "slots-mm3d": "mm3d", "slots-mm3d-small": "mm3d",
                "aim": "oot3d", "view-hold": "oot3d", "shield-key": "oot3d", "aim-mm3d": "mm3d", "verbs-mm3d": "mm3d", "map-first-mm3d": "mm3d", "gaps": "oot3d", "notebook-mm3d": "mm3d", "notebook-close-mm3d": "mm3d", "notebook-close-room-mm3d": "mm3d", "map-zoom-mm3d": "mm3d", "masks-mm3d": "mm3d",
@@ -4548,6 +4582,7 @@ PREPARE = {"gallery": _gallery_file, "button-icons": _oot3d_slots_file, "button-
            "fire-gallery": lambda cfg, user, out: _gallery_file(cfg, user, out, over=False),
            "fire-target-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, aimed_on_y=True),
            "fire-hookshot-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, aimed_on_y=True, aimed="HOOKSHOT"),
+           "ocarina-slot": _oot3d_slots_file, "ocarina-slot-mm3d": _mm3d_slots_file,
            "touch-mask-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, aimed_on_y=True, aimed="MASK_DEKU"),
            "bubble-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, form="DEKU"),
            "fins-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, form="ZORA"),

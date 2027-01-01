@@ -985,12 +985,7 @@ void Hud::touchButton(const Element &element, const ViewRect &box) {
       (void)wordOf(look->word, false);
       return;
     }
-    const float size = std::round(box.w * kIconShare);
-    HudSprite icon = art(look->art, 0.0F, size);
-    if (icon.w > size) {
-      icon = art(look->art, 0.0F, std::floor(size * size / icon.w));
-    }
-    quad(icon, middle(icon), dim);
+    picture(look->art, box, dim);
     return;
   }
   const Face shown = face(element, element.slot);
@@ -1202,6 +1197,19 @@ void Hud::draw(const Element &element) {
   }
 }
 
+// One of the game's pictures in a ring's middle.
+void Hud::picture(const std::string &name, const ViewRect &box, float opacity) {
+  const float size = std::round(box.w * kIconShare);
+  HudSprite icon = art(name, 0.0F, size);
+  if (icon.w > size) {
+    icon = art(name, 0.0F, std::floor(size * size / icon.w));
+  }
+  quad(icon,
+       {std::round(box.x + (box.w - icon.w) / 2.0F), std::round(box.y + (box.h - icon.h) / 2.0F),
+        icon.w, icon.h},
+       opacity);
+}
+
 void Hud::button(const Element &element, const ViewRect &box) {
   // What it shows: a slot's content (the chord's slot while that is held), else the item it reads.
   // A button whose two pages differ turns over, and shows the chord's page from the turn's middle.
@@ -1223,6 +1231,13 @@ void Hud::button(const Element &element, const ViewRect &box) {
     const Lent *lend = lent(element);
     content(box, item(element, lend), std::nullopt,
             element.status.bytes != 0 && read(element.status) == disabled_, lend);
+    if (const auto look = std::ranges::find_if(element.looks,
+                                               [this](const Look &each) {
+                                                 return hold(each.when);
+                                               });
+        look != element.looks.end()) {
+      picture(look->art, box, 1.0F);
+    }
   }
   const float middle = box.y + box.h / 2.0F;
   for (size_t i = card; i < quads_.size() && share < 1.0F; ++i) {

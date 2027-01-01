@@ -29,6 +29,8 @@ struct Line {
 
 // Nearer than this a corner is on the line; the patch's own slack is twice that.
 constexpr double kOnLine = 0.5;
+// Corners this near are one place.
+constexpr double kTouching = 0.05;
 
 // Two sections' steps need not meet at one height. A floor's edge on the line goes on this far
 // down, past the highest step, and leans this far in under it, which keeps it with its own side
@@ -51,6 +53,38 @@ struct Return {
 // across the rest: the game fades out before it could be seen (docs/plans/0176-area-changes.md).
 constexpr std::array kReturns{Return{.section = 4, .x = -1200, .line = -1199, .z = 720, .to = 758}};
 static_assert(town::sameSection(0xDA00, (town::kFirstSection + 4) << town::kSectionShift));
+
+// Beams that stand out from a wall and are cut at the line, where one could look into them from
+// across it: each gets an end, from its face back to the wall.
+struct End {
+  size_t section;
+  double line; // the picture's, with the beams on its low side
+  double low;  // where their faces stand
+  double high;
+  double to; // the wall
+};
+constexpr std::array kEnds{End{.section = 4, .line = -1199, .low = 640.5, .high = 648, .to = 640}};
+
+// A block seen from above only since the passage to it stays open, of which the game has the
+// walls: a top, of the floor that lies at `like`.
+struct Top {
+  size_t section;
+  double height;
+  std::array<double, 2> like;
+  std::array<std::array<double, 2>, 4> corners; // round it as one sees them from above
+};
+// The quay by the Laundry Pool, up to the houses behind it.
+constexpr std::array kTops{
+    Top{.section = 4,
+        .height = 120,
+        .like = {-1518, 663},
+        .corners = {{{-1733, 626}, {-1733, 1160}, {-1511, 1160}, {-1511, 720}}}}};
+
+struct Additions {
+  std::vector<Return> returns;
+  std::vector<End> ends;
+  std::vector<Top> tops;
+};
 
 // A shape's triangles as they are split, and the vertices that adds.
 class Split {
@@ -97,13 +131,58 @@ public:
         const Edge edge{.from = from, .to = to, .inner = inner};
         const double along = corner.line - corner.x;
         const double across = corner.to - corner.z;
-        addPiece({from, to},
-                 {further(edge, from, along, 0.0, false), further(edge, to, along, 0.0, false)});
+        addPiece({from, to}, {further(edge, from, {along, 0.0}, false),
+                              further(edge, to, {along, 0.0}, false)});
         addPiece(
-            {further(edge, from, along, 0.0, true), further(edge, to, along, 0.0, true)},
-            {further(edge, from, along, across, true), further(edge, to, along, across, true)});
+            {further(edge, from, {along, 0.0}, true), further(edge, to, {along, 0.0}, true)},
+            {further(edge, from, {along, across}, true), further(edge, to, {along, across}, true)});
         changed_ = true;
       }
+    }
+  }
+
+  void close(const End &end) {
+    const auto onFace = [&](uint32_t vertex) {
+      return place(vertex, 2) >= end.low && place(vertex, 2) <= end.high;
+    };
+    const auto atEnd = [&](uint32_t vertex) {
+      return std::abs(place(vertex, 0) - end.line) <= kTouching && onFace(vertex);
+    };
+    const auto beams = triangles_;
+    for (const cmb::Triangle &triangle : beams) {
+      for (size_t i = 0; i < triangle.size(); ++i) {
+        const Edge edge{.from = triangle[i],
+                        .to = triangle[(i + 1) % triangle.size()],
+                        .inner = triangle[(i + 2) % triangle.size()]};
+        if (!atEnd(edge.from) || !atEnd(edge.to) || !onFace(edge.inner) ||
+            place(edge.inner, 0) > end.line - kTouching ||
+            std::abs(place(edge.to, 1) - place(edge.from, 1)) < kTouching) {
+          continue;
+        }
+        const auto back = [&](uint32_t vertex) {
+          return further(edge, vertex, {0.0, end.to - place(vertex, 2)}, true);
+        };
+        addPiece(
+            {further(edge, edge.from, {0.0, 0.0}, true), further(edge, edge.to, {0.0, 0.0}, true)},
+            {back(edge.from), back(edge.to)});
+        changed_ = true;
+      }
+    }
+  }
+
+  void cover(const Top &top) {
+    for (const cmb::Triangle &triangle : std::vector(triangles_)) {
+      if (!isFloor(triangle) || !holds(triangle, top.like)) {
+        continue;
+      }
+      std::array<uint32_t, 4> made{};
+      for (size_t i = 0; i < made.size(); ++i) {
+        made.at(i) = onward(triangle, top.corners.at(i), top.height);
+      }
+      triangles_.push_back({made[0], made[1], made[2]});
+      triangles_.push_back({made[0], made[2], made[3]});
+      changed_ = true;
+      return;
     }
   }
 
@@ -129,6 +208,12 @@ private:
     uint32_t inner;
   };
 
+  // How far along a wall, and then across.
+  struct Way {
+    double along;
+    double across;
+  };
+
   // What lies between an edge, as its triangle goes round it, and the same edge further on.
   void addPiece(const std::array<uint32_t, 2> &edge, const std::array<uint32_t, 2> &next) {
     triangles_.push_back({edge[1], edge[0], next[0]});
@@ -137,7 +222,8 @@ private:
 
   // A vertex of the edge again, this far along the wall and then across, its pictures going on as
   // they come along the wall. Round the corner it faces along x.
-  uint32_t further(const Edge &edge, uint32_t vertex, double along, double across, bool round) {
+  uint32_t further(const Edge &edge, uint32_t vertex, const Way &way, bool round) {
+    const auto [along, across] = way;
     const auto number = first_ + static_cast<uint32_t>(added_.at(cmb::Slice::Position).size());
     const double out = place(edge.from, 0) - place(edge.inner, 0);
     const double share =
@@ -159,6 +245,55 @@ private:
           const double beside = start[i] + (end[i] - start[i]) * share;
           made[i] += (beside - inner[i]) / std::abs(out) * (std::abs(along) + std::abs(across));
         }
+      }
+      column.push(made);
+    }
+    return number;
+  }
+
+  // How much of each corner makes up a spot on the plan.
+  [[nodiscard]] std::array<double, 3> shares(const cmb::Triangle &triangle,
+                                             const std::array<double, 2> &spot) const {
+    const auto area = [&](const std::array<double, 2> &a, const std::array<double, 2> &b) {
+      return (a[0] - spot[0]) * (b[1] - spot[1]) - (a[1] - spot[1]) * (b[0] - spot[0]);
+    };
+    std::array<std::array<double, 2>, 3> plan{};
+    for (size_t i = 0; i < plan.size(); ++i) {
+      plan.at(i) = {place(triangle.at(i), 0), place(triangle.at(i), 2)};
+    }
+    std::array<double, 3> out{area(plan[1], plan[2]), area(plan[2], plan[0]),
+                              area(plan[0], plan[1])};
+    const double all = out[0] + out[1] + out[2];
+    for (double &share : out) {
+      share /= all;
+    }
+    return out;
+  }
+
+  [[nodiscard]] bool holds(const cmb::Triangle &triangle, const std::array<double, 2> &spot) const {
+    return std::ranges::all_of(shares(triangle, spot), [](double share) {
+      return share >= 0.0;
+    });
+  }
+
+  // A level vertex whose pictures go on from the triangle's, in the colours of its middle.
+  uint32_t onward(const cmb::Triangle &triangle, const std::array<double, 2> &spot, double height) {
+    const auto number = first_ + static_cast<uint32_t>(added_.at(cmb::Slice::Position).size());
+    const auto share = shares(triangle, spot);
+    for (auto &[slice, column] : added_) {
+      const bool picture =
+          slice == cmb::Slice::Tex0 || slice == cmb::Slice::Tex1 || slice == cmb::Slice::Tex2;
+      std::vector<double> made(column.width());
+      for (size_t i = 0; i < made.size(); ++i) {
+        for (size_t corner = 0; corner < triangle.size(); ++corner) {
+          made[i] +=
+              value(slice, triangle.at(corner))[i] * (picture ? share.at(corner) : 1.0 / 3.0);
+        }
+      }
+      if (slice == cmb::Slice::Position) {
+        made = {spot[0], height, spot[1]};
+      } else if (slice == cmb::Slice::Normal) {
+        made = {0.0, 1.0, 0.0};
       }
       column.push(made);
     }
@@ -290,7 +425,7 @@ private:
   bool changed_ = false;
 };
 
-Bytes splitModel(Bytes data, const std::vector<Line> &lines, const std::vector<Return> &returns) {
+Bytes splitModel(Bytes data, const std::vector<Line> &lines, const Additions &additions) {
   const size_t shapes = cmb::Model::parse(data).shapes.size();
   for (size_t index = 0; index < shapes; ++index) {
     const cmb::Model model = cmb::Model::parse(data);
@@ -299,11 +434,17 @@ Bytes splitModel(Bytes data, const std::vector<Line> &lines, const std::vector<R
       continue;
     }
     Split split(model, shape);
-    for (const Return &corner : returns) {
+    for (const Return &corner : additions.returns) {
       split.turn(corner);
+    }
+    for (const Top &top : additions.tops) {
+      split.cover(top);
     }
     for (const Line &line : lines) {
       split.along(line);
+    }
+    for (const End &end : additions.ends) {
+      split.close(end);
     }
     if (split.changed()) {
       data = cmb::Model::parse(model.withAdded(index, split.added(), split.indices()))
@@ -334,20 +475,42 @@ std::vector<Line> linesOf(size_t section, const Vec3 &centre) {
   return lines;
 }
 
-// Its walls that go on across, as linesOf.
-std::vector<Return> returnsOf(size_t section, const Vec3 &centre) {
+// What its walls get besides, as linesOf.
+Additions additionsOf(size_t section, const Vec3 &centre) {
   const town::Offset &offset = town::kSections[section].offset;
-  std::vector<Return> returns;
+  const double x = offset.x + centre[0];
+  const double y = offset.y + centre[1];
+  const double z = offset.z + centre[2];
+  Additions additions;
   for (Return corner : kReturns) {
     if (corner.section == section) {
-      corner.x -= offset.x + centre[0];
-      corner.line -= offset.x + centre[0];
-      corner.z -= offset.z + centre[2];
-      corner.to -= offset.z + centre[2];
-      returns.push_back(corner);
+      corner.x -= x;
+      corner.line -= x;
+      corner.z -= z;
+      corner.to -= z;
+      additions.returns.push_back(corner);
     }
   }
-  return returns;
+  for (End end : kEnds) {
+    if (end.section == section) {
+      end.line -= x;
+      end.low -= z;
+      end.high -= z;
+      end.to -= z;
+      additions.ends.push_back(end);
+    }
+  }
+  for (Top top : kTops) {
+    if (top.section == section) {
+      top.height -= y;
+      top.like = {top.like[0] - x, top.like[1] - z};
+      for (auto &corner : top.corners) {
+        corner = {corner[0] - x, corner[1] - z};
+      }
+      additions.tops.push_back(top);
+    }
+  }
+  return additions;
 }
 
 } // namespace
@@ -368,7 +531,7 @@ std::optional<Bytes> splitRoom(std::string_view path, const Bytes &room) {
     const size_t at = current.models()[i];
     const Bytes model = cmb::Model::parse(current.from(at)).data;
     const Vec3 centre = current.centreOf(at);
-    const Bytes split = splitModel(model, linesOf(section, centre), returnsOf(section, centre));
+    const Bytes split = splitModel(model, linesOf(section, centre), additionsOf(section, centre));
     if (split != model) {
       data = current.withModel(at, split);
     }

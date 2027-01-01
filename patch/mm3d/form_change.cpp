@@ -1,5 +1,6 @@
-// A transformation mask put on or taken off, without its scene: at once with the option, and from
-// any point of the scene when the player skips it (docs/plans/0196-mask-transformations.md).
+// A transformation mask put on or taken off, without its scene: with the option Link raises the
+// mask where he stands and changes in a flash of light, and a skip changes him at once from any
+// point of the scene (docs/plans/0196-mask-transformations.md).
 //
 // The game's scene is two of Link's actions with his change between them: the first puts the mask
 // on, fills the screen and hands Link's update to Player_UpdateFormChange, which frees one form's
@@ -33,11 +34,21 @@ constexpr uint32_t kMostChangeSteps = 300;
 // The start, Link anew, the end, and the one he runs on in.
 constexpr uint32_t kMostTicks = 4;
 
+// The quick change: the first of the scene's steps, until the mask is at his face, this many a
+// tick; then the light, which comes up over the last ticks of them and goes from its brightest.
+constexpr int8_t kRaiseSteps = 20;
+constexpr int8_t kStepsATick = 2;
+constexpr int16_t kFlash = 200;
+constexpr int16_t kFlashUp = 70;
+constexpr int16_t kFlashDown = 25;
+constexpr int16_t kFlashShade = 220; // the scene's
+
 enum class Phase : uint8_t {
   None,
-  Quick, // under way without its scene
-  Ended, // in this tick, and he was running: the scene's ticks took the stick from him
-  Runs,  // in this tick he does again
+  Raises, // the mask, where he stands
+  Quick,  // under way without its scene
+  Ended,  // in this tick, and he was running: the scene's ticks took the stick from him
+  Runs,   // in this tick he does again
 };
 
 struct FormChange {
@@ -48,6 +59,7 @@ struct FormChange {
 };
 
 FormChange change;
+int16_t flash; // how bright the screen's light is, 0 without
 
 uintptr_t actionOf(const void *player) {
   return guest::read<uintptr_t>(player, kPlayerAction);
@@ -67,10 +79,26 @@ bool swims(const void *player) {
   return (guest::read<uint32_t>(player, kPlayerStateFlags1) & kPlayerState1Swimming) != 0;
 }
 
-void clearFill() {
+void fill(int16_t alpha) {
   const auto regs = guest::read<uintptr_t>(kRegs);
-  guest::write<int16_t>(regs + kRegFillScreen, 0);
-  guest::write<int16_t>(regs + kRegFillScreenAlpha, 0);
+  guest::write<int16_t>(regs + kRegFillScreen, alpha > 0 ? 1 : 0);
+  guest::write<int16_t>(regs + kRegFillScreenRed, kFlashShade);
+  guest::write<int16_t>(regs + kRegFillScreenGreen, kFlashShade);
+  guest::write<int16_t>(regs + kRegFillScreenBlue, kFlashShade);
+  guest::write<int16_t>(regs + kRegFillScreenAlpha, alpha);
+}
+
+// Whether the mask is at his face.
+bool raise(void *player, void *play) {
+  auto step = guest::read<int8_t>(player, kPlayerActionStep);
+  for (int8_t i = 0; i < kStepsATick && step < kRaiseSteps; ++i) {
+    guest::write<int8_t>(player, kPlayerActionStep, ++step);
+    guest::function<PlayerFn>(kPlayerStepFormChange)(play, player);
+  }
+  const auto left = static_cast<int16_t>((kRaiseSteps - step) / kStepsATick);
+  flash = static_cast<int16_t>(kFlash - left * kFlashUp);
+  fill(flash > 0 ? flash : 0);
+  return left == 0;
 }
 
 // What the first action does once its fill covers the screen (0x1EB1BC in 1.1).
@@ -106,13 +134,19 @@ void formChangeStart(void *player, void *play) {
     formChangeStartGame(player, play);
     return;
   }
-  change.phase = Phase::Quick;
+  if (change.phase != Phase::Quick) {
+    change.phase = Phase::Raises;
+    if (!raise(player, play)) {
+      return;
+    }
+    change.phase = Phase::Quick;
+  }
   constexpr uint32_t kVoices[] = {kSoundMaskOnVoice, kSoundMaskOnScream, kSoundMaskOffVoice};
   for (const uint32_t voice : kVoices) {
     guest::function<StopSoundFn>(kSoundStop)(voice);
   }
   guest::function<SoundFn>(kPlayerPlaySound)(player, kSoundFormFlash);
-  clearFill();
+  fill(0);
   leaveForm(player);
 }
 
@@ -127,6 +161,9 @@ void formChangeEnd(void *player, void *play) {
   }
   change.phase = change.speed != 0.0F && !swims(player) ? Phase::Ended : Phase::None;
   change.stands = actionOf(player);
+  if (flash > 0) {
+    fill(flash);
+  }
 }
 
 bool formChanging(const void *play) {
@@ -140,6 +177,10 @@ void beforeFormChange(void *play, bool skips) {
     return;
   }
   if (!changing(player)) {
+    if (flash > 0) {
+      flash = static_cast<int16_t>(flash > kFlashDown ? flash - kFlashDown : 0);
+      fill(flash);
+    }
     change = {.phase = Phase::None,
               .speed = options().quickMasks != 0 ? guest::read<float>(player, kPlayerSpeed) : 0.0F,
               .yaw = guest::read<int16_t>(player, kPlayerYaw),

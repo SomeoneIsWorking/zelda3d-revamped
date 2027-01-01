@@ -70,6 +70,10 @@ bool formChanging(const void *play);
 void beforeFormChange(void *play, bool skips);
 bool changeForm(void *play, uint32_t ticks);
 
+// Around the game's update: the action button's word where the game has none (action_word.cpp).
+void beforeActionWord(void *play);
+void afterActionWord(void *play);
+
 // Around the game's update: the way to the next area shortened, with the option (area_change.cpp).
 void beforeAreaChange(void *play);
 void afterAreaChange(void *play);

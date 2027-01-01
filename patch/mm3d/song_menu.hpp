@@ -14,18 +14,21 @@ bool songMenuUp();
 // after it closes.
 void showSongs(bool songs);
 
-// The cursor's song list entry, once learned, or songs::kSongList; else -1.
+// The cursor's song list entry, once learned, songs::kSongList or songs::kOcarina; else -1.
 int32_t songMenuEntry();
 
 // The tab's rows, for a page that shows the songs its own way (room_menu.cpp): each one's name, or
 // ??? for one not known, its notes from the lowest as a count and then each, or null, and the
-// cursor put on it. The last row is the song list.
-inline constexpr int32_t kSongMenuRows = 13;
+// cursor put on it. The last two rows are the song list
+// and the ocarina alone.
+inline constexpr int32_t kSongMenuRows = 14;
+inline constexpr int32_t kSongListRow = kSongMenuRows - 2;
+inline constexpr int32_t kOcarinaRow = kSongMenuRows - 1;
 bool songRowKnown(int32_t row);
 int32_t songRowName(int32_t row);
 const uint8_t *songRowNotes(int32_t row);
 void placeSongCursor(int32_t row);
-// Whether X plays the cursor's song.
+// Whether X plays the cursor's song, or takes the ocarina out.
 bool songMenuPlays();
 // Whether a slot in play opened the tab as its list of songs.
 bool songMenuListed();

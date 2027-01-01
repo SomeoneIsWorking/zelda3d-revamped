@@ -25,9 +25,13 @@ bool cellEquipped(int32_t cell);
 // Equips what the cell holds, as the game does; whether the game's own icon set off for its button.
 bool equipCell(int32_t cell);
 
-// Whether song `song` (slot_items.cpp's numbering, Minuet first) is learned.
+// The ocarina alone, after the twelve songs of slot_items.cpp's numbering: the game's item screen
+// has no place for it, so it is taken among its songs.
+inline constexpr int32_t kSongOcarina = 12;
+// Whether song `song` (slot_items.cpp's numbering, Minuet first) is learned, or the ocarina had.
 bool songLearned(int32_t song);
-// The slot that holds the learned song, or -1: a song is played from the menus through its slot.
+// The slot that holds the learned song or the ocarina, or -1: a song is played from the menus
+// through its slot.
 int32_t songSlot(int32_t song);
 
 // The items with a count: each one's words, and its upgrade where the game has its capacity.

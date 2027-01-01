@@ -64,8 +64,8 @@ void drawSaveMenu();
 // From ItemMenu_Draw (pause_screens.cpp): whether the Items tab was drawn in place of the screen.
 bool drawItemsTab();
 
-// The song the Songs tab shows, as slot_items.cpp numbers songs (Minuet first), while it is up and
-// the song is learned; -1 otherwise.
+// The song the Songs tab shows, as slot_items.cpp numbers songs (Minuet first), or kSongOcarina
+// (menu_state.hpp), while it is up and the song is learned; -1 otherwise.
 int32_t menuSongShown();
 // The song the Songs tab's A took for a slot's button to assign, the same numbering, or -1; and
 // the taken song put back (assigned, or B), with the cancel sound where `sound`.

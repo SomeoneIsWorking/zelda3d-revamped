@@ -1,6 +1,7 @@
 #include "menu_state.hpp"
 
 #include "../common/guest.hpp"
+#include "item_menu_nodes.hpp"
 #include "menu_text.hpp"
 #include "slot_link.hpp"
 
@@ -65,6 +66,9 @@ bool equipCell(int32_t cell) {
 }
 
 bool songLearned(int32_t song) {
+  if (song == kSongOcarina) {
+    return inventoryItem(kSlotOcarina) != kItemNone;
+  }
   const auto learned = guest::read<uint32_t>(kSaveContext + kSaveInventory + kInventoryQuestItems);
   return ((learned >> (kQuestSongMinuet + song)) & 1U) != 0;
 }
@@ -74,8 +78,10 @@ int32_t songSlot(int32_t song) {
     return -1;
   }
   const volatile SlotLink &link = slotLink();
+  const uint8_t ocarina = inventoryItem(kSlotOcarina);
   for (uint32_t slot = 0; slot < kSlotCount; ++slot) {
-    if (static_cast<int32_t>(link.songs[slot]) == song + 1) {
+    if (song == kSongOcarina ? link.songs[slot] == 0 && link.items[slot] == ocarina
+                             : static_cast<int32_t>(link.songs[slot]) == song + 1) {
       return static_cast<int32_t>(slot);
     }
   }

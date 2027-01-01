@@ -117,6 +117,7 @@ inline constexpr RoomCell kQuestCells[] = {
     gearCell(20, 34.0F, 24.0F, 22.0F),
     gearCell(21, 10.0F, 48.0F, 22.0F),
     gearCell(26, 78.0F, 26.0F, 40.0F),
+    songCell(kSongOcarina, 58.0F, 26.0F),
     songCell(6, 14.0F, 78.0F),
     songCell(7, 32.0F, 78.0F),
     songCell(8, 50.0F, 78.0F),
@@ -327,7 +328,12 @@ void drawQuestPage(MenuCanvas &canvas, bool lit) {
   kParts.staff(canvas, kSongNotes);
   for (int32_t i = 0; i < cells.count; ++i) {
     const RoomCell &at = cells.cells[i];
-    if (at.song != kNoCell) {
+    if (at.song == kSongOcarina) {
+      if (songLearned(at.song)) {
+        canvas.item(inventoryItem(kSlotOcarina), at.x + at.side / 2.0F, at.y + at.side / 2.0F,
+                    at.side);
+      }
+    } else if (at.song != kNoCell) {
       drawSongNote(canvas, at);
     } else if (at.cell == kGearMenuCellHeartPieces) {
       drawHeart(canvas, at);
@@ -343,7 +349,7 @@ void drawQuestPage(MenuCanvas &canvas, bool lit) {
   }
   drawCellIcons(canvas, cells);
   drawTitle(canvas, RoomPage::Quest);
-  if (cursor.song != kNoCell && songLearned(cursor.song)) {
+  if (cursor.song != kNoCell && cursor.song != kSongOcarina && songLearned(cursor.song)) {
     drawStaffSong(canvas, cursor.song);
   }
 }
@@ -418,6 +424,9 @@ int32_t roomName(RoomPage page) {
   }
   if (page != RoomPage::Items) {
     const RoomCell &cursor = cursorCell(page);
+    if (cursor.song == kSongOcarina) {
+      return songLearned(cursor.song) ? kMenuTextItemName + inventoryItem(kSlotOcarina) : 0;
+    }
     if (cursor.song != kNoCell) {
       // The words' rows start with the Lullaby, the songs with the warp songs.
       const int32_t row = (cursor.song + kWarpSongs) % kSongCount;

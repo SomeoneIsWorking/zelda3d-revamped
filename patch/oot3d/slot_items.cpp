@@ -9,6 +9,7 @@
 #include "game.hpp"
 #include "item_grid.hpp"
 #include "item_menu_nodes.hpp"
+#include "menu_state.hpp"
 #include "ocarina_pages.hpp"
 #include "play_update.hpp"
 #include "pause_menu.hpp"
@@ -113,8 +114,10 @@ public:
       const int32_t taken = menuSongTaken();
       mode = taken >= 0 ? PadMode::Assign : PadMode::Menu;
       if (assigning != 0) {
-        table.assign(first, kSlotCount, assigning,
-                     static_cast<uint8_t>(kFirstSong + (taken >= 0 ? taken : song)));
+        const int32_t value = taken >= 0 ? taken : song;
+        table.assign(
+            first, kSlotCount, assigning,
+            static_cast<uint8_t>(value == kSongOcarina ? kSlotOcarina : kFirstSong + value));
         dropMenuSong();
       }
     } else if (menusComposited()) {

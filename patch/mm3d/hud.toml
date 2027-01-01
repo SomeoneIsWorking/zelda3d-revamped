@@ -176,7 +176,7 @@ value = { at = ["gCommonData", "CommonData.save", "SaveData.magic"], bytes = 1 }
 when = [{ at = ["gCommonData", "CommonData.save", "SaveData.magicAcquired"], bytes = 1, least = 1 }]
 longer = { at = ["gCommonData", "CommonData.save", "SaveData.doubleMagicAcquired"], bytes = 1 }
 
-# The A button's words: an action's number is its word's cell; a sheet a system language, the
+# The A button's words: an action's number is its word's cell, but for `others`; a sheet a system language, the
 # first the one shown in a language not listed.
 [words]
 sheet = "layout/{language}/Joker.Main.Play.gar/hud_patrs00_action_text.ctxb"
@@ -186,6 +186,7 @@ cell = [64, 18]
 rows = 9
 count = "DO_ACTION_WORDS"
 none = "DO_ACTION_NONE"
+others = [{ cell = 10, cells = 1, number = "DO_ACTION_ROLL" }, { cell = 27, cells = 7, number = "DO_ACTION_CURL" }]
 
 # The wallet picks the gem; green at its capacity, gUpgradeCapacities[UPGRADE_WALLET] (four u16).
 [[element]]
@@ -319,6 +320,8 @@ verb = "action"
 chord_slot = 7
 rect = [346, 56, 24, 24]
 label = { at = ["PlayState.aButtonDoAction"], through = "gPlayState", bytes = 2 }
+# Tatl, where it calls her out: our own word (action_word.cpp).
+looks = [{ art = "tatl_words", when = [{ at = ["PlayState.aButtonDoAction"], through = "gPlayState", bytes = 2, equals = 60 }] }]
 
 [[element]]
 kind = "button"
@@ -469,6 +472,8 @@ device = "keyboard"
 frame = "ring"
 verb = "action"
 label = { at = ["PlayState.aButtonDoAction"], through = "gPlayState", bytes = 2 }
+# Tatl, where it calls her out: our own word (action_word.cpp).
+looks = [{ art = "tatl_words", when = [{ at = ["PlayState.aButtonDoAction"], through = "gPlayState", bytes = 2, equals = 60 }] }]
 rect = [352, 38, 22, 22]
 
 
@@ -682,11 +687,11 @@ looks = [
     { at = ["PLAYER_STATE_FLAGS_3"], of = "player", bytes = 4, mask = "PLAYER_STATE3_FLYING_WITH_NUTS", most = 0 },
     { at = ["PlayState.bButtonDoActionActive"], through = "gPlayState", bytes = 2, most = 0 },
   ] },
-  { word = "30", when = [
+  { word = "38", when = [
     { at = ["gCommonData", "CommonData.save", "SaveData.playerForm"], bytes = 1, equals = "PLAYER_FORM_GORON" },
     { at = ["PlayState.bButtonDoActionActive"], through = "gPlayState", bytes = 2, most = 0 },
   ] },
-  { word = "30", when = [
+  { word = "38", when = [
     { at = ["gCommonData", "CommonData.save", "SaveData.playerForm"], bytes = 1, equals = "PLAYER_FORM_ZORA" },
     { at = ["PlayState.bButtonDoActionActive"], through = "gPlayState", bytes = 2, most = 0 },
   ] },
@@ -699,6 +704,8 @@ frame = "ring"
 verb = "action"
 touch = { side = "right", row = 240, middle = [134, -52], size = 58 }
 label = { at = ["PlayState.aButtonDoAction"], through = "gPlayState", bytes = 2 }
+# Tatl, where it calls her out: our own word (action_word.cpp).
+looks = [{ art = "tatl_words", when = [{ at = ["PlayState.aButtonDoAction"], through = "gPlayState", bytes = 2, equals = 60 }] }]
 
 [[element]]
 kind = "button"

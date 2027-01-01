@@ -158,7 +158,7 @@ void OcarinaScreen::listen() {
   if (ocarina.state != Ocarina::Free || now - playedAt_ > kStaffStays) {
     played_.clear();
   }
-  const auto begun = static_cast<uint8_t>(ocarina.notes & ~sounding_);
+  const uint32_t begun = uint32_t{ocarina.notes} & ~uint32_t{sounding_};
   sounding_ = ocarina.notes;
   if (ocarina.state != Ocarina::Free) {
     return;
@@ -258,7 +258,7 @@ void OcarinaScreen::readList(const MenuPad &now) {
 
 void OcarinaScreen::readSlots(const MenuPad &now) {
   const uint16_t held = pad_.slotsHeld();
-  const auto begun = static_cast<uint16_t>(held & ~slotsBefore_);
+  const uint32_t begun = uint32_t{held} & ~uint32_t{slotsBefore_};
   for (size_t slot = 0; slot < kSlotCount; ++slot) {
     if (((begun >> slot) & 1U) != 0) {
       put(slot);
@@ -355,7 +355,8 @@ void OcarinaScreen::drawNotes(const HudPen &pen) {
     const TouchTarget target{TouchUse::Button, static_cast<uint8_t>(pad_.noteButton(note))};
     const ViewRect box{std::round(middle.x - size / 2.0F), std::round(middle.y - size / 2.0F), size,
                        size};
-    const bool lit = ((ocarina.notes >> note) & 1U) != 0 || window_.touch().pressed(target);
+    const bool lit =
+        ((uint32_t{ocarina.notes} >> note) & 1U) != 0 || window_.touch().pressed(target);
     pen.quad(pen.atlas.svg(kHudSet, kRing, static_cast<int>(size), static_cast<int>(size),
                            lit ? kLitTint : HudAtlas::kNoTint),
              box, 1.0F);
@@ -483,7 +484,8 @@ void OcarinaScreen::drawList(const HudPen &pen) {
   const float key = keyTall(pen);
   const float gap = std::round(kRowGap * unit);
   const size_t rows = this->rows();
-  const auto columns = static_cast<float>((entries_.size() + rows - 1) / rows);
+  const size_t filled = (entries_.size() + rows - 1) / rows;
+  const auto columns = static_cast<float>(filled);
   const float room = safe.h - 3.0F * edge - key;
   const float tall = std::floor(
       std::min(touch ? std::max(kTouchKey * pen.point, kRowTall * unit) : kRowTall * unit,
@@ -496,7 +498,8 @@ void OcarinaScreen::drawList(const HudPen &pen) {
                  std::max(0.0F, (room - static_cast<float>(rows) * (tall + gap) + gap) / 2.0F));
   for (size_t i = 0; i < entries_.size(); ++i) {
     const Song &song = songs_[entries_[i].song];
-    const ViewRect box{left + static_cast<float>(i / rows) * (wide + gap),
+    const size_t column = i / rows;
+    const ViewRect box{left + static_cast<float>(column) * (wide + gap),
                        top + static_cast<float>(i % rows) * (tall + gap), wide, tall};
     const TouchTarget target{TouchUse::Ocarina, static_cast<uint8_t>(kFirstRow + i)};
     pen.quad(pen.atlas.plate(static_cast<int>(wide), static_cast<int>(tall),
@@ -587,7 +590,13 @@ void OcarinaScreen::drawSlots(const HudPen &pen) {
     const bool keys = pad_.lastDevice() == HostDevice::Keyboard;
     const float size = std::round(kSlotSize * unit);
     const float pitch = size + std::round(kSlotGap * unit);
-    const auto row = [&](size_t first, size_t count, float y) {
+    struct Row {
+      size_t first;
+      size_t count;
+      float y;
+    };
+    const auto row = [&](const Row &of) {
+      const auto [first, count, y] = of;
       const float wide = pitch * static_cast<float>(count) - (pitch - size);
       const float x = std::round(safe.x + (safe.w - wide) / 2.0F);
       for (size_t i = 0; i < count; ++i) {
@@ -596,10 +605,10 @@ void OcarinaScreen::drawSlots(const HudPen &pen) {
       return x;
     };
     const float y = std::round(safe.y + safe.h * 0.42F);
-    (void)row(0, keys ? kKeySlots : kPlainSlots, y);
+    (void)row({0, keys ? kKeySlots : kPlainSlots, y});
     if (!keys) {
       const float below = y + std::round(pitch * 1.25F);
-      const float x = row(kPlainSlots, kSlotCount - kPlainSlots, below);
+      const float x = row({kPlainSlots, kSlotCount - kPlainSlots, below});
       Prompt chord;
       chord.pad = PadInput::kChord;
       const float glyph = std::round(size * kSlotGlyph * 1.3F);

@@ -306,8 +306,11 @@ SuspendedGame::Playing::Playing(SuspendedGame &owner, Emulator &emulator, const 
     : owner_(owner), emulator_(emulator), game_(game), boot_(std::move(boot)),
       asked_(std::move(asked)), frameObservation_(emulator.onFrame([this] {
         owner_.keeper_.service();
-        if (frames_ < kWorkingFrames && ++frames_ == kWorkingFrames) {
-          owner_.loadedWell();
+        if (frames_ < kWorkingFrames) {
+          ++frames_;
+          if (frames_ == kWorkingFrames) {
+            owner_.loadedWell();
+          }
         }
       })) {
   owner_.keeper_.service();

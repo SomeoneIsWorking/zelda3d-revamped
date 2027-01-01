@@ -2,6 +2,7 @@
 // tabs, the day and clock top right and the footer's prompts; and the slots every assigning tab
 // shows.
 #include "pause_menu.hpp"
+#include "ocarina_songs.hpp"
 
 #include "../common/guest.hpp"
 #include "../common/menu_frame.hpp"
@@ -951,6 +952,10 @@ void drawMenuRule(MenuCanvas &canvas, float x) {
 }
 
 void drawMenuSlots(MenuCanvas &canvas, float x, float y, uint8_t item, uint8_t song) {
+  if (song == songs::kOcarina + 1) {
+    item = inventoryItem(kSlotOcarina);
+    song = 0;
+  }
   const bool room = roomUp();
   const Tint tint = room ? kRoomSlotTint : Tint{};
   shownSlots = {x, y, true};

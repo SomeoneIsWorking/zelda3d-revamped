@@ -121,14 +121,14 @@ inline constexpr GearCell kQuestCells[] = {
 inline constexpr int32_t kGearCount = sizeof(kGearCells) / sizeof(kGearCells[0]);
 inline constexpr int32_t kQuestCount = sizeof(kQuestCells) / sizeof(kQuestCells[0]);
 
-// The Songs tab: the list's rows, each a song's name and its notes, the cursor's lit, and the
-// cursor's song on the right, its notes on the staff by pitch.
-inline constexpr int32_t kSongRows = 12;
+// The Songs tab: the list's rows, each a song's name and its notes, then the ocarina alone, the
+// cursor's lit, and the cursor's song on the right, its notes on the staff by pitch.
+inline constexpr int32_t kSongRows = 13;
 inline constexpr float kListLeft = 10.0F;
 inline constexpr float kListTop = 38.0F;
 inline constexpr float kListWidth = 206.0F;
-inline constexpr float kRowPitch = 14.5F;
-inline constexpr float kRowHeight = 14.0F;
+inline constexpr float kRowPitch = 13.5F;
+inline constexpr float kRowHeight = 13.5F;
 inline constexpr float kRowTextSize = 12.0F;
 inline constexpr float kDotInset = 6.0F;
 inline constexpr float kRowTextInset = 16.0F;
@@ -204,10 +204,19 @@ void move(int32_t &cursor, const GearCell *cells, int32_t count, uint32_t repeat
   }
 }
 
-// The song a row shows (slot_items.cpp's numbering, Minuet first): the Lullaby to Storms first.
+// The song a row shows (slot_items.cpp's numbering, Minuet first): the Lullaby to Storms first, the
+// ocarina last.
 int32_t rowSong(int32_t row) {
   constexpr int32_t kWarpSongs = 6;
+  if (row == kSongOcarina) {
+    return kSongOcarina;
+  }
   return row < kWarpSongs ? row + kWarpSongs : row - kWarpSongs;
+}
+
+int32_t rowName(int32_t row) {
+  return rowSong(row) == kSongOcarina ? kMenuTextItemName + inventoryItem(kSlotOcarina)
+                                      : kMenuTextSongName + row;
 }
 
 float wordsHeight(const Panel &panel, float firstMiddle) {
@@ -362,33 +371,38 @@ void drawSongsTab(MenuCanvas &canvas) {
     canvas.piece(songLearned(rowSong(i)) ? kAtlasDotOn : kAtlasDotOff, kListLeft + kDotInset,
                  top + (kRowHeight - kAtlasDotOn.height) / 2.0F);
   }
-  canvas.piece(kAtlasStaff, kSongsPanel.left, kStaffTop, kStaffWidth, kAtlasStaff.height);
+  const bool ocarina = song == kSongOcarina;
+  if (!ocarina) {
+    canvas.piece(kAtlasStaff, kSongsPanel.left, kStaffTop, kStaffWidth, kAtlasStaff.height);
+  }
   for (int32_t i = 0; i < kSongRows; ++i) {
     const float middle = kListTop + kRowPitch * static_cast<float>(i) + kRowHeight / 2.0F;
     const bool known = songLearned(rowSong(i));
     // Smaller where a language's name would reach the notes.
     constexpr float kNameLeft = kListLeft + kRowTextInset;
-    canvas.wrappedText(known ? kMenuTextSongName + i : kMenuTextUnknown, kNameLeft, middle,
+    canvas.wrappedText(known ? rowName(i) : kMenuTextUnknown, kNameLeft, middle,
                        kListNotesLeft - kListNotesGap - kNameLeft, kRowHeight, kRowTextSize,
                        known ? Ink::Dark : Ink::Faded, true);
   }
   // The words, then all the notes' icons: a layout a kind, and twelve songs' notes take two of the
   // icons' three.
   if (learned) {
-    canvas.text(kMenuTextSongName + row, kSongsPanel.left, kNameMiddle - 4.0F, Align::Left,
-                kNameSize, Ink::Dark);
-    canvas.wrappedText(kMenuTextSongDoes + row, kSongsPanel.left, kSongWordsTop,
-                       kWordsRight - kSongsPanel.left, wordsHeight(kSongsPanel, kSongWordsTop),
-                       kWordsSize, Ink::Dark);
+    canvas.text(rowName(row), kSongsPanel.left, kNameMiddle - 4.0F, Align::Left, kNameSize,
+                Ink::Dark);
+    const float top = ocarina ? kStaffTop : kSongWordsTop;
+    canvas.wrappedText(ocarina ? kMenuTextItemDescription + inventoryItem(kSlotOcarina)
+                               : kMenuTextSongDoes + row,
+                       kSongsPanel.left, top, kWordsRight - kSongsPanel.left,
+                       wordsHeight(kSongsPanel, top), kWordsSize, Ink::Dark);
   }
   for (int32_t i = 0; i < kSongRows; ++i) {
-    if (songLearned(rowSong(i))) {
+    if (rowSong(i) != kSongOcarina && songLearned(rowSong(i))) {
       canvas.text(kMenuTextSongNotes + i, kListNotesLeft,
                   kListTop + kRowPitch * static_cast<float>(i) + kRowHeight / 2.0F, Align::Left,
                   kListNotesSize, Ink::Dark);
     }
   }
-  if (learned) {
+  if (learned && !ocarina) {
     drawStaffNotes(canvas, song);
   }
   drawMenuSlots(canvas, kSongsPanel.left, kSongsPanel.slotsTop, kItemNone, learned ? song : -1);

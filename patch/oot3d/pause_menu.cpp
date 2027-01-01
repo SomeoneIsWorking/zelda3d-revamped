@@ -15,6 +15,7 @@
 #include "item_grid.hpp"
 #include "item_menu_nodes.hpp"
 #include "map_sheet.hpp"
+#include "menu_state.hpp"
 #include "menu_layout.hpp"
 #include "options.hpp"
 #include "pause_screens.hpp"
@@ -89,7 +90,6 @@ inline constexpr float kSlotItemY = 7.5F;
 inline constexpr float kSlotItemSize = 13.0F;
 inline constexpr uint32_t kPadDirections = kButtonUp | kButtonDown | kButtonLeft | kButtonRight;
 // slot_items.cpp's songs: Minuet first; the item of song n is kItemSongMinuet + n.
-inline constexpr int32_t kSongs = 12;
 // How long the footer says Saved once the write is done, two seconds of 30 ticks, and Saving at
 // least, so a quick write still shows it.
 inline constexpr int32_t kSavedTicks = 60;
@@ -733,6 +733,9 @@ MenuSlotPlace slotPlace(float x, float y, uint32_t slot) {
 } // namespace
 
 void drawMenuSlots(MenuCanvas &canvas, float x, float y, uint8_t item, int32_t song) {
+  if (song == kSongOcarina) {
+    item = inventoryItem(kSlotOcarina);
+  }
   shown.slotsX = x;
   shown.slotsY = y;
   shown.slots = true;
@@ -792,8 +795,7 @@ int32_t menuSongShown() {
       tabs.gear != MenuTab::Songs) {
     return -1;
   }
-  const int32_t song = songsTabShown();
-  return song >= 0 && song < kSongs ? song : -1;
+  return songsTabShown();
 }
 
 // The screens' updates run every frame, each one's steps only while it is up.

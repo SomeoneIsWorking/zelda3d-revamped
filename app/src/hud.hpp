@@ -233,6 +233,7 @@ private:
   // The game's art of that name, scaled to the size.
   [[nodiscard]] HudSprite art(const std::string &name, float width, float height);
   // A button element with what it shows now.
+  void picture(const std::string &name, const ViewRect &box, float opacity);
   void button(const Element &element, const ViewRect &box);
   // What a slot holds, dim while it cannot be used, with the ring of its hold.
   void slotContent(size_t slot, const ViewRect &box);

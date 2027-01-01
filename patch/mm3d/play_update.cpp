@@ -78,11 +78,13 @@ void updatePlay(void *play) {
   beforeAreaChange(play);
   beforeTownWalk(play);
   beforeFormChange(play, skipAsked(play));
+  beforeActionWord(play);
   playTick(play);
   for (uint32_t ticks = 1; goesOn(play, ticks); ++ticks) {
     betweenTicks(play);
     playTick(play);
   }
+  afterActionWord(play);
   afterAreaChange(play);
   afterTownWalk(play);
   updateTownRooms(play);

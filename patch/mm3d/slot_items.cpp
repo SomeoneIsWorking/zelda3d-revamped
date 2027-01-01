@@ -107,6 +107,7 @@ public:
       // The title screen: the next file loads with its own items on the buttons.
       lanes_ = {};
       applied_ = 0;
+      waiting_ = 0;
       link.slots_drawn = 0;
       link.screen_up = 0;
       link.text_up = 0;
@@ -146,7 +147,10 @@ public:
       if (pressed != 0) {
         const int32_t entry = songMenuEntry();
         table.assign(0, kSlotCount, pressed,
-                     entry >= 0 ? static_cast<uint8_t>(kFirstSong + entry) : kNoValue);
+                     entry < 0 ? kNoValue
+                     : entry == static_cast<int32_t>(songs::kOcarina)
+                         ? static_cast<uint8_t>(kSlotOcarina)
+                         : static_cast<uint8_t>(kFirstSong + entry));
         assigned_ = true;
         dropSong();
       }
@@ -374,6 +378,11 @@ private:
     }
   }
 
+  // Whether the game has the button off for the item that was on it when it last looked.
+  static bool buttonOff(uint8_t button) {
+    return guest::read<uint8_t>(kCommonData + kCommonButtonStatus + button) == kButtonDisabled;
+  }
+
   // Each held slot's item on a lane and the lane's button pressed for the player; the ocarina
   // and a song press the ocarina's button.
   void use(void *play, uint8_t *save, const Slots &table, uint16_t held, uint16_t pressed) {
@@ -386,6 +395,17 @@ private:
     uint32_t padPressed = 0;
     uint8_t touchPressed = padTouchButtons(true);
     uint8_t touchHeld = padTouchButtons(false);
+    const auto press = [&](uint32_t lane) {
+      padPressed |= kLanes[lane].pad;
+      touchPressed |= kLanes[lane].touch;
+    };
+    for (uint32_t lane = 0; lane < kLaneCount; ++lane) {
+      if (((waiting_ >> lane) & 1U) != 0 && lanes_.slot(lane) != kSlotEmpty) {
+        busy |= 1U << lane;
+        press(lane);
+      }
+    }
+    waiting_ = 0;
     for (uint32_t slot = 0; slot < kSlotCount; ++slot) {
       const uint8_t value = table.get(slot);
       if (itemOf(save, value) == kItemNone) {
@@ -424,12 +444,18 @@ private:
       const uint32_t lane = lanes_.take(static_cast<uint8_t>(slot), busy);
       if (lane != kLaneCount) {
         busy |= 1U << lane;
-        padPressed |= kLanes[lane].pad;
-        touchPressed |= kLanes[lane].touch;
+        // The button is still off for the item it had: the game looks at the new one as this update
+        // ends, and takes the press in the next.
+        const uint8_t button = kLanes[lane].button;
+        if (buttonItems(save)[button] != itemOf(save, value) && buttonOff(button)) {
+          waiting_ |= 1U << lane;
+        } else {
+          press(lane);
+        }
       }
     }
     apply(save, table);
-    uint32_t padHeld = 0;
+    uint32_t padHeld = padPressed;
     for (uint32_t lane = 0; lane < kLaneCount; ++lane) {
       if (lanes_.slot(lane) != kSlotEmpty && ((held >> lanes_.slot(lane)) & 1U)) {
         padHeld |= kLanes[lane].pad;
@@ -446,14 +472,17 @@ private:
     *touch = *touch | touchPressed;
   }
 
-  // The requested song: the ocarina's button pressed and the song played on it, as a slot's.
+  // The requested song: the ocarina's button pressed and the song played on it, as a slot's; or the
+  // ocarina alone.
   void playRequested(const uint8_t *save) {
     const uint32_t row = songs::learnedRow(save, requested_);
+    const bool alone = requested_ == songs::kOcarina;
     requested_ = songs::kNoRow;
-    if (row == songs::kNoRow) {
+    if (row != songs::kNoRow) {
+      song_.play(songs::buttons(row));
+    } else if (!alone) {
       return;
     }
-    song_.play(songs::buttons(row));
     auto *touch = reinterpret_cast<volatile uint8_t *>(kTouchButtonsHeld);
     *touch = *touch | kTouchButtonOcarina;
     touch = reinterpret_cast<volatile uint8_t *>(kTouchButtonsPressed);
@@ -518,6 +547,8 @@ private:
   }
 
   SlotLanes<kLaneCount> lanes_;
+  // The lanes whose button is pressed in the next update, a bit a lane.
+  uint32_t waiting_ = 0;
   // The game's own item and slot of each lane's button, while a bit of applied_ says the slot's is
   // there.
   uint8_t ownItems_[kLaneCount] = {};

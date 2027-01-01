@@ -157,7 +157,7 @@ Each ships as the `code.ips` that rides on the set's `code.bin`.
   nightfall" in the options): the clock goes on where Link stands, as it does indoors. Read as a
   scene, or a part of the town, starts; the last dawn stays (`patch/mm3d/day_scenes.cpp`).
 - Quick mask transformations, MM3D, a choice (`quick_masks`, on unless turned off): a transformation mask changes Link
-  where he stands, swims or runs, in the frame of the press, with no scene. Off, the scene plays and a tap anywhere on the
+  where he stands or swims: he raises the mask and is changed in a flash of light, in under half a second, with no scene. Off, the scene plays and a tap anywhere on the
   touch screen, or Start, ends it from its first moment (`patch/mm3d/form_change.cpp`,
   [plans/0196](plans/0196-mask-transformations.md)).
 - The drawbridge's chains as 3D links in place of crossed cards, OoT3D, as a replacement actor

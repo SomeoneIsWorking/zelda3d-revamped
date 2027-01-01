@@ -235,24 +235,50 @@ void makeIcons(Sheet sheet, const PutImage &putSheet, const json::Value &table,
   }
 }
 
+// A word of the sheet: its cell, and the action's number it is drawn for.
+struct Word {
+  int cell;
+  int64_t number;
+};
+
+std::vector<Word> wordsOf(const json::Value &table, const Symbols &symbols) {
+  const auto define = [&](const json::Value &of, std::string_view key) {
+    return symbols.define(json::string(json::at(of, key)));
+  };
+  std::vector<Word> words;
+  const int64_t none = define(table, "none");
+  for (int cell = 0; cell < define(table, "count"); ++cell) {
+    if (cell != none) {
+      words.push_back({cell, cell});
+    }
+  }
+  if (const json::Value *others = table.find("others")) {
+    for (const json::Value &run : json::array(*others)) {
+      const auto cell = static_cast<int>(json::integer(json::at(run, "cell")));
+      for (int i = 0; i < json::integer(json::at(run, "cells")); ++i) {
+        words.push_back({cell + i, define(run, "number") + i});
+      }
+    }
+  }
+  return words;
+}
+
 // Each action word of a language's sheet, its cell cut to the ink's width at the cell's height.
 void makeWords(const Sheet &sheet, const json::Value &table, const Symbols &symbols,
                const std::string &prefix, const PutImage &put) {
   const std::vector<double> first = numbers(json::at(table, "first"));
   const std::vector<double> cell = numbers(json::at(table, "cell"));
   const auto rows = static_cast<int>(json::integer(json::at(table, "rows")));
-  const int64_t none = symbols.define(json::string(json::at(table, "none")));
-  const int64_t count = symbols.define(json::string(json::at(table, "count")));
-  forEach(static_cast<size_t>(count), [&](size_t index) {
-    const auto number = static_cast<int>(index);
-    const int column = number / rows;
+  const std::vector<Word> words = wordsOf(table, symbols);
+  forEach(words.size(), [&](size_t index) {
+    const Word &word = words[index];
+    const int column = word.cell / rows;
     const int left = whole(first.at(0) + column * cell.at(0));
-    const int top = whole(first.at(1) + number % rows * cell.at(1));
-    const Image word = sheet.cut({left, top, left + whole(cell[0]), top + whole(cell[1])});
-    const auto ink = inkBox(inked(word, kWordInk));
-    if (number != none && ink) {
-      put(prefix + std::to_string(number),
-          iconPng(crop(word, {ink->left, 0, ink->right, word.size.height})));
+    const int top = whole(first.at(1) + word.cell % rows * cell.at(1));
+    const Image art = sheet.cut({left, top, left + whole(cell[0]), top + whole(cell[1])});
+    if (const auto ink = inkBox(inked(art, kWordInk))) {
+      put(prefix + std::to_string(word.number),
+          iconPng(crop(art, {ink->left, 0, ink->right, art.size.height})));
     }
   });
 }

@@ -31,3 +31,5 @@ shows the songs to pick and play one, or to play straight from our song menu.
   every event flag makes the game turn its item buttons off (`buttonStatus` 0xFF, HUD visibility
   12) after a scripted scene, so the game's own ocarina button did nothing there either. From plain
   play the ocarina's slot takes the ocarina out (`slot9`).
+- 2027-01-02: the ocarina itself is the row after the Song List, and the last one in Ocarina of Time 3D's tab
+  ([issue 0197](../issues/0197-the-ocarina-cannot-be-put-back-on-a-button.md)).
