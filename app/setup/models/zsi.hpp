@@ -47,6 +47,9 @@ struct Room {
 
   // File offsets of the room's models.
   [[nodiscard]] std::vector<size_t> models() const;
+  // Where the game draws the model at a file offset: its entry's centre, which its own places are
+  // from.
+  [[nodiscard]] Vec3 centreOf(size_t model) const;
   // File offsets of the first mesh entry's opaque and translucent model: the room's own, before any
   // entry an install added.
   [[nodiscard]] std::pair<std::optional<size_t>, std::optional<size_t>> firstEntry() const;

@@ -232,10 +232,11 @@ std::vector<Ramp> roomRamps(const Bytes &room, const std::regex &named, Paints &
   const zsi::Room parsed = zsi::Room::parse(room);
   for (const size_t at : parsed.models()) {
     const cmb::Model model = cmb::Model::parse(parsed.from(at));
+    const Vec3 centre = parsed.centreOf(at);
     for (const auto &[shape, texture] : stairShapes(model, named)) {
-      for (auto &[triangle, ramp] :
+      for (const auto &[triangle, ramp] :
            shapeRamps(model, shape, paints.of(model, texture).profile, rise)) {
-        out.push_back(std::move(ramp));
+        out.push_back(ramp.moved(centre));
       }
     }
   }

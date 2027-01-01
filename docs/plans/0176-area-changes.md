@@ -116,3 +116,9 @@ Looked at without a run: the rooms' models, moved by their mesh entries' centres
 are right, and no floor in a passage is marked slippery. The phone's picture fits Link in West's scene on South's side of the stairs (a guess from the
 geometry, to be proven): a way back that did not change the scene, where West has only a stand-in with open sky beside it. Every walk tried
 before was human Link's and one way; the phone's was Deku Link's. Next: both forms there and back (the harness), then the far ends drawn.
+**Why the stairs slid, fixed 2027-01-01.** West, East and North draw their rooms moved by the mesh entry's centre (West by 400, 0, 0; East -480, 0, 360;
+North 21, 0, 653), which the steps under Link's feet left out: the set-up looked for the ramps to step in the wrong place, so these sections kept a smooth
+ramp under drawn steps, while South's was stepped. `zsi::Room::centreOf` gives the centre and `stairs::roomRamps` uses it. Walked on the PC, West's stairs
+to South now give the heights South's give: 125, 133, 142, 150, 158, 167, 175.
+The way back was walked 56 times there and back, Deku and human Link, and by a bot turning at random about West's lines with the phone's options: the scene
+changed every time. So the guess above about the phone's picture is not proven, and why West stayed there is open.

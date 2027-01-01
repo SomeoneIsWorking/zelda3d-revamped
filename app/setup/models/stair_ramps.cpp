@@ -220,6 +220,17 @@ Ramp::Cut Ramp::cut(const Polygon &polygon) const {
   return out;
 }
 
+Ramp Ramp::moved(const Vec3 &by) const {
+  Ramp out = *this;
+  for (Vec3 &at : out.positions) {
+    at = add(at, by);
+  }
+  for (Vec3 &at : out.outline) {
+    at = add(at, by);
+  }
+  return out;
+}
+
 std::vector<std::pair<cmb::Triangle, Ramp>> shapeRamps(const cmb::Model &model, size_t shape,
                                                        const Profile &steps, double rise) {
   const cmb::Shape &drawn = model.shapes.at(shape);

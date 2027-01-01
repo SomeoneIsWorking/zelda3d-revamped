@@ -20,8 +20,9 @@ constexpr uint8_t kMultiSetup = 0x18;
 // Its second byte is the scene's camera type (R_SCENE_CAM_TYPE).
 constexpr uint8_t kMiscSettings = 0x19;
 // A mesh header of this type lists entries one by one: a centre (three s16), a radius (s16), then
-// an opaque and a translucent model. The games ship one entry a room, centred at 0; OoT3D draws an
-// entry's models moved to its centre, read when the room loads (docs/issues/0013).
+// an opaque and a translucent model. The games ship one entry a room, centred at 0 in OoT3D but not
+// in all of MM3D (three of Clock Town's sections); both draw an entry's models moved to its centre,
+// read when the room loads (docs/issues/0013).
 constexpr uint8_t kCulled = 2;
 constexpr size_t kCulledEntry = 0x10;
 constexpr std::array<size_t, 2> kEntryModels{0x08, 0x0C};
@@ -163,6 +164,30 @@ std::vector<size_t> Room::models() const {
     }
   }
   return out;
+}
+
+Vec3 Room::centreOf(size_t model) const {
+  for (const size_t at : commands) {
+    const Command command = commandAt(data, at);
+    if (command.code != kMesh) {
+      continue;
+    }
+    const size_t header = kBase + command.word;
+    if (read<uint8_t>(data, header) != kCulled) {
+      continue;
+    }
+    for (size_t i = 0; i < read<uint8_t>(data, header + 1); ++i) {
+      const size_t entry = entriesAt(data, header) + i * kCulledEntry;
+      for (const size_t field : kEntryModels) {
+        if (kBase + read<uint32_t>(data, entry + field) == model) {
+          return {static_cast<double>(read<int16_t>(data, entry)),
+                  static_cast<double>(read<int16_t>(data, entry + 2)),
+                  static_cast<double>(read<int16_t>(data, entry + 4))};
+        }
+      }
+    }
+  }
+  return {};
 }
 
 size_t Room::meshHeader() const {

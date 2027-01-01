@@ -102,7 +102,7 @@ struct Stepped {
 // "stairs").
 [[nodiscard]] Stepped steppedRoom(const Bytes &room, const std::regex &named, Paints &paints,
                                   const Style &style);
-// The ramp triangles steppedRoom steps, `rise` high, as the room file has them.
+// The ramp triangles steppedRoom steps, `rise` high, where the game draws them.
 [[nodiscard]] std::vector<Ramp> roomRamps(const Bytes &room, const std::regex &named,
                                           Paints &paints, double rise);
 

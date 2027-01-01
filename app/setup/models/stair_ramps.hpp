@@ -80,6 +80,8 @@ struct Ramp {
     std::vector<Polygon> beside;
   };
   [[nodiscard]] Cut cut(const Polygon &polygon) const;
+  // The ramp moved by `by`.
+  [[nodiscard]] Ramp moved(const Vec3 &by) const;
 };
 
 // A stair shape's ramp triangles, each with its corners' indices, its painted steps `rise` high.
