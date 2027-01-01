@@ -1,0 +1,214 @@
+#include "models/seams.hpp"
+
+#include "models/cmb.hpp"
+#include "models/zsi.hpp"
+
+#include <mm3d/town_plan.hpp>
+
+#include <algorithm>
+#include <array>
+#include <map>
+#include <span>
+#include <utility>
+#include <vector>
+
+namespace z3d::setup::seams {
+namespace {
+
+namespace town = z3dmods::mm3d::town;
+
+// A line in a model's own coordinates: across `axis`, for what has its middle between two places
+// along the other.
+struct Line {
+  size_t axis;
+  double at;
+  double low;
+  double high;
+};
+
+// Nearer than this a corner is on the line; the patch's own slack is twice that.
+constexpr double kOnLine = 0.5;
+
+// A shape's triangles as they are split, and the vertices that adds.
+class Split {
+public:
+  Split(const cmb::Model &model, const cmb::Shape &shape)
+      : added_(cmb::columnsFor(model.arrays(shape))), triangles_(model.triangles(shape)),
+        first_(static_cast<uint32_t>(model.endOf(shape))) {
+    for (const auto &[slice, column] : added_) {
+      own_.emplace(slice, model.column(shape, slice));
+    }
+  }
+
+  void along(const Line &line) {
+    made_.clear();
+    std::vector<cmb::Triangle> out;
+    out.reserve(triangles_.size());
+    for (const cmb::Triangle &triangle : triangles_) {
+      if (crosses(triangle, line)) {
+        cut(triangle, line, out);
+        changed_ = true;
+      } else {
+        out.push_back(triangle);
+      }
+    }
+    triangles_ = std::move(out);
+  }
+
+  [[nodiscard]] bool changed() const {
+    return changed_;
+  }
+  [[nodiscard]] const cmb::Columns &added() const {
+    return added_;
+  }
+  [[nodiscard]] cmb::Indices indices() const {
+    cmb::Indices out;
+    for (const cmb::Triangle &triangle : triangles_) {
+      out.insert(out.end(), triangle.begin(), triangle.end());
+    }
+    return out;
+  }
+
+private:
+  [[nodiscard]] std::span<const double> value(cmb::Slice slice, uint32_t vertex) const {
+    return vertex < first_ ? own_.at(slice)[vertex] : added_.at(slice)[vertex - first_];
+  }
+  [[nodiscard]] double place(uint32_t vertex, size_t axis) const {
+    return value(cmb::Slice::Position, vertex)[axis];
+  }
+
+  [[nodiscard]] bool crosses(const cmb::Triangle &triangle, const Line &line) const {
+    double across = 0.0;
+    bool before = false;
+    bool past = false;
+    for (const uint32_t corner : triangle) {
+      across += place(corner, 2 - line.axis) / 3.0;
+      const double away = place(corner, line.axis) - line.at;
+      before = before || away < -kOnLine;
+      past = past || away > kOnLine;
+    }
+    return before && past && across >= line.low && across < line.high;
+  }
+
+  // The vertex where an edge meets the line, one for both the triangles that share the edge.
+  uint32_t meeting(uint32_t a, uint32_t b, const Line &line) {
+    const std::pair edge = std::minmax(a, b);
+    if (const auto found = made_.find(edge); found != made_.end()) {
+      return found->second;
+    }
+    const double from = place(edge.first, line.axis);
+    const double share = (line.at - from) / (place(edge.second, line.axis) - from);
+    const auto number = first_ + static_cast<uint32_t>(added_.at(cmb::Slice::Position).size());
+    for (auto &[slice, column] : added_) {
+      const auto start = value(slice, edge.first);
+      const auto end = value(slice, edge.second);
+      std::vector<double> mixed(column.width());
+      for (size_t i = 0; i < mixed.size(); ++i) {
+        mixed[i] = start[i] + (end[i] - start[i]) * share;
+      }
+      if (slice == cmb::Slice::Position) {
+        mixed[line.axis] = line.at;
+      }
+      column.push(mixed);
+    }
+    made_.emplace(edge, number);
+    return number;
+  }
+
+  // The triangle's part on each side of the line, as a fan, turned as it was.
+  void cut(const cmb::Triangle &triangle, const Line &line, std::vector<cmb::Triangle> &out) {
+    for (const double side : {-1.0, 1.0}) {
+      std::vector<uint32_t> part;
+      for (size_t i = 0; i < triangle.size(); ++i) {
+        const uint32_t corner = triangle[i];
+        const uint32_t next = triangle[(i + 1) % triangle.size()];
+        const double here = (place(corner, line.axis) - line.at) * side;
+        const double there = (place(next, line.axis) - line.at) * side;
+        if (here >= -kOnLine) {
+          part.push_back(corner);
+        }
+        if (std::min(here, there) < -kOnLine && std::max(here, there) > kOnLine) {
+          part.push_back(meeting(corner, next, line));
+        }
+      }
+      for (size_t i = 2; i < part.size(); ++i) {
+        out.push_back({part[0], part[i - 1], part[i]});
+      }
+    }
+  }
+
+  cmb::Columns own_;
+  cmb::Columns added_;
+  std::vector<cmb::Triangle> triangles_;
+  uint32_t first_;
+  std::map<std::pair<uint32_t, uint32_t>, uint32_t> made_;
+  bool changed_ = false;
+};
+
+Bytes splitModel(Bytes data, const std::vector<Line> &lines) {
+  const size_t shapes = cmb::Model::parse(data).shapes.size();
+  for (size_t index = 0; index < shapes; ++index) {
+    const cmb::Model model = cmb::Model::parse(data);
+    const cmb::Shape &shape = model.shapes[index];
+    if (!model.arrays(shape).contains(cmb::Slice::Position)) {
+      continue;
+    }
+    Split split(model, shape);
+    for (const Line &line : lines) {
+      split.along(line);
+    }
+    if (split.changed()) {
+      data = cmb::Model::parse(model.withAdded(index, split.added(), split.indices()))
+                 .withIndicesPacked();
+    }
+  }
+  return data;
+}
+
+// The lines of a section, where a model stands at `centre`.
+std::vector<Line> linesOf(size_t section, const Vec3 &centre) {
+  const town::Offset &offset = town::kSections[section].offset;
+  const std::array<double, 3> origin{offset.x + centre[0], offset.y + centre[1],
+                                     offset.z + centre[2]};
+  const auto here = static_cast<uint16_t>((town::kFirstSection + section) << town::kSectionShift);
+  std::vector<Line> lines;
+  for (const town::Passage &passage : town::kPassages) {
+    if (!town::joins(passage, here)) {
+      continue;
+    }
+    const town::Seam seam = town::seamOf(passage, town::Exits::IntoOne);
+    const size_t axis = seam.axis == town::Axis::X ? 0 : 2;
+    lines.push_back({.axis = axis,
+                     .at = seam.line - origin.at(axis),
+                     .low = seam.low - origin.at(2 - axis),
+                     .high = seam.high - origin.at(2 - axis)});
+  }
+  return lines;
+}
+
+} // namespace
+
+std::optional<Bytes> splitRoom(std::string_view path, const Bytes &room) {
+  const auto *const found =
+      std::ranges::find_if(town::kSections, [&](const town::Section &section) {
+        return path == section.room;
+      });
+  if (found == std::end(town::kSections)) {
+    return std::nullopt;
+  }
+  const auto section = static_cast<size_t>(found - std::begin(town::kSections));
+  Bytes data = room;
+  const size_t count = zsi::Room::parse(data).models().size();
+  for (size_t i = 0; i < count; ++i) {
+    const zsi::Room current = zsi::Room::parse(data);
+    const size_t at = current.models()[i];
+    const Bytes model = cmb::Model::parse(current.from(at)).data;
+    const Bytes split = splitModel(model, linesOf(section, current.centreOf(at)));
+    if (split != model) {
+      data = current.withModel(at, split);
+    }
+  }
+  return data;
+}
+
+} // namespace z3d::setup::seams

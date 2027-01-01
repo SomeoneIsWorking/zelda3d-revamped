@@ -126,12 +126,30 @@ changed every time. So the guess above about the phone's picture is not proven, 
 **The user's design, 2027-01-01.** The N64 and 3DS games already go from room to room without a break (the next room is loaded while the last one is still
 drawn), and the town should build on that. Not all five sections are needed at once: the one Link is in and the ones its passages lead to.
 
-**Open: the next section flickers, reported by the user on the phone (Honor VKJ-NX9) 2027-01-01**, in the build with the next section drawn beside this one.
-The PC's stills before landing did not show it.
+**The next section flickered, reported by the user on the phone (Honor VKJ-NX9) 2027-01-01.** 295 pictures in a row from the phone, in the lower way from
+West to South: a patch of the floor past the line, with one straight edge, changed from picture to picture. Two floors lay in one place there. The cut of each
+section's model goes by whole triangles, so one that lay across the line stayed and reached into the other section's; every passage has such triangles, 2 to 34 a
+shape. The setup splits the five rooms' models along the lines now (`app/setup/models/seams.cpp`, in the plain rooms and in each choice of stairs), which leaves
+the patch whole triangles on either side, and the two ways of a passage share one line for the picture (`town_plan.hpp:seamOf`; they were up to 8 apart).
+The second cause was larger: a section's model also holds a copy of its neighbours far beyond 700 to each side of a passage, where the cut ended. So a line now
+holds half way to the section's next exit on that side (`seamOf`), and a third section both lead to is drawn by the one Link is in alone.
+Measured on the models, area of one section's triangles lying in the other's: for South beside West, the phone's case, 18,767 below
+the roofs before and none now; for the other pairs none either, but for about 52,000 of South beside East, on roofs 525 up. A check for blinking pixels in the product
+showed none on the PC even with the old models, so the phone's picture is the proof still to come.
+**Open: dark slits by the Laundry Pool.** South's passage is 157 wide at the line and the Laundry Pool's 80 (z 598 to 755 against 632 to 712), so a strip
+of nothing shows at each side where they meet. It wants a piece of wall across each, or the line moved to where South's is 115 wide (x -1200).
 
 **The user's design on the freeze, 2027-01-01.** A shorter freeze is not the aim: the crossing has to be built so that none can happen, on the game's own
 seamless change from one room to the next. So the scene is not loaded anew at a passage; the next section is there before Link walks into it.
 This is for the passages walked through alone: doors and every other area change may go on fading out, standing still for the load and fading in.
+What a scene's start sets up, read for it (`Play_Init` 0x12A7D4 and its six steps, 0x13811C to 0x138858):
+- Can change in play, as at a door between rooms: the room's file and model (the second room's place has them already), its objects
+  (command 0x0B, 0x50E4CC, keeps those both have and loads the rest beside the game), its actors (`0x23EAF0` takes out those of no room in play; every room of the
+  town is number 0, so the old section's need another number first).
+- Pointers and bytes that the scene file's commands set (table 0x692758): spawns, entrances, exits, paths, lights, moving textures, cutscenes, music, sky.
+- Made once from memory that is given to the actors right after (the arena at `PlayState` +0x114, the rest of it taken by the fifth step): the ground's lookup
+  (`BgCheck_Allocate` 0x29B738). The next section's has to be built ahead, in memory of its own, and put in `PlayState` +0xAB0 as Link crosses.
+- Link, the camera and what he carries go over by the sections' offset in the same update.
 
 **Why the next area was not there, fixed 2027-01-01.** A way over went unnoticed in two cases, and Link stayed in the section behind him, in its
 stand-in of the next one. `town_walk.cpp:passes` went by Link's speed, which is 0 while Deku Link's spin or a roll moves him by its animation; and the

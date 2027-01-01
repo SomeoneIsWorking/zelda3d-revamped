@@ -243,6 +243,13 @@ struct Model {
   // vertices or indices pass their 16 bits.
   [[nodiscard]] Bytes withShape(size_t shape, const Columns &vertices,
                                 const Indices &indices) const;
+  // A shape's vertices added to, numbered from endOf(), and its triangles by the old and the new.
+  [[nodiscard]] Bytes withAdded(size_t shape, const Columns &vertices,
+                                const Indices &indices) const;
+  // The number a vertex added to a shape gets: past every slice's end.
+  [[nodiscard]] size_t endOf(const Shape &shape) const;
+  // The index lists that shapes no longer draw by left out.
+  [[nodiscard]] Bytes withIndicesPacked() const;
   // One more mesh, drawn after every other: a copy of `shape`'s layout, in its component types,
   // holding `vertices`, in `material`, which must blend.
   [[nodiscard]] Bytes withMesh(size_t shape, const Bytes &material, const Columns &vertices,

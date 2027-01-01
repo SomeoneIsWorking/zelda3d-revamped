@@ -16,20 +16,18 @@ struct Corner {
 constexpr float kLineSlack = 1.0F;
 
 bool falls(const Side &side, const Corner *const (&corners)[3]) {
+  float across = 0.0F;
   uint32_t past = 0;
   const float slack = side.reach == Reach::Any ? kLineSlack : -kLineSlack;
   for (const Corner *const corner : corners) {
-    const float across = corner->at[2 - side.axis];
-    if (across < side.low || across > side.high) {
-      return false;
-    }
+    across += corner->at[2 - side.axis] / 3.0F;
     if ((corner->at[side.axis] - side.line) * side.way > slack) {
       ++past;
     } else if (side.reach == Reach::Whole) {
       return false;
     }
   }
-  return past != 0;
+  return past != 0 && across >= side.low && across < side.high;
 }
 
 // A triangle with one corner three times over draws nothing.

@@ -8,6 +8,7 @@
 #include "models/ground_blend.hpp"
 #include "models/ground_uv.hpp"
 #include "models/lawn.hpp"
+#include "models/seams.hpp"
 #include "models/zsi.hpp"
 #include "vegetation/cards.hpp"
 #include "vegetation/hidden_cards.hpp"
@@ -130,6 +131,17 @@ Files cleared(const Cards &cards, const Files &rooms) {
   return changed;
 }
 
+// The rooms of `rooms` that another section of their place is drawn beside, split where they meet.
+Files seamed(const Files &rooms) {
+  Files changed;
+  for (const auto &[path, data] : rooms) {
+    if (std::optional<Bytes> split = seams::splitRoom(path, data)) {
+      changed.emplace(path, *std::move(split));
+    }
+  }
+  return changed;
+}
+
 // A layer's stepped rooms with the rest of what a set does to a room: the ground fades after the
 // stairs, in what room they leave.
 Files finished(Files stepped, const Cards &cards, const Files &floors) {
@@ -155,6 +167,7 @@ Files finished(Files stepped, const Cards &cards, const Files &floors) {
     }
   }
   rooms = with(rooms, {cleared(cards, rooms)});
+  rooms = with(rooms, {seamed(rooms)});
   return with(std::move(stepped), {rooms});
 }
 
@@ -176,6 +189,7 @@ SetRooms setRooms(const Kit &kit, const GameSet &set, const GameFiles &files,
   const Files floors = with(rooms, {made.files});
   made.files = with(made.files, {faded(floors)});
   made.files = with(made.files, {cleared(cards, with(rooms, {made.files}))});
+  made.files = with(made.files, {seamed(with(rooms, {made.files}))});
   if (!set.grass && !vines && !set.stairs) {
     return made;
   }

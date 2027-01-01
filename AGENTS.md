@@ -62,7 +62,7 @@ Ocarina of Time 3D (USA, 0004000000033500) and Majora's Mask 3D (USA, 0004000000
   runs with no Homebrew. `--windows`, on Linux: the Windows package cross-built with
   llvm-mingw from `~/repo/shared/target-platform` (pinned in `sources.py`; its libraries under
   `~/dev/target-platform`), `build/package/windows/zelda3d-revamped` and `zelda3d-revamped-windows-x86_64.zip`; the app
-  is started once under Wine. `--android`, on Linux: the arm64 APK, debug-signed, with the NDK in
+  is started once under Wine. `--android`, on Linux: the arm64 APK, signed with the release key where this machine has it, else with the debug key, with the NDK in
   `~/.local/share/android` and the libraries of `~/repo/shared/android-port`:
   `build/package/android/zelda3d-revamped-arm64.apk`.
   `--jobs N` sets its ninja jobs.

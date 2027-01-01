@@ -34,8 +34,6 @@ constexpr uintptr_t kUntagged = 0;
 // The section shown counts as this share of its distance squared, so that it does not change back
 // and forth between two ways as near.
 constexpr float kKept = 0.7F;
-// A stand-in reaches this far to each side of its passage's middle.
-constexpr float kStandInHalf = 700.0F;
 // More than any section has for a stand-in of another.
 constexpr uint32_t kStandInTriangles = 4096;
 constexpr uint32_t kPathSize = 0x34;
@@ -178,7 +176,8 @@ RoomModel modelOf(uint8_t *file) {
 }
 
 // Takes out what the section of `own` has past its passages into `other`.
-void cutPast(const RoomModel &model, uint16_t own, uint16_t other, Reach reach, Cuts *cuts) {
+void cutPast(const RoomModel &model, uint16_t own, uint16_t other, Reach reach, town::Exits exits,
+             Cuts *cuts) {
   const town::Offset &offset = town::offsetOf(own);
   const float onPlan[3] = {model.place[0] + offset.x, model.place[1] + offset.y,
                            model.place[2] + offset.z};
@@ -187,14 +186,14 @@ void cutPast(const RoomModel &model, uint16_t own, uint16_t other, Reach reach, 
         !town::joins(passage, own)) {
       continue;
     }
-    const uint32_t axis = passage.axis == town::Axis::X ? 0 : 2;
-    const float middle = static_cast<float>(passage.middle) - onPlan[2 - axis];
+    const town::Seam seam = town::seamOf(passage, exits);
+    const uint32_t axis = seam.axis == town::Axis::X ? 0 : 2;
     Side side;
     side.axis = axis;
     side.way = static_cast<float>(passage.way);
-    side.line = static_cast<float>(passage.line) - onPlan[axis];
-    side.low = middle - kStandInHalf;
-    side.high = middle + kStandInHalf;
+    side.line = seam.line - onPlan[axis];
+    side.low = seam.low - onPlan[2 - axis];
+    side.high = seam.high - onPlan[2 - axis];
     side.reach = reach;
     cutModel(model.cmb, side, cuts);
   }
@@ -220,18 +219,24 @@ void hideStandIn(void *play, uint16_t here) {
   if (model.cmb != nullptr && standIn.triangles != nullptr) {
     standIn.taken = 0;
     standIn.room = kStandInTriangles;
-    cutPast(model, here, next.entrance, Reach::Whole, &standIn);
+    cutPast(model, here, next.entrance, Reach::Whole, town::Exits::All, &standIn);
   }
 }
 
-// The two sections lie over each other past their lines: what reaches over into this one is its
-// own, the rest past the line the next one's.
+// The two sections lie over each other past their lines: all on this side is this one's, with its
+// own copy of a third they both lead to, and past the line of each way into the next one the next
+// one's.
 void show(void *play, uint8_t *room, uint8_t *file, uint16_t here) {
   const RoomModel model = modelOf(file);
   if (model.cmb == nullptr) {
     return;
   }
-  cutPast(model, next.entrance, here, Reach::Any, nullptr);
+  cutPast(model, next.entrance, here, Reach::Any, town::Exits::IntoOne, nullptr);
+  for (const town::Passage &passage : town::kPassages) {
+    if (town::joins(passage, here) && !town::sameSection(passage.entrance, next.entrance)) {
+      cutPast(model, next.entrance, passage.entrance, Reach::Whole, town::Exits::All, nullptr);
+    }
+  }
   const town::Offset &to = town::offsetOf(next.entrance);
   const town::Offset &from = town::offsetOf(here);
   addModel(room, model.cmb,

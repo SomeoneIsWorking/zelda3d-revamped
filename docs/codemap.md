@@ -70,7 +70,7 @@
   - `base`: bytes, files, JSON, the kit's reader, work spread over the cores, Python's `random.Random`, a refusal, the player's own files opened and listed on every system (`player_storage`, with Android's documents in `chosen_storage`) and a whole folder of theirs listed (`player_tree`).
   - `formats`: the games' and mods' files: CCI/NCCH/RomFS, LzS, GAR, ZAR, CTXB, ETC1, PICA textures, QBF and GZF fonts, QM and GMSG messages, archives, the player's texture packs found by hash.
   - `imaging`: images and their filters, outline-font text, the menu textures' edits and prompts, the HUD's icons, the games' text and fonts, the pack's moved images.
-  - `models`: CMB models, ZSI rooms and collision, the stairs and their stone, the ground, grass and lawns.
+  - `models`: CMB models, ZSI rooms and collision, the stairs and their stone, the ground, grass and lawns, Clock Town's rooms split where its sections meet (`seams`, by the places and lines of `patch/mm3d/town_plan.hpp`).
   - `vegetation`: ivy, moss and its hanging stems, chains, chests.
   - `install`: the player's folders and dumps (`dump`: one read and checked against its set), and `setUp`, the one call that makes a set and swaps it in.
 - `app/`: `z3d`, a frontend linked to Azahar's core (the fork's installed `AzaharCore` package): a window to play in, or hidden and driven by stdin lines.

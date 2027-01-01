@@ -10,8 +10,8 @@ enum class Reach : uint8_t {
   Any    // one with a corner past it
 };
 
-// In the model's own coordinates: past `line` along an axis (0 or 2), toward `way`, between two
-// places across it.
+// In the model's own coordinates: past `line` along an axis (0 or 2), toward `way`, its middle
+// between two places across it.
 struct Side {
   uint32_t axis;
   float way;

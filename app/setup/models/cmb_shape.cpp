@@ -2,6 +2,7 @@
 #include "models/cmb_layout.hpp"
 
 #include <type_traits>
+#include <utility>
 #include <algorithm>
 #include <limits>
 
@@ -52,7 +53,35 @@ double scaleHolding(const Attribute &attribute, const Column &values) {
   });
 }
 
+size_t Model::endOf(const Shape &shape) const {
+  size_t end = 0;
+  for (const Slice slice : arrays(shape)) {
+    const Attribute &attribute = shape.attribute(slice);
+    const size_t size = slices[static_cast<size_t>(slice)].size;
+    const size_t stride = sizeOf(componentOf(attribute.dataType)) * widthOf(slice);
+    end = std::max(end, size > attribute.start ? above(size - attribute.start, stride) : 0);
+  }
+  return end;
+}
+
 Bytes Model::withShape(size_t index, const Columns &vertices, const Indices &indices) const {
+  if (vertices.empty()) {
+    throw std::invalid_argument("a shape without triangles");
+  }
+  const size_t count = vertices.begin()->second.size();
+  const size_t base = endOf(shapes.at(index));
+  Indices moved;
+  moved.reserve(indices.size());
+  for (const uint32_t vertex : indices) {
+    if (vertex >= count) {
+      throw std::invalid_argument("an index past the vertices");
+    }
+    moved.push_back(static_cast<uint32_t>(base + vertex));
+  }
+  return withAdded(index, vertices, moved);
+}
+
+Bytes Model::withAdded(size_t index, const Columns &vertices, const Indices &indices) const {
   const Shape &shape = shapes.at(index);
   if (indices.empty() || vertices.empty()) {
     throw std::invalid_argument("a shape without triangles");
@@ -63,7 +92,7 @@ Bytes Model::withShape(size_t index, const Columns &vertices, const Indices &ind
       throw std::runtime_error("shape " + std::to_string(index) + " has " +
                                std::to_string(shape.primitiveChunks.size()) + " primitive sets");
     }
-    return parse(withPrimitiveSets(shape, sets)).withShape(index, vertices, indices);
+    return parse(withPrimitiveSets(shape, sets)).withAdded(index, vertices, indices);
   }
   const Slices read = arrays(shape);
   const size_t count = vertices.begin()->second.size();
@@ -79,15 +108,10 @@ Bytes Model::withShape(size_t index, const Columns &vertices, const Indices &ind
     }
   }
   // The new vertices go after every slice's end at one index, so the other shapes keep theirs.
-  size_t base = 0;
+  const size_t base = endOf(shape);
   const auto strideOf = [&](Slice slice) {
     return sizeOf(componentOf(shape.attribute(slice).dataType)) * widthOf(slice);
   };
-  for (const Slice slice : read) {
-    const size_t size = slices[static_cast<size_t>(slice)].size;
-    const size_t start = shape.attribute(slice).start;
-    base = std::max(base, size > start ? above(size - start, strideOf(slice)) : 0);
-  }
   if (base + count > 0xFFFF) {
     throw ModelFull("new vertices do not fit 16-bit indices");
   }
@@ -140,10 +164,10 @@ Bytes Model::withShape(size_t index, const Columns &vertices, const Indices &ind
   write(out, layout->index, static_cast<uint32_t>(out.size()));
   extend(out, slice(data, indexOffset, indexCount * 2));
   for (const uint32_t vertex : indices) {
-    if (vertex >= count) {
+    if (vertex >= base + count) {
       throw std::invalid_argument("an index past the vertices");
     }
-    append(out, static_cast<uint16_t>(base + vertex));
+    append(out, static_cast<uint16_t>(vertex));
   }
   pad(out, kChunkAlign);
   if (const size_t images = word(layout->textureData); images != 0) {
@@ -160,6 +184,33 @@ Bytes Model::withShape(size_t index, const Columns &vertices, const Indices &ind
     write(out, prm + kPrimitiveType, static_cast<uint16_t>(Component::UnsignedShort));
     write(out, prm + kPrimitiveCount, static_cast<uint16_t>(last - first));
     write(out, prm + kPrimitiveFirst, static_cast<uint16_t>(indexCount + i * perSet));
+  }
+  return out;
+}
+
+Bytes Model::withIndicesPacked() const {
+  Bytes lists;
+  std::vector<std::pair<size_t, uint16_t>> firsts;
+  for (const Shape &shape : shapes) {
+    for (size_t i = 0; i < shape.primitives.size(); ++i) {
+      const Primitive &primitive = shape.primitives[i];
+      firsts.emplace_back(shape.primitiveChunks[i] + kPrimitiveFirst - word(layout->sklm),
+                          static_cast<uint16_t>(lists.size() / 2));
+      extend(lists, slice(data, indexOffset + primitive.offset,
+                          primitive.count * sizeOf(componentOf(primitive.indexType))));
+      pad(lists, 2);
+    }
+  }
+  const size_t count = word(kIndexCount);
+  if (lists.size() > count * 2) {
+    // Shapes that share a list would each get their own.
+    return data;
+  }
+  Bytes out = withChunks({{indexOffset, {.chunk = lists, .old = count * 2}}});
+  write(out, kIndexCount, static_cast<uint32_t>(lists.size() / 2));
+  const auto meshes = setup::read<uint32_t>(out, layout->sklm);
+  for (const auto &[at, first] : firsts) {
+    write(out, meshes + at, first);
   }
   return out;
 }
