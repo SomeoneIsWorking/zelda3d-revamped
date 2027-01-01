@@ -136,10 +136,13 @@ holds half way to the section's next exit on that side (`seamOf`), and a third s
 Measured on the models, area of one section's triangles lying in the other's: for South beside West, the phone's case, 18,767 below
 the roofs before and none now; for the other pairs none either, but for about 52,000 of South beside East, on roofs 525 up. A check for blinking pixels in the product
 showed none on the PC even with the old models, so the phone's picture is the proof still to come.
-**Dark slits by the Laundry Pool, closed 2027-01-01.** Its place on the plan was made up, and 20 too far back, 8 to the side and 16 too high. Its own model has
-the end wall beside its mouth that seemed to be missing. With the mouth at x -1200, on South's side wall (z 640) and floor, nothing is left open. The picture
+**Dark slits by the Laundry Pool, closed 2027-01-01.** Its place on the plan was made up, and 20 too far back, 8 to the side and 16 too high. With the mouth at x -1200, on South's side wall (z 640) and floor, nothing is left open. The picture
 changes at that wall, and Link a little in front of it. South's other side wall and the wall beside the mouth lean as one in both's ground (`town_ground.cpp:leanWall`): he is led into it, no longer
 moved sideways (up to 47 before), and the camera does not get behind the end wall.
+**Sky beside the Laundry Pool's mouth, closed 2027-01-02** (the user's picture from the phone, looking down the way). South's way there is 115 wide and the pool's
+mouth 80, and neither model has a wall across the other 35: the game fades out before it could be seen. An earlier note here said the pool had one; it was wrong. The
+setup makes it (`seams.cpp:kReturns`): the wall beside the mouth goes on to the line and turns there, in its own stone, to a little behind South's. Seen whole at
+14 places on the way down, the camera behind Link.
 **Sky through a step of the lower stairs to East, closed 2027-01-01.** The two sections' steps there are not of one height (7.8 and 8.3, other ones in each style), so
 one tread ended 4 under the next. A floor that a line cuts has an edge going down from it now (`seams.cpp:addEdge`), in every style and at every line.
 

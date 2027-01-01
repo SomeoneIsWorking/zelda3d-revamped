@@ -1,7 +1,7 @@
 ---
 id: 0194
 title: The game runs slow in Clock Town on the phone
-status: open
+status: resolved
 symptom: Majora's Mask 3D on the phone runs at 23 to 25 updates a second in Clock Town instead of 30
 state_items: S012
 tags: [performance, android, hud]
@@ -25,7 +25,6 @@ What the HUD shows is read right after the frame before, so up to a 60th of a se
 
 The walk-through town itself costs 12% there (12.97 billion with it, 11.59 without, before the change).
 
-## To do
+## On the phone, 2027-01-01
 
-- Measure on the phone: not run there since.
-- Next by size on the PC: the core copies a draw's vertices each time it is drawn (`RasterizerVulkan::SetupVertexArray`, 22% of what is left).
+Full speed: 29.9 updates and 59.8 pictures a second over three minutes of the user's play in Clock Town, from the log of that session.

@@ -202,6 +202,17 @@ void takeCopy(Cuts &cuts, const uint8_t *room) {
   cuts.copy = model != nullptr ? drawnIndices(model) : nullptr;
 }
 
+// The second room's file and model, given back. The game leaves the counts of the animations it
+// takes, which the next section's keep if it has none (docs/issues/0195): its rooms in turn are one
+// scene's.
+void releaseSecondRoom(void *play) {
+  uint8_t *const room = secondRoom(play);
+  guest::function<RoomFn>(kRoomRelease)(play, room);
+  for (uint32_t i = 0; i < kRoomModelSize; i += sizeof(uint32_t)) {
+    guest::write<uint32_t>(room, kRoomModel + i, 0);
+  }
+}
+
 // The stand-in of the next section, put back when the real one goes.
 void showStandIn() {
   putBack(standIn);
@@ -353,7 +364,7 @@ void updateTownRooms(void *play) {
     dropTownObjects();
     showStandIn();
     if (next.entrance != 0) {
-      guest::function<RoomFn>(kRoomRelease)(play, secondRoom(play));
+      releaseSecondRoom(play);
       forget(reaching);
     }
     next.entrance = 0;

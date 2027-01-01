@@ -1,6 +1,6 @@
 // Clock Town's room models split along the lines where its sections meet
 // (patch/mm3d/town_plan.hpp): no triangle lies across one, so the patch shows each section up to
-// the line by whole triangles.
+// the line by whole triangles. The Laundry Pool gets the wall beside its mouth that no model has.
 #pragma once
 
 #include "base/bytes.hpp"
