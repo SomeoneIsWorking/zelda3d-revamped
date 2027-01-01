@@ -27,7 +27,6 @@ SECTIONS {
   .patch.player_exits kPlayerHandleExits : { KEEP(*(.patch.player_exits)) }
   .patch.floor_push kSurfaceConveyorSpeed : { KEEP(*(.patch.floor_push)) }
   .patch.play_destroy kPlayDestroy : { KEEP(*(.patch.play_destroy)) }
-  .patch.entrance_scene kCutsceneEntranceTriggers : { KEEP(*(.patch.entrance_scene)) }
   .patch.player_action kPlayerSetAction : { KEEP(*(.patch.player_action)) }
   .patch.printer_update kPrinterUpdate : { KEEP(*(.patch.printer_update)) }
   .patch.message_icon kMessageIconCell : { KEEP(*(.patch.message_icon)) }

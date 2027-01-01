@@ -85,10 +85,10 @@ Two ways to join them, as first weighed:
 The way over needs no table of passages: the exit gives the entrance, and the entrance gives the place and facing. Which exits count is
 a list of the five scenes' numbers, where both the scene left and the one entered are on it, and the exit was walked through rather than warped by.
 
-- [ ] The load's time between two sections, and what it is made of. On the Ally the picture is held 0.17 to 0.2 s in all.
+- [x] No load between two sections: the scene is switched in play (2027-01-01, below).
 - [x] Link and the camera carried over.
 - [x] No fade, no walk, no name.
-- [ ] The passages' far ends drawn.
+- [x] The passages' far ends drawn: the next section stands there.
 
 What the code gives for it (USA rev 1 addresses; to be named in the decomp with the step that uses them):
 - 0x2106D8 is the player's exits and falls (play, player, floor). It calls 0x23A79C (play, exit's index, whether it is a return) to set
@@ -136,8 +136,12 @@ holds half way to the section's next exit on that side (`seamOf`), and a third s
 Measured on the models, area of one section's triangles lying in the other's: for South beside West, the phone's case, 18,767 below
 the roofs before and none now; for the other pairs none either, but for about 52,000 of South beside East, on roofs 525 up. A check for blinking pixels in the product
 showed none on the PC even with the old models, so the phone's picture is the proof still to come.
-**Open: dark slits by the Laundry Pool.** South's passage is 157 wide at the line and the Laundry Pool's 80 (z 598 to 755 against 632 to 712), so a strip
-of nothing shows at each side where they meet. It wants a piece of wall across each, or the line moved to where South's is 115 wide (x -1200).
+**Dark slits by the Laundry Pool, closed 2027-01-01.** Its place on the plan was made up, and 20 too far back, 8 to the side and 16 too high. Its own model has
+the end wall beside its mouth that seemed to be missing. With the mouth at x -1200, on South's side wall (z 640) and floor, nothing is left open. The picture
+changes at that wall, and Link a little in front of it. South's other side wall and the wall beside the mouth lean as one in both's ground (`town_ground.cpp:leanWall`): he is led into it, no longer
+moved sideways (up to 47 before), and the camera does not get behind the end wall.
+**Sky through a step of the lower stairs to East, closed 2027-01-01.** The two sections' steps there are not of one height (7.8 and 8.3, other ones in each style), so
+one tread ended 4 under the next. A floor that a line cuts has an edge going down from it now (`seams.cpp:addEdge`), in every style and at every line.
 
 **The user's design on the freeze, 2027-01-01.** A shorter freeze is not the aim: the crossing has to be built so that none can happen, on the game's own
 seamless change from one room to the next. So the scene is not loaded anew at a passage; the next section is there before Link walks into it.
@@ -175,3 +179,17 @@ Only the picture: people and ground of the next section are there once he is in 
 fell out of the world. The wall goes on to the floor's end now (`town_ground.cpp`).
 **What a crossing's 0.33 s are, measured on the PC 2027-01-01** (West to South, by the play state's load steps): the old section's end 0.04 s, the scene
 and its objects 0.08, the room's file 0.065, and 0.15 in the first pictures of the new section, held until the fade is over.
+
+**The crossing without a load, 2027-01-01** (`town_scenes.cpp`, `town_objects.cpp`, `town_people.cpp`).
+- As the town is entered: the other four sections' scene files are read and their ground built, each in memory of its own.
+- While Link walks up to a passage: the next section's room comes in, and its objects are read and set up one an update. Until all are there he cannot go over, and
+  the section he is in goes on past the line.
+- At the line, in one update: the old section's people go, room, ground, scene file, paths, exits, flags and objects change place with the next
+  section's, and Link, who follows him, and the camera move by the offset. Nothing is read or built.
+- After it: the doors in the next update, then the people three an update, about half a second for all. What starts them works off a list, and takes a person
+  whose half day it had before for one already there (`ACTOR_CTX_HALF_DAY`), so that is emptied for each three.
+- What a scene's start empties has to be emptied here as well: the counts of doors and cutscenes (North has no doors, and showed East's) and the
+  marks of those there is only one of (`PLAY_ONLY_ONES`; Kafei stayed away).
+Checked on the PC, hidden: all fourteen ways over, back and over again, no update late on a first visit or a later one, and the people after a walk
+those of a section loaded anew. South's and West's doors stand where a load puts them, and West's Post Office door opens. Not looked at: the phone,
+and every person's errand after a walk in.

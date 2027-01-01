@@ -15,8 +15,6 @@ namespace {
 // A play state can also end in one the patch does not see, such as the file select screen: past
 // this many of the console's frames it is no area's load, and the console's time holds again.
 constexpr uint64_t kLongestLoad = 120;
-// The patch's AreaLoading (patch/common/area_change.hpp) that keeps the last picture up.
-constexpr uint8_t kLoadingHeld = 2;
 
 } // namespace
 
@@ -33,15 +31,7 @@ AreaLoad::AreaLoad(Emulator &emulator, const std::filesystem::path &manifest)
 }
 
 AreaLoad::~AreaLoad() {
-  hold(false);
   liftPacing(false);
-}
-
-void AreaLoad::hold(bool held) {
-  if (held != held_) {
-    held_ = held;
-    Settings::values.present_to_window = !held;
-  }
 }
 
 void AreaLoad::update() {
@@ -52,7 +42,6 @@ void AreaLoad::update() {
   }
   const uint64_t frame = emulator_.framesRun();
   if (loading[0] == 0) {
-    hold(false);
     if (from_) {
       const auto took = std::chrono::duration_cast<std::chrono::milliseconds>(
           std::chrono::steady_clock::now() - begun_);
@@ -68,9 +57,7 @@ void AreaLoad::update() {
     begun_ = std::chrono::steady_clock::now();
     liftPacing(true);
   }
-  const bool over = frame - *from_ >= kLongestLoad;
-  hold(loading[0] == kLoadingHeld && !over);
-  if (over) {
+  if (frame - *from_ >= kLongestLoad) {
     liftPacing(false);
   }
 }

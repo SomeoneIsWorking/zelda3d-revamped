@@ -13,7 +13,7 @@ namespace z3dmods {
 // PlayState.transitionMode while the transition's instance runs.
 inline constexpr uint8_t kTransitionRunning = 3;
 // The link block's loading.
-enum AreaLoading : uint8_t { kNotLoading, kLoading, kLoadingHeld };
+enum AreaLoading : uint8_t { kNotLoading, kLoading };
 // How many times as fast as the game's an area change's fade or wipe runs.
 inline constexpr int32_t kAreaChangeSpeed = 3;
 

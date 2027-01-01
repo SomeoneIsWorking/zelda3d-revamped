@@ -26,7 +26,8 @@ inline constexpr Section kSections[] = {
     {"scenes/z2_ichiba_0_info.zsi", {-204.0F, 0.0F, 0.0F}},     // West
     {"scenes/z2_backtown_0_info.zsi", {-21.0F, 0.0F, -653.0F}}, // North
     {"scenes/z2_clocktower_0_info.zsi", {0.0F, 0.0F, 0.0F}},    // South
-    {"scenes/z2_alley_0_info.zsi", {-100.0F, 16.0F, 277.0F}},   // the Laundry Pool
+    {"scenes/z2_alley_0_info.zsi",
+     {-80.0F, 0.0F, 285.0F}}, // the Laundry Pool, its mouth on South's wall
 };
 inline constexpr uint32_t kSectionCount = sizeof(kSections) / sizeof(kSections[0]);
 
@@ -38,9 +39,8 @@ struct Passage {
   int8_t way;     // the sign of the way out
   int16_t line;   // on the plan; past it the next section takes over
   int16_t middle; // of the way, across it
-  // Where the next section's walls leave him standing room across the way, if it is narrower.
-  int16_t low = INT16_MIN;
-  int16_t high = INT16_MAX;
+  // Where the picture changes over, if not at the line; of a pair the first's counts.
+  int16_t picture = INT16_MIN;
 };
 
 // In pairs, there and back.
@@ -55,8 +55,9 @@ inline constexpr Passage kPassages[] = {
     {0xD830, Axis::X, 1, -1304, -1100},
     {0xD410, Axis::X, -1, -1085, -100}, // South to West, below
     {0xD850, Axis::X, 1, -1085, -100},
-    {0xDA00, Axis::X, -1, -1262, 672, 650, 694}, // South to the Laundry Pool
-    {0xD860, Axis::X, 1, -1270, 672},
+    // South to the Laundry Pool, in front of the end wall beside its mouth at -1200.
+    {0xDA00, Axis::X, -1, -1185, 680, -1199},
+    {0xD860, Axis::X, 1, -1180, 680},
     {0xD250, Axis::X, 1, 960, -2437}, // North to East
     {0xD610, Axis::X, -1, 960, -2437},
 };
@@ -92,7 +93,8 @@ struct Seam {
 constexpr Seam seamOf(const Passage &passage, Exits exits) {
   const Passage &pair = kPassages[static_cast<uint32_t>(&passage - kPassages) & ~1U];
   const uint16_t section = back(passage).entrance;
-  Seam seam{pair.axis, static_cast<float>(pair.line), -__builtin_inff(), __builtin_inff()};
+  const int16_t at = pair.picture != INT16_MIN ? pair.picture : pair.line;
+  Seam seam{pair.axis, static_cast<float>(at), -__builtin_inff(), __builtin_inff()};
   for (const Passage &other : kPassages) {
     const bool shares = exits == Exits::All || sameSection(other.entrance, passage.entrance);
     if (!shares || !joins(other, section) || other.axis != passage.axis ||

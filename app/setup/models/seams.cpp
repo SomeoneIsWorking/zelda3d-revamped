@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <map>
 #include <span>
 #include <utility>
@@ -28,6 +29,13 @@ struct Line {
 
 // Nearer than this a corner is on the line; the patch's own slack is twice that.
 constexpr double kOnLine = 0.5;
+
+// Two sections' steps need not meet at one height. A floor's edge on the line goes on this far
+// down, past the highest step, and leans this far in under it, which keeps it with its own side
+// where the patch cuts (model_cut.cpp).
+constexpr double kEdgeDown = 12.0;
+constexpr double kEdgeIn = 2.0;
+constexpr double kFloorUp = 0.8;
 
 // A shape's triangles as they are split, and the vertices that adds.
 class Split {
@@ -115,8 +123,55 @@ private:
     return number;
   }
 
+  [[nodiscard]] bool isFloor(const cmb::Triangle &triangle) const {
+    const auto at = [&](size_t corner) {
+      return value(cmb::Slice::Position, triangle.at(corner));
+    };
+    const auto zero = at(0);
+    const auto one = at(1);
+    const auto two = at(2);
+    const auto side = [&](size_t a, size_t b) {
+      return (one[a] - zero[a]) * (two[b] - zero[b]) - (one[b] - zero[b]) * (two[a] - zero[a]);
+    };
+    const double up = side(2, 0);
+    return up > kFloorUp * std::hypot(side(1, 2), up, side(0, 1));
+  }
+
+  // A vertex on the line again, at the lower end of its floor's edge.
+  uint32_t below(uint32_t vertex, const Line &line, double side) {
+    const auto number = first_ + static_cast<uint32_t>(added_.at(cmb::Slice::Position).size());
+    for (auto &[slice, column] : added_) {
+      const auto from = value(slice, vertex);
+      std::vector<double> copy(from.begin(), from.end());
+      if (slice == cmb::Slice::Position) {
+        copy[1] -= kEdgeDown;
+        copy[line.axis] = line.at + side * kEdgeIn;
+      }
+      column.push(copy);
+    }
+    return number;
+  }
+
+  void addEdge(const std::vector<uint32_t> &part, const Line &line, double side,
+               std::vector<cmb::Triangle> &out) {
+    const auto onLine = [&](uint32_t vertex) {
+      return std::abs(place(vertex, line.axis) - line.at) <= kOnLine;
+    };
+    for (size_t i = 0; i < part.size(); ++i) {
+      const uint32_t from = part[i];
+      const uint32_t to = part[(i + 1) % part.size()];
+      if (onLine(from) && onLine(to)) {
+        const uint32_t fromBelow = below(from, line, side);
+        const uint32_t toBelow = below(to, line, side);
+        out.push_back({to, from, fromBelow});
+        out.push_back({to, fromBelow, toBelow});
+      }
+    }
+  }
+
   // The triangle's part on each side of the line, as a fan, turned as it was.
   void cut(const cmb::Triangle &triangle, const Line &line, std::vector<cmb::Triangle> &out) {
+    const bool floor = isFloor(triangle);
     for (const double side : {-1.0, 1.0}) {
       std::vector<uint32_t> part;
       for (size_t i = 0; i < triangle.size(); ++i) {
@@ -133,6 +188,9 @@ private:
       }
       for (size_t i = 2; i < part.size(); ++i) {
         out.push_back({part[0], part[i - 1], part[i]});
+      }
+      if (floor) {
+        addEdge(part, line, side, out);
       }
     }
   }

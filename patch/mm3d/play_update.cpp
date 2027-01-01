@@ -76,7 +76,6 @@ void updatePlay(void *play) {
     betweenTicks(play);
     playTick(play);
   }
-  // Second: a walk through town also holds the picture.
   afterAreaChange(play);
   afterTownWalk(play);
   updateTownRooms(play);

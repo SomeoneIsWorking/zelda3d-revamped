@@ -2,10 +2,11 @@
 
 #include "../common/guest.hpp"
 #include "model_cut.hpp"
-#include "options.hpp"
 #include "play_update.hpp"
 #include "symbols.hpp"
+#include "town_objects.hpp"
 #include "town_passages.hpp"
+#include "town_scenes.hpp"
 
 #include <stdint.h>
 
@@ -29,13 +30,16 @@ using RoomFn = void (*)(void *play, void *room);
 
 // The job's room in its key, past any scene's, so that no room of the game's has the same.
 constexpr uint32_t kJobRoom = 0xFE00000;
+// A room's place from here on is the room's own; what is before says which it is and how it behaves.
+constexpr uint32_t kRoomOwn = kRoomMesh;
 // The game names its allocations; ours has no name.
 constexpr uintptr_t kUntagged = 0;
 // The section shown counts as this share of its distance squared, so that it does not change back
 // and forth between two ways as near.
 constexpr float kKept = 0.7F;
-// More than any section has for a stand-in of another.
+// More than any section has for a stand-in of another, and reaching over into others.
 constexpr uint32_t kStandInTriangles = 4096;
+constexpr uint32_t kReachingTriangles = 16384;
 constexpr uint32_t kPathSize = 0x34;
 constexpr char kSceneEnd[] = "_info.zsi";
 
@@ -47,8 +51,9 @@ struct NextRoom {
 
 NextRoom next;
 
-// What is taken out of the room in play while the next section is beside it.
+// What is taken out of the room in play while the next section is beside it, and out of the next.
 Cuts standIn;
+Cuts reaching;
 
 // The room gone through last, which a scene of one room leaves empty: the game draws and lights it
 // beside the room in play and frees it with the scene.
@@ -56,20 +61,15 @@ uint8_t *secondRoom(void *play) {
   return static_cast<uint8_t *>(play) + kPlayPrevRoom;
 }
 
+uint8_t *firstRoom(void *play) {
+  return static_cast<uint8_t *>(play) + kPlayRoomNum;
+}
+
 void dropJob() {
   if (next.job != nullptr) {
     guest::function<JobFn>(kFileJobDelete)(next.job);
     next.job = nullptr;
   }
-}
-
-// A section's scene, by its entrance from the first.
-uint32_t sceneOf(uint16_t entrance) {
-  const uintptr_t spawns = guest::read<uintptr_t>(
-      kSceneEntranceTable + (entrance >> kEntranceSceneShift) * kSceneEntranceTableEntrySize +
-      kSceneEntranceSpawns);
-  const int32_t scene = guest::read<int8_t>(guest::read<uintptr_t>(spawns));
-  return static_cast<uint32_t>(scene < 0 ? -scene : scene);
 }
 
 // The scene's file's path with the first room's number in it; false for a name of another kind.
@@ -115,29 +115,10 @@ void ask(uint16_t entrance) {
   guest::function<JobSubmitFn>(kFileJobSubmit)(kFileJobs, job);
 }
 
-// A model of the room, as Room_AddModel makes one in the room in play. A room has place for one,
-// and each of the town's has one.
-void addModel(uint8_t *room, void *cmb, const float (&place)[3]) {
-  void *const memory = guest::function<AllocFn>(kHeapAlloc)(kGameHeap, kCmbModelSize, kUntagged);
-  if (memory == nullptr) {
-    return;
-  }
-  void *const model = guest::function<ModelNewFn>(kCmbModelInit)(memory);
-  guest::write<uint8_t>(model, kCmbModelOwned, 1);
-  guest::read<ModelSetFn>(guest::read<uintptr_t>(model, 0))(model, cmb);
-  void *const scene = guest::function<SceneFn>(kModelSceneGet)();
-  void *const drawn = guest::function<SceneAddFn>(kModelSceneAdd)(scene, model, 0);
-  guest::write(drawn, kDrawnPlace, place[0]);
-  guest::write(drawn, kDrawnPlace + 0x10, place[1]);
-  guest::write(drawn, kDrawnPlace + 0x20, place[2]);
-  guest::write(room, kRoomModel, model);
-  guest::write(room, kRoomDrawn, drawn);
-  guest::write<uint8_t>(room, kRoomModelCount, 1);
-}
-
 // A room file's model, and where its mesh entry puts it.
 struct RoomModel {
   uint8_t *cmb; // nullptr for none
+  const uint8_t *mesh;
   float place[3];
 };
 
@@ -151,6 +132,7 @@ uint8_t *placeOf(uint8_t *base, uint32_t offset) {
 RoomModel modelOf(uint8_t *file) {
   RoomModel model;
   model.cmb = nullptr;
+  model.mesh = nullptr;
   uint8_t *const base = file + kRoomBase;
   const uint8_t *command = base;
   while (command[0] != kRoomCommandMesh) {
@@ -160,6 +142,7 @@ RoomModel modelOf(uint8_t *file) {
     command += kRoomCommandSize;
   }
   const uint8_t *const mesh = placeOf(base, guest::read<uint32_t>(command, 4));
+  model.mesh = mesh;
   const uint8_t *entry = placeOf(base, guest::read<uint32_t>(mesh, 4));
   const bool placed = mesh[0] == kRoomMeshPlaced;
   for (uint32_t axis = 0; axis < 3; ++axis) {
@@ -173,6 +156,24 @@ RoomModel modelOf(uint8_t *file) {
     model.cmb = placeOf(base, opaque);
   }
   return model;
+}
+
+// A model of the room, as Room_AddModel makes one in the room in play. A room has place for one,
+// and each of the town's has one.
+void addModel(uint8_t *room, const RoomModel &from) {
+  void *const memory = guest::function<AllocFn>(kHeapAlloc)(kGameHeap, kCmbModelSize, kUntagged);
+  if (memory == nullptr) {
+    return;
+  }
+  void *const model = guest::function<ModelNewFn>(kCmbModelInit)(memory);
+  guest::write<uint8_t>(model, kCmbModelOwned, 1);
+  guest::read<ModelSetFn>(guest::read<uintptr_t>(model, 0))(model, from.cmb);
+  void *const scene = guest::function<SceneFn>(kModelSceneGet)();
+  void *const drawn = guest::function<SceneAddFn>(kModelSceneAdd)(scene, model, 0);
+  guest::write(room, kRoomMesh, from.mesh);
+  guest::write(room, kRoomModel, model);
+  guest::write(room, kRoomDrawn, drawn);
+  guest::write<uint8_t>(room, kRoomModelCount, 1);
 }
 
 // Takes out what the section of `own` has past its passages into `other`.
@@ -199,28 +200,51 @@ void cutPast(const RoomModel &model, uint16_t own, uint16_t other, Reach reach, 
   }
 }
 
+void forget(Cuts &cuts) {
+  if (cuts.triangles != nullptr) {
+    guest::function<FreeFn>(kHeapFree)(kGameHeap, cuts.triangles);
+    cuts.triangles = nullptr;
+  }
+  cuts.taken = 0;
+}
+
+bool keepCuts(Cuts &cuts, uint32_t room) {
+  cuts.taken = 0;
+  cuts.room = room;
+  cuts.triangles = static_cast<Cuts::Triangle *>(
+      guest::function<AllocFn>(kHeapAlloc)(kGameHeap, room * sizeof(Cuts::Triangle), kUntagged));
+  return cuts.triangles != nullptr;
+}
+
 // The stand-in of the next section, put back when the real one goes.
 void showStandIn() {
   putBack(standIn);
-  if (standIn.triangles != nullptr) {
-    guest::function<FreeFn>(kHeapFree)(kGameHeap, standIn.triangles);
-    standIn.triangles = nullptr;
-  }
+  forget(standIn);
 }
 
 void hideStandIn(void *play, uint16_t here) {
-  auto *const file = guest::read<uint8_t *>(static_cast<uint8_t *>(play) + kPlayRoomNum, kRoomFile);
+  auto *const file = guest::read<uint8_t *>(firstRoom(play), kRoomFile);
   if (file == nullptr) {
     return;
   }
   const RoomModel model = modelOf(file);
-  standIn.triangles = static_cast<Cuts::Triangle *>(guest::function<AllocFn>(kHeapAlloc)(
-      kGameHeap, kStandInTriangles * sizeof(Cuts::Triangle), kUntagged));
-  if (model.cmb != nullptr && standIn.triangles != nullptr) {
-    standIn.taken = 0;
-    standIn.room = kStandInTriangles;
+  if (model.cmb != nullptr && keepCuts(standIn, kStandInTriangles)) {
     cutPast(model, here, next.entrance, Reach::Whole, town::Exits::All, &standIn);
   }
+}
+
+// Where the picture of a room of the section of `own` is, with that of `here` in play.
+void place(const uint8_t *room, uint16_t own, uint16_t here) {
+  auto *const drawn = guest::read<void *>(room, kRoomDrawn);
+  if (drawn == nullptr) {
+    return;
+  }
+  const RoomModel model = modelOf(guest::read<uint8_t *>(room, kRoomFile));
+  const town::Offset &to = town::offsetOf(own);
+  const town::Offset &from = town::offsetOf(here);
+  guest::write(drawn, kDrawnPlace, model.place[0] + to.x - from.x);
+  guest::write(drawn, kDrawnPlace + 0x10, model.place[1] + to.y - from.y);
+  guest::write(drawn, kDrawnPlace + 0x20, model.place[2] + to.z - from.z);
 }
 
 // The two sections lie over each other past their lines: all on this side is this one's, with its
@@ -228,20 +252,18 @@ void hideStandIn(void *play, uint16_t here) {
 // one's.
 void show(void *play, uint8_t *room, uint8_t *file, uint16_t here) {
   const RoomModel model = modelOf(file);
-  if (model.cmb == nullptr) {
+  if (model.cmb == nullptr || !keepCuts(reaching, kReachingTriangles)) {
     return;
   }
-  cutPast(model, next.entrance, here, Reach::Any, town::Exits::IntoOne, nullptr);
+  cutPast(model, next.entrance, here, Reach::Any, town::Exits::IntoOne, &reaching);
   for (const town::Passage &passage : town::kPassages) {
     if (town::joins(passage, here) && !town::sameSection(passage.entrance, next.entrance)) {
-      cutPast(model, next.entrance, passage.entrance, Reach::Whole, town::Exits::All, nullptr);
+      cutPast(model, next.entrance, passage.entrance, Reach::Whole, town::Exits::All, &reaching);
     }
   }
-  const town::Offset &to = town::offsetOf(next.entrance);
-  const town::Offset &from = town::offsetOf(here);
-  addModel(room, model.cmb,
-           {model.place[0] + to.x - from.x, model.place[1] + to.y - from.y,
-            model.place[2] + to.z - from.z});
+  addModel(room, model);
+  place(room, next.entrance, here);
+  animateTownRoom(play, room, next.entrance);
   hideStandIn(play, here);
 }
 
@@ -256,6 +278,7 @@ void receive(void *play, uint16_t here) {
     uint8_t *const room = secondRoom(play);
     guest::write(room, kRoomFile, file);
     show(play, room, file, here);
+    askTownObjects(play, file);
   }
 }
 
@@ -294,9 +317,37 @@ uint16_t nearestWay(const void *player, uint16_t here, uint16_t kept) {
 // Play_Destroy, overridden (hooks.s): a room still coming in goes with the scene it was for.
 void destroyPlay(void *play) {
   dropJob();
-  showStandIn();
+  dropTownObjects();
+  forget(standIn);
+  forget(reaching);
   next.entrance = 0;
   destroyPlayGame(play);
+  freeTownScenes();
+}
+
+bool townRoomReady(uint16_t entrance) {
+  return town::sameSection(next.entrance, entrance) && next.job == nullptr &&
+         reaching.triangles != nullptr && townObjectsRead();
+}
+
+void swapTownRooms(void *play, uint16_t back, uint16_t entrance) {
+  auto *const first = reinterpret_cast<uint32_t *>(firstRoom(play));
+  auto *const second = reinterpret_cast<uint32_t *>(secondRoom(play));
+  for (uint32_t i = kRoomOwn / sizeof(uint32_t); i < kRoomSize / sizeof(uint32_t); ++i) {
+    const uint32_t word = first[i];
+    first[i] = second[i];
+    second[i] = word;
+  }
+  const Cuts cuts = standIn;
+  standIn = reaching;
+  reaching = cuts;
+  next.entrance = back;
+  place(firstRoom(play), entrance, entrance);
+  place(secondRoom(play), back, entrance);
+}
+
+void askForLastSection(void *play) {
+  askTownObjects(play, guest::read<uint8_t *>(secondRoom(play), kRoomFile));
 }
 
 void updateTownRooms(void *play) {
@@ -305,14 +356,16 @@ void updateTownRooms(void *play) {
   if (guest::read<uint8_t>(play, kPlayRunning) == 0) {
     return;
   }
-  const uint16_t way = options().walkThroughTown != 0 && player != nullptr && town::in(here)
+  const uint16_t way = townScenesReady() && player != nullptr && town::in(here)
                            ? nearestWay(player, here, next.entrance)
                            : 0;
   if (next.entrance >> kEntranceSceneShift != way >> kEntranceSceneShift) {
     dropJob();
+    dropTownObjects();
     showStandIn();
     if (next.entrance != 0) {
       guest::function<RoomFn>(kRoomRelease)(play, secondRoom(play));
+      forget(reaching);
     }
     next.entrance = 0;
     if (way != 0) {
@@ -321,6 +374,7 @@ void updateTownRooms(void *play) {
   } else if (next.job != nullptr) {
     receive(play, here);
   }
+  readTownObjects();
 }
 
 } // namespace z3dmods::mm3d

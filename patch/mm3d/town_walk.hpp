@@ -1,7 +1,8 @@
-// Clock Town walked through (docs/plans/0176-area-changes.md): its sections are still scenes of
-// their own, but the way from one into the next shows no fade, plays no walk and keeps Link's speed
-// and the camera.
+// Clock Town walked through (docs/plans/0176-area-changes.md): where Link goes over a passage's line,
+// the next section takes the place of this one around him in the same update.
 #pragma once
+
+#include <stdint.h>
 
 namespace z3dmods::mm3d {
 
