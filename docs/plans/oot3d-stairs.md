@@ -308,6 +308,16 @@ medium (`theme-oot-5`, `theme-mm-5`, `theme-mm-b-5`) and off (`off-tour`, `theme
   0 to 80, 80 to 160 and 0 to 200 without a stop (`oot-dg23-kak`).
 - Not seen: an adult, Epona or a rolling bomb on the steps, enemies, arrows against a riser.
 
+## Gliding over the steps (MM3D, 2027-01-01)
+User: Link should shake less on our stairs. MM3D eases him and the camera over steps in the floor by
+itself (decomp mm3d docs/actors.md "The player's drawn height"), but lets most of a step go in one tick,
+so on treads he bobbed. `patch/mm3d/step_glide.cpp` takes the place of that fade for Link: each step goes
+evenly over as many ticks as lay between the last two, and a slope, which rises in every tick, goes as
+before. The interpolation blends the height too (`actor_shape_height`). West Clock Town's upper stairs
+and the lower ones to South, run up and down, mean change of speed a tick: his drawn height 0.73 before
+and 0.09 now, the height the camera looks at 0.59 and 0.09. Not yet seen on the phone. OoT3D has no such
+easing of its own: there he still rises a whole step in a tick.
+
 ## Still open
 
 ## Majora's Mask 3D (2026-11-14)

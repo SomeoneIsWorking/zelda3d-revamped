@@ -156,6 +156,7 @@ FrameInterpolation::FrameInterpolation(Emulator &emulator, const std::filesystem
         .id = field(*table, "actor_id"),
         .position = field(*table, "actor_position"),
         .shapeRotation = field(*table, "actor_shape_rotation"),
+        .shapeHeight = field(*table, "actor_shape_height"),
         .focusPosition = field(*table, "actor_focus_position"),
         .focusRotation = field(*table, "actor_focus_rotation"),
         .drawPhase = has(*table, "actor_draw_phase")

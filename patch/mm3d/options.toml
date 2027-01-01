@@ -35,6 +35,16 @@ field = "walkThroughTown"
 label = "Clock Town without scene changes"
 default = true
 
+# Dawn's and nightfall's scenes; without them the clock goes on as it does indoors
+# (day_scenes.cpp). Read as a scene, or a part of the town, starts.
+[[option]]
+id = "day_scenes"
+category = "Gameplay"
+group = "Cutscenes and text"
+field = "dayScenes"
+label = "Scenes at dawn and nightfall"
+default = true
+
 [[option]]
 id = "autosave"
 category = "Gameplay"

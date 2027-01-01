@@ -152,6 +152,10 @@ Each ships as the `code.ips` that rides on the set's `code.bin`.
   stone (`sets/stairs/stone.svg`) with the painted curbs kept as walls where the game paints stone
   (wood, sand and earth flights fold their paint instead), or Painted small, medium or large, the
   game's painted steps folded into treads and risers: [plans/oot3d-stairs.md](plans/oot3d-stairs.md).
+  MM3D's Link glides over them (`patch/mm3d/step_glide.cpp`).
+- Dawn and nightfall without their scenes, MM3D, a choice (`day_scenes`, "Scenes at dawn and
+  nightfall" in the options): the clock goes on where Link stands, as it does indoors. Read as a
+  scene, or a part of the town, starts; the last dawn stays (`patch/mm3d/day_scenes.cpp`).
 - The drawbridge's chains as 3D links in place of crossed cards, OoT3D, as a replacement actor
   archive (no code): [plans/0081](plans/0081-3d-chains-on-the-drawbridge.md).
 - MM3D's chest in place of OoT3D's treasure chest where the player has both games (no code):

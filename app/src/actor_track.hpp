@@ -1,6 +1,6 @@
 // The actor track of frame interpolation (docs/plans/replay-interpolation.md): each live actor's
-// world position and shape rotation, which Actor_Draw builds its model matrix from, and its focus,
-// which the draw's camera update reads in first person, blended between two ticks, and the player's
+// world position, shape rotation and height over it, which Actor_Draw builds its model matrix from,
+// and its focus, which the draw's camera update reads in first person, blended between two ticks, and the player's
 // limb turns, which his draw adds to the skeleton's joints. An actor pairs by its address and id
 // while it is in an actor list in both.
 #pragma once
@@ -27,6 +27,7 @@ struct ActorAddresses {
   uint32_t id;
   uint32_t position;
   uint32_t shapeRotation;
+  uint32_t shapeHeight;
   uint32_t focusPosition;
   uint32_t focusRotation;
   // An 8-bit turn the draw of actors with this id steps itself (OoT3D's Player_Draw, its damage
@@ -73,6 +74,7 @@ private:
     int16_t id = 0;
     Vec3 position{};
     Vec3s shapeRotation{};
+    float shapeHeight = 0.0F;
     Vec3 focusPosition{};
     Vec3s focusRotation{};
     uint8_t drawPhase = 0;

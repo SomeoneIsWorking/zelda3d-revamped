@@ -79,6 +79,8 @@ SECTIONS {
   .patch.file_start_update kFileSelectScreenUpdateStart : { KEEP(*(.patch.file_start_update)) }
   .patch.text_letter kTextElementAddGlyph : { KEEP(*(.patch.text_letter)) }
   .patch.ask_name kFileSelectScreenAskName : { KEEP(*(.patch.ask_name)) }
+  .patch.day_scenes kEnTest4Init + kEnTest4InitCsId : { KEEP(*(.patch.day_scenes)) }
+  .patch.step_height kPlayerUpdate + kPlayerUpdateStepHeightFade : { KEEP(*(.patch.step_height)) }
   .patch.name_keyboard kFileSelectScreenAskName + kAskNameKeyboardCall : { KEEP(*(.patch.name_keyboard)) }
   .patch.file_select_draw kFileSelectScreenDraw : { KEEP(*(.patch.file_select_draw)) }
   .patch.file_select_init kFileSelectScreenInit : { KEEP(*(.patch.file_select_init)) }

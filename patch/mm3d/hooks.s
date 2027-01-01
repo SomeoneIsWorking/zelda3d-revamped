@@ -791,3 +791,22 @@ text_letter:
     pop {r0, r1, r2, r3, r12, lr}
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     b kTextElementAddGlyph + 4
+@ Player_Update's fade of the height he is drawn from where he stands (step_glide.cpp); r0 is the
+@ height, s0 is 0, s1 the game's speed, r4 the actor: Link, or Kafei, whom it updates too.
+.section .patch.step_height, "ax", %progbits
+    bl step_height
+.section .expect.step_height, "", %progbits
+    .word 0xEB00A242 @ bl Math_StepToF
+.text
+step_height:
+    ldrh r1, [r4] @ Actor.id, ACTOR_PLAYER is 0
+    cmp r1, #0
+    bne kMathStepToF
+    vmov r1, s1
+    b _ZN7z3dmods4mm3d14fadeStepHeightEPff
+@ EnTest4_Init's read of its scenes' id (day_scenes.cpp); r0 is the actor.
+.section .patch.day_scenes, "ax", %progbits
+    bl _ZN7z3dmods4mm3d10daySceneIdEPKv
+.section .expect.day_scenes, "", %progbits
+    .word 0xE1D003D8 @ ldrsb r0, [r0, #0x38]
+.text

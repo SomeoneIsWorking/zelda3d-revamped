@@ -28,6 +28,7 @@ void ActorTrack::sample(Core::SectionReplay &replay, const Emulator &emulator, b
           .id = readStart<int16_t>(replay, actor + addresses_.id),
           .position = readStart<Vec3>(replay, actor + addresses_.position),
           .shapeRotation = readStart<Vec3s>(replay, actor + addresses_.shapeRotation),
+          .shapeHeight = readStart<float>(replay, actor + addresses_.shapeHeight),
           .focusPosition = readStart<Vec3>(replay, actor + addresses_.focusPosition),
           .focusRotation = readStart<Vec3s>(replay, actor + addresses_.focusRotation),
       };
@@ -60,6 +61,8 @@ ActorTrack::Counts ActorTrack::inputs(float t, std::vector<Core::SectionReplay::
         replayInput(actor + addresses_.position, lerp(from->second.position, to.position, t)));
     out.push_back(replayInput(actor + addresses_.shapeRotation,
                               lerpAngles(from->second.shapeRotation, to.shapeRotation, t)));
+    out.push_back(replayInput(actor + addresses_.shapeHeight,
+                              lerp(from->second.shapeHeight, to.shapeHeight, t)));
     out.push_back(replayInput(actor + addresses_.focusPosition,
                               lerp(from->second.focusPosition, to.focusPosition, t)));
     out.push_back(replayInput(actor + addresses_.focusRotation,
