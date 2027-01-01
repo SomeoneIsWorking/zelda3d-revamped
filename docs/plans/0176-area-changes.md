@@ -206,3 +206,8 @@ second room is drawn with, not ground drawn twice. Cause not found yet. The walk
 **Footsteps in the air, 2027-01-01** (the user, phone, build `e417328`). In West's lower passage to South, on the sand just before the stairs: from there
 on toward South, Link's footprints are left in the air instead of on the ground. They begin once he is past the line where the sections change, so what
 places them may still go by the section he left (a guess, to be looked at first).
+
+**A crash after some minutes of crossings, 2027-01-01 20:15** (the user, phone, build `e417328`; the picture stood still in South, the touch controls still drawn).
+319 s after the start the game wrote a skeleton at address 0x124 and up (guest 0x1FD81C, 1.1) and then called address 0 from 0x1FD868: the block it
+asked memory for was not given. The entrance on the stack is 0xD830, West to South. So the likely cause is the game's memory running out, by a leak of each
+crossing or by keeping all five sections read; not shown yet. What to do first: cross back and forth on the PC with the heap's free space read after each.
