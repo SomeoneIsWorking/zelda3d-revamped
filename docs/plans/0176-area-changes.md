@@ -210,7 +210,7 @@ the PC at the phone's place and time: with South lifted away West drew its passa
 light. With the double floor gone, daylight showed round the tunnel between South and East: South's model of it ends at 448 and East's begins at 465, each
 with its own copy of the rest. The picture changes over at 611 there, where both have the same corners, and East and West moved by 0.58 and 0.38 so that the
 corners the models share are in one place (288 and -204 had been fitted by the floors). No light through it from either side on the PC. A passage whose models
-share no corners would need its edges joined, as the user proposed. Still to look at: the phone.
+share no corners would need its edges joined, as the user proposed. On the phone since 2027-01-01 22:03 (`0788300`); not yet seen there by the user.
 **Footsteps in the air, 2027-01-01, fixed the same day** (the user, phone, build `e417328`). In West's lower passage to South, on from the line where the sections
 change, Link's footprints hung in the air. They were the ones left before the line: the play state keeps each print's place and matrix
 (`PLAY_FOOTPRINTS`), and a crossing moved Link and the camera but not them, so West's prints stayed 50 above South's ground. `town_walk.cpp` moves
