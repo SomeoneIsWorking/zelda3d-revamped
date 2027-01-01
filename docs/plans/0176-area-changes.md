@@ -113,7 +113,7 @@ Link along like a slide; and where he stood by a passage, the wall ended in open
 only their lower part is there. The phone's log has the
 town's loads at 0.15 to 0.9 s, against 0.17 to 0.2 s on the Ally.
 Looked at without a run: the rooms' models, moved by their mesh entries' centres, lie on each other at every stair to the unit, so the places on the plan
-are right, and no floor in a passage is marked slippery. The phone's picture fits Link in West's scene on South's side of the stairs (a guess from the
+are right, and no floor in a passage is marked slippery (it pushes, see below). The phone's picture fits Link in West's scene on South's side of the stairs (a guess from the
 geometry, to be proven): a way back that did not change the scene, where West has only a stand-in with open sky beside it. Every walk tried
 before was human Link's and one way; the phone's was Deku Link's. Next: both forms there and back (the harness), then the far ends drawn.
 **Why the stairs slid, fixed 2027-01-01.** West, East and North draw their rooms moved by the mesh entry's centre (West by 400, 0, 0; East -480, 0, 360;
@@ -132,5 +132,16 @@ ground that asks for the change ends 100 to 400 units past the line and asks for
 It goes by where he was an update ago now, and a Link in a passage's stand-in takes its exit whatever he lands on (`leaptOver`).
 Put 230 past the line of five passages, he stayed in all five before and changes in all five now; a bot that spins about West's lines was left behind in 4 of 8
 runs before and in none now.
+**What carried Link along on the stairs, fixed 2027-01-01.** The ground of every exit has a push toward that exit, up the stairs as well
+(`SurfaceType_GetConveyorSpeed`, 3 of 3; the player's push at +0x11EEC). The game never shows it, since the exit takes him at once; in a town walked
+through he can stand there, and went about 2 units a frame with no stick held, back over the line. `town_walk.cpp:floorPush` gives a passage's ground none.
+Set down 20, 60 and 120 before the line of nine ways, he stays where he is put.
+**The next section beside this one, 2027-01-01** (`town_rooms.cpp`). The section behind the nearest passage comes in as a file job, the game's own way of
+bringing in a room, and stands in `PlayState`'s second room, which the game draws, lights and frees. In a scene of one room that place is empty.
+Each section also holds a rough stand-in of its neighbours and the whole of its passages, so two sections lie over each other past their lines: `model_cut.cpp`
+takes from the next one what reaches over into this one, and from this one its stand-in while the real one is there, put back when it goes.
+Only the picture: people and ground of the next section are there once he is in it.
+**A hole by the Laundry Pool, closed 2027-01-01.** South's floor goes on 120 past the end of its side wall, where no one could stand before; walked over, Link
+fell out of the world. The wall goes on to the floor's end now (`town_ground.cpp`).
 **What a crossing's 0.33 s are, measured on the PC 2027-01-01** (West to South, by the play state's load steps): the old section's end 0.04 s, the scene
 and its objects 0.08, the room's file 0.065, and 0.15 in the first pictures of the new section, held until the fade is over.

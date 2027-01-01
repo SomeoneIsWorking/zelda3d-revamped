@@ -1,7 +1,7 @@
-// The passage by the stairs between South and East Clock Town walked right through
-// (docs/plans/0176): each section's collision closes it with a wall where the other's begins. The
-// walls are moved on, the floor and sides that end on them with them, before the game sorts the
-// scene's collision.
+// Clock Town's collision where it is walked right through (docs/plans/0176). The passage by the
+// stairs between South and East is closed in each section by a wall where the other's begins, and
+// South's wall by the Laundry Pool ends before its floor. They are moved on, the floor and sides
+// that end on them with them, before the game sorts the scene's collision.
 #include "../common/guest.hpp"
 #include "options.hpp"
 #include "symbols.hpp"
@@ -20,7 +20,7 @@ struct Corner {
   int16_t x, y, z;
 };
 
-// A wall across a passage: the plane x, the passage's two sides, and where it goes.
+// A wall's end by a passage: its x, the z of its one or two corners, and the x they go to.
 struct EndWall {
   uint32_t scene;
   int16_t x;
@@ -31,6 +31,8 @@ struct EndWall {
 constexpr EndWall kEndWalls[] = {
     {kEntranceSceneTownFirst + 3, 448, {-1195, -1039}, 528}, // South's, toward East
     {kEntranceSceneTownFirst, 160, {-835, -679}, 80},        // East's, toward South
+    // South's side wall toward the Laundry Pool, which the floor goes on past.
+    {kEntranceSceneTownFirst + 3, -1204, {640, 640}, -1324},
 };
 
 bool holds(const EndWall &wall, int16_t x, const Corner &corner) {

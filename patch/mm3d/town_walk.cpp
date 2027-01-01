@@ -14,6 +14,8 @@ namespace z3dmods::mm3d {
 
 // The game's Player_HandleExits, from hooks.s.
 uint32_t playerHandleExitsGame(void *play, void *player, void *polygon, int32_t body);
+// The game's SurfaceType_GetConveyorSpeed.
+uint32_t floorPushGame(void *collision, void *polygon, int32_t body);
 // The game's Cutscene_HandleEntranceTriggers.
 void startEntranceSceneGame(void *play);
 
@@ -267,6 +269,18 @@ uint32_t playerHandleExits(void *play, void *player, void *polygon, int32_t body
     }
   }
   return playerHandleExitsGame(play, player, polygon, body);
+}
+
+// SurfaceType_GetConveyorSpeed, overridden (hooks.s): the ground of an exit carries Link out by it,
+// up the stairs as well; one who stands in a passage of the town stays where he is.
+uint32_t floorPush(void *collision, void *polygon, int32_t body) {
+  if (options().walkThroughTown != 0 && polygon != nullptr &&
+      town::in(guest::read<uint16_t>(kCommonData + kCommonEntrance)) &&
+      town::passageTo(entranceOf(static_cast<uint8_t *>(collision) - kPlayCollision, polygon,
+                                 body)) != nullptr) {
+    return 0;
+  }
+  return floorPushGame(collision, polygon, body);
 }
 
 // Cutscene_HandleEntranceTriggers, overridden (hooks.s): a section walked into starts no look round

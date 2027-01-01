@@ -61,6 +61,12 @@ inline bool in(uint16_t entrance) {
   return scene >= kEntranceSceneTownFirst && scene <= kEntranceSceneTownLast;
 }
 
+// Whether a passage leaves the section of `from`; they stand in pairs, there and back.
+inline bool joins(const Passage &passage, uint16_t from) {
+  const auto index = static_cast<uint32_t>(&passage - kPassages);
+  return kPassages[index ^ 1U].entrance >> kEntranceSceneShift == from >> kEntranceSceneShift;
+}
+
 inline const Offset &offsetOf(uint16_t entrance) {
   return kSections[(entrance >> kEntranceSceneShift) - kEntranceSceneTownFirst];
 }

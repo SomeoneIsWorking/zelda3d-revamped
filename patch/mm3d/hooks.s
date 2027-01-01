@@ -703,6 +703,16 @@ _ZN7z3dmods4mm3d12idleDoorGameEPvS1_:
 _ZN7z3dmods4mm3d21allocateCollisionGameEPvS1_S1_:
     push {r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
     b kBgCheckAllocate + 4
+@ Play_Destroy overridden: a room still coming in goes with the scene (town_rooms.cpp).
+.section .patch.play_destroy, "ax", %progbits
+    b _ZN7z3dmods4mm3d11destroyPlayEPv
+.section .expect.play_destroy, "", %progbits
+    .word 0xE92D41F0 @ push {r4-r8, lr}
+.text
+.global _ZN7z3dmods4mm3d15destroyPlayGameEPv
+_ZN7z3dmods4mm3d15destroyPlayGameEPv:
+    push {r4, r5, r6, r7, r8, lr}
+    b kPlayDestroy + 4
 @ Player_HandleExits overridden: Clock Town's passages (town_walk.cpp).
 .section .patch.player_exits, "ax", %progbits
     b _ZN7z3dmods4mm3d17playerHandleExitsEPvS1_S1_i
@@ -713,6 +723,16 @@ _ZN7z3dmods4mm3d21allocateCollisionGameEPvS1_S1_:
 _ZN7z3dmods4mm3d21playerHandleExitsGameEPvS1_S1_i:
     push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
     b kPlayerHandleExits + 4
+@ SurfaceType_GetConveyorSpeed overridden: Clock Town's passages push no one (town_walk.cpp).
+.section .patch.floor_push, "ax", %progbits
+    b _ZN7z3dmods4mm3d9floorPushEPvS1_i
+.section .expect.floor_push, "", %progbits
+    .word 0xE3A03001 @ mov r3, #1
+.text
+.global _ZN7z3dmods4mm3d13floorPushGameEPvS1_i
+_ZN7z3dmods4mm3d13floorPushGameEPvS1_i:
+    mov r3, #1
+    b kSurfaceConveyorSpeed + 4
 @ Cutscene_HandleEntranceTriggers overridden: no look round on foot (town_walk.cpp).
 .section .patch.entrance_scene, "ax", %progbits
     b _ZN7z3dmods4mm3d18startEntranceSceneEPv
