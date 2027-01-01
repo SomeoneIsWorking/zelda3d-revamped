@@ -220,6 +220,11 @@ Not yet seen on the phone.
 for 3 seconds. Link went over a line in it: the next section's list of cutscenes made the manager anew, which forgot the scene, and the actor went with its section, so no one
 gave the view back (the phone's state: `activeCamera` 1, no scene running). Link goes over only once no such scene runs (`town_walk.cpp:walks`). On the PC, put over the line
 during the scene: the camera stayed at 1 before; now he changes two frames after the scene's end, with the camera his own.
+**The light changed at the line, 2027-01-01, softened the same day** (the user, phone: "some ambient light change during this transition"). Each section has its own list
+of 29 lights, the time's being mixed from four of them: by day they differ in where the fog ends (South 40,000, East 30,000, West 27,500 at 6:00), at night in the
+light's colours too, and the Laundry Pool in the fog's colour. `town_light.cpp` has the game mix from a list that goes from the one section's to the other's in
+45 updates. On the PC, West to South at noon and at night: the fog's end goes from 1,600 to 2,400 in steps of 18 where it jumped, and the picture ends the same.
+Not yet seen on the phone.
 **Footsteps in the air, 2027-01-01, fixed the same day** (the user, phone, build `e417328`). In West's lower passage to South, on from the line where the sections
 change, Link's footprints hung in the air. They were the ones left before the line: the play state keeps each print's place and matrix
 (`PLAY_FOOTPRINTS`), and a crossing moved Link and the camera but not them, so West's prints stayed 50 above South's ground. `town_walk.cpp` moves

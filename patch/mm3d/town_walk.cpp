@@ -3,6 +3,7 @@
 #include "../common/guest.hpp"
 #include "play_update.hpp"
 #include "symbols.hpp"
+#include "town_light.hpp"
 #include "town_passages.hpp"
 #include "town_people.hpp"
 #include "town_rooms.hpp"
@@ -211,6 +212,7 @@ void beforeTownWalk(void *play) {
 }
 
 void afterTownWalk(void *play) {
+  stepTownLight(play);
   const uint8_t *const player = playerIn(play);
   if (!townScenesReady() || player == nullptr) {
     over = nullptr;

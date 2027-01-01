@@ -4,6 +4,7 @@
 #include "options.hpp"
 #include "play_update.hpp"
 #include "symbols.hpp"
+#include "town_light.hpp"
 #include "town_objects.hpp"
 #include "town_parts.hpp"
 #include "town_passages.hpp"
@@ -387,7 +388,9 @@ void enterTownScene(void *play, uint16_t entrance) {
   emptyLists(play);
   // The command that loads a map frees none, and play's end is far off.
   guest::function<void (*)()>(kMinimapDestroy)();
+  leaveTownLight(play);
   runCommands(guest::read<uint8_t *>(play, kPlaySceneFile), play, kSceneCommands);
+  enterTownLight(play);
   guest::write(play, kPlayStarting, starting);
   setSpawn(play, entrance);
 
