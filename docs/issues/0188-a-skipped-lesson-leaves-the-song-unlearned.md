@@ -21,4 +21,5 @@ an actor gives go this way. Read from the scripts of both games' scenes.
 not the Song of Time gets it back in play, since nothing else in the game gives one without the other. The other songs cannot be told apart from ones not
 yet reached; their teachers' scenes play again where the game allows it.
 
+- [x] Majora's Mask, the Song of Time: seen working by the user after a skip, 2027-01-01.
 - [ ] Each lesson's scene skipped in both games, the song learned.
