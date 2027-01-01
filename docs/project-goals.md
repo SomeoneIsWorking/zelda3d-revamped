@@ -9,3 +9,4 @@
 | G005 | Revamped look | Stepped stairs, 3D grass and vines, texture packs without misaligned textures | Reworking the games' art direction |
 | G006 | Less waiting | Optional skips of cutscenes and long fixed animations (chests), Quick Text, autosave, faster climbing and pushing | Skips that change what the game records |
 | G007 | Every platform | Linux, macOS, Windows and Android packages, each run from a release | |
+| G008 | No setup step: the app's own code and drawing in place of changed game files | A game starts as soon as its dump is chosen, and an update prepares nothing; only things like shaders are made ahead, out of sight ([plan 0199](plans/0199-no-setup-step.md)) | Recreating the whole games' source |
