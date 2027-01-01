@@ -1,4 +1,4 @@
-// A model's file (CMB) with the triangles on one side of a line no longer drawn.
+// A model made from a file (CMB), with the triangles on one side of a line no longer drawn.
 #pragma once
 
 #include <stdint.h>
@@ -33,8 +33,9 @@ struct Cuts {
   uint32_t room;
 };
 
-// Cuts a side off; with `cuts`, as many triangles as it has room for.
-void cutModel(uint8_t *cmb, const Side &side, Cuts *cuts);
+// Cuts a side off a model of `cmb`, in its own copy of the indices; as many triangles as `cuts` has
+// room for.
+void cutModel(const uint8_t *cmb, const void *model, const Side &side, Cuts &cuts);
 void putBack(Cuts &cuts);
 
 } // namespace z3dmods::mm3d

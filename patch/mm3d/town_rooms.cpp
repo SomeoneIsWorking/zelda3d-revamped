@@ -30,7 +30,8 @@ using RoomFn = void (*)(void *play, void *room);
 
 // The job's room in its key, past any scene's, so that no room of the game's has the same.
 constexpr uint32_t kJobRoom = 0xFE00000;
-// A room's place from here on is the room's own; what is before says which it is and how it behaves.
+// A room's place from here on is the room's own; what is before says which it is and how it
+// behaves.
 constexpr uint32_t kRoomOwn = kRoomMesh;
 // The game names its allocations; ours has no name.
 constexpr uintptr_t kUntagged = 0;
@@ -177,8 +178,12 @@ void addModel(uint8_t *room, const RoomModel &from) {
 }
 
 // Takes out what the section of `own` has past its passages into `other`.
-void cutPast(const RoomModel &model, uint16_t own, uint16_t other, Reach reach, town::Exits exits,
-             Cuts *cuts) {
+void cutPast(const uint8_t *room, const RoomModel &model, uint16_t own, uint16_t other, Reach reach,
+             town::Exits exits, Cuts &cuts) {
+  const void *const drawn = guest::read<const void *>(room, kRoomModel);
+  if (drawn == nullptr) {
+    return;
+  }
   const town::Offset &offset = town::offsetOf(own);
   const float onPlan[3] = {model.place[0] + offset.x, model.place[1] + offset.y,
                            model.place[2] + offset.z};
@@ -196,7 +201,7 @@ void cutPast(const RoomModel &model, uint16_t own, uint16_t other, Reach reach, 
     side.low = seam.low - onPlan[2 - axis];
     side.high = seam.high - onPlan[2 - axis];
     side.reach = reach;
-    cutModel(model.cmb, side, cuts);
+    cutModel(model.cmb, drawn, side, cuts);
   }
 }
 
@@ -223,13 +228,14 @@ void showStandIn() {
 }
 
 void hideStandIn(void *play, uint16_t here) {
-  auto *const file = guest::read<uint8_t *>(firstRoom(play), kRoomFile);
+  const uint8_t *const room = firstRoom(play);
+  auto *const file = guest::read<uint8_t *>(room, kRoomFile);
   if (file == nullptr) {
     return;
   }
   const RoomModel model = modelOf(file);
   if (model.cmb != nullptr && keepCuts(standIn, kStandInTriangles)) {
-    cutPast(model, here, next.entrance, Reach::Whole, town::Exits::All, &standIn);
+    cutPast(room, model, here, next.entrance, Reach::Whole, town::Exits::All, standIn);
   }
 }
 
@@ -255,13 +261,14 @@ void show(void *play, uint8_t *room, uint8_t *file, uint16_t here) {
   if (model.cmb == nullptr || !keepCuts(reaching, kReachingTriangles)) {
     return;
   }
-  cutPast(model, next.entrance, here, Reach::Any, town::Exits::IntoOne, &reaching);
+  addModel(room, model);
+  cutPast(room, model, next.entrance, here, Reach::Any, town::Exits::IntoOne, reaching);
   for (const town::Passage &passage : town::kPassages) {
     if (town::joins(passage, here) && !town::sameSection(passage.entrance, next.entrance)) {
-      cutPast(model, next.entrance, passage.entrance, Reach::Whole, town::Exits::All, &reaching);
+      cutPast(room, model, next.entrance, passage.entrance, Reach::Whole, town::Exits::All,
+              reaching);
     }
   }
-  addModel(room, model);
   place(room, next.entrance, here);
   animateTownRoom(play, room, next.entrance);
   hideStandIn(play, here);

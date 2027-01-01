@@ -33,22 +33,20 @@ bool falls(const Side &side, const Corner *const (&corners)[3]) {
 // A triangle with one corner three times over draws nothing.
 template <typename Index>
 void cutTriangles(Index *indices, uint32_t count, const Corner *corners, const Side &side,
-                  Cuts *cuts) {
+                  Cuts &cuts) {
   for (uint32_t i = 0; i + 2 < count; i += 3) {
     Index *const triangle = indices + i;
     if (!falls(side, {corners + triangle[0], corners + triangle[1], corners + triangle[2]})) {
       continue;
     }
-    if (cuts != nullptr) {
-      if (cuts->taken == cuts->room) {
-        return;
-      }
-      cuts->triangles[cuts->taken] = {.indices = triangle,
-                                      .second = triangle[1],
-                                      .third = triangle[2],
-                                      .wide = sizeof(Index) == sizeof(uint16_t)};
-      ++cuts->taken;
+    if (cuts.taken == cuts.room) {
+      return;
     }
+    cuts.triangles[cuts.taken] = {.indices = triangle,
+                                  .second = triangle[1],
+                                  .third = triangle[2],
+                                  .wide = sizeof(Index) == sizeof(uint16_t)};
+    ++cuts.taken;
     triangle[1] = triangle[0];
     triangle[2] = triangle[0];
   }
@@ -75,11 +73,12 @@ void putBack(Cuts &cuts) {
   }
 }
 
-void cutModel(uint8_t *cmb, const Side &side, Cuts *cuts) {
-  uint8_t *const skeleton = cmb + guest::read<uint32_t>(cmb, kCmbSkeletonMeshes);
+void cutModel(const uint8_t *cmb, const void *model, const Side &side, Cuts &cuts) {
+  const uint8_t *const skeleton = cmb + guest::read<uint32_t>(cmb, kCmbSkeletonMeshes);
   const uint8_t *const vertices = cmb + guest::read<uint32_t>(cmb, kCmbVertices);
   const uint8_t *const positions = vertices + guest::read<uint32_t>(vertices, kCmbPositions);
-  uint8_t *const indices = cmb + guest::read<uint32_t>(cmb, kCmbIndices);
+  const void *const buffer = guest::read<const void *>(model, kCmbModelIndexBuffer);
+  auto *const indices = guest::read<uint8_t *>(buffer, kGlBufferObjectData);
   const uint8_t *const shapes = skeleton + guest::read<uint32_t>(skeleton, kCmbShapes);
   const uint32_t count = guest::read<uint32_t>(shapes, kCmbCount);
   for (uint32_t i = 0; i < count; ++i) {

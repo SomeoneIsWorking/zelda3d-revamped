@@ -200,9 +200,12 @@ Checked on the PC, hidden: all fourteen ways over, back and over again, no updat
 those of a section loaded anew. South's and West's doors stand where a load puts them, and West's Post Office door opens. Not looked at: the phone,
 and every person's errand after a walk in.
 
-**Still flickering on the phone, 2027-01-01** (the user, build `e417328`, West's lower stairs to South). In a five-second recording the stairs and both
-sections' edges stand still; the floor of the next section, lit by a lamp, goes between two lightings from one picture to the next. So it is the light the
-second room is drawn with, not ground drawn twice. Cause not found yet. The walk through the town stays out of v0.20.3 for it.
+**Still flickering on the phone, 2027-01-01, cause found and fixed the same day** (the user, build `e417328`, West's lower stairs to South). Two floors in one
+place after all: West's stand-in of South was never hidden. `hideStandIn` took its triangles out of the room's file, but a model draws from a copy of
+them that it makes as it takes the file (`CMB_MODEL_INDEX_BUFFER`), and the room in play has had its model long before. Only the next room was
+cut, its model being made afterwards. Cuts are made and undone in the model's own copy now, for both rooms (`model_cut.cpp`), and the files stay whole. Shown on
+the PC at the phone's place and time: with South lifted away West drew its passage and South's square before, and ends at the line now; the floor has one
+light. Still to look at: the other passages after a walk over and back, and the phone.
 **Footsteps in the air, 2027-01-01, fixed the same day** (the user, phone, build `e417328`). In West's lower passage to South, on from the line where the sections
 change, Link's footprints hung in the air. They were the ones left before the line: the play state keeps each print's place and matrix
 (`PLAY_FOOTPRINTS`), and a crossing moved Link and the camera but not them, so West's prints stayed 50 above South's ground. `town_walk.cpp` moves
