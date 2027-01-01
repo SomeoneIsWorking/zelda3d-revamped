@@ -12,6 +12,14 @@ struct Corner {
   float at[3];
 };
 
+using AllocFn = void *(*)(uintptr_t heap, uint32_t size, uintptr_t tag);
+using FreeFn = void (*)(uintptr_t heap, void *memory);
+
+// The game names its allocations; ours has no name.
+constexpr uintptr_t kUntagged = 0;
+// A list's first length: most sections' cuts fit in it.
+constexpr uint32_t kFirstRoom = 4096;
+
 // Coplanar ends on the line belong to both sides.
 constexpr float kLineSlack = 1.0F;
 
@@ -43,6 +51,26 @@ void write(const Cuts &cuts, const Cuts::Triangle &cut, uint32_t second, uint32_
   }
 }
 
+Cuts::Triangle *allocate(uint32_t room) {
+  return static_cast<Cuts::Triangle *>(
+      guest::function<AllocFn>(kHeapAlloc)(kGameHeap, room * sizeof(Cuts::Triangle), kUntagged));
+}
+
+// Makes the list twice as long; false without memory for it.
+bool grow(Cuts &cuts) {
+  Cuts::Triangle *const longer = allocate(cuts.room * 2);
+  if (longer == nullptr) {
+    return false;
+  }
+  for (uint32_t i = 0; i < cuts.taken; ++i) {
+    longer[i] = cuts.triangles[i];
+  }
+  guest::function<FreeFn>(kHeapFree)(kGameHeap, cuts.triangles);
+  cuts.triangles = longer;
+  cuts.room *= 2;
+  return true;
+}
+
 // A triangle with one corner three times over draws nothing.
 template <typename Index>
 void cutTriangles(uint32_t first, uint32_t count, const Corner *corners, const Side &side,
@@ -53,7 +81,7 @@ void cutTriangles(uint32_t first, uint32_t count, const Corner *corners, const S
     if (!falls(side, {corners + triangle[0], corners + triangle[1], corners + triangle[2]})) {
       continue;
     }
-    if (cuts.taken == cuts.room) {
+    if (cuts.taken == cuts.room && !grow(cuts)) {
       return;
     }
     Cuts::Triangle &cut = cuts.triangles[cuts.taken];
@@ -81,8 +109,21 @@ void putBack(Cuts &cuts) {
   }
 }
 
-uint8_t *fileIndices(uint8_t *cmb) {
-  return cmb + guest::read<uint32_t>(cmb, kCmbIndices);
+bool startCuts(Cuts &cuts, uint8_t *cmb) {
+  cuts = {.triangles = allocate(kFirstRoom),
+          .file = cmb + guest::read<uint32_t>(cmb, kCmbIndices),
+          .copy = nullptr,
+          .taken = 0,
+          .room = kFirstRoom};
+  return cuts.triangles != nullptr;
+}
+
+void forget(Cuts &cuts) {
+  if (cuts.triangles != nullptr) {
+    guest::function<FreeFn>(kHeapFree)(kGameHeap, cuts.triangles);
+    cuts.triangles = nullptr;
+  }
+  cuts.taken = 0;
 }
 
 uint8_t *drawnIndices(const void *model) {

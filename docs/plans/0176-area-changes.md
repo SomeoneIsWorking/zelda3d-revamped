@@ -211,6 +211,11 @@ light. With the double floor gone, daylight showed round the tunnel between Sout
 with its own copy of the rest. The picture changes over at 611 there, where both have the same corners, and East and West moved by 0.58 and 0.38 so that the
 corners the models share are in one place (288 and -204 had been fitted by the floors). No light through it from either side on the PC. A passage whose models
 share no corners would need its edges joined, as the user proposed. On the phone since 2027-01-01 22:03 (`0788300`); not yet seen there by the user.
+**Flickering once more on the phone, 2027-01-01 22:44, cause found and fixed the same day** (the user, build `0788300`, South's square, standing). The list of cut
+triangles held 4096, and a full one ended the cut without a word. West's and East's stand-ins of South have more, so the rest of their coarse square stayed, and
+went along over the line: in South it lay in South's own. The list grows now (`model_cut.cpp:grow`). Measured in the running game, floor of the two sections within 2 of
+each other in height: West 831,424 before and none now, East 1,649,600 before and 48,000 now, all on roofs 520 up; South, entered by a load, none before or after.
+Not yet seen on the phone.
 **Footsteps in the air, 2027-01-01, fixed the same day** (the user, phone, build `e417328`). In West's lower passage to South, on from the line where the sections
 change, Link's footprints hung in the air. They were the ones left before the line: the play state keeps each print's place and matrix
 (`PLAY_FOOTPRINTS`), and a crossing moved Link and the camera but not them, so West's prints stayed 50 above South's ground. `town_walk.cpp` moves

@@ -21,8 +21,8 @@ struct Side {
   Reach reach;
 };
 
-// What cutting changed in a model's indices, to be put back; `taken` past `room` is not kept and
-// not cut. The model draws from a copy of its file's, filled some time after the model is made: the
+// What cutting changed in a model's indices, to be put back; the list grows with what is cut. The
+// model draws from a copy of its file's, filled some time after the model is made: the
 // file is cut before that, and both from then on.
 struct Cuts {
   struct Triangle {
@@ -37,10 +37,13 @@ struct Cuts {
   uint32_t room;
 };
 
-uint8_t *fileIndices(uint8_t *cmb);
+// Begins the list for a model's file; false without memory for it.
+bool startCuts(Cuts &cuts, uint8_t *cmb);
+// Ends it, with what was cut left as it is.
+void forget(Cuts &cuts);
 uint8_t *drawnIndices(const void *model);
 
-// Cuts a side off a model of `cmb`; as many triangles as `cuts` has room for.
+// Cuts a side off a model of `cmb`.
 void cutModel(const uint8_t *cmb, const Side &side, Cuts &cuts);
 void putBack(Cuts &cuts);
 

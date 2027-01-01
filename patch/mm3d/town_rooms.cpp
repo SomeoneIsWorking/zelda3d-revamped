@@ -18,7 +18,6 @@ void destroyPlayGame(void *play);
 namespace {
 
 using AllocFn = void *(*)(uintptr_t heap, uint32_t size, uintptr_t tag);
-using FreeFn = void (*)(uintptr_t heap, void *memory);
 using JobNewFn = void *(*)(const char *path);
 using JobFn = void (*)(void *job);
 using JobSubmitFn = void (*)(uintptr_t jobs, void *job);
@@ -38,9 +37,6 @@ constexpr uintptr_t kUntagged = 0;
 // The section shown counts as this share of its distance squared, so that it does not change back
 // and forth between two ways as near.
 constexpr float kKept = 0.7F;
-// More than any section has for a stand-in of another, and reaching over into others.
-constexpr uint32_t kStandInTriangles = 4096;
-constexpr uint32_t kReachingTriangles = 16384;
 constexpr uint32_t kPathSize = 0x34;
 constexpr char kSceneEnd[] = "_info.zsi";
 
@@ -201,24 +197,6 @@ void cutPast(const RoomModel &model, uint16_t own, uint16_t other, Reach reach, 
   }
 }
 
-void forget(Cuts &cuts) {
-  if (cuts.triangles != nullptr) {
-    guest::function<FreeFn>(kHeapFree)(kGameHeap, cuts.triangles);
-    cuts.triangles = nullptr;
-  }
-  cuts.taken = 0;
-}
-
-bool keepCuts(Cuts &cuts, uint32_t room, uint8_t *cmb) {
-  cuts.file = fileIndices(cmb);
-  cuts.copy = nullptr;
-  cuts.taken = 0;
-  cuts.room = room;
-  cuts.triangles = static_cast<Cuts::Triangle *>(
-      guest::function<AllocFn>(kHeapAlloc)(kGameHeap, room * sizeof(Cuts::Triangle), kUntagged));
-  return cuts.triangles != nullptr;
-}
-
 void takeCopy(Cuts &cuts, const uint8_t *room) {
   const void *const model = guest::read<const void *>(room, kRoomModel);
   cuts.copy = model != nullptr ? drawnIndices(model) : nullptr;
@@ -237,7 +215,7 @@ void hideStandIn(void *play, uint16_t here) {
     return;
   }
   const RoomModel model = modelOf(file);
-  if (model.cmb != nullptr && keepCuts(standIn, kStandInTriangles, model.cmb)) {
+  if (model.cmb != nullptr && startCuts(standIn, model.cmb)) {
     takeCopy(standIn, room);
     cutPast(model, here, next.entrance, Reach::Whole, town::Exits::All, standIn);
   }
@@ -262,7 +240,7 @@ void place(const uint8_t *room, uint16_t own, uint16_t here) {
 // one's.
 void show(void *play, uint8_t *room, uint8_t *file, uint16_t here) {
   const RoomModel model = modelOf(file);
-  if (model.cmb == nullptr || !keepCuts(reaching, kReachingTriangles, model.cmb)) {
+  if (model.cmb == nullptr || !startCuts(reaching, model.cmb)) {
     return;
   }
   cutPast(model, next.entrance, here, Reach::Any, town::Exits::IntoOne, reaching);
