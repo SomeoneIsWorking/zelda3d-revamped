@@ -126,6 +126,9 @@ changed every time. So the guess above about the phone's picture is not proven, 
 **The user's design, 2027-01-01.** The N64 and 3DS games already go from room to room without a break (the next room is loaded while the last one is still
 drawn), and the town should build on that. Not all five sections are needed at once: the one Link is in and the ones its passages lead to.
 
+**The user's design on the freeze, 2027-01-01.** A shorter freeze is not the aim: the crossing has to be built so that none can happen, on the game's own
+seamless change from one room to the next. So the scene is not loaded anew at a passage; the next section is there before Link walks into it.
+
 **Why the next area was not there, fixed 2027-01-01.** A way over went unnoticed in two cases, and Link stayed in the section behind him, in its
 stand-in of the next one. `town_walk.cpp:passes` went by Link's speed, which is 0 while Deku Link's spin or a roll moves him by its animation; and the
 ground that asks for the change ends 100 to 400 units past the line and asks for nothing of a Link in the air, so one who leapt over it was never asked again.
