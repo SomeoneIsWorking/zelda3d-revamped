@@ -142,6 +142,11 @@ of nothing shows at each side where they meet. It wants a piece of wall across e
 **The user's design on the freeze, 2027-01-01.** A shorter freeze is not the aim: the crossing has to be built so that none can happen, on the game's own
 seamless change from one room to the next. So the scene is not loaded anew at a passage; the next section is there before Link walks into it.
 This is for the passages walked through alone: doors and every other area change may go on fading out, standing still for the load and fading in.
+**The approach questioned by the user, 2027-01-01, and what was wrong in it.** The first build of it brought the next section's model and files in ahead,
+but still started all its objects and people, about 40, in the one update Link crosses in: 3 to 4 frames without a tick on a first visit, 1 on later ones
+(PC harness). Making that update shorter is not the design. What costs time is spread out instead: the objects are made ready a few an update while
+Link walks up, the crossing itself only switches, and the people come in a few an update after it, as they do when a room's objects arrive. Open: the
+next section's people are not seen before the line, since their code goes by the scene in play.
 What a scene's start sets up, read for it (`Play_Init` 0x12A7D4 and its six steps, 0x13811C to 0x138858):
 - Can change in play, as at a door between rooms: the room's file and model (the second room's place has them already), its objects
   (command 0x0B, 0x50E4CC, keeps those both have and loads the rest beside the game), its actors (`0x23EAF0` takes out those of no room in play; every room of the
