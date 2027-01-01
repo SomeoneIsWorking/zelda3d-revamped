@@ -17,18 +17,21 @@ The player picks the dump and the game starts. An update of the app prepares not
 
 | Made by the setup | Size, MM3D / OoT3D | In its place |
 |---|---|---|
-| The game's code with ours over it (`code.bin`, `code.ips`, `exheader.bin`) | 6 / 5 MB | Overrides in the core, the game's code left as it is (below) |
+| The game's code with ours over it (`code.bin`, `code.ips`, `exheader.bin`) | 6 / 5 MB | The port's own logic, reached through the core (below) |
 | Pictures for the HUD (`z3d-hud-icons`, 220 / 224 files). The app draws the HUD itself already | 11 / 10 MB | Decoded from the dump as the HUD first needs them |
 | The game's menu sheets, layouts, prompts and text with our changes painted in (`menu`, `layout`, `prompts`, `message`) | in `romfs`, 68 / 87 MB with the rooms | Drawn by the app, as the ocarina's screen is (0189); the edited sheets go |
 | Rooms with stairs, joined ground and Clock Town's sections, and six sets of stairs by size and kind | about 80 / 115 MB for the six | Made from the dump's room as it loads, if that is fast enough (the user: "yes, maybe") |
 | Lawn, ivy and vines | in `romfs` | The same, as the room loads |
 
-## Overrides without editing the game
-The user, 2027-01-02: overrides work as overrides, without editing the memory; it just works as its own game. It is not a full rewrite of the
-games: what we do not change stays the original.
+## The port's own logic
+The user, 2027-01-02: overrides work as overrides and it just works as its own game; the port has its own logic forks. That does not mean that the
+port may not touch the game's memory: our code reads and writes the game's state freely. It is not a full rewrite of the games either: what we do
+not change stays the original.
 
-- The core keeps a table: the address of a game's function, and ours. When the game calls that function, the core runs ours. No byte of the game's
-  code is changed, in a file or in memory.
+- Where the port differs, it has its own version of that logic, whole: it decides what happens, and the original's version does not run first to be
+  corrected afterwards. The action button's word (0198) is one that still does this, and is to become a fork.
+- The core keeps a table: the address of a game's function, and ours. When the game calls that function, the core runs ours. This is only how
+  a fork is reached; it makes an edited copy of the game's code needless, and with it that part of the setup.
 - Our functions stay the C++ they are, built for the console's processor and loaded into a place of their own, so what is written moves over as it
   is. Calling the game's own version goes around the table, in place of today's trampoline.
 - To find out first: how the core's recompiler takes such a table without slowing other calls; what the saved states and a resumed game need; and
