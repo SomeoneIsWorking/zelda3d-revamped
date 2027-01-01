@@ -148,6 +148,7 @@ public:
   [[nodiscard]] std::vector<uint8_t> unpatchedImage() const;
   // After code was written: the CPU drops what it translated.
   void codeChanged();
+  void codeChanged(uint32_t address, size_t size);
 
   // The console's system language as the game reads it (the CFG module's number: 1 English,
   // 2 French, 5 Spanish).

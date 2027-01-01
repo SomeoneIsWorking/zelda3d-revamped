@@ -190,6 +190,12 @@ and its objects 0.08, the room's file 0.065, and 0.15 in the first pictures of t
   whose half day it had before for one already there (`ACTOR_CTX_HALF_DAY`), so that is emptied for each three.
 - What a scene's start empties has to be emptied here as well: the counts of doors and cutscenes (North has no doors, and showed East's) and the
   marks of those there is only one of (`PLAY_ONLY_ONES`; Kafei stayed away).
+  What else there is was found by comparing the whole play state, ten ways walked in against the same section loaded twice: one more mark
+  (`PLAY_OTHER_IS_THERE`), the two counts of people who number themselves (`PLAY_COUNTED_ONES`, `_OTHERS`), the cutscene state
+  (`Cutscene_InitContext` starts it now), and the moving textures of South and the Laundry Pool, which go by a room's number and were missing.
+  What still differs is rewritten before it is read: an ended cutscene's pointer, Link's own guide, the hearts' beat.
+- No frame of a crossing takes the PC over 20 ms, a first one after a start included. Frames of 30 to 45 ms seen before were the test's: its
+  write of a few bytes dropped all the code the emulator had translated. It drops what it wrote over now (`repl.cpp`).
 Checked on the PC, hidden: all fourteen ways over, back and over again, no update late on a first visit or a later one, and the people after a walk
 those of a section loaded anew. South's and West's doors stand where a load puts them, and West's Post Office door opens. Not looked at: the phone,
 and every person's errand after a walk in.

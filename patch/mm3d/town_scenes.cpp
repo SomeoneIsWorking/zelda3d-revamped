@@ -35,6 +35,7 @@ constexpr uint32_t kArenaMask = ~0xFU;
 // A room number no section has, for those who stay behind.
 constexpr int8_t kLeftBehind = 1;
 constexpr int8_t kNoRoom = -1;
+constexpr int8_t kTownRoom = 0; // each section's only one
 
 // A section's scene while it is not the one in play.
 struct Scene {
@@ -273,7 +274,8 @@ namespace {
 // As the game does before a scene's commands: the Laundry Pool has no cutscenes, North no doors.
 void emptyLists(void *play) {
   guest::write<uint8_t>(play, kPlayDoorCount, 0);
-  guest::write<uint8_t>(play, kPlayCutsceneCount, 0);
+  guest::function<PlayRoomFn>(kCutsceneInitContext)(play,
+                                                    static_cast<uint8_t *>(play) + kPlayCutscene);
   guest::write<uint32_t>(play, kPlayPaths, 0);
 }
 
@@ -317,7 +319,11 @@ void animateTownRoom(void *play, void *room, uint16_t entrance) {
   }
   Scene &scene = sceneIn(entrance);
   swapFiles(play, scene);
+  // The files' names go by the room's number, which a room not in play has not.
+  const auto number = guest::read<int8_t>(room, 0);
+  guest::write<int8_t>(room, 0, kTownRoom);
   guest::function<PlayRoomFn>(kRoomInitAnims)(play, room);
+  guest::write(room, 0, number);
   swapFiles(play, scene);
 }
 
@@ -348,6 +354,9 @@ void leaveTownPeople(void *play) {
   for (uint32_t i = 0; i < kPlayOnlyOnesSize; i += sizeof(uint32_t)) {
     guest::write<uint32_t>(play, kPlayOnlyOnes + i, 0);
   }
+  guest::write<uint8_t>(play, kPlayOtherIsThere, 0);
+  guest::write<uint32_t>(play, kPlayCountedOnes, kPlayCountedOnesStart);
+  guest::write<uint32_t>(play, kPlayCountedOthers, kPlayCountedOthersStart);
 }
 
 void enterTownScene(void *play, uint16_t entrance) {

@@ -175,7 +175,7 @@ std::string Repl::execute(const std::string &line) {
       return "err unmapped";
     }
     // The write may land on code the CPU has already translated.
-    emulator_.codeChanged();
+    emulator_.codeChanged(address, bytes.size());
     return "ok";
   }
   if (command == "savestate") {

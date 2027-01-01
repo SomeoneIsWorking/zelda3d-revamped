@@ -288,6 +288,10 @@ std::vector<uint8_t> Emulator::unpatchedImage() const {
   return image;
 }
 
+void Emulator::codeChanged(uint32_t address, size_t size) {
+  system_.InvalidateCacheRange(address, size);
+}
+
 void Emulator::codeChanged() {
   for (uint32_t core = 0; core < system_.GetNumCores(); ++core) {
     system_.GetCore(core).ClearInstructionCache();
