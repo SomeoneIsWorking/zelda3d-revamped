@@ -22,8 +22,8 @@ struct Section {
 inline constexpr uint32_t kFirstSection = 0x69;
 inline constexpr uint32_t kSectionShift = 9;
 inline constexpr Section kSections[] = {
-    {"scenes/z2_town_0_info.zsi", {288.0F, 0.0F, -360.0F}},     // East
-    {"scenes/z2_ichiba_0_info.zsi", {-204.0F, 0.0F, 0.0F}},     // West
+    {"scenes/z2_town_0_info.zsi", {287.42F, 0.0F, -360.0F}},    // East
+    {"scenes/z2_ichiba_0_info.zsi", {-203.616F, 0.0F, 0.0F}},   // West
     {"scenes/z2_backtown_0_info.zsi", {-21.0F, 0.0F, -653.0F}}, // North
     {"scenes/z2_clocktower_0_info.zsi", {0.0F, 0.0F, 0.0F}},    // South
     {"scenes/z2_alley_0_info.zsi",
@@ -47,7 +47,9 @@ struct Passage {
 inline constexpr Passage kPassages[] = {
     {0xD620, Axis::Z, -1, -2150, -281}, // South to North
     {0xD840, Axis::Z, 1, -2150, -281},
-    {0xD230, Axis::X, 1, 450, -1117}, // South to East, by the stairs (town_ground.cpp)
+    // South to East, by the stairs (town_ground.cpp); both models have the same corners round the
+    // passage at 611.
+    {0xD230, Axis::X, 1, 450, -1117, 611},
     {0xD820, Axis::X, -1, 446, -1117},
     {0xD210, Axis::X, 1, 800, -187}, // South to East, below
     {0xD870, Axis::X, -1, 800, -120},

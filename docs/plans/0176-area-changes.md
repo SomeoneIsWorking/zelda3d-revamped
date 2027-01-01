@@ -50,8 +50,8 @@ stairs' heights show to be too far. The places and the lines across the passages
 | Section | Scene | On South's plan, x, z |
 | --- | --- | --- |
 | South | `z2_clocktower` | 0, 0 |
-| West | `z2_ichiba` | -204, 0 |
-| East | `z2_town` | 288, -360 |
+| West | `z2_ichiba` | -203.616, 0 |
+| East | `z2_town` | 287.42, -360 |
 | North | `z2_backtown` | -21, -653 |
 | Laundry Pool | `z2_alley` | made up: -100, 277, and 16 up |
 
@@ -203,9 +203,14 @@ and every person's errand after a walk in.
 **Still flickering on the phone, 2027-01-01, cause found and fixed the same day** (the user, build `e417328`, West's lower stairs to South). Two floors in one
 place after all: West's stand-in of South was never hidden. `hideStandIn` took its triangles out of the room's file, but a model draws from a copy of
 them that it makes as it takes the file (`CMB_MODEL_INDEX_BUFFER`), and the room in play has had its model long before. Only the next room was
-cut, its model being made afterwards. Cuts are made and undone in the model's own copy now, for both rooms (`model_cut.cpp`), and the files stay whole. Shown on
+cut, its model being made afterwards. Cuts are made and undone in both now (`model_cut.cpp`). The next room's file is still
+cut before its model is made: the copy can lie in video memory, which is filled from the file a moment later and would undo a cut made in it at once (seen in
+West, where South's coarse West lay over the real one). Shown on
 the PC at the phone's place and time: with South lifted away West drew its passage and South's square before, and ends at the line now; the floor has one
-light. Still to look at: the other passages after a walk over and back, and the phone.
+light. With the double floor gone, daylight showed round the tunnel between South and East: South's model of it ends at 448 and East's begins at 465, each
+with its own copy of the rest. The picture changes over at 611 there, where both have the same corners, and East and West moved by 0.58 and 0.38 so that the
+corners the models share are in one place (288 and -204 had been fitted by the floors). No light through it from either side on the PC. A passage whose models
+share no corners would need its edges joined, as the user proposed. Still to look at: the phone.
 **Footsteps in the air, 2027-01-01, fixed the same day** (the user, phone, build `e417328`). In West's lower passage to South, on from the line where the sections
 change, Link's footprints hung in the air. They were the ones left before the line: the play state keeps each print's place and matrix
 (`PLAY_FOOTPRINTS`), and a crossing moved Link and the camera but not them, so West's prints stayed 50 above South's ground. `town_walk.cpp` moves

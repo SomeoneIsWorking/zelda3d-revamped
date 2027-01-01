@@ -21,21 +21,27 @@ struct Side {
   Reach reach;
 };
 
-// What cutting changed, to be put back; `taken` past `room` is not kept and not cut.
+// What cutting changed in a model's indices, to be put back; `taken` past `room` is not kept and
+// not cut. The model draws from a copy of its file's, filled some time after the model is made: the
+// file is cut before that, and both from then on.
 struct Cuts {
   struct Triangle {
-    void *indices;
+    uint32_t at; // in bytes, into the indices
     uint16_t second, third;
     bool wide; // 16 bits each, or 8
   };
   Triangle *triangles;
+  uint8_t *file;
+  uint8_t *copy; // none before the model is made
   uint32_t taken;
   uint32_t room;
 };
 
-// Cuts a side off a model of `cmb`, in its own copy of the indices; as many triangles as `cuts` has
-// room for.
-void cutModel(const uint8_t *cmb, const void *model, const Side &side, Cuts &cuts);
+uint8_t *fileIndices(uint8_t *cmb);
+uint8_t *drawnIndices(const void *model);
+
+// Cuts a side off a model of `cmb`; as many triangles as `cuts` has room for.
+void cutModel(const uint8_t *cmb, const Side &side, Cuts &cuts);
 void putBack(Cuts &cuts);
 
 } // namespace z3dmods::mm3d
