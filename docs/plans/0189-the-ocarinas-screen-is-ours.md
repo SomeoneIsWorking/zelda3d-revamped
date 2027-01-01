@@ -24,3 +24,14 @@ far the game's touch page is shown small in the top left corner with its corner 
 - [x] The song list: written, to be seen.
 - [ ] Lessons: the teacher's notes and the player's on one staff. For now the game's own staff shows them in its text box.
 - [x] The game's pages and what moved them taken out.
+
+## Looked at on the Mac, 2027-01-01
+
+It runs in both games: taking it out, the rings of played notes, the list, a song put on a button, the way back, the pictures of the pad, the keyboard and
+touch. Wrong there:
+- [ ] Notes played freely are on no staff, and their buttons lie over Link: a text box is taken to be up while none is. The games count
+  an ocarina played freely as a text (`textUp` of both patches), so `Hud::draw` lends `HudPen` a box that is not there.
+- [ ] Long key names (Backspace, Return) run out of their plates and off the window.
+- [ ] The picture of the ocarina the game's page had is gone and is missed (the user, 2027-01-01): the new screen shows the instrument again.
+- [ ] The art pin lacks the bubble Majora's Mask's HUD names, so a fresh checkout does not start that game.
+- [ ] A hidden run's buttons do not reach the app's own pages.
