@@ -112,3 +112,7 @@ Played on the phone again on 2027-01-01 (the build of cdb2870): still not good. 
 Link along like a slide; and where he stood by a passage, the wall ended in open sky, the next part of town not there. The stairs carry him upward where
 only their lower part is there. The phone's log has the
 town's loads at 0.15 to 0.9 s, against 0.17 to 0.2 s on the Ally.
+Looked at without a run: the rooms' models, moved by their mesh entries' centres, lie on each other at every stair to the unit, so the places on the plan
+are right, and no floor in a passage is marked slippery. The phone's picture fits Link in West's scene on South's side of the stairs (a guess from the
+geometry, to be proven): a way back that did not change the scene, where West has only a stand-in with open sky beside it. Every walk tried
+before was human Link's and one way; the phone's was Deku Link's. Next: both forms there and back (the harness), then the far ends drawn.
