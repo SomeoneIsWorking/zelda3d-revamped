@@ -29,7 +29,12 @@ port may not touch the game's memory: our code reads and writes the game's state
 not change stays the original.
 
 - Where the port differs, it has its own version of that logic, whole: it decides what happens, and the original's version does not run first to be
-  corrected afterwards. The action button's word (0198) is one that still does this, and is to become a fork.
+  corrected afterwards.
+- The bad case is the game doing something other than what we want, and ours correcting it after. Running the original as well is no fault when ours
+  only adds to it (the Start skip before a cutscene's step). On 2027-01-02 `hooks.s` has 81 places in OoT3D with 60 ways back into the original,
+  and 86 with 74 in MM3D; how many are the bad case is not known.
+- Known to be the bad case: the action button's word (0198: ours is written over the game's, and taken out again before the game looks), and
+  OoT3D's pause screens (the game lays them out, then `QuadBatch_SetRects` moves the pieces).
 - The core keeps a table: the address of a game's function, and ours. When the game calls that function, the core runs ours. This is only how
   a fork is reached; it makes an edited copy of the game's code needless, and with it that part of the setup.
 - Our functions stay the C++ they are, built for the console's processor and loaded into a place of their own, so what is written moves over as it
@@ -46,6 +51,8 @@ not change stays the original.
 Planned only, for now (the user, 2027-01-02).
 
 - [ ] Measure: how long each step of the setup takes, on the PC and on a phone, and each room's models by themselves.
+- [ ] Sort every place in both `hooks.s` into: ours alone, ours added to the original, the original corrected by ours. List the last kind here.
+- [ ] The corrected ones become logic of our own, the action button's word and OoT3D's pause screens first.
 - [ ] The overrides in the core. An update that changes only our code then prepares nothing.
 - [ ] The HUD's pictures as they are needed.
 - [ ] The menus, prompts and text drawn by the app, one screen at a time.
