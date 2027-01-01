@@ -185,7 +185,7 @@ public:
   }
   // The player's keyboard, mouse buttons, gamepads and fingers, as they are held now.
   void readHost();
-  // NativeButton bits.
+  // NativeButton bits, which the app's own pages read as well (menu(), songsHeld()).
   void setButtons(uint32_t mask);
   void setStick(Settings::NativeAnalog::Values stick, float x, float y);
   // PadState::gyro, held until set again.

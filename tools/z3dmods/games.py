@@ -177,12 +177,22 @@ def _hud(repo: Path, game: str, d: symbols.Decomp) -> dict[str, object] | None:
     table = tomllib.loads(path.read_text())
     shared = {key: d.define(table[key]) if isinstance(table[key], str) else _resolved(d, table[key])
               for key in HUD_SHARED if key in table}
+    if "instrument" in shared:
+        shared["instrument"]["notes"] = [_instrument_notes(table, name) for name in shared["instrument"]["art"]]
     words = [system_config.LANGUAGES[language] for language in table["words"]["languages"]] if "words" in table else []
     # The slots the game draws on touch, which the app gives the fingers.
     pressed = [{"kind": "button", "device": "touch", "assign": True, "by_game": True, "slot": entry["slot"],
                 "rect": entry["rect"]} for entry in table.get("slot", []) if entry["device"] == "touch"]
     return {"icons": HUD_ICONS, "words": words, "show": _resolved(d, table.get("show", [])),
             "elements": _resolved(d, table["element"]) + pressed} | shared
+
+
+def _instrument_notes(table: dict, picture: str) -> list[list[float]]:
+    """Where the notes' buttons lie on a picture of hud.toml, as shares of its width and height."""
+    found = next(entry for entry in table["picture"] if entry["name"] == picture)
+    width = max(piece[4] + abs(piece[2]) for piece in found["pieces"])
+    height = max(piece[5] + piece[3] for piece in found["pieces"])
+    return [[x / width, y / height] for x, y in found["notes"]]
 
 
 def _achievements(repo: Path, game: str, d: symbols.Decomp) -> dict[str, object]:
@@ -249,9 +259,10 @@ ACHIEVEMENT_POINTS = (5, 10, 25, 50)
 ACHIEVEMENT_KINDS = ("story", "win", "missable", "bonus")
 
 # hud.toml's tables every button shares: the counts and when each is full, the statuses, the
-# minigames' lent items and the songs' colours.
+# minigames' lent items, the songs' colours and the picture of the instrument in hand.
 HUD_SHARED = ("ammo", "ammo_index", "ammo_full", "upgrades", "upgrade_masks", "upgrade_shifts",
-              "upgrade_capacities", "upgrade_levels", "status", "disabled", "status_lanes", "lent", "songs")
+              "upgrade_capacities", "upgrade_levels", "status", "disabled", "status_lanes", "lent", "songs",
+              "instrument")
 
 # The keys whose string value is one of the decomp's defines.
 DEFINED = ("mask", "shift", "equals", "except", "item", "upgrade", "full")

@@ -27,6 +27,7 @@ constexpr float kTouchNote = 62.0F;
 constexpr float kTouchKey = 44.0F;
 constexpr float kTouchEdge = 14.0F;
 constexpr float kNoteSize = 26.0F;
+constexpr float kPictureNote = 21.0F;
 constexpr float kNoteGap = 7.0F;
 constexpr float kKeyTall = 19.0F;
 constexpr float kEdge = 8.0F;
@@ -54,10 +55,16 @@ constexpr float kPadRoom = 190.0F;
 constexpr size_t kStaffNotes = 8;
 constexpr uint64_t kStaffStays = 3000;
 constexpr uint64_t kStaffFade = 400;
-constexpr float kStaffTall = 46.0F;
+constexpr float kStaffTall = 42.0F;
 constexpr float kStaffLong = 3.6F;
 constexpr float kStaffGlyph = 0.3F;
 constexpr int kStaffLines = 4;
+
+// The instrument's picture: its height, how far it stays from the foot, and the gap between it and
+// the staff.
+constexpr float kInstrumentTall = 100.0F;
+constexpr float kInstrumentFoot = 4.0F;
+constexpr float kInstrumentGap = 3.0F;
 
 // The list: at most this many songs in a column; a row's height and the gap under it; shares of a
 // row: its width, its note, its capitals and the glyph of each of its song's notes.
@@ -218,6 +225,14 @@ void OcarinaScreen::chooseSlots(size_t entry) {
   slotsBefore_ = UINT16_MAX;
 }
 
+void OcarinaScreen::put(size_t slot) {
+  const Song &song = songs_[entries_[cursor_].song];
+  link_.putSong(song.row, slot);
+  lucent::info("ocarina", "{} put on slot {}", song.name, slot);
+  putting_ = false;
+  showList();
+}
+
 void OcarinaScreen::readList(const MenuPad &now) {
   const auto went = [&](bool MenuPad::*button) {
     return now.*button && !(before_.*button);
@@ -246,9 +261,7 @@ void OcarinaScreen::readSlots(const MenuPad &now) {
   const auto begun = static_cast<uint16_t>(held & ~slotsBefore_);
   for (size_t slot = 0; slot < kSlotCount; ++slot) {
     if (((begun >> slot) & 1U) != 0) {
-      link_.putSong(songs_[entries_[cursor_].song].row, slot);
-      lucent::info("ocarina", "{} put on slot {}", songs_[entries_[cursor_].song].name, slot);
-      showList();
+      put(slot);
       return;
     }
   }
@@ -274,9 +287,7 @@ void OcarinaScreen::pressed(uint8_t what) {
     }
   } else if (page_ == Page::Slots) {
     if (what >= kFirstSlot && what < kFirstSlot + kSlotCount) {
-      link_.putSong(songs_[entries_[cursor_].song].row, what - kFirstSlot);
-      putting_ = false;
-      showList();
+      put(what - kFirstSlot);
     }
   } else if (what == kPut) {
     if (byTouch()) {
@@ -303,7 +314,7 @@ float OcarinaScreen::drawKey(const HudPen &pen, const Key &key, SDL_FPoint at, b
   const HudSprite word = pen.atlas.text(std::string(key.word), capital, HudInk::Light);
   const float side = std::round(tall * 0.3F);
   const float glyph = byTouch() ? 0.0F : std::round(tall * kKeyGlyph);
-  const float lead = glyph > 0.0F ? glyph + std::round(side / 2.0F) : 0.0F;
+  const float lead = glyph > 0.0F ? pen.promptWide(key.by, glyph) + std::round(side / 2.0F) : 0.0F;
   const float wide = word.w + lead + 2.0F * side;
   const ViewRect box{right ? at.x - wide : at.x, at.y, wide, tall};
   pen.quad(pen.atlas.plate(static_cast<int>(wide), static_cast<int>(tall),
@@ -353,10 +364,14 @@ void OcarinaScreen::drawNotes(const HudPen &pen) {
     pen.prompt(pad_.notePrompt(note), {box.x + in, box.y + in}, glyph);
     pen.zone(target, box);
   };
-  float top = pen.foot;
+  const float room = kPadRoom * pen.point;
+  const bool free = ocarina.state == Ocarina::Free;
+  const HudPen::Instrument instrument =
+      free ? pen.instrument(std::round(kInstrumentTall * unit)) : HudPen::Instrument{};
+  const ViewRect picture =
+      free ? drawInstrument(pen, instrument, touch ? safe.w - 2.0F * room : safe.w) : ViewRect{};
   if (touch) {
     // Beside a text's box where there is room, else over it.
-    const float room = kPadRoom * pen.point;
     const bool beside = pen.boxLeft - safe.x >= room && safe.x + safe.w - pen.boxRight >= room;
     const float foot = beside ? safe.y + safe.h : pen.foot;
     const auto spotOf = [&](size_t note) {
@@ -381,6 +396,12 @@ void OcarinaScreen::drawNotes(const HudPen &pen) {
       button(note, {spot.right ? safe.x + safe.w - in : safe.x + in, foot - spot.y * pen.point},
              std::round(kTouchNote * pen.point));
     }
+  } else if (picture.h > 0.0F) {
+    for (size_t note = 0; note < PadInput::kNotes; ++note) {
+      const SDL_FPoint at = instrument.notes[note];
+      button(note, {picture.x + at.x * picture.w, picture.y + at.y * picture.h},
+             std::round(kPictureNote * unit));
+    }
   } else {
     const float size = std::round(kNoteSize * unit);
     const float pitch = size + std::round(kNoteGap * unit);
@@ -389,7 +410,6 @@ void OcarinaScreen::drawNotes(const HudPen &pen) {
     for (size_t note = 0; note < PadInput::kNotes; ++note) {
       button(note, {first + pitch * static_cast<float>(note), middle}, size);
     }
-    top = middle - size / 2.0F;
   }
   const float edge = std::round(touch ? kTouchEdge * pen.point : kEdge * unit);
   const float head = std::round(safe.y + edge);
@@ -397,16 +417,30 @@ void OcarinaScreen::drawNotes(const HudPen &pen) {
       pen,
       {{TouchUse::Button, static_cast<uint8_t>(pad_.awayButton())}, pad_.awayPrompt(), words_.away},
       {std::round(safe.x + edge), head}, false);
-  if (ocarina.state != Ocarina::Free) {
+  if (!free) {
     return;
   }
   if (ocarina.learned != 0) {
     drawKey(pen, {{TouchUse::Ocarina, kSongs}, PadInput::songsPrompt(), words_.songs},
             {std::round(safe.x + safe.w - edge), head}, true);
   }
-  if (!pen.text) {
-    drawStaff(pen, top - edge);
+  drawStaff(pen, picture.y - std::round(kInstrumentGap * unit));
+}
+
+ViewRect OcarinaScreen::drawInstrument(const HudPen &pen, const HudPen::Instrument &instrument,
+                                       float room) {
+  const float unit = pen.safe.h / kScreenTall;
+  const HudSprite &art = instrument.art;
+  const float foot = pen.foot - std::round(kInstrumentFoot * unit);
+  if (art.w <= 0.0F || room <= 0.0F) {
+    return {pen.safe.x, foot, 0.0F, 0.0F};
   }
+  const float share = std::min(1.0F, room / art.w);
+  const float wide = std::round(art.w * share);
+  const float tall = std::round(art.h * share);
+  const ViewRect box{std::round(pen.safe.x + (pen.safe.w - wide) / 2.0F), foot - tall, wide, tall};
+  pen.quad(art, box, 1.0F);
+  return box;
 }
 
 void OcarinaScreen::drawStaff(const HudPen &pen, float foot) {

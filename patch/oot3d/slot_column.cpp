@@ -177,11 +177,6 @@ public:
     labels_.fade(alpha);
   }
 
-  // Its left edge, on the canvas.
-  [[nodiscard]] float edge() const {
-    return kTopWidth + view().toRight() - columnWidth_;
-  }
-
   // Bottom to top: the column, the plates and rings, the items and their counts, the labels.
   void draw() const {
     column_.draw();

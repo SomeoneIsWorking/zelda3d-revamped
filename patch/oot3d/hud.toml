@@ -64,6 +64,8 @@ lent = [
     { at = ["gTopHud", "TopHud.bButtonMode"], bytes = 4, equals = "B_BUTTON_HORSEBACK_ARCHERY" },
   ] },
 ]
+# The picture of the instrument on the ocarina's screen: the game has one for both ocarinas.
+instrument = { art = ["instrument_ocarina"] }
 # A song by its place among the quest items' songs: the warp songs in their own colours
 # (Minuet to Prelude), then Zelda's Lullaby, Epona's, Saria's, the Sun's, Time and Storms: its row
 # of the game's song table, its note's colour and the game's names for it.
@@ -88,6 +90,14 @@ sheet = "menu/01_US_ENGLISH/icon_item_menu00.ctxb"
 frame = [42, 42]
 columns = 12
 icons = 144
+
+# The ocarina as the game's own page paints it. `notes` is where each note's button lies on it, low
+# to high, in the same pixels: on its holes, as the buttons lie on a pad.
+[[picture]]
+name = "instrument_ocarina"
+sheet = "menu/01_US_ENGLISH/menu_okarina_parts00.ctxb"
+notes = [[33, 70], [91, 83], [197, 24], [166, 40], [227, 46]]
+pieces = [[231, 0, 274, 157, 0, 0]]
 
 # The touch screen HUD's own art: the rupee, the key, a heart by quarters and Epona's carrot,
 # whole and spent.

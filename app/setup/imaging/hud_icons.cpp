@@ -26,8 +26,14 @@ constexpr int kSpillInk = 8;
 constexpr int kSoftEdge = 5;
 // Alpha above this is a word's ink.
 constexpr int kWordInk = 32;
-// An icon's longest side; a HUD button is never drawn larger.
+// An icon's longest side; a HUD button is never drawn larger. And a picture's, which takes a good
+// part of the window.
 constexpr Size kLargest{256, 256};
+constexpr Size kLargestPicture{1024, 1024};
+// A picture is solid from this alpha up and clear up to the other: the game paints them for its own
+// dark page, which shows through them, and the pack's ink is faint along its pieces' edges.
+constexpr int kSolid = 160;
+constexpr int kClear = 64;
 constexpr std::string_view kLanguage = "{language}";
 
 // The system's numbers of the languages a USA title offers (its CFG module's).
@@ -139,6 +145,49 @@ struct IconGrid {
   }
 };
 
+// Left and right exchanged.
+Image mirrored(const Image &image) {
+  Image out(image.size, image.channels);
+  for (int y = 0; y < image.size.height; ++y) {
+    for (int x = 0; x < image.size.width; ++x) {
+      std::copy_n(image.at(image.size.width - 1 - x, y), image.channels, out.at(x, y));
+    }
+  }
+  return out;
+}
+
+// A picture the game puts together from pieces of a sheet.
+void makePicture(const Sheet &sheet, const json::Value &table, const PutImage &put) {
+  struct Piece {
+    Image art;
+    Box place;
+  };
+  std::vector<Piece> pieces;
+  Size size;
+  for (const json::Value &entry : json::array(json::at(table, "pieces"))) {
+    const std::vector<double> at = numbers(entry);
+    const int wide = whole(at.at(2));
+    const int tall = whole(at.at(3));
+    const int left = whole(at.at(0)) + std::min(wide, 0);
+    const int top = whole(at.at(1));
+    const Image art = sheet.art({left, top, left + std::abs(wide), top + tall});
+    const int x = whole(at.at(4));
+    const int y = whole(at.at(5));
+    const Box place = scaled({x, y, x + std::abs(wide), y + tall}, sheet.scale);
+    pieces.push_back({wide < 0 ? mirrored(art) : art, place});
+    size = {std::max(size.width, place.right), std::max(size.height, place.bottom)};
+  }
+  Image picture(size, 4);
+  for (const Piece &piece : pieces) {
+    paste(picture, piece.art, {piece.place.left, piece.place.top});
+  }
+  picture = withAlpha(picture, mapped(alphaOf(picture), [](int alpha) {
+                        return (alpha - kClear) * 255.0 / (kSolid - kClear);
+                      }));
+  put(json::string(json::at(table, "name")),
+      writePng(thumbnail(picture, kLargestPicture, Filter::Lanczos)));
+}
+
 // The items each icon of the sheet shows, by their ids.
 std::vector<std::vector<std::string>> itemsOf(const json::Value &table, const IconGrid &grid,
                                               const Symbols &symbols, View code) {
@@ -231,6 +280,11 @@ void hudIcons(const Kit &kit, std::string_view game, const ReadGame &read, const
              iconPng(pieces.art({whole(box.at(0)), whole(box.at(1)), whole(box.at(0) + box.at(2)),
                                  whole(box.at(1) + box.at(3))})));
       }
+    }
+  }
+  if (const json::Value *pictures = tables.find("picture")) {
+    for (const json::Value &picture : json::array(*pictures)) {
+      makePicture(Sheet(read, pack, json::string(json::at(picture, "sheet"))), picture, icon);
     }
   }
   if (const json::Value *icons = tables.find("icons")) {

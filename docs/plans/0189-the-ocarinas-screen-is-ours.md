@@ -25,13 +25,16 @@ far the game's touch page is shown small in the top left corner with its corner 
 - [ ] Lessons: the teacher's notes and the player's on one staff. For now the game's own staff shows them in its text box.
 - [x] The game's pages and what moved them taken out.
 
-## Looked at on the Mac, 2027-01-01
+## Looked at on the Mac, 2027-01-01, and put right
 
-It runs in both games: taking it out, the rings of played notes, the list, a song put on a button, the way back, the pictures of the pad, the keyboard and
-touch. Wrong there:
-- [ ] Notes played freely are on no staff, and their buttons lie over Link: a text box is taken to be up while none is. The games count
-  an ocarina played freely as a text (`textUp` of both patches), so `Hud::draw` lends `HudPen` a box that is not there.
-- [ ] Long key names (Backspace, Return) run out of their plates and off the window.
-- [ ] The picture of the ocarina the game's page had is gone and is missed (the user, 2027-01-01): the new screen shows the instrument again.
-- [ ] The art pin lacks the bubble Majora's Mask's HUD names, so a fresh checkout does not start that game.
-- [ ] A hidden run's buttons do not reach the app's own pages.
+- [x] Notes played freely were on no staff, and their buttons lay over Link: the games count an ocarina played freely as a text
+  (`textUp` of both patches), so `Hud::showOcarina` lent `HudPen` a box that is not there. It lends one only for a lesson now, and `HudPen`
+  no longer says whether a text is up.
+- [x] Long key names (Backspace, Return) ran out of their plates and off the window: a key's cap is as wide as its name, wherever the HUD
+  draws one (`Hud::promptWide`).
+- [x] The picture of the ocarina the game's page had is back (the user missed it, 2027-01-01): the instrument in hand at the foot, with the
+  note buttons on it for the pad and the keyboard (on the ocarina's holes as they lie on a pad, on a drum or a bell each, along the
+  guitar; a straight row over it was refused by the user) and between the thumbs on touch, and the staff over it. MM3D's four are each form's own;
+  OoT3D's files have one painting, which its page showed for both ocarinas too. They are made solid: the game's are thin in places, for a dark page.
+- [x] The art pin lacked the bubble Majora's Mask's HUD names, so a fresh checkout did not start that game.
+- [x] A hidden run's buttons did not reach the app's own pages (`PadInput::setButtons`).

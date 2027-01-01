@@ -312,6 +312,35 @@ Hud::Hud(GameWindow &window, Emulator &emulator, PadInput &pad, const Shown &sho
     }
     ocarina_ = std::make_unique<OcarinaScreen>(window_, pad_, link_, language, std::move(songs));
   }
+  if (const lucent::json::Value *instrument = hud->find("instrument")) {
+    instrument_ = guest(*instrument, "value");
+    instruments_ = strings(*instrument, "art");
+    const auto points = [&manifest](const lucent::json::Value &list) {
+      std::vector<SDL_FPoint> found;
+      for (const lucent::json::Value &point : *list.array()) {
+        const lucent::json::Array *both = point.array();
+        if (both == nullptr || both->size() != 2 || !both->front().real() || !both->back().real()) {
+          throw std::runtime_error(manifest.string() + ": hud instrument notes are [x, y] pairs");
+        }
+        found.push_back(
+            {static_cast<float>(*both->front().real()), static_cast<float>(*both->back().real())});
+      }
+      return found;
+    };
+    if (const lucent::json::Value *notes = instrument->find("notes");
+        notes != nullptr && notes->array() != nullptr) {
+      for (const lucent::json::Value &list : *notes->array()) {
+        instrumentNotes_.push_back(list.array() != nullptr ? points(list)
+                                                           : std::vector<SDL_FPoint>{});
+      }
+    }
+    if (instrumentNotes_.size() != instruments_.size() ||
+        !std::ranges::all_of(instrumentNotes_, [](const std::vector<SDL_FPoint> &each) {
+          return each.size() == PadInput::kNotes;
+        })) {
+      throw std::runtime_error(manifest.string() + ": hud instrument wants a place for each note");
+    }
+  }
   const auto slotOf = [&](const lucent::json::Value &object,
                           std::string_view key) -> std::optional<size_t> {
     if (object.find(key) == nullptr) {
@@ -447,6 +476,7 @@ void Hud::requireArt() {
       HudAtlas::requireImage(icons_ / (name + ".png"));
     }
   };
+  std::ranges::for_each(instruments_, piece);
   bool buttons = false;
   for (const Element &element : elements_) {
     std::ranges::for_each(element.art, piece);
@@ -493,6 +523,7 @@ void Hud::requireArt() {
   if (buttons) {
     atlas().requireSvg(kHudSet, kNote);
     atlas().requireSvg(kKeySet, kKeyCap);
+    atlas().requireSvg(kKeySet, kWideCap);
     for (const char *set : kPadSets) {
       for (const auto &[pad, glyph] : kPadGlyphs) {
         atlas().requireSvg(set, std::string(glyph));
@@ -636,14 +667,27 @@ void Hud::showGame() {
 void Hud::showOcarina() {
   const SDL_FRect &safe = screen_.safe;
   const ViewRect box = viewWindowRect(screen_.view, kTextBox);
-  const bool text = link_.textUp();
+  // The games count one played freely as a text, which has no box.
+  const bool text = link_.textUp() && link_.ocarina().state != SlotLink::OcarinaState::Free;
   ocarina_->draw({atlas(), safe, screen_.point, text ? box.y : safe.y + safe.h,
-                  text ? box.x : safe.x + safe.w, text ? box.x + box.w : safe.x, text,
+                  text ? box.x : safe.x + safe.w, text ? box.x + box.w : safe.x,
                   [this](const HudSprite &sprite, const ViewRect &at, float opacity) {
                     quad(sprite, at, opacity);
                   },
                   [this](const Prompt &by, SDL_FPoint at, float size) {
                     prompt(by, at.x, at.y, size);
+                  },
+                  [this](const Prompt &by, float size) {
+                    return promptWide(by, size);
+                  },
+                  [this](float tall) {
+                    HudPen::Instrument found;
+                    const size_t which = instrument_.bytes != 0 ? read(instrument_).value_or(0) : 0;
+                    if (which < instruments_.size()) {
+                      found.art = art(instruments_[which], 0.0F, tall);
+                      std::ranges::copy(instrumentNotes_[which], found.notes.begin());
+                    }
+                    return found;
                   },
                   [this](size_t slot, const ViewRect &at) {
                     slotContent(slot, at);
@@ -1228,6 +1272,19 @@ bool Hud::full(const Stock &stock) const {
   return capacity && *capacity != 0 && stock.count >= *capacity;
 }
 
+float Hud::promptWide(const Prompt &by, float size) {
+  if (pad_.lastDevice() != HostDevice::Keyboard || by.mouse || !by.key) {
+    return size;
+  }
+  const std::string name = SDL_GetScancodeName(*by.key);
+  if (name.size() <= 1) {
+    return size;
+  }
+  const auto capital = static_cast<int>(std::round(size * kKeyLabelShare));
+  return std::max(std::round(size * kWideCapAspect),
+                  atlas().text(name, capital, HudInk::Dark).w + std::round(size * kCapWordRoom));
+}
+
 void Hud::prompt(const Prompt &by, float x, float y, float size) {
   const ViewRect at{x, y, size, size};
   const auto sized = [&](const char *set, std::string_view name) {
@@ -1252,11 +1309,28 @@ void Hud::prompt(const Prompt &by, float x, float y, float size) {
   if (!by.key) {
     return;
   }
-  quad(sized(kKeySet, kKeyCap), at);
+  const float wide = promptWide(by, size);
+  if (wide > size) {
+    // The cap's ends as they are drawn, its middle as long as the word.
+    const float end = std::floor(size / 2.0F);
+    const HudSprite cap =
+        atlas().svg(kKeySet, kWideCap, static_cast<int>(std::round(size * kWideCapAspect)),
+                    static_cast<int>(size));
+    const auto part = [&](float from, float length, float to, float drawn) {
+      if (length > 0.0F) {
+        quad({cap.x + from, cap.y, length, cap.h}, {at.x + to, at.y, drawn, size});
+      }
+    };
+    part(0.0F, end, 0.0F, end);
+    part(end, cap.w - 2.0F * end, end, wide - 2.0F * end);
+    part(cap.w - end, end, wide - end, end);
+  } else {
+    quad(sized(kKeySet, kKeyCap), at);
+  }
   const float capital = std::round(size * kKeyLabelShare);
   const HudSprite label =
       atlas().text(SDL_GetScancodeName(*by.key), static_cast<int>(capital), HudInk::Dark);
-  quad(label, {at.x + std::round((size - label.w) / 2.0F),
+  quad(label, {at.x + std::round((wide - label.w) / 2.0F),
                at.y + std::round((size + capital) / 2.0F) - label.base, label.w, label.h});
 }
 

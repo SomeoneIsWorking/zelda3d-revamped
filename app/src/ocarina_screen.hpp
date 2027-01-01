@@ -1,9 +1,9 @@
 // The ocarina's screen, drawn by the app over the game's picture in both games: the five notes as
-// buttons, where the thumbs are on touch and in a row at the foot elsewhere, the notes just played
-// on a staff, what puts the ocarina away, and the list of the learned songs, from which one is
-// played or put on an item slot. The game stays on its own page that takes notes, which the patch
-// draws nothing of; what the app knows of it and asks of it goes through the link block
-// (slot_link.hpp). While the list is up the game gets nothing of what is held.
+// buttons, where the thumbs are on touch and on the instrument's picture elsewhere, the
+// notes just played on a staff over it, what puts the ocarina away, and the list of the learned
+// songs, from which one is played or put on an item slot. The game stays on its own page that takes
+// notes, which the patch draws nothing of; what the app knows of it and asks of it goes through the
+// link block (slot_link.hpp). While the list is up the game gets nothing of what is held.
 #pragma once
 
 #include "hud_atlas.hpp"
@@ -14,6 +14,7 @@
 
 #include <SDL3/SDL_rect.h>
 
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <optional>
@@ -28,6 +29,12 @@ class GameWindow;
 
 // What the HUD lends a screen of its own to draw with; all places are window pixels.
 struct HudPen {
+  // The game's picture of an instrument, and where each note's button lies on it, low to high, as
+  // shares of its sides.
+  struct Instrument {
+    HudSprite art;
+    std::array<SDL_FPoint, PadInput::kNotes> notes{};
+  };
   HudAtlas &atlas;
   // What cutouts and system bars leave of the window, and a density-independent point.
   SDL_FRect safe;
@@ -37,11 +44,13 @@ struct HudPen {
   float foot;
   float boxLeft;
   float boxRight;
-  // A text is up; free play's own in Ocarina holds the game's staff.
-  bool text;
   std::function<void(const HudSprite &, const ViewRect &, float opacity)> quad;
   // What presses it, its top left corner and its size.
   std::function<void(const Prompt &, SDL_FPoint, float size)> prompt;
+  // How wide that is: a key's cap is as wide as the key's name.
+  std::function<float(const Prompt &, float size)> promptWide;
+  // The game's picture of the instrument in hand, that many pixels tall; empty without one.
+  std::function<Instrument(float tall)> instrument;
   // What an item slot holds.
   std::function<void(size_t slot, const ViewRect &)> slot;
   // Where the slot's touch button is in play; nothing for one without.
@@ -95,12 +104,17 @@ private:
   void close();
   void choose(size_t entry);
   void chooseSlots(size_t entry);
+  // The song the cursor is on, on a slot.
+  void put(size_t slot);
   void readList(const MenuPad &now);
   void readSlots(const MenuPad &now);
   void pressed(uint8_t what);
   void listen();
 
   void drawNotes(const HudPen &pen);
+  // The instrument in hand at the foot, no wider than `room`, and its place; no height without one.
+  static ViewRect drawInstrument(const HudPen &pen, const HudPen::Instrument &instrument,
+                                 float room);
   void drawStaff(const HudPen &pen, float foot);
   void drawList(const HudPen &pen);
   void drawSlots(const HudPen &pen);

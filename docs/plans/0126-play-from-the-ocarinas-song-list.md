@@ -10,6 +10,9 @@ created: 2026-12-25
 Asked for 2026-12-25: with the ocarina out, its song list button opens the list, and a song there should be playable at once
 instead of only being looked up or put on a slot. Both games.
 
+Since 2027-01-01 the app draws the ocarina's screen with its list (docs/plans/0189-the-ocarinas-screen-is-ours.md), which replaces
+the design below.
+
 ## Design
 
 - A on the list plays the song on show: the page turns back to the one that takes notes and the song player plays it there, as a

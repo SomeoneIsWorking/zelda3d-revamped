@@ -4068,7 +4068,7 @@ def _ocarina_list(session: Session, pad: Gamepad, game: str, first: Callable[[Se
         session.shot(shot)
 
     def played(shot: str) -> None:
-        session.expect("ocarina: playing", 5)
+        session.expect("[ocarina] playing", 5)
         session.wait(2.5)
         session.shot(f"{shot}-turned")
         session.wait(4)

@@ -1004,8 +1004,24 @@ void PadInput::bindGame(std::string_view titleId) {
 
 void PadInput::setButtons(uint32_t mask) {
   for (size_t i = 0; i < state_->buttons.size(); ++i) {
-    state_->buttons[i] = ((mask >> i) & 1U) != 0;
+    state_->buttons[i] = ((mask >> i) & 1U) != 0 && !withheld_;
   }
+  // The app's own pages read them too, by the 3DS's names.
+  const auto held = [mask](Settings::NativeButton::Values button) {
+    return ((mask >> button) & 1U) != 0;
+  };
+  songsHeld_ = held(Settings::NativeButton::ZR);
+  menu_ = {.up = held(Settings::NativeButton::Up),
+           .down = held(Settings::NativeButton::Down),
+           .left = held(Settings::NativeButton::Left),
+           .right = held(Settings::NativeButton::Right),
+           .a = held(Settings::NativeButton::A),
+           .b = held(Settings::NativeButton::B),
+           .x = held(Settings::NativeButton::X),
+           .y = held(Settings::NativeButton::Y),
+           .start = held(Settings::NativeButton::Start),
+           .previous = held(Settings::NativeButton::L),
+           .next = held(Settings::NativeButton::R)};
 }
 
 void PadInput::setStick(Stick stick, float x, float y) {

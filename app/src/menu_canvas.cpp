@@ -114,7 +114,6 @@ VkSurfaceKHR layerSurface(VkInstance instance, const void *layer) {
 constexpr float kHintGap = 0.35F;
 constexpr float kHintSpace = 1.1F;
 constexpr float kCapLabelShare = 0.5F;
-constexpr float kCapWordRoom = 0.7F;
 constexpr Rgb kCapInk{24, 24, 30};
 constexpr float kTileRadius = 0.2F;
 // A hint's button on touch: its height and the room beside its words against a hint's art, the

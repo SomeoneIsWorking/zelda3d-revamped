@@ -52,6 +52,11 @@ lent = [
     { at = ["PlayState.bButtonAmmoPlusOne"], through = "gPlayState", bytes = 1, least = 2, most = 127 },
   ] },
 ]
+# The picture of the form's instrument on the ocarina's screen: the Fierce Deity's, the Goron's, the
+# Zora's, the Deku's and Link's own (PLAYER_FORM_*).
+instrument = { value = { at = ["gCommonData", "CommonData.save", "SaveData.playerForm"], bytes = 1 }, art = [
+  "instrument_ocarina", "instrument_drums", "instrument_guitar", "instrument_pipes", "instrument_ocarina",
+] }
 # A song by its entry in the ocarina's song list: Time, Healing, Epona's, Soaring, Storms,
 # the Sonata, the Goron Lullaby, its intro, the New Wave, the Elegy, the Oath, the Inverted Song
 # of Time, the Song of Double Time and the scarecrow's: its row of the game's song table, its
@@ -81,6 +86,59 @@ none = "ITEM_ICON_NONE"
 frame = [42, 42]
 columns = 12
 icons = 108
+
+# The instruments of the forms on the ocarina's screen, as the game's page puts each together
+# (layout/Joker.Main.Play.Ocarina.gar/MenuOcarina.mfl, its img_*_pane panes). `notes` is where each note's button lies on it, low to high, in the same
+# pixels: on the ocarina's holes as the buttons lie on a pad, on a drum or a bell each, along the
+# guitar.
+[[picture]]
+name = "instrument_ocarina"
+notes = [[32, 66], [85, 77], [181, 24], [154, 39], [183, 60]]
+sheet = "layout/Joker.Main.Play.Ocarina.gar/menu_ocarina_parts01.ctxb"
+pieces = [
+  [260, 0, 166, 112, 0, 0],
+  [426, 0, 86, 96, 166, 0],
+  [460, 96, 52, 52, 166, 96],
+]
+
+[[picture]]
+name = "instrument_drums"
+notes = [[44, 20], [228, 20], [84, 62], [136, 44], [188, 62]]
+sheet = "layout/Joker.Main.Play.Ocarina.gar/menu_ocarina_parts01.ctxb"
+pieces = [
+  [156, 0, 52, 96, 0, 0],
+  [256, 120, 32, 136, 52, 0],
+  [208, 0, 52, 112, 84, 24],
+  [260, 0, -52, 112, 136, 24],
+  [288, 120, -32, 136, 188, 0],
+  [208, 0, -52, 96, 220, 0],
+]
+
+[[picture]]
+name = "instrument_guitar"
+notes = [[28, 101], [72, 92], [112, 80], [152, 64], [218, 32]]
+sheet = "layout/Joker.Main.Play.Ocarina.gar/menu_ocarina_parts01.ctxb"
+pieces = [
+  [289, 148, 56, 108, 0, 56],
+  [346, 132, 24, 124, 56, 40],
+  [372, 148, 72, 108, 80, 40],
+  [428, 100, 32, 40, 152, 40],
+  [444, 196, 68, 60, 184, 0],
+]
+
+[[picture]]
+name = "instrument_pipes"
+notes = [[40, 45], [200, 45], [54, 115], [120, 70], [186, 115]]
+sheet = "layout/Joker.Main.Play.Ocarina.gar/menu_ocarina_parts01.ctxb"
+pieces = [
+  [0, 0, 92, 92, 0, 0],
+  [0, 92, 76, 60, 16, 92],
+  [224, 168, 28, 72, 92, 28],
+  [252, 168, -28, 72, 120, 28],
+  [92, 0, -92, 92, 148, 0],
+  [76, 92, -76, 60, 148, 92],
+  [168, 184, 56, 72, 92, 100],
+]
 
 # The touch screen HUD's own art: a rupee per wallet, the key and a heart by quarters.
 [art]

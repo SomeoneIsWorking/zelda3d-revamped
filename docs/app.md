@@ -23,7 +23,7 @@ only. It links the core's shared library, so it is GPL-2.0-or-later as linked. T
 | Command | Does |
 |---|---|
 | `run <frames>` | runs frames with the held pad and keeps the last one for `shot` |
-| `input <hex>` / `stick <x> <y>` / `cstick <x> <y>` | held buttons (bits in `Settings::NativeButton` order), circle pad and C-stick (signed 16-bit, y down) |
+| `input <hex>` / `stick <x> <y>` / `cstick <x> <y>` | held buttons (bits in `Settings::NativeButton` order), circle pad and C-stick (signed 16-bit, y down); the app's own pages over a game read the buttons too |
 | `device <pad\|keyboard\|touch>` | which device the held input stands for; the HUD's prompts follow it |
 | `gyro <x> <y> <z>` | the 3DS turning from now on, degrees a second of the game's time on the core's axes (x left along the D-pad, y out of the touch screen, z up along the D-pad) |
 | `mouse <dx> <dy>` | the mouse moved by that many counts (x right, y down) for the aim or the camera, as a window's mouse motion does; an error while the mouse is the stylus |
@@ -688,8 +688,11 @@ events of fingers and no fingers of the mouse, so a touch acts once; menus get a
   and Masks screens a tap on a cell moves the cursor to it (`patch/mm3d/item_menu.cpp`), where the
   game's own would lift the item.
 - The ocarina's screen is the app's in both games (`ocarina_screen`, docs/plans/0189-the-ocarinas-screen-is-ours.md):
-  five note buttons (under the thumbs on touch, in a row at the foot elsewhere), what puts the ocarina away, the song
-  list, and a staff of the notes last played where the game shows none in a text box. The list opens with R, RB or its
+  five note buttons (under the thumbs on touch, on the instrument's picture elsewhere, on the ocarina's holes as they lie on a pad), what puts the ocarina away, the song
+  list, the picture of the instrument in hand at the foot and, over it while notes are played freely, a staff of the
+  last ones. The picture is the one the game's own page had, put together by the setup (`[[picture]]` and `instrument` in
+  `patch/<game>/hud.toml`, `hud_icons.cpp`): each form's own in MM3D, the one painting there is in OoT3D. A lesson has the
+  game's text box at the foot, with the game's staff in it, and the buttons go above it or beside it. The list opens with R, RB or its
   button: A, a click or a tap plays a song, X or "Put on a button" and then a slot's own button put it there, B goes
   back to the notes. The left mouse button presses what a finger would (`GameWindow::setPointerPresses`), and the game
   gets nothing of what is held while the list is up. The game stays on its page that takes notes; the patch draws

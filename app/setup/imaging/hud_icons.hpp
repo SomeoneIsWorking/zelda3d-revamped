@@ -11,6 +11,11 @@
 // `art` names the HUD's sheet (`sheet`) and each piece's place in the sheet's own pixels
 // (`<name>`: [x, y, w, h]).
 //
+// Each `picture` is one the game puts together from a sheet's pieces, kept larger than an icon: its
+// `name`, its `sheet` and `pieces`, each [x, y, w, h] in the sheet's own pixels and then the
+// piece's place in the picture, x and y. One with a negative width is mirrored and lies left of its
+// x, as the game's own layouts have it.
+//
 // A piece or icon from the pack's copy keeps only the pack's ink joined to the game's own art in
 // that cell: the pack's upscaled art spills a few pixels over the game's cell edges, and a cut
 // taking a neighbour's spill in draws it as a line down the HUD.

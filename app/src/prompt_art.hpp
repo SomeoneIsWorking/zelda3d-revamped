@@ -44,6 +44,8 @@ inline constexpr const char *kTouchSet = "touch-controls";
 inline constexpr const char *kKeyCap = "cap";
 inline constexpr const char *kWideCap = "cap_wide";
 inline constexpr float kWideCapAspect = 1.5F;
+// A longer word's cap is this much of its height wider than the word.
+inline constexpr float kCapWordRoom = 0.7F;
 // The texture pack's variant with key caps for the game's prompts (app/setup/install/setup.hpp).
 inline constexpr const char *kKeyTextureVariant = "keyboard";
 // The one with a PlayStation pad's buttons.

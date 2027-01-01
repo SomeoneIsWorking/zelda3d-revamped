@@ -236,8 +236,10 @@ private:
   // item); a song's note.
   void content(const ViewRect &box, std::optional<uint32_t> item, std::optional<uint8_t> song,
                bool dimmed, const Lent *lent = nullptr);
-  // The pad glyph or key cap of `by`, `size` pixels, its top left corner at (x, y).
+  // The pad glyph or key cap of `by`, `size` pixels tall, its top left corner at (x, y), and how
+  // wide it is: a key's cap is as wide as the key's name.
   void prompt(const Prompt &by, float x, float y, float size);
+  [[nodiscard]] float promptWide(const Prompt &by, float size);
 
   GameWindow &window_;
   Emulator &emulator_;
@@ -284,6 +286,11 @@ private:
   uint32_t upgradeLevels_ = 0;
   // A song's colour by its number, 0xRRGGBB.
   std::vector<uint32_t> songColours_;
+  // The ocarina's picture, or the one of the game's array by what this reads.
+  GuestValue instrument_;
+  std::vector<std::string> instruments_;
+  // Where the notes' buttons lie on each, low to high, as shares of its sides.
+  std::vector<std::vector<SDL_FPoint>> instrumentNotes_;
   std::unique_ptr<OcarinaScreen> ocarina_;
   // <icons>/<name>.png: the game's or the pack's art, an item's icon by its id; `art_` names
   // what is there.
