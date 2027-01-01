@@ -19,7 +19,6 @@ void startEntranceSceneGame(void *play);
 
 namespace {
 
-typedef float (*AngleFn)(uint16_t angle) __attribute__((pcs("aapcs-vfp")));
 using StandFn = void (*)(void *player, void *play);
 using ExitIndexFn = uint32_t (*)(void *collision, void *polygon, int32_t body);
 
@@ -49,6 +48,14 @@ struct Walk {
 };
 
 Walk walk;
+
+// Where Link was after the last update, on the plan, and in which section.
+struct Place {
+  uint16_t entrance;
+  Vec link;
+};
+
+Place last;
 
 // The picture made when the fade is over is on the screen this many updates later.
 constexpr uint8_t kShownAfter = 2;
@@ -85,19 +92,59 @@ float along(town::Axis axis, const Vec &place) {
   return axis == town::Axis::X ? place.x : place.z;
 }
 
-// Whether Link, on an exit's ground, is past its line and on his way out; one coming in walks over
-// the same ground.
+// How far past a passage's line a place on the plan is.
+float pastLine(const town::Passage &passage, const Vec &place) {
+  return (along(passage.axis, place) - static_cast<float>(passage.line)) *
+         static_cast<float>(passage.way);
+}
+
+// Whether Link is past the line and was nearer to it an update ago; one coming in walks over the
+// same ground. His speed does not tell: a spin or a roll moves him by its animation.
 bool passes(const uint8_t *player, const town::Passage &passage) {
-  const Vec place =
-      onPlan(vecAt(player, kActorWorld), guest::read<uint16_t>(kCommonData + kCommonEntrance));
-  const auto way = static_cast<float>(passage.way);
-  if ((along(passage.axis, place) - static_cast<float>(passage.line)) * way < 0.0F) {
-    return false;
+  const auto here = guest::read<uint16_t>(kCommonData + kCommonEntrance);
+  const float past = pastLine(passage, onPlan(vecAt(player, kActorWorld), here));
+  return past >= 0.0F && last.entrance == here && past > pastLine(passage, last.link);
+}
+
+// The exit's entrance on a scene's ground, or 0.
+uint16_t entranceOf(void *play, void *polygon, int32_t body) {
+  const uint32_t exit = guest::function<ExitIndexFn>(kBgCheckGetExitIndex)(
+      static_cast<uint8_t *>(play) + kPlayCollision, polygon, body);
+  return exit == 0 ? 0
+                   : guest::read<uint16_t>(guest::read<uintptr_t>(play, kPlayExitList) +
+                                           (exit - 1) * sizeof(uint16_t));
+}
+
+// The passage whose stand-in of the next section Link walks in, its exit's ground behind him: the
+// game takes no exit while he is in the air, and a leap clears that ground.
+const town::Passage *leaptOver(const uint8_t *player) {
+  const auto here = guest::read<uint16_t>(kCommonData + kCommonEntrance);
+  const Vec place = onPlan(vecAt(player, kActorWorld), here);
+  for (const town::Passage &passage : town::kPassages) {
+    const float across =
+        (passage.axis == town::Axis::X ? place.z : place.x) - static_cast<float>(passage.middle);
+    const float past = pastLine(passage, place);
+    if (passage.entrance >> kEntranceSceneShift != here >> kEntranceSceneShift && past > 0.0F &&
+        past < town::kStandInDepth && across > -town::kStandInSide && across < town::kStandInSide &&
+        passes(player, passage)) {
+      return &passage;
+    }
   }
-  const auto yaw = static_cast<uint16_t>(guest::read<int16_t>(player, kPlayerYaw));
-  const float ahead =
-      guest::function<AngleFn>(passage.axis == town::Axis::X ? kMathSinS : kMathCosS)(yaw);
-  return ahead * way * guest::read<float>(player, kPlayerSpeed) > 0.0F;
+  return nullptr;
+}
+
+// The ground of the scene's exit by a passage; nullptr in a section without it.
+void *exitGround(void *play, const town::Passage &passage) {
+  const void *const header = guest::read<const void *>(play, kPlayCollision);
+  auto *const polygons = guest::read<uint8_t *>(header, kCollisionPolygons);
+  const uint32_t count = guest::read<uint16_t>(header, kCollisionPolygonCount);
+  for (uint32_t i = 0; i < count; ++i) {
+    uint8_t *const polygon = polygons + i * kCollisionPolygonSize;
+    if (entranceOf(play, polygon, kCollisionSceneBody) == passage.entrance) {
+      return polygon;
+    }
+  }
+  return nullptr;
 }
 
 // The fade is over at once and never seen; another kind of transition runs as it does.
@@ -207,14 +254,15 @@ void holdPicture() {
 uint32_t playerHandleExits(void *play, void *player, void *polygon, int32_t body) {
   if (options().walkThroughTown != 0 && player == playerIn(play) &&
       town::in(guest::read<uint16_t>(kCommonData + kCommonEntrance)) && polygon != nullptr) {
-    const uint32_t exit = guest::function<ExitIndexFn>(kBgCheckGetExitIndex)(
-        static_cast<uint8_t *>(play) + kPlayCollision, polygon, body);
-    if (exit != 0) {
-      const auto exits = guest::read<uintptr_t>(play, kPlayExitList);
-      const auto entrance = guest::read<uint16_t>(exits + (exit - 1) * sizeof(uint16_t));
+    const auto *const link = static_cast<const uint8_t *>(player);
+    if (const uint16_t entrance = entranceOf(play, polygon, body); entrance != 0) {
       const town::Passage *passage = town::passageTo(entrance);
-      if (passage != nullptr && !passes(static_cast<uint8_t *>(player), *passage)) {
+      if (passage != nullptr && !passes(link, *passage)) {
         return 0;
+      }
+    } else if (const town::Passage *passage = leaptOver(link); passage != nullptr) {
+      if (void *const ground = exitGround(play, *passage); ground != nullptr) {
+        return playerHandleExitsGame(play, player, ground, kCollisionSceneBody);
       }
     }
   }
@@ -235,11 +283,9 @@ void beforeTownWalk(void *play) {
   }
 }
 
-void afterTownWalk(void *play) {
-  uint8_t *const player = playerIn(play);
-  if (player == nullptr) {
-    return;
-  }
+namespace {
+
+void step(void *play, uint8_t *player) {
   if (walk.way == Way::None) {
     if (options().walkThroughTown != 0 && walksOver(play, player)) {
       leave(play, player);
@@ -268,6 +314,20 @@ void afterTownWalk(void *play) {
     walk.way = Way::None;
   } else {
     holdPicture();
+  }
+}
+
+} // namespace
+
+void afterTownWalk(void *play) {
+  uint8_t *const player = playerIn(play);
+  if (player == nullptr) {
+    return;
+  }
+  step(play, player);
+  const auto here = guest::read<uint16_t>(kCommonData + kCommonEntrance);
+  if (town::in(here)) {
+    last = {.entrance = here, .link = onPlan(vecAt(player, kActorWorld), here)};
   }
 }
 

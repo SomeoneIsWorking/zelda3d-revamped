@@ -125,3 +125,12 @@ changed every time. So the guess above about the phone's picture is not proven, 
 
 **The user's design, 2027-01-01.** The N64 and 3DS games already go from room to room without a break (the next room is loaded while the last one is still
 drawn), and the town should build on that. Not all five sections are needed at once: the one Link is in and the ones its passages lead to.
+
+**Why the next area was not there, fixed 2027-01-01.** A way over went unnoticed in two cases, and Link stayed in the section behind him, in its
+stand-in of the next one. `town_walk.cpp:passes` went by Link's speed, which is 0 while Deku Link's spin or a roll moves him by its animation; and the
+ground that asks for the change ends 100 to 400 units past the line and asks for nothing of a Link in the air, so one who leapt over it was never asked again.
+It goes by where he was an update ago now, and a Link in a passage's stand-in takes its exit whatever he lands on (`leaptOver`).
+Put 230 past the line of five passages, he stayed in all five before and changes in all five now; a bot that spins about West's lines was left behind in 4 of 8
+runs before and in none now.
+**What a crossing's 0.33 s are, measured on the PC 2027-01-01** (West to South, by the play state's load steps): the old section's end 0.04 s, the scene
+and its objects 0.08, the room's file 0.065, and 0.15 in the first pictures of the new section, held until the fade is over.
