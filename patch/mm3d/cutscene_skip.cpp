@@ -1,6 +1,7 @@
 // MM3D's layout for the Start cutscene skip.
 #include "cutscene_script.hpp"
 #include "game.hpp"
+#include "ocarina_songs.hpp"
 #include "options.hpp"
 #include "../common/cutscene_skip.hpp"
 #include "../common/guest.hpp"
@@ -66,6 +67,13 @@ struct Game {
   static void closeMessage(void * /*play*/) {
     guest::function<CloseTextboxFn>(kMessageCloseTextbox)();
   }
+
+  static void learnSong(const void *script, uint16_t frame) {
+    const uint32_t action = CutsceneScript(script).ocarinaActionAt(frame);
+    if (action >= kOcarinaActionPromptFirst) {
+      songs::learn(action - kOcarinaActionPromptFirst);
+    }
+  }
 };
 
 constinit CutsceneSkip<Game> skip;
@@ -79,6 +87,11 @@ void stepCutscene(void *play, void *cutscene, const void *script) {
 
 void updateCutsceneSkip() {
   skip.beginFrame();
+  // The ocarina comes with the Song of Time. A file whose scene an earlier version skipped lacks
+  // it, and stays on the clock tower (docs/issues/0188).
+  if (guest::read<uint8_t>(kCommonData + kCommonSave + kSaveItems + kSlotOcarina) != kItemNone) {
+    songs::learn(songs::kSongOfTime);
+  }
 }
 
 void joinCutsceneSkip() {

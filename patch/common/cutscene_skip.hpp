@@ -9,7 +9,7 @@
 namespace z3dmods {
 
 // Game is the title's layout: enabled, interpret, running, settingUp, frame, startPressed,
-// transitionStarted, textIsChoice, messageIsChoice and closeMessage, all static.
+// transitionStarted, textIsChoice, messageIsChoice, closeMessage and learnSong, all static.
 template <typename Game> class CutsceneSkip {
 public:
   // The interpreter's call in a tick.
@@ -39,6 +39,8 @@ public:
       release();
       return;
     }
+    // The game gives a song when the player has played it after its teacher.
+    Game::learnSong(script, frame);
     // A text command holds its end frame until the message has closed, stepping the frame back.
     stepped_ = Game::frame(cutscene) == frame || closeText(play, script, frame);
   }

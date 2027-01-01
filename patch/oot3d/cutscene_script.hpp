@@ -10,37 +10,54 @@ namespace z3dmods::oot3d {
 
 class CutsceneScript {
 public:
-  explicit CutsceneScript(const void *script) : script_(script) {}
+  explicit CutsceneScript(const void *script) : script_(script) {
+  }
 
   // Whether the text entry ending at `frame` asks the player a question.
   bool textIsChoiceAt(uint16_t frame) const {
+    const uint32_t entry = textAt(frame);
+    return entry != 0 && guest::read<uint16_t>(script_, entry + kCsTextType) == kCsTextChoice;
+  }
+
+  // What the text entry on at `frame` asks of the ocarina, or 0.
+  uint16_t ocarinaActionAt(uint16_t frame) const {
+    const uint32_t entry = textAt(frame);
+    return entry != 0 && guest::read<uint16_t>(script_, entry + kCsTextType) == kCsTextOcarina
+               ? guest::read<uint16_t>(script_, entry + kCsTextId)
+               : 0;
+  }
+
+private:
+  // The text entry on at `frame`, or 0.
+  uint32_t textAt(uint16_t frame) const {
     const auto count = guest::read<int32_t>(script_, kCsScriptCommandCount);
     uint32_t at = kCsScriptHeaderSize;
     for (int32_t i = 0; i < count; ++i) {
       const auto id = guest::read<int32_t>(script_, at);
       if (id == kCsCmdEnd) {
-        return false;
+        return 0;
       }
-      if (id == kCsCmdText && textListHasChoiceAt(at, frame)) {
-        return true;
+      if (id == kCsCmdText) {
+        if (const uint32_t entry = textIn(at, frame); entry != 0) {
+          return entry;
+        }
       }
       at += commandSize(at, id);
     }
-    return false;
+    return 0;
   }
 
-private:
-  bool textListHasChoiceAt(uint32_t at, uint16_t frame) const {
+  uint32_t textIn(uint32_t at, uint16_t frame) const {
     const auto entries = guest::read<uint32_t>(script_, at + sizeof(int32_t));
     for (uint32_t i = 0; i < entries; ++i) {
       const uint32_t entry = at + kCsListHeadSize + i * kCsListEntrySize;
       const auto start = guest::read<uint16_t>(script_, entry + kCsTextStart);
       const auto end = guest::read<uint16_t>(script_, entry + kCsTextEnd);
       if (start < frame && frame <= end) {
-        return guest::read<uint16_t>(script_, entry + kCsTextType) == kCsTextChoice;
+        return entry;
       }
     }
-    return false;
+    return 0;
   }
 
   uint32_t commandSize(uint32_t at, int32_t id) const {
@@ -64,13 +81,16 @@ private:
     case kCsCmdRumble:
     case kCsCmdText:
     case kCsCmdTime:
-      return kCsListHeadSize + guest::read<uint32_t>(script_, at + sizeof(int32_t)) * kCsListEntrySize;
+      return kCsListHeadSize +
+             guest::read<uint32_t>(script_, at + sizeof(int32_t)) * kCsListEntrySize;
     case kCsCmdUnk96:
-      return kCsCmdUnk96HeadSize + guest::read<uint16_t>(script_, at + kCsCmdUnk96Count) * kCsCmdUnk96EntrySize;
+      return kCsCmdUnk96HeadSize +
+             guest::read<uint16_t>(script_, at + kCsCmdUnk96Count) * kCsCmdUnk96EntrySize;
     case kCsCmdCamSpline:
       return kCsCmdCamSplineHeadSize + guest::read<uint32_t>(script_, at + sizeof(int32_t));
     default:
-      return kCsListHeadSize + guest::read<uint32_t>(script_, at + sizeof(int32_t)) * kCsActorCueSize;
+      return kCsListHeadSize +
+             guest::read<uint32_t>(script_, at + sizeof(int32_t)) * kCsActorCueSize;
     }
   }
 
