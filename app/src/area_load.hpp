@@ -15,8 +15,8 @@ namespace z3d::app {
 
 class AreaLoad {
 public:
-  // Unpaced runs are left as they are; without the field in the manifest's "link" nothing changes.
-  AreaLoad(Emulator &emulator, const std::filesystem::path &manifest, bool unpaced);
+  // Without the field in the manifest's "link" nothing changes.
+  AreaLoad(Emulator &emulator, const std::filesystem::path &manifest);
   ~AreaLoad();
   AreaLoad(const AreaLoad &) = delete;
   AreaLoad &operator=(const AreaLoad &) = delete;
@@ -25,12 +25,10 @@ public:
 
 private:
   void update();
-  void pace(bool realTime) const;
   void hold(bool held);
 
   Emulator &emulator_;
   uint32_t field_ = 0;
-  bool unpaced_;
   // The window keeps the last picture.
   bool held_ = false;
   // The console's frame the load began in, none outside one. An observer runs many times a frame.

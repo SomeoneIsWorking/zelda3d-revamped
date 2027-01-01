@@ -2,6 +2,7 @@
 
 #include "asked_name.hpp"
 #include "emulator.hpp"
+#include "fast_forward.hpp"
 #include "game_options.hpp"
 #include "game_window.hpp"
 #include "mod_swap.hpp"
@@ -23,10 +24,9 @@ Player::Left Player::run() {
   (void)window_.takeReportRequest();
   (void)window_.takeSettingsRequest();
   (void)link_.takeOptionsRequest();
-  const bool interpolate = options_.frameInterpolation();
-  const bool interpolating = interpolation_.setMode(interpolate ? FrameInterpolation::Mode::On
-                                                                : FrameInterpolation::Mode::Off);
-  lucent::info("z3d", "frame interpolation {}", interpolating && interpolate ? "on" : "off");
+  (void)window_.takeFastRequest();
+  fast_.setRunning(true);
+  interpolate();
   (void)emulator_.takePacing();
   emulator_.restartFlips();
   auto report = std::chrono::steady_clock::now() + kPacingReport;
@@ -66,6 +66,10 @@ Player::Left Player::run() {
       left = Left::Report;
       break;
     }
+    if (window_.takeFastRequest()) {
+      fast_.toggle();
+      interpolate();
+    }
     emulator_.runFrames(1, recorder_ ? Emulator::Capture::Top : Emulator::Capture::None);
     if (recorder_) {
       recorder_->add(emulator_.frame());
@@ -78,7 +82,15 @@ Player::Left Player::run() {
     }
   }
   interpolation_.setMode(FrameInterpolation::Mode::Off);
+  fast_.setRunning(false);
   return left;
+}
+
+void Player::interpolate() {
+  const bool wanted = options_.frameInterpolation() && !fast_.on();
+  const bool interpolating =
+      interpolation_.setMode(wanted ? FrameInterpolation::Mode::On : FrameInterpolation::Mode::Off);
+  lucent::info("z3d", "frame interpolation {}", interpolating && wanted ? "on" : "off");
 }
 
 void Player::swapMods() {

@@ -126,6 +126,7 @@ target_sources(z3d PRIVATE
   src/lawn_host.cpp
   src/vine_host.cpp
   src/area_load.cpp
+  src/fast_forward.cpp
   src/link_fields.cpp
   src/slot_link.cpp
   src/mouse_aim.cpp

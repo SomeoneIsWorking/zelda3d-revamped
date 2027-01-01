@@ -80,6 +80,7 @@ void TouchControls::release() {
   presses_.clear();
   look_ = {};
   options_ = false;
+  fast_ = false;
   answer_.reset();
   ocarina_.reset();
 }
@@ -102,6 +103,7 @@ void TouchControls::apply(const lucent::touch::Event &event) {
     });
     presses_.push_back({target, event.contact_id, at, at, now});
     options_ = options_ || target.use == TouchUse::Options;
+    fast_ = fast_ || target.use == TouchUse::FastForward;
     if (target.use == TouchUse::Ocarina) {
       ocarina_ = target.which;
     }
@@ -181,6 +183,7 @@ TouchHeld TouchControls::held() const {
     case TouchUse::Look:
     case TouchUse::Stylus:
     case TouchUse::Options:
+    case TouchUse::FastForward:
     case TouchUse::Answer:
     case TouchUse::Ocarina:
       break;

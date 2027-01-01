@@ -20,8 +20,8 @@ constexpr uint8_t kLoadingHeld = 2;
 
 } // namespace
 
-AreaLoad::AreaLoad(Emulator &emulator, const std::filesystem::path &manifest, bool unpaced)
-    : emulator_(emulator), unpaced_(unpaced) {
+AreaLoad::AreaLoad(Emulator &emulator, const std::filesystem::path &manifest)
+    : emulator_(emulator) {
   const auto link = LinkFields::read(manifest);
   if (!link || !link->has("loading")) {
     return;
@@ -34,19 +34,13 @@ AreaLoad::AreaLoad(Emulator &emulator, const std::filesystem::path &manifest, bo
 
 AreaLoad::~AreaLoad() {
   hold(false);
-  pace(true);
+  liftPacing(false);
 }
 
 void AreaLoad::hold(bool held) {
   if (held != held_) {
     held_ = held;
     Settings::values.present_to_window = !held;
-  }
-}
-
-void AreaLoad::pace(bool realTime) const {
-  if (!unpaced_) {
-    setRealTimePacing(realTime);
   }
 }
 
@@ -65,19 +59,19 @@ void AreaLoad::update() {
       lucent::info("z3d", "an area loaded in {} ms, {} frames of the console's", took.count(),
                    frame - *from_);
       from_.reset();
-      pace(true);
+      liftPacing(false);
     }
     return;
   }
   if (!from_) {
     from_ = frame;
     begun_ = std::chrono::steady_clock::now();
-    pace(false);
+    liftPacing(true);
   }
   const bool over = frame - *from_ >= kLongestLoad;
   hold(loading[0] == kLoadingHeld && !over);
   if (over) {
-    pace(true);
+    liftPacing(false);
   }
 }
 

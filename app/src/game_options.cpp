@@ -36,6 +36,9 @@ constexpr uint8_t kShapeWindow = 0;
 constexpr std::array kHudSizes{0.5, 0.75, 1.0, 1.25, 1.5};
 constexpr std::array kHudOpacities{0.25, 0.5, 0.75, 1.0};
 constexpr double kPercent = 100.0;
+constexpr const char *kFastForwardId = "fast_forward";
+constexpr std::array kFastSpeeds{1.0, 2.0, 3.0, 4.0};
+constexpr uint8_t kFastDefault = 1;
 constexpr std::string_view kMouseScale = "mouse_scale";
 constexpr std::string_view kGyroAim = "gyro_aim";
 constexpr std::string_view kGyroScale = "gyro_scale";
@@ -176,6 +179,16 @@ GameOptions::GameOptions(const GameSetup &setup, const Files &files)
       blockCount_ += inBlock ? 1 : 0;
     }
   }
+  Option fast;
+  fast.id = kFastForwardId;
+  fast.label = "Fast-forward speed";
+  fast.category = "Gameplay";
+  for (const double speed : kFastSpeeds) {
+    fast.scales.push_back(speed);
+    fast.choices.push_back(speed > 1.0 ? std::format("{}x", speed) : "Off");
+  }
+  fast.value = kFastDefault;
+  items_.push_back(std::move(fast));
   Option resolution;
   resolution.id = kResolutionId;
   resolution.label = "Resolution";
@@ -311,6 +324,11 @@ bool GameOptions::appSwitch(std::string_view owner) const {
 
 bool GameOptions::frameInterpolation() const {
   return appSwitch(kFrameInterpolation);
+}
+
+double GameOptions::fastForward() const {
+  const auto found = std::ranges::find(items_, kFastForwardId, &Option::id);
+  return found != items_.end() ? found->scales.at(found->value) : 1.0;
 }
 
 bool GameOptions::ocarinaMicrophone() const {

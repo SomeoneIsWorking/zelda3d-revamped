@@ -145,6 +145,7 @@
   - `gyro_aim`: the gyroscopes in the player's hands (pads', and an Android device's own by its display's rotation): on while a game plays, which one aims, sensitivity and inversion; `gyro_turn`: one gyroscope's samples as the view's turn (integration on the sensor's clock, bias, still hand, the way up).
   - `ocarina_listener`: the microphone, open while the ocarina is out and the option on, and the song heard in it handed to the patch; `song_ear`: which song a run of notes is, in any key; `note_finder`: the notes in a run of pitches; `pitch_tracker`: the pitch of a sound every 10 ms (YIN).
   - `emulator`: game load, frame stepping, guest memory, savestates, screenshots and write watches.
+  - `fast_forward`: the player's fast-forward: the core's frame limit at the option's speed and the sound stretched, while the game itself runs.
   - `player`: the windowed loop, paced by the core's frame limiter, until close or the menu request; frame interpolation on by the game's option, and the pacing logged.
   - `frame`: a captured frame and its PNG encoding.
   - `frame_recorder`: the window's presents saved as numbered PNGs on threads of their own (`--record`).

@@ -74,6 +74,7 @@ window	menu	F10
 window	fullscreen	F11
 window	report	B
 window	settings	Escape
+window	fast_forward	T
 window	reload_patch	F5
 window	toggle_patch	F6
 window	toggle_textures	F7

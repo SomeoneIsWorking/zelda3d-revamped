@@ -34,6 +34,8 @@ enum class TouchUse : uint8_t {
   Answer,
   // The app's options over the game.
   Options,
+  // Fast-forward, on and off.
+  FastForward,
   // One of the ocarina screen's own (ocarina_screen.hpp).
   Ocarina
 };
@@ -83,6 +85,10 @@ public:
   [[nodiscard]] bool takeOptions() {
     return std::exchange(options_, false);
   }
+  // Whether fast-forward's was.
+  [[nodiscard]] bool takeFast() {
+    return std::exchange(fast_, false);
+  }
   [[nodiscard]] bool pressed(TouchTarget target) const;
   // The stick's middle and the finger on it, for its drawing.
   struct Stick {
@@ -117,6 +123,7 @@ private:
   std::vector<Press> presses_;
   SDL_FPoint look_{};
   bool options_ = false;
+  bool fast_ = false;
   std::optional<uint8_t> answer_;
   std::optional<uint8_t> ocarina_;
   bool confirms_ = false;

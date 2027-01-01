@@ -605,7 +605,8 @@ OOT3D_SONGS = ("LULLABY", "EPONA", "SARIA", "SUN", "TIME", "STORMS")
 def _harness_file(cfg: Config, name: str, script: list[str], out: Path) -> Path:
     """Runs `script` on the harness and returns the save folder of its user folder."""
     game = GameSet.named(cfg.repo, name)
-    run_name = f"input-test-{name}"
+    # Each scenario its own, so that several run at once.
+    run_name = f"input-test-{out.name}"
     with harness.HarnessSession(cfg, game, run_name, out / "file-harness.log") as session:
         steps.run(session, script, out, games.layout(cfg.repo, name))
     return save_folder(cfg, game, run_name)
@@ -673,10 +674,11 @@ MM3D_BAGS = 0x00120000 | 0x1 | 0x8
 MM3D_ITEMS = ("BOW", "BOMB")
 
 
-def _mm3d_slots_file(cfg: Config, user: Path, out: Path, notebook: bool = False, maps: bool = False,
+def _mm3d_slots_file(cfg: Config, user: Path, out: Path, notebook: bool = False, notes: bool = False, maps: bool = False,
                      aimed_on_y: bool = False, form: str = "", aimed: str = "BOW") -> None:
     """File 1 at South Clock Town's owl statue with the ocarina, a bow, bombs, an empty bottle,
-    the Bunny Hood, every song, with `notebook` the Bombers' Notebook, with `maps` every
+    the Bunny Hood, every song, with `notebook` the Bombers' Notebook and with `notes` all its people and events in it,
+    every other event done and its stamp not shown yet, with `maps` every
     region's and scene's map and with `aimed_on_y` the bow, or another item `aimed` names, on the game's Y and so on slot 1 (the patch's
     slots are made again from the game's buttons), with `form` as that
     PLAYER_FORM_ with a full magic meter, written by the game's own save there."""
@@ -697,6 +699,11 @@ def _mm3d_slots_file(cfg: Config, user: Path, out: Path, notebook: bool = False,
                f"poke:{save + symbols.offset(d, 'SaveData.questItems'):#x},{songs.to_bytes(4, 'little').hex()}",
                f"poke:{save + symbols.offset(d, 'SaveData.upgrades'):#x},{MM3D_BAGS.to_bytes(4, 'little').hex()}",
                "wait:1"]
+    if notes:
+        # SaveData's ScheduleEventState, a step's and a person's state (decomp docs/ui.md "The notebook's data").
+        script[-1:-1] = [f"poke:{save + symbols.offset(d, 'SaveData.scheduleEvents'):#x},{'0000010000001100' * 32}",
+                         f"poke:{save + symbols.offset(d, 'SaveData.scheduleSteps'):#x},{'01001100' * 61}",
+                         f"poke:{save + symbols.offset(d, 'SaveData.schedulePeople'):#x},{'0300' * 28}"]
     if maps:
         regions = save + symbols.offset(d, 'SaveData.weekEventReg') + d.define('WEEK_EVENT_REGION_MAPS')
         script.insert(-1, f"poke:{regions:#x},{(1 << d.define('REGION_MAP_COUNT')) - 1:02x}")
@@ -1149,6 +1156,46 @@ def _notebook_mm3d(session: Session, pad: Gamepad) -> None:
     session.key("play", "map")
     session.wait(3)
     session.shot("key-map-closed")
+
+
+# Close, the last of the footer's prompts, in the top screen's pixels (pause_menu.cpp drawFooter).
+CLOSE_PROMPT = (375, 227)
+# The notebook on the N64 pages' Quest Status (room_menu.cpp kQuestCells).
+NOTEBOOK_ICON = (95, 68)
+
+
+def _notebook_close(session: Session, pad: Gamepad, room: bool) -> None:
+    """MM3D's notebook closed by a click on Close, by the pad's B and by Menu, from both of its
+    views, in the tabs and from the N64 pages' Quest Status: play is back each time
+    (docs/issues/0190)."""
+    _mm3d_file_1(session)
+
+    def click() -> None:
+        session.click_top(*CLOSE_PROMPT)
+
+    for view in ("first", "second"):
+        for name, close in (("click", click), ("b", lambda: pad.button("b")), ("menu", lambda: pad.button("start"))):
+            pad.button("start")
+            session.wait(2)
+            if room:
+                # Right of Items stands the Map, then Quest Status with the notebook's icon.
+                for _ in range(2):
+                    pad.trigger("righttrigger")
+                    session.wait(2)
+                session.shot(f"{view}-{name}-quest")
+                session.click_top(*NOTEBOOK_ICON)
+                session.wait(1)
+                pad.button("a")
+            else:
+                session.click_top(*MM3D_TABS["notebook"])
+            session.wait(2)
+            if view == "second":
+                pad.button("x")
+                session.wait(1)
+            session.shot(f"{view}-{name}-open")
+            close()
+            session.wait(2)
+            session.shot(f"{view}-{name}-closed")
 
 
 def _map_zoom_mm3d(session: Session, pad: Gamepad) -> None:
@@ -2939,6 +2986,101 @@ def _aim_stick(session: Session, pad: Gamepad, game: str, file_1: Callable[[Sess
         _steady(session, f"item in hand, {side} stick up", [y for _, y in picture_shift.shifts(shown, item)], False)
 
 
+# A finger's drag over the free side, in shares of the window, and a mouse's sweep in counts.
+LOOK_DRAG = ((0.60, 0.60), (0.80, 0.60))
+LOOK_SWEEP = (12, 0)
+
+
+def _aim_inverted(session: Session, pad: Gamepad, game: str, file_1: Callable[[Session], None]) -> None:
+    """"First person and aiming" at Invert both, every present recorded: each stick turns the first-person view and
+    the aimed item the other way round, a finger's drag too, and the mouse its own way (docs/issues/0191)."""
+    session.expect("frame interpolation on", 60)
+    file_1(session)
+
+    def turned(name: str, shown: list[Path], part: picture_shift.Part, axis: int, sign: int) -> None:
+        middle = statistics.median(step[axis] for step in picture_shift.shifts(shown, part))
+        with (session.out / "steps.txt").open("a") as kept:
+            kept.write(f"{name}: middle {middle:.2f}\n")
+        if middle * sign < 1:
+            raise RuntimeError(f"{name}: the view went {middle:.2f} pixels a present")
+
+    def during(turn: Callable[[], None]) -> list[Path]:
+        first = len(_presents(session))
+        turn()
+        shown = _presents(session)[first:]
+        session.wait(1)
+        return shown[len(shown) // 4:-IN_WRITING]
+
+    def sweep() -> None:
+        for _ in range(60):
+            session.mouse(*LOOK_SWEEP)
+            time.sleep(SMOOTH_AIM_EVERY)
+
+    session.key("play", "first_person")
+    session.expect("mouse aim:")
+    session.wait(1.5)
+    for side in ("left", "right"):
+        turned(f"look, {side} stick right", _stick_turn(session, pad, side, STICK_AIM, 0), LOOK_VIEW, 0, -1)
+    turned("look, mouse right", during(sweep), LOOK_VIEW, 0, 1)
+    fingers = Fingers(session)
+    turned("look, finger right", during(lambda: fingers.drag(*LOOK_DRAG, 1.0)), LOOK_VIEW, 0, -1)
+    session.key("play", "action")
+    session.expect("mouse camera:")
+    session.wait(1.5)
+    session.key("slot", "0")
+    session.expect("mouse aim:")
+    session.wait(1.5)
+    for side in ("left", "right"):
+        turned(f"aimed, {side} stick up", _stick_turn(session, pad, side, 0, -STICK_AIM), AIMED_PARTS[game][0], 1, 1)
+    session.shot("aimed")
+
+
+# Of the speed asked for; a busy machine takes a little.
+FAST_SPEED = 0.95
+
+
+def _fast_forward(session: Session, pad: Gamepad) -> None:
+    """Fast-forward in play: T, the pad's LB with the left stick's click and the touch button each switch it, the game runs at
+    the option's speed meanwhile and at the console's afterwards (docs/plans/0192-fast-forward.md)."""
+    _oot3d_file_1(session)
+    fingers = Fingers(session)
+
+    def speed() -> float:
+        # The report under way began before the switch.
+        session.expect("pacing ", 15)
+        line = session.expect("pacing ", 15)
+        with (session.out / "pacing.txt").open("a") as kept:
+            kept.write(line + "\n")
+        return float(line.split("speed=")[1].split()[0])
+
+    session.key("window", "fast_forward")
+    session.expect("the game runs at 2x", 5)
+    session.wait(1)
+    session.shot("key-on")
+    if (fast := speed()) < 2 * FAST_SPEED:
+        raise RuntimeError(f"the game runs at {fast:.0%} with fast-forward on")
+    session.key("window", "settings")
+    session.expect("the game runs at 1x", 5)
+    session.wait(1)
+    session.shot("options")
+    session.key("window", "settings")
+    session.expect("the game runs at 2x", 5)
+    _chorded(pad, "ls")
+    session.expect("the game runs at 1x", 5)
+    if (slow := speed()) > 1.05:
+        raise RuntimeError(f"the game runs at {slow:.0%} with fast-forward off")
+    session.shot("pad-off")
+    fingers.tap(0.75, 0.6)
+    session.wait(1)
+    session.shot("touch-off")
+    fingers.press("fast_forward")
+    session.expect("the game runs at 2x", 5)
+    session.wait(1)
+    session.shot("touch-on")
+    fingers.press("fast_forward")
+    session.expect("the game runs at 1x", 5)
+
+
 # What the pad's gyroscope reads lying still, in degrees a second.
 GYRO_BIAS = (0.6, -0.8, 0.4)
 # A turn of the view by the mouse (counts at 0.05 degrees each) and the same one by the pad: its
@@ -3648,7 +3790,7 @@ def _gallery_file(cfg: Config, user: Path, out: Path, over: bool = True) -> None
               *["a", "wait:1"] * 4, "wait:3", *([*["hold:b,0.15", "wait:0.6"] * GALLERY_SHOTS, f"wait:{GALLERY_REST}",
               "shot:gallery-round-over", "a", "wait:1.5", "a", "wait:1.5", "shot:gallery-question"] if over else []), "savestate:gallery"]
     _harness_file(cfg, "oot3d", script, out)
-    made = cfg.repo / "scratch" / "harness" / "states" / "input-test-oot3d" / "gallery.state"
+    made = cfg.repo / "scratch" / "harness" / "states" / f"input-test-{out.name}" / "gallery.state"
     game = GameSet.named(cfg.repo, "oot3d")
     kept = user / "states" / f"{cfg.rom(game.title_id).stem}.state"
     kept.parent.mkdir(parents=True, exist_ok=True)
@@ -4262,7 +4404,9 @@ DIRECT = {"button-icons": lambda session, pad: _button_icons(session, pad, _oot3
           "ocarina-keys-mm3d": lambda session, pad: _ocarina_keys(session, pad, "mm3d", _mm3d_file_1),
           "ocarina-list": lambda session, pad: _ocarina_list(session, pad, "oot3d", _oot3d_file_1),
           "ocarina-list-mm3d": lambda session, pad: _ocarina_list(session, pad, "mm3d", _mm3d_file_1),
-          "ocarina-mouse-mm3d": lambda session, pad: _ocarina_mouse(session, pad, "mm3d", _mm3d_file_1), "options-mm3d": _options_mm3d, "name-mm3d": _name_mm3d, "name-oot3d": _name_oot3d, "oot3d": _oot3d, "mm3d": _mm3d, "verbs-mm3d": _verbs_mm3d, "map-first-mm3d": _map_first_mm3d, "gaps": _gaps, "notebook-mm3d": _notebook_mm3d, "map-zoom-mm3d": _map_zoom_mm3d, "masks-mm3d": _masks_mm3d, "autosave-mm3d": _mm3d_reload, "camera": _camera, "camera-mm3d": _camera_mm3d, "hotswap": _hotswap, "slots": _slots, "slots-small": _slots,
+          "ocarina-mouse-mm3d": lambda session, pad: _ocarina_mouse(session, pad, "mm3d", _mm3d_file_1), "options-mm3d": _options_mm3d, "name-mm3d": _name_mm3d, "name-oot3d": _name_oot3d, "oot3d": _oot3d, "mm3d": _mm3d, "verbs-mm3d": _verbs_mm3d, "map-first-mm3d": _map_first_mm3d, "gaps": _gaps, "notebook-mm3d": _notebook_mm3d,
+          "notebook-close-mm3d": lambda session, pad: _notebook_close(session, pad, False),
+          "notebook-close-room-mm3d": lambda session, pad: _notebook_close(session, pad, True), "map-zoom-mm3d": _map_zoom_mm3d, "masks-mm3d": _masks_mm3d, "autosave-mm3d": _mm3d_reload, "camera": _camera, "camera-mm3d": _camera_mm3d, "hotswap": _hotswap, "slots": _slots, "slots-small": _slots,
           "slots-mm3d": _slots_mm3d, "slots-mm3d-small": _slots_mm3d, "aim": _aim, "view-hold": _view_hold, "shield-key": _shield_key, "aim-mm3d": _aim_mm3d,
           "aim-fast": _aim_fast, "camera-fast": _camera_fast, "camera-mq": _camera, "fire": _fire, "fire-target": lambda session, pad: _fire_ready(session, _oot3d_file_1),
           "fire-gallery": _fire_gallery,
@@ -4285,6 +4429,9 @@ DIRECT = {"button-icons": lambda session, pad: _button_icons(session, pad, _oot3
           "aim-gyro-mm3d": lambda session, pad: _aim_gyro(session, pad, _mm3d_file_1),
           "aim-stick": lambda session, pad: _aim_stick(session, pad, "oot3d", _oot3d_file_1),
           "aim-stick-mm3d": lambda session, pad: _aim_stick(session, pad, "mm3d", _mm3d_file_1),
+          "aim-inverted": lambda session, pad: _aim_inverted(session, pad, "oot3d", _oot3d_file_1),
+          "aim-inverted-mm3d": lambda session, pad: _aim_inverted(session, pad, "mm3d", _mm3d_file_1),
+          "fast-forward": _fast_forward, "fast-forward-phone": _fast_forward,
           "report": _report,
           "settings": _settings,
           "achievements-mm3d": _achievements_mm3d,
@@ -4312,13 +4459,13 @@ DIRECT_GAME = {"touch-ocarina": "oot3d", "touch-ocarina-mm3d": "mm3d", "touch-ta
                "touch-skip": "oot3d", "touch-skip-mm3d": "mm3d", "touch-name-mm3d": "mm3d", "touch": "oot3d", "touch-mm3d": "mm3d", "touch-phone": "oot3d", "touch-phone-mm3d": "mm3d",
                "achievements-mm3d": "mm3d", "button-icons": "oot3d", "button-icons-mm3d": "mm3d", "display-gone": "oot3d", "display-gone-mm3d": "mm3d", "display-gone-wayland": "oot3d", "hum": "oot3d", "hum-mm3d": "mm3d", "ocarina-mouse": "oot3d", "ocarina-keys": "oot3d", "ocarina-keys-mm3d": "mm3d", "ocarina-list": "oot3d", "ocarina-list-mm3d": "mm3d",
                "ocarina-mouse-mm3d": "mm3d", "options-mm3d": "mm3d", "name-mm3d": "mm3d", "name-oot3d": "oot3d", "hotswap": "mm3d", "slots": "oot3d", "slots-small": "oot3d", "slots-mm3d": "mm3d", "slots-mm3d-small": "mm3d",
-               "aim": "oot3d", "view-hold": "oot3d", "shield-key": "oot3d", "aim-mm3d": "mm3d", "verbs-mm3d": "mm3d", "map-first-mm3d": "mm3d", "gaps": "oot3d", "notebook-mm3d": "mm3d", "map-zoom-mm3d": "mm3d", "masks-mm3d": "mm3d",
+               "aim": "oot3d", "view-hold": "oot3d", "shield-key": "oot3d", "aim-mm3d": "mm3d", "verbs-mm3d": "mm3d", "map-first-mm3d": "mm3d", "gaps": "oot3d", "notebook-mm3d": "mm3d", "notebook-close-mm3d": "mm3d", "notebook-close-room-mm3d": "mm3d", "map-zoom-mm3d": "mm3d", "masks-mm3d": "mm3d",
                "autosave-mm3d": "mm3d", "camera": "oot3d", "slow-screen": "oot3d", "slow-screen-limit": "oot3d", "camera-mm3d": "mm3d", "aim-fast": "oot3d",
                "camera-fast": "oot3d", "camera-mq": "oot3d", "fire": "oot3d", "fire-mm3d": "mm3d",
                "aim-right": "oot3d", "aim-right-mm3d": "mm3d", "fire-target": "oot3d", "aim-boomerang": "oot3d", "fire-gallery": "oot3d", "fire-target-mm3d": "mm3d", "fire-hookshot-mm3d": "mm3d", "bubble-mm3d": "mm3d", "fins-mm3d": "mm3d",
                "interp": "oot3d", "interp-off": "oot3d", "interp-mm3d": "mm3d", "interp-textures": "oot3d",
                "interp-textures-mm3d": "mm3d", "interp-turn": "oot3d", "interp-turn-mm3d": "mm3d", "aim-smooth": "oot3d", "aim-turns": "oot3d",
-               "aim-turns-mm3d": "mm3d", "aim-gyro": "oot3d", "aim-gyro-mm3d": "mm3d", "aim-stick": "oot3d", "aim-stick-mm3d": "mm3d", "report": "oot3d", "settings": "oot3d", "file-fade": "oot3d", "gallery": "oot3d", "pause-wide": "oot3d", "files-mm3d": "mm3d",
+               "aim-turns-mm3d": "mm3d", "aim-gyro": "oot3d", "aim-gyro-mm3d": "mm3d", "aim-stick": "oot3d", "aim-stick-mm3d": "mm3d", "aim-inverted": "oot3d", "aim-inverted-mm3d": "mm3d", "fast-forward": "oot3d", "fast-forward-phone": "oot3d", "report": "oot3d", "settings": "oot3d", "file-fade": "oot3d", "gallery": "oot3d", "pause-wide": "oot3d", "files-mm3d": "mm3d",
                "menus-keys": "oot3d", "menus-mm3d": "mm3d", "menus-old-mm3d": "mm3d", "interp-scenes": "oot3d", "interp-scenes-mm3d": "mm3d", "debug": "oot3d", "debug-mm3d": "mm3d", "boot-options": "oot3d", "boot-options-mm3d": "mm3d", "state-loads": "oot3d", "state-loads-wayland": "oot3d", "state-loads-mm3d": "mm3d",
                "pipelines-stored": "oot3d", "pipelines-stored-mm3d": "mm3d"}
 # The direct scenarios that record every present into presents/ (app --record).
@@ -4327,17 +4474,19 @@ DIRECT_GAME = {"touch-ocarina": "oot3d", "touch-ocarina-mm3d": "mm3d", "touch-ta
 UNPACED = ("achievements", "achievements-mm3d", "report", "settings", "options", "options-oot3d", "options-kept", "language", "menu-pad", "picker", "setup", "setup-archive", "setup-plain",
            "setup-wrong-dump", "first-run", "title-setup", "title-setup-tall", "hotswap",
            "oot3d", "mm3d", "pause-wide", "menus-keys", "menus-mm3d", "menus-old-mm3d",
-           "notebook-mm3d")
+           "notebook-mm3d", "notebook-close-mm3d", "notebook-close-room-mm3d")
 RECORDED = ("interp-textures", "interp-textures-mm3d", "interp-turn", "interp-turn-mm3d", "aim-smooth", "aim-turns",
-            "aim-turns-mm3d", "aim-gyro", "aim-gyro-mm3d", "aim-stick", "aim-stick-mm3d", "interp-scenes",
+            "aim-turns-mm3d", "aim-gyro", "aim-gyro-mm3d", "aim-stick", "aim-stick-mm3d", "aim-inverted", "aim-inverted-mm3d", "interp-scenes",
             "interp-scenes-mm3d")
 # The scenarios whose window is on Wayland.
 WAYLAND = ("display-gone-wayland", "state-loads-wayland")
 # The window of a scenario that is not WIDTH by HEIGHT.
-SIZES = {"title-setup-tall": (720, 1280), "touch-phone": PHONE, "touch-phone-mm3d": PHONE, "slots-small": SMALL, "slots-mm3d-small": SMALL}
+SIZES = {"title-setup-tall": (720, 1280), "touch-phone": PHONE, "fast-forward-phone": PHONE, "touch-phone-mm3d": PHONE, "slots-small": SMALL, "slots-mm3d-small": SMALL}
 # The options a direct scenario runs with, over the player's (`--option`): the games' own pause screens.
 OPTIONS = {**{name: ("menu_layout=0",) for name in ("touch", "touch-mm3d", "touch-phone", "touch-phone-mm3d", "touch-ocarina", "touch-ocarina-mm3d")},
            "pause-wide": ("menu_layout=0",), "menus-old-mm3d": ("menu_layout=0",),
+           "notebook-close-room-mm3d": ("menu_room=1",),
+           "aim-inverted": ("first_person_invert=3",), "aim-inverted-mm3d": ("first_person_invert=3",),
            "hum": ("ocarina_microphone=1",), "hum-mm3d": ("ocarina_microphone=1",)}
 
 
@@ -4362,6 +4511,8 @@ PREPARE = {"gallery": _gallery_file, "button-icons": _oot3d_slots_file, "button-
            "slots-small": _oot3d_slots_file, "slots-mm3d": _mm3d_slots_file,
            "slots-mm3d-small": _mm3d_slots_file, "aim": _oot3d_slots_file, "view-hold": _oot3d_slots_file, "shield-key": lambda cfg, user, out: _oot3d_slots_file(cfg, user, out, aimed_on_y=True), "aim-mm3d": _mm3d_slots_file, "verbs-mm3d": _mm3d_slots_file, "map-first-mm3d": _mm3d_slots_file, "masks-mm3d": _mm3d_slots_file, "gaps": _oot3d_slots_file,
            "notebook-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, notebook=True),
+           **{name: lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, notebook=True, notes=True)
+              for name in ("notebook-close-mm3d", "notebook-close-room-mm3d")},
            "map-zoom-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, maps=True),
            "autosave-mm3d": _mm3d_autosave_file, "files-mm3d": _mm3d_autosave_file, "camera": _oot3d_slots_file, "camera-mm3d": _mm3d_slots_file,
            "aim-fast": lambda cfg, user, out: (_oot3d_slots_file(cfg, user, out), _fast_option(cfg, user, "oot3d")),
@@ -4386,6 +4537,9 @@ PREPARE = {"gallery": _gallery_file, "button-icons": _oot3d_slots_file, "button-
            "aim-gyro": _oot3d_slots_file, "aim-gyro-mm3d": _mm3d_slots_file,
            "aim-stick": lambda cfg, user, out: _oot3d_slots_file(cfg, user, out, aimed_on_y=True),
            "aim-stick-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, aimed_on_y=True),
+           "aim-inverted": lambda cfg, user, out: _oot3d_slots_file(cfg, user, out, aimed_on_y=True),
+           "aim-inverted-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, aimed_on_y=True),
+           "fast-forward": _oot3d_slots_file, "fast-forward-phone": _oot3d_slots_file,
            "interp-scenes-mm3d": _mm3d_slots_file,
            "boot-options": _oot3d_slots_file, "boot-options-mm3d": _mm3d_slots_file,
            "debug": lambda cfg, user, out: (_oot3d_slots_file(cfg, user, out),

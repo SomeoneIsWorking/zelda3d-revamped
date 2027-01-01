@@ -184,6 +184,9 @@ public:
   [[nodiscard]] Pacing takePacing();
   // The sound goes where the core's settings say from now on.
   void setSound();
+  // The sound pressed together at its own pitch, for a game that runs faster; else as the core's
+  // settings say.
+  void stretchSound(bool faster);
   // The next flip is counted from nothing: the game was held.
   void restartFlips();
   // Physical memory (FCRAM, VRAM) as the GPU path reads and writes it; empty where unbacked.

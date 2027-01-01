@@ -196,6 +196,10 @@ void Emulator::setSound() {
                         Settings::values.output_device.GetValue());
 }
 
+void Emulator::stretchSound(bool faster) {
+  system_.DSP().EnableStretching(faster || Settings::values.enable_audio_stretching.GetValue());
+}
+
 void Emulator::step() {
   const Core::System::ResultStatus status = system_.RunLoop();
   if (status != Core::System::ResultStatus::Success) {

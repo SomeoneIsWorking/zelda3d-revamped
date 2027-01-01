@@ -259,6 +259,7 @@ void GameWindow::listKeys(std::ostream &out) {
   out << "window\tfullscreen\t" << SDL_GetScancodeName(kFullscreenKey) << '\n';
   out << "window\treport\t" << SDL_GetScancodeName(kReportKey) << '\n';
   out << "window\tsettings\t" << SDL_GetScancodeName(kSettingsKey) << '\n';
+  out << "window\tfast_forward\t" << SDL_GetScancodeName(kFastKey) << '\n';
   for (const ModKeyBinding &binding : kModKeys) {
     out << "window\t" << binding.name << '\t' << SDL_GetScancodeName(binding.key) << '\n';
   }
@@ -361,6 +362,8 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
         menuRequested_ = true;
       } else if (event.key.scancode == kReportKey && inGame && !typing) {
         reportRequested_ = true;
+      } else if (event.key.scancode == kFastKey && inGame && !typing) {
+        fastRequested_ = true;
       } else if (event.key.scancode == kSettingsKey || event.key.scancode == kBackKey) {
         settingsRequested_ = !typing;
         settingsByKey_ = true;
@@ -370,15 +373,19 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
         modKey_ = mod->does;
       }
       break;
-    case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+    case SDL_EVENT_GAMEPAD_BUTTON_DOWN: {
       pad_.wentDown(event.gbutton.which, static_cast<SDL_GamepadButton>(event.gbutton.button));
       pointerWay_ = 0.0F;
-      if (event.gbutton.button == kSettingsButton &&
-          !SDL_GetGamepadButton(SDL_GetGamepadFromID(event.gbutton.which), PadInput::kChord)) {
+      const bool chord =
+          SDL_GetGamepadButton(SDL_GetGamepadFromID(event.gbutton.which), PadInput::kChord);
+      if (event.gbutton.button == kSettingsButton && !chord) {
         settingsRequested_ = true;
         settingsByKey_ = false;
+      } else if (event.gbutton.button == kFastButton && chord && inGame) {
+        fastRequested_ = true;
       }
       break;
+    }
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
       if (event.button.which != SDL_TOUCH_MOUSEID) {
         pad_.setDevice(HostDevice::Keyboard);
@@ -446,6 +453,7 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
     touch_.release();
     pad_.setTouch({});
   }
+  fastRequested_ = touch_.takeFast() || fastRequested_;
   if (touch_.takeOptions()) {
     settingsRequested_ = true;
     settingsByKey_ = false;

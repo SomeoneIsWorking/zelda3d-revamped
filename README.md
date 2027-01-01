@@ -94,6 +94,8 @@ Captured from the app with each game's 4K texture pack.
   **Pause menu style** makes them the turning room of four pages the Nintendo 64 games had.
 - **More item buttons.** Eleven slots on a pad, eight on the keyboard, the D-pad with an item on each arm among them; a song can have
   a button too, and Link plays it for you.
+- **Fast-forward.** Two, three or four times the speed for the slow parts, with T, LB and the left stick's click, or a button on the
+  touch screen.
 - **PC controls.** Keyboard, mouse and gamepads, with the buttons of the one in use shown; the mouse turns the
   camera and aims, both sticks aim, and the right stick turns the camera.
 - **Quick Text and autosave** after each scene change, each optional.

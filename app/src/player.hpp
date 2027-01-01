@@ -20,6 +20,7 @@ namespace z3d::app {
 
 class AskedName;
 class Emulator;
+class FastForward;
 class FrameInterpolation;
 class GameOptions;
 class GameWindow;
@@ -32,10 +33,10 @@ inline constexpr std::chrono::seconds kPacingReport{10};
 class Player {
 public:
   Player(Emulator &emulator, GameWindow &window, ModSwap &mods, const GameOptions &options,
-         PadInput &pad, SlotLink &link, FrameInterpolation &interpolation, AskedName &name,
-         std::filesystem::path record)
+         PadInput &pad, SlotLink &link, FrameInterpolation &interpolation, FastForward &fast,
+         AskedName &name, std::filesystem::path record)
       : emulator_(emulator), window_(window), mods_(mods), options_(options), pad_(pad),
-        link_(link), interpolation_(interpolation), name_(name) {
+        link_(link), interpolation_(interpolation), fast_(fast), name_(name) {
     if (!record.empty()) {
       recorder_.emplace(std::move(record));
     }
@@ -54,6 +55,8 @@ public:
 
 private:
   void swapMods();
+  // As the option asks; off while the game runs fast, whose own ticks are then as many.
+  void interpolate();
 
   Emulator &emulator_;
   GameWindow &window_;
@@ -62,6 +65,7 @@ private:
   PadInput &pad_;
   SlotLink &link_;
   FrameInterpolation &interpolation_;
+  FastForward &fast_;
   AskedName &name_;
   std::optional<FrameRecorder> recorder_;
   std::function<bool()> boots_;

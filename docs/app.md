@@ -141,6 +141,11 @@ every key and mouse binding, a `<table>\t<name>\t<key>` line each; the tools rea
 from it (`tools/z3dmods/app_keys.py`). In the window F10 returns to the picker, F5
 reads the patch again, F6 takes it out or puts it back, F7 switches the textures, F11 or
 Alt+Enter switches fullscreen.
+T, LB with the left stick's click, or on touch the "2x" button switches fast-forward (`FastForward`,
+docs/plans/0192-fast-forward.md) on and off in a game: the core's frame limit goes to the option's speed, the sound is
+stretched so that it keeps its pitch, and the in-betweens stop, as the game's own ticks then fill the screen. The speed shows
+at the top while it is on. It holds only while `Player::run` runs, so the app's screens over a game are not in it, and it goes
+on after them. An area's load lifts the limit on its own (`liftPacing`).
 Esc or the pad's View (without LB) in a game holds it for its options (`OptionsMenu` on the menu
 canvas, the picker's X screen); Esc or View go back, as B or X does from its categories, and the
 same game plays on. `main.cpp`'s
@@ -365,6 +370,8 @@ changes the row the cursor is on.
   HUD (`GameOptions::hudLook`, read by `Hud` every frame: size grows each element about the top
   screen's corner nearest its middle, so each corner's group stays put; opacity multiplies every
   quad's), and the texture pack when the set has one.
+- "Fast-forward speed" (`fast_forward`, under Gameplay, both games, `GameOptions::fastForward`): Off, 2x (the default), 3x or
+  4x. Off takes the action and its touch button away.
 - "Picture shape" (`picture_shape`, in Display's picture submenu, `GameOptions::fillsScreen`) is "Fill the screen" or
   "Original (5:3)", offered when the set's patch can draw other shapes (its manifest's `"link"` has `view`).
   `ScreenView` (`src/screen_view`) tells the patch the window's shape and what cutouts cover, and shows the

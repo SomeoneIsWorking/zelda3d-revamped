@@ -81,6 +81,9 @@ public:
   // Whether the player wants the game's in-betweens (frame_interpolation.hpp); false for a game
   // without the switch.
   [[nodiscard]] bool frameInterpolation() const;
+  // How many times the console's speed fast-forward runs the game at (fast_forward.hpp); 1 with it
+  // off.
+  [[nodiscard]] double fastForward() const;
   // Whether the app listens for the ocarina's songs in the microphone (ocarina_listener.hpp).
   [[nodiscard]] bool ocarinaMicrophone() const;
   // Writes the patch's switches into the running game's options block and sets the pad's.

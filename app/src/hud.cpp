@@ -2,6 +2,7 @@
 
 #include "achievements.hpp"
 #include "emulator.hpp"
+#include "fast_forward.hpp"
 #include "game_window.hpp"
 #include "ocarina_screen.hpp"
 #include "prompt_art.hpp"
@@ -124,6 +125,13 @@ constexpr float kNoticeTitle = 0.23F;
 constexpr float kNoticeTitleMiddle = 0.66F;
 constexpr float kNoticeIcon = 0.72F;
 
+// Fast-forward's button, left of the others along the top, and its speed's height in it; without
+// touch, the plate that says it is on, on the top screen, and its letters' share.
+constexpr TouchPlace kFastPlace{.right = true, .row = 0.0F, .x = 230.0F, .y = 28.0F, .size = 42.0F};
+constexpr float kFastLetters = 0.32F;
+constexpr ViewRect kFastPlate{189.0F, 4.0F, 22.0F, 13.0F};
+constexpr float kFastPlateLetters = 0.5F;
+
 // `at` squashed to `share` of its height about its middle row.
 ViewRect squashed(const ViewRect &at, float share) {
   const float height = at.h * share;
@@ -172,6 +180,8 @@ std::string zoneName(TouchTarget target) {
                            ->first);
   case TouchUse::Options:
     return "options";
+  case TouchUse::FastForward:
+    return "fast_forward";
   case TouchUse::Answer:
     return "answer" + std::to_string(target.which);
   case TouchUse::Ocarina:
@@ -207,7 +217,8 @@ const char *variantFor(const InUse &use) {
 Hud::Hud(GameWindow &window, Emulator &emulator, PadInput &pad, const Shown &shown,
          const GameOptions &options, const Files &files)
     : window_(window), emulator_(emulator), pad_(pad), link_(shown.link), screens_(shown.screens),
-      achievements_(shown.achievements), options_(options) {
+      achievements_(shown.achievements), fast_(shown.fast), options_(options) {
+  places_.add(kFastPlace);
   const std::filesystem::path &manifest = files.manifest;
   std::ifstream file(manifest);
   if (files.assets.empty() || !file) {
@@ -660,6 +671,7 @@ void Hud::showGame() {
   if (ocarina_) {
     showOcarina();
   }
+  showFast(view);
   layTouch(view);
   notice();
 }
@@ -988,6 +1000,41 @@ void Hud::touchButton(const Element &element, const ViewRect &box) {
   if (!worded && !element.slot && !shown.item && !element.mark.empty()) {
     painted(element.mark, dim);
   }
+}
+
+void Hud::showFast(View view) {
+  const bool covered = view == View::Assign || link_.mode() == PadMode::Menu || link_.screenUp() ||
+                       (ocarina_ && ocarina_->up());
+  const bool touch = pad_.lastDevice() == HostDevice::Touch;
+  const bool offered = touch && fast_.speed() > 1.0 && view == View::Play && !link_.textUp();
+  if (covered || (!fast_.on() && !offered)) {
+    return;
+  }
+  ViewRect box;
+  float letters = 0.0F;
+  if (touch) {
+    box = places_.box(kFastPlace, {screen_.view, screen_.safe, screen_.point * look_.size});
+    box = {std::round(box.x), std::round(box.y), std::round(box.w), std::round(box.h)};
+    letters = box.h * kFastLetters;
+    constexpr TouchTarget kTarget{TouchUse::FastForward, 0};
+    const float room = kZoneRoom * screen_.point;
+    zones_.push_back(
+        {kTarget, {box.x - room, box.y - room, box.w + 2.0F * room, box.h + 2.0F * room}});
+    const bool lit = fast_.on() || window_.touch().pressed(kTarget);
+    quad(atlas().svg(kHudSet, "ring", static_cast<int>(box.w), static_cast<int>(box.h),
+                     lit ? kPressedTint : HudAtlas::kNoTint),
+         box);
+  } else {
+    box = viewWindowRect(screen_.view, kFastPlate);
+    box = {std::round(box.x), std::round(box.y), std::round(box.w), std::round(box.h)};
+    letters = box.h * kFastPlateLetters;
+    quad(atlas().plate(static_cast<int>(box.w), static_cast<int>(box.h)), box);
+  }
+  const int capital = static_cast<int>(std::round(letters));
+  const HudSprite words = atlas().text(std::format("{}x", fast_.speed()), capital, HudInk::Light);
+  quad(words, {std::round(box.x + (box.w - words.w) / 2.0F),
+               std::round(box.y + (box.h + static_cast<float>(capital)) / 2.0F) - words.base,
+               words.w, words.h});
 }
 
 void Hud::notice() {

@@ -16,6 +16,7 @@
 #include "core_settings.hpp"
 #include "debug_tools.hpp"
 #include "emulator.hpp"
+#include "fast_forward.hpp"
 #include "folder_setup.hpp"
 #include "frame_interpolation.hpp"
 #include "game_library.hpp"
@@ -175,7 +176,7 @@ std::optional<BootAgain> play(const AppConfig &config, GameWindow &window, PadIn
   ModSwap mods(emulator, manifest.parent_path(), options.blockAddress());
   const LawnHost lawn(emulator, manifest);
   const VineHost vines(emulator, manifest);
-  const AreaLoad load(emulator, manifest, config.unpaced);
+  const AreaLoad load(emulator, manifest);
   DebugTools debug(emulator, {.manifest = manifest,
                               .state = debugState(config, game),
                               .used = entered.left && entered.left->debugged});
@@ -189,6 +190,7 @@ std::optional<BootAgain> play(const AppConfig &config, GameWindow &window, PadIn
   LinkName named(emulator, manifest);
   AskedName &name = named.asks() && asks ? static_cast<AskedName &>(named) : *keyboard;
   PlayKeeper keeper(emulator, debug, manifest);
+  FastForward fast(emulator, options);
   BootAgain again;
   std::optional<SuspendedGame::Playing> playing;
   // Left in the options, it is come back to there.
@@ -204,13 +206,14 @@ std::optional<BootAgain> play(const AppConfig &config, GameWindow &window, PadIn
     const GameScreens screens(window, emulator, manifest);
     const ScreenView view(window, emulator, options, mods, manifest);
     SlotLink link(emulator, pad, manifest);
-    Hud hud(window, emulator, pad, {link, screens, achievements}, options,
+    Hud hud(window, emulator, pad, {link, screens, achievements, fast}, options,
             {config.assets, manifest});
     const TypedName typed(emulator, window, pad, manifest);
     const MouseAim aim(window, emulator, pad, link, manifest);
     const OcarinaListener listener(emulator, link, options, config, manifest);
     FrameInterpolation interpolation(emulator, manifest);
-    Player player(emulator, window, mods, options, pad, link, interpolation, name, config.record);
+    Player player(emulator, window, mods, options, pad, link, interpolation, fast, name,
+                  config.record);
     if (unseen != nullptr) {
       if (entered.kept) {
         (void)keeper.goBack(*entered.kept, window);
@@ -365,13 +368,14 @@ int direct(const AppConfig &config, const GameSetup &game, PadInput &pad) {
   DebugTools debug(emulator,
                    {.manifest = config.userDir / game.options, .state = debugState(config, game)});
   const Achievements achievements(emulator, debug, book, config.userDir / game.options);
-  const Hud hud(window, emulator, pad, {link, screens, achievements}, options,
+  const FastForward fast(emulator, options);
+  const Hud hud(window, emulator, pad, {link, screens, achievements, fast}, options,
                 {config.assets, config.userDir / game.options});
   MouseAim aim(window, emulator, pad, link, config.userDir / game.options);
   FrameInterpolation interpolation(emulator, config.userDir / game.options);
   const LawnHost lawn(emulator, config.userDir / game.options);
   const VineHost vines(emulator, config.userDir / game.options);
-  const AreaLoad load(emulator, config.userDir / game.options, config.unpaced);
+  const AreaLoad load(emulator, config.userDir / game.options);
   Repl repl(emulator, window, pad, options, mods, aim, interpolation, debug);
   std::cout << "ready\n" << std::flush;
   repl.serve(std::cin, std::cout);

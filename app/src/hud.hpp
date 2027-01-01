@@ -30,6 +30,7 @@
 namespace z3d::app {
 
 class Achievements;
+class FastForward;
 class GameWindow;
 class OcarinaScreen;
 
@@ -50,12 +51,13 @@ public:
     // The game's z3d-options.json.
     std::filesystem::path manifest;
   };
-  // The running game's parts it reads: the item slots, the screen that is up, and what was just
-  // earned.
+  // The running game's parts it reads: the item slots, the screen that is up, what was just
+  // earned, and whether it runs fast.
   struct Shown {
     SlotLink &link;
     const GameScreens &screens;
     const Achievements &achievements;
+    const FastForward &fast;
   };
   // Draws nothing without the assets or without "hud" in the manifest; `options` say its size and
   // opacity as it draws.
@@ -223,6 +225,8 @@ private:
   void reportZones(float wide, float tall);
   // The ocarina's own screen (ocarina_screen.hpp), while it is out.
   void showOcarina();
+  // Fast-forward: its button on touch in play, lit while on; else its speed at the top while on.
+  void showFast(View view);
   // The achievement just earned: its art and title on a plate at the left, over anything.
   void notice();
   void quad(const HudSprite &sprite, const ViewRect &at, float opacity = 1.0F);
@@ -247,6 +251,7 @@ private:
   SlotLink &link_;
   const GameScreens &screens_;
   const Achievements &achievements_;
+  const FastForward &fast_;
   const GameOptions &options_;
   HudLook look_;
   std::optional<HudAtlas> atlas_;

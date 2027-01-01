@@ -60,6 +60,9 @@ inline constexpr SDL_Scancode kSettingsKey = SDL_SCANCODE_ESCAPE;
 inline constexpr SDL_GamepadButton kSettingsButton = SDL_GAMEPAD_BUTTON_BACK;
 // Android's Back, which does as kSettingsKey.
 inline constexpr SDL_Scancode kBackKey = SDL_SCANCODE_AC_BACK;
+// Fast-forward on and off (fast_forward.hpp): a key, and the pad's button with the chord held.
+inline constexpr SDL_Scancode kFastKey = SDL_SCANCODE_T;
+inline constexpr SDL_GamepadButton kFastButton = SDL_GAMEPAD_BUTTON_LEFT_STICK;
 // Flips fullscreen, as Alt+Enter does.
 inline constexpr SDL_Scancode kFullscreenKey = SDL_SCANCODE_F11;
 
@@ -189,6 +192,11 @@ public:
     return std::exchange(settingsRequested_, false);
   }
 
+  // kFastKey, kFastButton or its touch button since the last call.
+  [[nodiscard]] bool takeFastRequest() {
+    return std::exchange(fastRequested_, false);
+  }
+
   // Whether kSettingsKey, not the pad's button, made the last settings request.
   [[nodiscard]] bool settingsByKey() const {
     return settingsByKey_;
@@ -258,6 +266,7 @@ private:
   bool reportRequested_ = false;
   bool settingsRequested_ = false;
   bool settingsByKey_ = false;
+  bool fastRequested_ = false;
   std::optional<ModKey> modKey_;
   bool touching_ = false;
   // Whether the stylus down is a finger's.

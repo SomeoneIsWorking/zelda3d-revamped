@@ -37,6 +37,17 @@ void setRealTimePacing(bool realTime) {
   Settings::values.frame_limit = realTime ? kRealTime : 0.0;
 }
 
+void setPlaySpeed(double speed) {
+  if (Settings::values.frame_limit.GetValue() > 0.0) {
+    Settings::values.frame_limit = kRealTime * speed;
+  }
+}
+
+void liftPacing(bool lifted) {
+  Settings::temporary_frame_limit = 0.0;
+  Settings::is_temporary_frame_limit = lifted;
+}
+
 void applyCoreSettings(const AppConfig &config) {
   FileUtil::SetUserPath(userPath(config.userDir));
   if (config.launched) {
