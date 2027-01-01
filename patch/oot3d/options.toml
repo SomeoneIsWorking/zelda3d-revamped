@@ -175,6 +175,17 @@ label = "Mouse sensitivity"
 scales = [0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0]
 default = 1.0
 
+# The sticks, and a finger's drag, in first person and with an item aimed, which the app turns
+# (app/src/mouse_aim.cpp); the mouse and the gyroscope keep their own way.
+[[option]]
+id = "first_person_invert"
+category = "Controls"
+group = "Camera"
+pad = "first_person_invert"
+label = "First person and aiming"
+choices = ["Normal", "Invert Y", "Invert X", "Invert both"]
+default = "Normal"
+
 # The gyroscope of the pad, or of the phone, turns the view in first person and with an item aimed
 # (app/src/gyro_aim.hpp). At 1x the view turns by the angle the pad turned.
 [[option]]

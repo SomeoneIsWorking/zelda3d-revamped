@@ -245,10 +245,13 @@ second at 0.31 of the way, 37 at 0.61); the mouse sensitivity is not in it. How 
   `history_index`: the game has just read) the turn for the frames since is handed over whole.
 - The game's circle pad is centred meanwhile (`CirclePadUse::Aimed`): off centre it takes a new
   base for the look every tick and drops what the 3DS turned, the mouse's motion with it.
-- The game's own option for the look's stick holds for both sticks and not for the mouse
-  (`look_invert`: MM3D's "First-person camera"; a byte OoT3D keeps in its save context).
-- Where the gyroscope is out of the look (OoT3D's motion aiming off, the MM3D states of
-  `look_by_pad`) the game's circle pad reads the stronger of the two sticks on each axis
+- "First person and aiming" (`first_person_invert`, both games, Controls, Camera) turns X, Y or both
+  around for the sticks and for a finger's drag, which is the touch player's right stick; the free
+  camera's own options do the same for it. The mouse keeps its way in both, as a pad's gyroscope
+  that a launcher turns into a mouse comes through it, and the gyroscope has "Gyro: invert up and
+  down".
+- Where the gyroscope is out of the look (the MM3D states of `look_by_pad`; the patches hold both
+  games' Motion Controls on) the game's circle pad reads the stronger of the two sticks on each axis
   (`CirclePadUse::Both`), so the right stick aims at the game's own rate.
 - Under a menu, and outside the look, both sticks are the game's: the right one is the camera, and
   OoT3D's target flicks are as they were.

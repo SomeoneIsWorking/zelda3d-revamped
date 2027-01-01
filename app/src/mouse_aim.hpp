@@ -96,10 +96,6 @@ private:
     uint32_t lookByPad = 0;
     // The one of them set in every first-person view, motion aiming on or off.
     uint32_t lookFirstPerson = 0;
-    // The game's own option for the look's sticks, and its bits that turn each way around.
-    uint32_t lookInvert = 0;
-    uint32_t invertX = 0;
-    uint32_t invertY = 0;
     // A byte that is set while the world is mirrored (Master Quest), which turns the 3DS's yaw
     // around; 0 where the game has none.
     uint32_t mirrored = 0;

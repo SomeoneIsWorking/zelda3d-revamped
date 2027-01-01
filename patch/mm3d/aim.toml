@@ -13,10 +13,6 @@ look_flags = ["PLAYER_LOOK_FLAGS"]
 look_active = ["PLAYER_LOOK_GYRO", "PLAYER_LOOK_FIRST_PERSON"]
 # Set in it with the Motion Controls option off too.
 look_first_person = ["PLAYER_LOOK_FIRST_PERSON"]
-# The First-Person Camera option, a bit for each way it turns around.
-look_invert = ["gCommonData", "CommonData.firstPersonInvert"]
-invert_x = ["CAMERA_INVERT_X"]
-invert_y = ["CAMERA_INVERT_Y"]
 # Set in the player's state while an item is aimed, clear in the plain look: the mouse's left
 # button and RT fire it.
 state_flags = ["PLAYER_STATE_FLAGS_1"]

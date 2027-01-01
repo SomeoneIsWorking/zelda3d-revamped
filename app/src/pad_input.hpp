@@ -136,6 +136,18 @@ struct TouchHeld {
   std::array<float, 2> stick{};
 };
 
+// Which ways the sticks and a finger turn a look the other way round.
+struct InvertedLook {
+  bool x = false;
+  bool y = false;
+};
+
+// The player's choices of it: the free camera's, and first person's with every aimed item.
+struct InvertedLooks {
+  InvertedLook camera;
+  InvertedLook aim;
+};
+
 // The device in use, and whose buttons a pad's prompts show.
 struct InUse {
   HostDevice device = HostDevice::Pad;
@@ -286,6 +298,12 @@ public:
   [[nodiscard]] double mouseScale() const {
     return mouseScale_;
   }
+  void invertLooks(const InvertedLooks &inverted) {
+    inverted_ = inverted;
+  }
+  [[nodiscard]] const InvertedLooks &invertedLooks() const {
+    return inverted_;
+  }
   void chooseGyro(const GyroAim::Choice &choice) {
     gyro_.choose(choice);
   }
@@ -402,6 +420,7 @@ private:
   TouchHeld touch_;
   bool gameHeld_ = false;
   double mouseScale_ = 1.0;
+  InvertedLooks inverted_;
   GyroAim gyro_;
   bool itemAimed_ = false;
   bool itemLent_ = false;

@@ -75,7 +75,7 @@ id = "first_person_invert"
 category = "Controls"
 group = "Camera"
 field = "firstPersonInvert"
-label = "First-person camera"
+label = "First person and aiming"
 choices = ["Normal", "Invert Y", "Invert X", "Invert both"]
 default = "Normal"
 

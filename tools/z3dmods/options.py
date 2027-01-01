@@ -2,8 +2,8 @@
 lists them by, and in its submenu `group` when it names one. Those with a `field` are the patch's: one byte each, in file order, in a block at
 the start of the patch's payload; one with `choices` holds the index of one of them, its `default`
 one of their labels, and is otherwise on or off. Those with a `pad` are the
-app's, applied to the pad it feeds the game (app/src/pad_input.hpp); one with `scales` is a
-choice of those instead of on or off, its `default` one of them. One with `app` is an app switch
+app's, applied to the pad it feeds the game (app/src/pad_input.hpp); one with `choices` picks one of
+them by its label, one with `scales` is a choice of those instead of on or off, its `default` one of them. One with `app` is an app switch
 read by the owner it names (`frame_interpolation`: app/src/frame_interpolation.hpp; `ocarina_microphone`: app/src/ocarina_listener.hpp). Those with `layers` are a
 choice of Off or one of their folders of replacement game files beside the installed `romfs/`,
 which the app layers in; `default` names the one it starts on. One with `hidden` keeps its default for
@@ -44,7 +44,8 @@ class Option:
     default: bool | float | str
     # The member of the patch's Options struct, or None for an app switch.
     field: str | None
-    # What the app does to the pad for it: mouse_scale, gyro_aim, gyro_scale, gyro_invert.
+    # What the app does to the pad for it: mouse_scale, gyro_aim, gyro_scale, gyro_invert,
+    # first_person_invert.
     pad: str | None
     # The folders in the installed mod it picks from, or empty.
     layers: tuple[Layer, ...]
@@ -57,7 +58,7 @@ class Option:
     category: str = ""
     # The submenu of the category it is listed in, or empty for the category itself.
     group: str = ""
-    # A patch byte's labels by value, or None for on or off.
+    # A patch byte's or a pad option's labels by value, or None for on or off.
     choices: tuple[str, ...] | None = None
     # Its default for every player, unlisted.
     hidden: bool = False
@@ -78,8 +79,9 @@ def load(repo: Path, game: str) -> list[Option]:
             raise ValueError(f"{path}: {option.id} wants one of field, pad, layers and app")
         if option.layers and option.default not in [layer.label for layer in option.layers]:
             raise ValueError(f"{path}: {option.id}'s default is one of its layers' labels")
-        if option.choices is not None and (option.field is None or option.default not in option.choices):
-            raise ValueError(f"{path}: {option.id}'s choices are a patch byte's, its default one of them")
+        if option.choices is not None and ((option.field is None and option.pad is None)
+                                           or option.default not in option.choices):
+            raise ValueError(f"{path}: {option.id}'s choices are a patch byte's or the pad's, its default one of them")
         if option.scales is not None and (option.pad is None or option.default not in option.scales):
             raise ValueError(f"{path}: {option.id}'s scales are the pad's, its default one of them")
     return options

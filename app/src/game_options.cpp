@@ -40,6 +40,12 @@ constexpr std::string_view kMouseScale = "mouse_scale";
 constexpr std::string_view kGyroAim = "gyro_aim";
 constexpr std::string_view kGyroScale = "gyro_scale";
 constexpr std::string_view kGyroInvert = "gyro_invert";
+// The sticks' and a finger's inversion: first person's, and the free camera's, which Ocarina has as
+// two switches.
+constexpr std::string_view kAimInvert = "first_person_invert";
+constexpr std::string_view kCameraInvert = "free_camera_invert";
+constexpr std::string_view kCameraInvertX = "free_camera_invert_x";
+constexpr std::string_view kCameraInvertY = "free_camera_invert_y";
 constexpr std::string_view kFrameInterpolation = "frame_interpolation";
 constexpr std::string_view kOcarinaMicrophone = "ocarina_microphone";
 // The group of the app's own options.
@@ -48,6 +54,11 @@ constexpr const char *kDisplay = "Display";
 constexpr const char *kPictureGroup = "Picture";
 constexpr const char *kHudGroup = "HUD and menus";
 constexpr const char *kWorldGroup = "World";
+// Of the choices Normal, Invert Y, Invert X and Invert both.
+InvertedLook invertedBy(uint8_t choice) {
+  return {.x = (choice & 2U) != 0, .y = (choice & 1U) != 0};
+}
+
 std::vector<std::string> switchChoices() {
   return {"Off", "On"};
 }
@@ -309,7 +320,17 @@ bool GameOptions::ocarinaMicrophone() const {
 void GameOptions::apply(Emulator &emulator, PadInput &pad) const {
   double mouseScale = 1.0;
   GyroAim::Choice gyro;
+  InvertedLooks inverted;
   for (const Option &item : items_) {
+    if (item.id == kAimInvert) {
+      inverted.aim = invertedBy(item.value);
+    } else if (item.id == kCameraInvert) {
+      inverted.camera = invertedBy(item.value);
+    } else if (item.id == kCameraInvertX) {
+      inverted.camera.x = item.value != 0;
+    } else if (item.id == kCameraInvertY) {
+      inverted.camera.y = item.value != 0;
+    }
     if (item.pad == kMouseScale) {
       mouseScale = item.scales.at(item.value);
     } else if (item.pad == kGyroAim) {
@@ -322,6 +343,7 @@ void GameOptions::apply(Emulator &emulator, PadInput &pad) const {
   }
   pad.scaleMouse(mouseScale);
   pad.chooseGyro(gyro);
+  pad.invertLooks(inverted);
   // The manifest sits in the mod folder named by the title ID.
   pad.bindGame(setup_.options.parent_path().filename().string());
   if (blockCount_ == 0) {

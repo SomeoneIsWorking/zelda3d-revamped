@@ -104,9 +104,6 @@ MouseAim::MouseAim(GameWindow &window, Emulator &emulator, PadInput &pad, SlotLi
       .lookActive = at("look_active"),
       .lookByPad = ifNamed("look_by_pad"),
       .lookFirstPerson = at("look_first_person"),
-      .lookInvert = at("look_invert"),
-      .invertX = ifNamed("invert_x"),
-      .invertY = at("invert_y"),
       .mirrored = ifNamed("mirrored"),
       .lookBase = at("look_base"),
       .focusRot = at("focus_rot"),
@@ -194,9 +191,9 @@ void MouseAim::turnByPad(const Layout &layout, uint32_t reader) {
   readFrame_ = frame;
   turnView(std::exchange(gyroTurn_, {}));
   const double seconds = static_cast<double>(frames) / kFramesPerSecond;
-  const uint8_t invert = read<uint8_t>(layout.lookInvert).value_or(0);
-  const double across = (invert & layout.invertX) != 0 ? -seconds : seconds;
-  const double down = (invert & layout.invertY) != 0 ? seconds : -seconds;
+  const InvertedLook &invert = pad_.invertedLooks().aim;
+  const double across = invert.x ? -seconds : seconds;
+  const double down = invert.y ? seconds : -seconds;
   for (const auto stick : {Settings::NativeAnalog::CirclePad, Settings::NativeAnalog::CStick}) {
     const std::array<double, 2> rate = stickTurnRate(pad_.state().sticks[stick]);
     turnView({rate[0] * across, rate[1] * down});
@@ -364,8 +361,10 @@ void MouseAim::update() {
   // Taken on every call, so that a look does not start with what was turned before it.
   const std::array<double, 2> turned = pad_.takeGyroTurn();
   const float counts = active_ ? kAimCountsPerPoint : kCountsPerPoint;
-  moved.x += dragged.x * counts;
-  moved.y += dragged.y * counts;
+  // A finger is the touch player's right stick, so it is inverted with the sticks.
+  const InvertedLook &invert = active_ ? pad_.invertedLooks().aim : pad_.invertedLooks().camera;
+  moved.x += invert.x ? -dragged.x * counts : dragged.x * counts;
+  moved.y += invert.y ? -dragged.y * counts : dragged.y * counts;
   if (!looking_) {
     lookCarry_ = {};
   }

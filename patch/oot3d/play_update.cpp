@@ -20,9 +20,18 @@ void destroyPlayGame(void *play);
 
 namespace {
 
+// The file's Motion Controls held on, as in Majora's Mask: the app turns first person and every
+// aimed item by turning the 3DS (app/src/mouse_aim.hpp).
+void holdMotionOn() {
+  if (guest::read<uint8_t>(kSaveContext + kSaveMotionOff) != 0) {
+    guest::write<uint8_t>(kSaveContext + kSaveMotionOff, 0);
+  }
+}
+
 class PlayUpdate {
 public:
   void update(void *play) {
+    holdMotionOn();
     updateDebugTools(play);
     updateCutsceneSkip();
     updateHudButtons(play);

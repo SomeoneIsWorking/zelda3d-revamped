@@ -13,9 +13,6 @@ look_flags = ["Player.lookFlags"]
 look_active = ["PLAYER_LOOK_GYRO", "PLAYER_LOOK_FIRST_PERSON"]
 # Set in it with the Motion Controls option off too.
 look_first_person = ["PLAYER_LOOK_FIRST_PERSON"]
-# The game's byte that turns the stick's up and down around in the look.
-look_invert = ["gSaveContext", "SaveContext.lookInvertY"]
-invert_y = ["LOOK_INVERT_Y"]
 # The world is mirrored, and with it the gyroscope's yaw.
 mirrored = ["gSaveContext", "SaveContext.masterQuestFlag"]
 # Set in the player's state while an item is aimed, clear in the plain look: the mouse's left
