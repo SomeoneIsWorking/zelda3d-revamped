@@ -11,6 +11,7 @@
 #include "imaging/pack_fixes.hpp"
 #include "imaging/prompt_sheet.hpp"
 #include "imaging/room_maps.hpp"
+#include "imaging/staff_notes.hpp"
 #include "imaging/text.hpp"
 #include "install/code_layer.hpp"
 #include "install/copied_pack.hpp"
@@ -61,6 +62,8 @@ constexpr const char *kVariants = "variants";
 constexpr const char *kKeyboard = "keyboard";
 constexpr const char *kTouch = "touch";
 constexpr const char *kPlayStation = "playstation";
+// The game whose staff takes its notes from a text's prompts.
+constexpr std::string_view kStaffNotesGame = "mm3d";
 
 Dump dumpOf(const GameSet &set, const PlayerFiles &player) {
   const auto found = player.dumps().find(set.titleId);
@@ -259,6 +262,9 @@ void setUp(const Kit &kit, const GameName &game, const PlayerFiles &player, cons
   PromptSheet prompts = promptSheet(kit, game.name, keys, newHash);
   add(others, std::move(prompts.files));
   add(others, roomMaps(files.game()));
+  if (game.name == kStaffNotesGame) {
+    others.emplace(kStaffNotesArchive, withStaffNotes(files.read(kStaffNotesArchive)));
+  }
   add(drawn, std::move(prompts.images));
   if (set.ivy) {
     add(drawn, vegetation::ivyPackImages(newHash));

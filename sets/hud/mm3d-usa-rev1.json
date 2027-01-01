@@ -32,7 +32,12 @@
     {"glyph": "face_b", "box": [192, 32, 208, 48], "key": ["slot 1"], "dash": "start"},
     {"glyph": "rb", "box": [192, 80, 208, 96], "key": ["slot 2"]},
     {"glyph": "rs", "box": [224, 80, 240, 96], "key": ["mouse sword"], "cap": "mouse", "touch": "camera"},
-    {"glyph": "rt", "box": [240, 80, 256, 96], "key": ["mouse sword"]}
+    {"glyph": "rt", "box": [240, 80, 256, 96], "key": ["mouse sword"]},
+    {"glyph": "lt", "box": [16, 64, 32, 80], "key": ["note l"]},
+    {"glyph": "rt", "box": [32, 64, 48, 80], "key": ["note r"]},
+    {"glyph": "face_y", "box": [48, 64, 64, 80], "key": ["note y"]},
+    {"glyph": "face_x", "box": [64, 64, 80, 80], "key": ["note x"]},
+    {"glyph": "face_a", "box": [80, 64, 96, 80], "key": ["note a"]}
   ],
   "layout/{language}/Joker.Main.gar/btn_return.ctxb": [
     {"glyph": "face_b", "box": [28.5, 37.25, 44.25, 53], "badge": true, "key": ["name b"]},

@@ -41,6 +41,7 @@ constexpr std::array kTouchDrawings{
     std::pair{std::string_view("stick down"), std::string_view("direction_down")},
     std::pair{std::string_view("stick left"), std::string_view("direction_left")},
     std::pair{std::string_view("stick right"), std::string_view("direction_right")}};
+constexpr std::array<std::string_view, 5> kNotes{"note l", "note r", "note y", "note x", "note a"};
 constexpr Colour kOutline{0, 0, 0, 255};
 constexpr Colour kCapInk{40, 40, 40, 255};
 // What is drawn here is drawn this many times larger and reduced.
@@ -327,6 +328,10 @@ Image Prompts::touch(Size size, const json::Value &cell) const {
     return glyph(size, kTouchSet, "stick", dimmed);
   }
   const std::string &key = json::string(json::array(*bindings).at(0));
+  // The ocarina's own touch screen has the pad's letters on its notes (app/src/ocarina_screen.cpp).
+  if (std::ranges::find(kNotes, std::string_view(key)) != kNotes.end()) {
+    return pad(size, cell, kPadSet);
+  }
   const auto *drawing = std::ranges::find(kTouchDrawings, std::string_view(key),
                                           &std::pair<std::string_view, std::string_view>::first);
   return glyph(size, kTouchSet, drawing != kTouchDrawings.end() ? drawing->second : "tap", dimmed);
