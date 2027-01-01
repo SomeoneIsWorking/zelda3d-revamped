@@ -3,6 +3,7 @@
 [functions]
 kRoomRelease = "Room_Release"
 kRoomInitAnims = "Room_InitAnims"
+kMinimapDestroy = "Minimap_Destroy"
 kArchiveInit = "Archive_Init"
 kArchiveDestroy = "Archive_Destroy"
 kPlaySaveSceneFlags = "Play_SaveSceneFlags"

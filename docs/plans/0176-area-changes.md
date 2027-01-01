@@ -207,7 +207,8 @@ second room is drawn with, not ground drawn twice. Cause not found yet. The walk
 on toward South, Link's footprints are left in the air instead of on the ground. They begin once he is past the line where the sections change, so what
 places them may still go by the section he left (a guess, to be looked at first).
 
-**A crash after some minutes of crossings, 2027-01-01 20:15** (the user, phone, build `e417328`; the picture stood still in South, the touch controls still drawn).
-319 s after the start the game wrote a skeleton at address 0x124 and up (guest 0x1FD81C, 1.1) and then called address 0 from 0x1FD868: the block it
-asked memory for was not given. The entrance on the stack is 0xD830, West to South. So the likely cause is the game's memory running out, by a leak of each
-crossing or by keeping all five sections read; not shown yet. What to do first: cross back and forth on the PC with the heap's free space read after each.
+**A crash after some minutes of crossings, 2027-01-01 20:15, fixed the same day** (the user, phone, build `e417328`; the picture stood still in South, the touch
+controls still drawn). `town_scenes.cpp:enterTownScene` runs the scene command that loads the map of the lower screen, which frees none, and the
+game frees it only as play ends: each crossing left a 512 KB texture and two batches behind, and after 32 the system's heap was used up. Now
+the map left is given back first (`Minimap_Destroy`). On the PC the 33rd crossing crashed before; sixty pass now with both heaps the same after each
+as after the second. Not looked at on the phone yet.

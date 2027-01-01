@@ -385,6 +385,8 @@ void enterTownScene(void *play, uint16_t entrance) {
   const auto starting = guest::read<int32_t>(play, kPlayStarting);
   guest::write(play, kPlayStarting, starting + 1);
   emptyLists(play);
+  // The command that loads a map frees none, and play's end is far off.
+  guest::function<void (*)()>(kMinimapDestroy)();
   runCommands(guest::read<uint8_t *>(play, kPlaySceneFile), play, kSceneCommands);
   guest::write(play, kPlayStarting, starting);
   setSpawn(play, entrance);
