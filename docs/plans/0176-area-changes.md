@@ -126,6 +126,9 @@ changed every time. So the guess above about the phone's picture is not proven, 
 **The user's design, 2027-01-01.** The N64 and 3DS games already go from room to room without a break (the next room is loaded while the last one is still
 drawn), and the town should build on that. Not all five sections are needed at once: the one Link is in and the ones its passages lead to.
 
+**Open: the next section flickers, reported by the user on the phone (Honor VKJ-NX9) 2027-01-01**, in the build with the next section drawn beside this one.
+The PC's stills before landing did not show it.
+
 **The user's design on the freeze, 2027-01-01.** A shorter freeze is not the aim: the crossing has to be built so that none can happen, on the game's own
 seamless change from one room to the next. So the scene is not loaded anew at a passage; the next section is there before Link walks into it.
 This is for the passages walked through alone: doors and every other area change may go on fading out, standing still for the load and fading in.
