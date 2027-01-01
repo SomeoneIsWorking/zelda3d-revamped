@@ -34,8 +34,7 @@ not change stays the original.
   a fork is reached; it makes an edited copy of the game's code needless, and with it that part of the setup.
 - Our functions stay the C++ they are, built for the console's processor and loaded into a place of their own, so what is written moves over as it
   is. Calling the game's own version goes around the table, in place of today's trampoline.
-- To find out first: how the core's recompiler takes such a table without slowing other calls; what the saved states and a resumed game need; and
-  Majora's Mask, whose addresses are 1.0's while the dump is 1.1 (today the setup turns one into the other).
+- To find out first: how the core's recompiler takes such a table without slowing other calls, and what the saved states and a resumed game need.
 
 ## Rules
 - A thing that is too slow to make as it is needed may be made ahead and kept, as shaders are: out of sight, one piece at a time, and made again
