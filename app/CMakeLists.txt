@@ -123,6 +123,7 @@ target_sources(z3d PRIVATE
   src/window_mode.cpp
   src/pad_input.cpp
   src/test_pad.cpp
+  src/debug_channel.cpp
   src/lawn_host.cpp
   src/vine_host.cpp
   src/area_load.cpp

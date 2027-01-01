@@ -173,10 +173,12 @@ void cross(void *play, const town::Passage &passage) {
   guest::write(play, kPlayFrames, guest::read<uint32_t>(play, kPlayFrames) + 1);
 }
 
-// Nothing but play under way: no door's change, script or talk.
+// Nothing but play under way: no door's change, script, talk or scene of an actor's, whose camera
+// would be left without the one who gives it back (night's fall).
 bool walks(const void *play) {
   return guest::read<int8_t>(play, kPlayTransitionTrigger) == 0 &&
          guest::read<uint8_t>(play, kPlayCutscene + kCsState) == 0 &&
+         guest::read<int16_t>(kCutsceneManagerCsId) < 0 &&
          !textUp(const_cast<void *>(play));
 }
 

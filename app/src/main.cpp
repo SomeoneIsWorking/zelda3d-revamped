@@ -51,6 +51,7 @@
 #include "suspended_game.hpp"
 #include "term_signal.hpp"
 #include "test_pad.hpp"
+#include "debug_channel.hpp"
 #include "typed_name.hpp"
 #include "title_picker.hpp"
 
@@ -202,6 +203,10 @@ std::optional<BootAgain> play(const AppConfig &config, GameWindow &window, PadIn
     }
     return answer != PlayKeeper::Answer::Later;
   };
+  std::optional<DebugChannel> channel;
+  if (config.debugChannel != 0) {
+    channel.emplace(config.debugChannel);
+  }
   while (!window.closeRequested()) {
     const GameScreens screens(window, emulator, manifest);
     const ScreenView view(window, emulator, options, mods, manifest);
@@ -209,11 +214,19 @@ std::optional<BootAgain> play(const AppConfig &config, GameWindow &window, PadIn
     Hud hud(window, emulator, pad, {link, screens, achievements, fast}, options,
             {config.assets, manifest});
     const TypedName typed(emulator, window, pad, manifest);
-    const MouseAim aim(window, emulator, pad, link, manifest);
+    MouseAim aim(window, emulator, pad, link, manifest);
     const OcarinaListener listener(emulator, link, options, config, manifest);
     FrameInterpolation interpolation(emulator, manifest);
     Player player(emulator, window, mods, options, pad, link, interpolation, fast, name,
                   config.record);
+    Repl repl(emulator, window, pad, options, mods, aim, interpolation, debug);
+    if (channel) {
+      player.setCommands([&channel, &repl] {
+        channel->answer([&repl](const std::string &line) {
+          return repl.execute(line);
+        });
+      });
+    }
     if (unseen != nullptr) {
       if (entered.kept) {
         (void)keeper.goBack(*entered.kept, window);

@@ -70,6 +70,9 @@ Player::Left Player::run() {
       fast_.toggle();
       interpolate();
     }
+    if (commands_) {
+      commands_();
+    }
     emulator_.runFrames(1, recorder_ ? Emulator::Capture::Top : Emulator::Capture::None);
     if (recorder_) {
       recorder_->add(emulator_.frame());

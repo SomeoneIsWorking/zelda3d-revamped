@@ -104,6 +104,8 @@ struct AppConfig {
   // Z3D_TEST_PAD=1, the input tests alone: the loopback channel that makes and drives their
   // gamepad (test_pad.hpp).
   bool testPad = false;
+  // Z3D_DEBUG_CHANNEL=<port>: the harness's commands for a game being played (debug_channel.hpp).
+  uint16_t debugChannel = 0;
   // Hidden, or Z3D_SILENT=1 (the tools' windowed runs): no sound reaches the host.
   bool silent = false;
   // Hidden, or Z3D_UNPACED=1 (a tool's windowed run that measures no pacing): no frame limit and
@@ -124,7 +126,7 @@ struct AppConfig {
   // z3d --set-up <oot3d|mm3d> --user <dir> --kit <dir> [--roms <dir>] [--mods <dir>]
   // A flag and its value may be one argument: --play=oot3d.
   // Environment: Z3D_APP_DATA (a package's data folder), Z3D_TEST_PAD, Z3D_SILENT, Z3D_UNPACED,
-  // Z3D_UPDATE_API;
+  // Z3D_UPDATE_API, Z3D_DEBUG_CHANNEL;
   // a launcher's RECOMPLAUNCHER_DATA and RECOMPLAUNCHER_MODE; openSU's OPENSU_ACHIEVEMENTS_FILE.
   [[nodiscard]] static AppConfig parse(int argc, char **argv);
 };

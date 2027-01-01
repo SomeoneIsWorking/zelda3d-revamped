@@ -33,6 +33,7 @@ constexpr const char *kDataVariable = "Z3D_APP_DATA";
 constexpr const char *kLauncherDataVariable = "RECOMPLAUNCHER_DATA";
 constexpr const char *kLauncherModeVariable = "RECOMPLAUNCHER_MODE";
 constexpr const char *kTestPadVariable = "Z3D_TEST_PAD";
+constexpr const char *kDebugChannelVariable = "Z3D_DEBUG_CHANNEL";
 constexpr const char *kSilentVariable = "Z3D_SILENT";
 constexpr const char *kUnpacedVariable = "Z3D_UNPACED";
 constexpr const char *kUpdateApiVariable = "Z3D_UPDATE_API";
@@ -196,6 +197,9 @@ AppConfig AppConfig::parse(int argc, char **argv) {
   }
   config.bigPicture = variable(kLauncherModeVariable) == "bigpicture";
   config.testPad = variable(kTestPadVariable) == "1";
+  if (const std::string port = variable(kDebugChannelVariable); !port.empty()) {
+    config.debugChannel = static_cast<uint16_t>(std::stoul(port));
+  }
   config.silent = config.hidden || variable(kSilentVariable) == "1";
   config.unpaced = config.hidden || variable(kUnpacedVariable) == "1";
   config.updateApi = variable(kUpdateApiVariable);

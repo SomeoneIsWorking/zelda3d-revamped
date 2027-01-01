@@ -832,6 +832,10 @@ objects. Rebuild the app: `ninja -C build/app`.
   `GameWindow::PollEvents`, in the middle of a step of the core, which only counts it; the SDL events are pumped and the
   host pad read after that step (`GameWindow::pumpGame`, from `Emulator::runFrames`), where a state can be taken. `shot` frames
   come from the renderer's screenshot path (XRGB rows), requested before the last frame of a `run`.
+- Debug channel: `Z3D_DEBUG_CHANNEL=<port>` has a game being played take the harness's commands (`app/src/repl.hpp`) over loopback HTTP, a command a
+  line in a POST, run between two frames (`app/src/debug_channel.hpp`). On a phone it needs the testing package (`z3dmods package --android --debuggable`), which alone
+  takes the variable: `adb shell am start -n <package>/.GameActivity --esa z3d.env Z3D_DEBUG_CHANNEL=8765`, `adb forward tcp:8765 tcp:8765`, then
+  `curl --data-binary 'savestate <path>' http://127.0.0.1:8765/`. So a state is taken from a running game without leaving it.
 - Sound: the core's own sink (cubeb) when windowed, the null sink, and no microphone, when hidden or with
   `Z3D_SILENT=1` (`AppConfig::silent`). The windowed loop is paced by the core's frame limiter at
   100% and vsync; hidden or with `Z3D_UNPACED=1` (`AppConfig::unpaced`) it runs unpaced: no limiter,

@@ -48,6 +48,10 @@ public:
   void setBoots(std::function<bool()> boots) {
     boots_ = std::move(boots);
   }
+  // Called before each frame.
+  void setCommands(std::function<void()> commands) {
+    commands_ = std::move(commands);
+  }
   // Until the window closes, the menu or the options are asked for (by the player or the game,
   // slot_link.hpp), the game asks for a text (asked_name.hpp), or a bug report (whose frame,
   // both screens, is then the emulator's frame()).
@@ -69,6 +73,7 @@ private:
   AskedName &name_;
   std::optional<FrameRecorder> recorder_;
   std::function<bool()> boots_;
+  std::function<void()> commands_;
 };
 
 } // namespace z3d::app

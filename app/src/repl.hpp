@@ -37,11 +37,10 @@ public:
   }
 
   void serve(std::istream &in, std::ostream &out);
-
-private:
-  // Returns the reply; sets done_ on quit.
+  // Returns the reply; `quit` ends serve().
   std::string execute(const std::string &line);
 
+private:
   Emulator &emulator_;
   GameWindow &window_;
   PadInput &pad_;
