@@ -14,3 +14,7 @@ plain grass, so the plates end at a straight edge. It is the same with "Clock To
 
 Setup carries the plates on to the wall's corner (`app/setup/models/seams.cpp`, `kPlates`), level at the top and down to the rising ground, in
 their own picture, and takes the overgrown strip out.
+
+The pack paints grass over the foot of the plates, and not equally high along the picture: where ours begin it was 1.5 to 3 units high beside
+8 at the old ones' end, a straight cut (the user's picture, 2027-01-02). Ours show a little less of the picture's foot (`Plates::foot`), which
+makes it 8 to 9 there.

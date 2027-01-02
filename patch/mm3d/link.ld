@@ -101,6 +101,8 @@ SECTIONS {
   .patch.item_base_draw kItemScreenDrawBase : { KEEP(*(.patch.item_base_draw)) }
   .patch.present_photo_draw kPresentPhotoDraw : { KEEP(*(.patch.present_photo_draw)) }
   .patch.update_ocarina kMessageUpdateOcarina : { KEEP(*(.patch.update_ocarina)) }
+  .patch.place_grotto kEntrancePlaceTexts + 0x0A * 2 : { KEEP(*(.patch.place_grotto)) }
+  .patch.place_fountain kEntrancePlaceTexts + 0x22 * 2 : { KEEP(*(.patch.place_fountain)) }
   . = PAYLOAD;
   .payload : { KEEP(*(.options)) *(.text*) *(.rodata*) *(.data*) }
   /* The item slots' block the app reads and writes (tools/z3dmods/slot_link.py). */

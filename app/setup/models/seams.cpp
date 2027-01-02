@@ -39,6 +39,11 @@ constexpr double kTouching = 0.05;
 constexpr double kEdgeDown = 12.0;
 constexpr double kEdgeIn = 2.0;
 constexpr double kFloorUp = 0.8;
+// Nor need their walls and ceilings stand in one place: North's way to South is 0.4 wider on each
+// side than South's. Their edges go on this far behind their faces.
+constexpr double kEdgeBehind = 3.0;
+// A floor's edge reaches this far aside under them, for the corner where the other floor is lower.
+constexpr double kEdgeAside = 1.0;
 
 // A wall that goes on from its end to the line, and there across to where the next section's wall
 // stands. On the plan, as the passages are.
@@ -93,6 +98,9 @@ struct Plates {
   // The plates' stretch of their picture, and how wide that stands.
   double picture;
   double width;
+  // Where that stretch has the foot of its grass. The end of the old plates has more grass in the
+  // picture, and its foot higher.
+  double foot;
 };
 // By North's gate, on the side where the ground rises (docs/issues/0208).
 constexpr std::array kPlates{
@@ -102,7 +110,8 @@ constexpr std::array kPlates{
            .from = -128.7,
            .ground = {{{-128.6, 212.1}, {-60.1, 225.3}, {79.4, 238.5}, {117.5, 240}}},
            .picture = 0.5,
-           .width = 141}};
+           .width = 141,
+           .foot = 0.8164}};
 static_assert(town::sameSection(0xD620, (town::kFirstSection + 2) << town::kSectionShift));
 // How far the new plates go into the ground, which their lower edge need not meet point for point.
 constexpr double kSunk = 1.0;
@@ -200,7 +209,7 @@ public:
 
   void cover(const Top &top) {
     for (const cmb::Triangle &triangle : std::vector(triangles_)) {
-      if (!isFloor(triangle) || !holds(triangle, top.like)) {
+      if (facing(triangle)[1] <= kFloorUp || !holds(triangle, top.like)) {
         continue;
       }
       std::array<uint32_t, 4> made{};
@@ -280,17 +289,23 @@ private:
     double across;
   };
 
+  // A place along a wall and its height, and the place in the wall's picture.
+  struct Spot {
+    std::array<double, 2> wall;
+    std::array<double, 2> picture;
+  };
+
   // A vertex again, at another place along its wall and in its picture.
-  uint32_t moved(uint32_t vertex, const std::array<double, 2> &spot, double picture) {
+  uint32_t placed(uint32_t vertex, const Spot &spot) {
     const auto number = first_ + static_cast<uint32_t>(added_.at(cmb::Slice::Position).size());
     for (auto &[slice, column] : added_) {
       const auto old = value(slice, vertex);
       std::vector<double> made(old.begin(), old.end());
       if (slice == cmb::Slice::Position) {
-        made[0] = spot[0];
-        made[1] = spot[1];
+        made[0] = spot.wall[0];
+        made[1] = spot.wall[1];
       } else if (slice == cmb::Slice::Tex0) {
-        made[0] = picture;
+        made = {spot.picture[0], spot.picture[1]};
       }
       column.push(made);
     }
@@ -304,6 +319,7 @@ private:
     double x = plates.from;
     double at = std::fmod(value(cmb::Slice::Tex0, above)[0], plates.picture);
     double ground = plates.ground.front()[1];
+    const double high = value(cmb::Slice::Tex0, above)[1];
     size_t next = 1;
     while (x < end) {
       const double rest = (plates.picture - at) / plates.picture * plates.width;
@@ -312,10 +328,12 @@ private:
       const double slope = (bend[1] - ground) / (bend[0] - x);
       const double there = ground + slope * (to - x);
       const double reached = at + (to - x) / plates.width * plates.picture;
-      const uint32_t lowFrom = moved(below, {x, ground - kSunk}, at);
-      const uint32_t lowTo = moved(below, {to, there - kSunk}, reached);
-      const uint32_t highFrom = moved(above, {x, plates.top}, at);
-      const uint32_t highTo = moved(above, {to, plates.top}, reached);
+      const uint32_t lowFrom =
+          placed(below, {.wall = {x, ground - kSunk}, .picture = {at, plates.foot}});
+      const uint32_t lowTo =
+          placed(below, {.wall = {to, there - kSunk}, .picture = {reached, plates.foot}});
+      const uint32_t highFrom = placed(above, {.wall = {x, plates.top}, .picture = {at, high}});
+      const uint32_t highTo = placed(above, {.wall = {to, plates.top}, .picture = {reached, high}});
       triangles_.push_back({highFrom, lowFrom, lowTo});
       triangles_.push_back({highFrom, lowTo, highTo});
       at = to == bend[0] ? reached : 0.0;
@@ -456,7 +474,8 @@ private:
     return number;
   }
 
-  [[nodiscard]] bool isFloor(const cmb::Triangle &triangle) const {
+  // The way a triangle faces, of length 1; nothing for one without a face.
+  [[nodiscard]] Vec3 facing(const cmb::Triangle &triangle) const {
     const auto at = [&](size_t corner) {
       return value(cmb::Slice::Position, triangle.at(corner));
     };
@@ -466,45 +485,66 @@ private:
     const auto side = [&](size_t a, size_t b) {
       return (one[a] - zero[a]) * (two[b] - zero[b]) - (one[b] - zero[b]) * (two[a] - zero[a]);
     };
-    const double up = side(2, 0);
-    return up > kFloorUp * std::hypot(side(1, 2), up, side(0, 1));
+    Vec3 out{side(1, 2), side(2, 0), side(0, 1)};
+    const double length = std::hypot(out[0], out[1], out[2]);
+    for (double &part : out) {
+      part = length > 0.0 ? part / length : 0.0;
+    }
+    return out;
   }
 
-  // A vertex on the line again, at the lower end of its floor's edge.
-  uint32_t below(uint32_t vertex, const Line &line, double side) {
+  // A vertex again, this far away.
+  uint32_t moved(uint32_t vertex, const Vec3 &way) {
     const auto number = first_ + static_cast<uint32_t>(added_.at(cmb::Slice::Position).size());
     for (auto &[slice, column] : added_) {
       const auto from = value(slice, vertex);
       std::vector<double> copy(from.begin(), from.end());
       if (slice == cmb::Slice::Position) {
-        copy[1] -= kEdgeDown;
-        copy[line.axis] = line.at + side * kEdgeIn;
+        for (size_t axis = 0; axis < way.size(); ++axis) {
+          copy[axis] += way[axis];
+        }
       }
       column.push(copy);
     }
     return number;
   }
 
-  void addEdge(const std::vector<uint32_t> &part, const Line &line, double side,
+  void addEdge(const std::vector<uint32_t> &part, const Line &line, double side, const Vec3 &way,
                std::vector<cmb::Triangle> &out) {
     const auto onLine = [&](uint32_t vertex) {
       return std::abs(place(vertex, line.axis) - line.at) <= kOnLine;
+    };
+    const auto leaning = [&](uint32_t vertex) {
+      Vec3 lean = way;
+      lean.at(line.axis) += line.at + side * kEdgeIn - place(vertex, line.axis);
+      return lean;
     };
     for (size_t i = 0; i < part.size(); ++i) {
       const uint32_t from = part[i];
       const uint32_t to = part[(i + 1) % part.size()];
       if (onLine(from) && onLine(to)) {
-        const uint32_t fromBelow = below(from, line, side);
-        const uint32_t toBelow = below(to, line, side);
-        out.push_back({to, from, fromBelow});
-        out.push_back({to, fromBelow, toBelow});
+        const uint32_t fromBehind = moved(from, leaning(from));
+        const uint32_t toBehind = moved(to, leaning(to));
+        out.push_back({to, from, fromBehind});
+        out.push_back({to, fromBehind, toBehind});
+        if (way[1] <= -kEdgeDown) {
+          const size_t across = 2 - line.axis;
+          Vec3 aside{};
+          aside.at(across) = place(to, across) < place(from, across) ? kEdgeAside : -kEdgeAside;
+          out.push_back({from, moved(from, aside), fromBehind});
+          aside.at(across) = -aside.at(across);
+          out.push_back({moved(to, aside), to, toBehind});
+        }
       }
     }
   }
 
   // The triangle's part on each side of the line, as a fan, turned as it was.
   void cut(const cmb::Triangle &triangle, const Line &line, std::vector<cmb::Triangle> &out) {
-    const bool floor = isFloor(triangle);
+    const Vec3 face = facing(triangle);
+    const Vec3 way = face[1] > kFloorUp ? Vec3{0.0, -kEdgeDown, 0.0}
+                                        : Vec3{-face[0] * kEdgeBehind, -face[1] * kEdgeBehind,
+                                               -face[2] * kEdgeBehind};
     for (const double side : {-1.0, 1.0}) {
       std::vector<uint32_t> part;
       for (size_t i = 0; i < triangle.size(); ++i) {
@@ -522,9 +562,7 @@ private:
       for (size_t i = 2; i < part.size(); ++i) {
         out.push_back({part[0], part[i - 1], part[i]});
       }
-      if (floor) {
-        addEdge(part, line, side, out);
-      }
+      addEdge(part, line, side, way, out);
     }
   }
 

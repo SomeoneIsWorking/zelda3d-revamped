@@ -785,6 +785,16 @@ _ZN7z3dmods4mm3d19setPlayerActionGameEPvS1_jj:
 _ZN7z3dmods4mm3d18setSoundOutputGameEPvj:
     push {r4, r5, r6, r7, r8, lr}
     b kSoundSetOutputMode + 4
+@ gEntrancePlaceTexts: file select's name for the grottos and the Great Fairy's Fountain, where the game itself never saves
+@ and had the numbers of other messages. Two scenes' to a word.
+.section .patch.place_grotto, "ax", %progbits
+    .hword 0x1A0, 0x1A0 @ "?", the game's for a place without a name
+.section .expect.place_grotto, "", %progbits
+    .hword 0x00A, 0x1A0
+.section .patch.place_fountain, "ax", %progbits
+    .hword 0x135, 0x115 @ "Pinnacle Rock", "Fairy's Fountain"
+.section .expect.place_fountain, "", %progbits
+    .hword 0x135, 0x023
 @ FileSelectScreen_AskName overridden, and its call of the console's keyboard: a new file's name asked of the app
 @ (asked_name.cpp).
 .section .patch.ask_name, "ax", %progbits

@@ -145,6 +145,9 @@ setup makes it (`seams.cpp:kReturns`): the wall beside the mouth goes on to the 
 14 places on the way down, the camera behind Link.
 **Sky through a step of the lower stairs to East, closed 2027-01-01.** The two sections' steps there are not of one height (7.8 and 8.3, other ones in each style), so
 one tread ended 4 under the next. A floor that a line cuts has an edge going down from it now (`seams.cpp:addEdge`), in every style and at every line.
+**Light through the walls of the way from North to South, closed 2027-01-02** (the user's picture from the phone: a thin upright line in both walls).
+North's way is 0.4 wider on each side than South's where the picture changes over, so one could look between the two walls' ends. A wall or ceiling
+that a line cuts has an edge too now, going 3 back behind its face.
 
 **The user's design on the freeze, 2027-01-01.** A shorter freeze is not the aim: the crossing has to be built so that none can happen, on the game's own
 seamless change from one room to the next. So the scene is not loaded anew at a passage; the next section is there before Link walks into it.
