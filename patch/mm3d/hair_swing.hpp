@@ -89,7 +89,14 @@ inline constexpr float kFarthestOff[kSegments] = {0.64F, 0.45F};
 inline constexpr float kMostBend = 0.55F;
 // A segment points down by this at least, so that none gets over the head.
 inline constexpr float kLeastDown[kSegments] = {0.05F, 0.12F};
-// A strand's end stays this far over the ground Link stands on.
+// A head that tumbles, as in a roll, takes the hair over with it: from this turn of its up a tick,
+// by so much more for each more, and this share of it left a tick later. The hair is then drawn
+// harder.
+inline constexpr float kTumbleFrom = 0.20F;
+inline constexpr float kTumbleBy = 3.0F;
+inline constexpr float kTumbleLeft = 0.80F;
+inline constexpr float kTumbleDraw[kSegments] = {0.42F, 0.30F};
+// Each half of a strand stays this far over the ground Link stands on.
 inline constexpr float kOverGround = 3.0F;
 
 struct Strand {
@@ -114,6 +121,8 @@ public:
       }
     }
     smoothed_ = {};
+    tumble_ = 0.0F;
+    upWas_ = upOf(head);
     place(head);
   }
 
@@ -137,6 +146,7 @@ public:
     if (square > kMostWind * kMostWind) {
       wind = wind * (kMostWind / root(square));
     }
+    stir(head);
     for (int s = 0; s < kStrands; ++s) {
       Strand &strand = strands_[s];
       for (int i = 0; i < kSegments; ++i) {
@@ -144,36 +154,64 @@ public:
         const Vec to = unit(hang - wind * kWind[i] + Vec{0.0F, lift[s], 0.0F}, hang);
         const Vec from = strand.way[i];
         strand.wayBefore[i] = from;
-        const Vec speed = strand.speed[i] * (1.0F - kLoss[i]) + (to - from) * (kDraw[i] * kOwn[s]);
+        const Vec speed = strand.speed[i] * (1.0F - kLoss[i]) + (to - from) * (drawn(i) * kOwn[s]);
         Vec way = within(unit(from + speed, hang), hang, kFarthestOff[i]);
         if (i > 0) {
           way = within(way, strand.way[0], kMostBend);
         }
-        way = downBy(way, hang, kLeastDown[i]);
+        way = downBy(way, hang, kLeastDown[i] * (1.0F - tumble_) - tumble_);
         strand.way[i] = way;
         strand.speed[i] = way - from;
       }
     }
     place(head);
-    for (Strand &strand : strands_) {
-      const float least = ground + kOverGround;
-      if (strand.at[1].y < least) {
-        const float rise = (least - strand.at[0].y) * (1.0F / kLength[1]);
-        strand.way[1] = upTo(strand.way[1], facing * -1.0F, rise < 0.0F ? -rise : 0.0F);
-        strand.at[1] = strand.at[0] + strand.way[1] * kLength[1];
+    for (int s = 0; s < kStrands; ++s) {
+      Strand &strand = strands_[s];
+      Vec from = head.turned(kRoots[s]) + head.column(3);
+      for (int i = 0; i < kSegments; ++i) {
+        const float room = (from.y - ground - kOverGround) * (1.0F / kLength[i]);
+        const float most = room < -0.9F ? -0.9F : room;
+        if (most < 1.0F) {
+          strand.way[i] = upTo(strand.way[i], facing * -1.0F, most);
+        }
+        from = from + strand.way[i] * kLength[i];
+        strand.at[i] = from;
       }
     }
   }
 
 private:
-  static Vec hangs(const Matrix &head, Vec facing, int s, int i) {
+  // The model's head has its y down.
+  static Vec upOf(const Matrix &head) {
+    return unit(head.column(1) * -1.0F, {0.0F, 1.0F, 0.0F});
+  }
+
+  // How much the head tumbles, 0 to 1.
+  void stir(const Matrix &head) {
+    const Vec up = upOf(head);
+    const Vec turn = up - upWas_;
+    upWas_ = up;
+    const float now = (root(dot(turn, turn)) - kTumbleFrom) * kTumbleBy;
+    const float left = tumble_ * kTumbleLeft;
+    tumble_ = now > left ? now : left;
+    tumble_ = tumble_ > 1.0F ? 1.0F : tumble_;
+  }
+
+  [[nodiscard]] float drawn(int i) const {
+    return kDraw[i] + (kTumbleDraw[i] - kDraw[i]) * tumble_;
+  }
+
+  // Where a segment hangs: behind Link and down, and behind a head that tumbles.
+  [[nodiscard]] Vec hangs(const Matrix &head, Vec facing, int s, int i) const {
     const Vec left = {facing.z, 0.0F, -facing.x};
     // The head's own across, which a roll leaves where it is.
     const float across = dot(head.column(2), left) < 0.0F ? -1.0F : 1.0F;
     const float side = s == 0 ? 0.0F : (s == 1 ? -across : across);
-    return unit(facing * -kHang[i].back + Vec{0.0F, -kHang[i].down, 0.0F} +
-                    left * (side * kHang[i].side),
-                {0.0F, -1.0F, 0.0F});
+    const Vec aside = left * (side * kHang[i].side);
+    const Vec still = facing * -kHang[i].back + Vec{0.0F, -kHang[i].down, 0.0F} + aside;
+    const Vec headBack = unit(head.column(0) * -1.0F, facing * -1.0F);
+    const Vec over = headBack * kHang[i].back + upOf(head) * -kHang[i].down + aside;
+    return unit(between(still, over, tumble_), {0.0F, -1.0F, 0.0F});
   }
 
   // `way`, no farther from `about` than `cosine`.
@@ -212,6 +250,8 @@ private:
 
   Strand strands_[kStrands]{};
   Vec smoothed_{};
+  Vec upWas_{0.0F, 1.0F, 0.0F};
+  float tumble_ = 0.0F;
 };
 
 } // namespace z3dmods::mm3d::hair

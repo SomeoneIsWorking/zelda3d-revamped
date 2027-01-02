@@ -24,6 +24,9 @@ fairy they float and glitter, as in the game.
 patch/mm3d/mask_hair.cpp moves them after the game's update (`moveMaskHair`), and a draw only places the
 bones, from the matrix of that very picture. An in-between lays each segment between the last two ticks.
 
+A head that tumbles takes the hair over with it (a roll, 2027-01-02): the more its up turns in a tick, the more the strands hang from
+the head's own back and not from the way he faces, and the harder they are drawn. Both halves of a strand stay over the ground.
+
 ## What was wrong before (all 2027-01-02)
 
 - Angle limits about the head moved the strands with its every turn.
