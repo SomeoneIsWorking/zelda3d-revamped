@@ -1,6 +1,6 @@
-// The motion of the Great Fairy's Mask's hair (mask_hair.cpp): strands of two weights that hang
-// from the head. They know where they are fixed, their weight, the air and what of Link is in the
-// way, and not which way he faces: as he circles they lag behind him and swing out.
+// The motion of the Great Fairy's Mask's hair (mask_hair.cpp): three strands of two segments that
+// hang together behind Link. They keep their own way in the world, so they lag as he turns and come
+// after him, lie back in the wind as he runs, and never get over his head or around to his face.
 #pragma once
 
 #include <stdint.h>
@@ -63,48 +63,40 @@ struct Matrix {
   }
 };
 
-// Where a strand is fixed on the head, and the way out of the skull there, which a strand cannot
-// point into. The head's x is forward, its y down, its z across.
-struct Root {
-  Vec at;
-  Vec out;
-};
-inline constexpr Root kRoots[kStrands] = {
-    {{174.0F, -1269.0F, -1.0F}, {-0.77F, -0.64F, 0.0F}},
-    {{401.0F, -729.0F, -701.0F}, {-0.25F, -0.05F, -0.97F}},
-    {{401.0F, -729.0F, 699.0F}, {-0.25F, -0.05F, 0.97F}},
-};
+// Where a strand is fixed on the head, in the head's own units. Its x is forward, its y down, its z
+// across.
+inline constexpr Vec kRoots[kStrands] = {
+    {174.0F, -1269.0F, -1.0F}, {401.0F, -729.0F, -701.0F}, {401.0F, -729.0F, 699.0F}};
 
-// A tick is stepped in this many parts, the head moved along between them.
-inline constexpr int kParts = 4;
-inline constexpr float kPart = 1.0F / static_cast<float>(kParts);
-inline constexpr int kRounds = 3;
-// Units a tick, a tick; and the share of its speed the air takes from a weight a tick, which lays
-// the hair back as Link runs and lets it swing out.
-inline constexpr float kGravity = 0.70F;
-inline constexpr float kAir = 0.085F;
-// The share of its speed past the head's that a weight loses a tick, which ends its swinging.
-inline constexpr float kFriction = 0.12F;
-// How much of the way from a straight strand its end goes back a tick.
-inline constexpr float kStraighten = 0.05F;
-// Link's trunk with what he has on his back: how far down from the neck, how far behind it, how
-// wide.
-inline constexpr float kTrunkDown = 24.0F;
-inline constexpr float kTrunkBehind = 1.5F;
-inline constexpr float kTrunkWide = 7.0F;
+// How a segment hangs while Link stands: back, down, and to the side for the two at the sides.
+struct Hang {
+  float back;
+  float down;
+  float side;
+};
+inline constexpr Hang kHang[kSegments] = {{0.76F, 0.62F, 0.30F}, {0.50F, 0.84F, 0.26F}};
+// A segment is drawn to where it hangs by this share of the way a tick, and loses this share of its
+// speed: it lags as Link turns, and sways over a little before it rests. The ends are slower.
+inline constexpr float kDraw[kSegments] = {0.17F, 0.10F};
+inline constexpr float kLoss[kSegments] = {0.50F, 0.40F};
+// The three do not move as one: each strand's share of that.
+inline constexpr float kOwn[kStrands] = {0.90F, 1.05F, 1.0F};
+// The wind of Link's own way lifts and lays back a segment, for each unit a tick.
+inline constexpr float kWind[kSegments] = {0.060F, 0.085F};
+inline constexpr float kMostWind = 12.0F;
+// How far it gets from where it hangs, and the ends from the first segment: cosines.
+inline constexpr float kFarthestOff[kSegments] = {0.64F, 0.45F};
+inline constexpr float kMostBend = 0.55F;
+// A segment points down by this at least, so that none gets over the head.
+inline constexpr float kLeastDown[kSegments] = {0.05F, 0.12F};
 // A strand's end stays this far over the ground Link stands on.
 inline constexpr float kOverGround = 3.0F;
-// An end on the ground drags: the share of its speed it loses a tick. It slips, this share of the
-// way a tick, to where it lies this far behind Link's neck.
-inline constexpr float kDrag = 0.45F;
-inline constexpr float kSlip = 0.05F;
-inline constexpr float kLiesBehind = 20.0F;
 
 struct Strand {
   Vec at[kSegments];
-  Vec was[kSegments];
   Vec way[kSegments];
   Vec wayBefore[kSegments];
+  Vec speed[kSegments];
 };
 
 class Hair {
@@ -113,136 +105,113 @@ public:
     return strands_[index];
   }
 
-  // Hanging at rest from the head at `head`.
-  void hang(const Matrix &head) {
+  // At rest on the head at `head`, behind who faces `facing`.
+  void hang(const Matrix &head, Vec facing) {
     for (int s = 0; s < kStrands; ++s) {
-      const Vec out = unit(head.turned(kRoots[s].out), {0.0F, 1.0F, 0.0F});
-      const Vec way = clear({0.0F, -1.0F, 0.0F}, out);
-      Vec from = head.turned(kRoots[s].at) + head.column(3);
       for (int i = 0; i < kSegments; ++i) {
-        from = from + way * kLength[i];
-        strands_[s].at[i] = strands_[s].was[i] = from;
-        strands_[s].way[i] = strands_[s].wayBefore[i] = way;
+        strands_[s].way[i] = strands_[s].wayBefore[i] = hangs(head, facing, s, i);
+        strands_[s].speed[i] = {};
       }
     }
-    head_ = head;
+    smoothed_ = {};
+    place(head);
   }
 
-  // A tick, in which the head went to `head`; `pull` is each strand's weight.
-  void step(const Matrix &head, const float (&pull)[kStrands], float ground) {
+  // A tick without motion.
+  void rest() {
     for (Strand &strand : strands_) {
       for (int i = 0; i < kSegments; ++i) {
         strand.wayBefore[i] = strand.way[i];
       }
     }
-    Matrix before = head_;
-    for (int part = 1; part <= kParts; ++part) {
-      const Matrix now = partway(head, static_cast<float>(part) * kPart);
-      for (int s = 0; s < kStrands; ++s) {
-        const Vec carried = now.turned(kRoots[s].at) + now.column(3) - before.turned(kRoots[s].at) -
-                            before.column(3);
-        stepPart(strands_[s], kRoots[s], now, carried, pull[s], ground);
-      }
-      before = now;
+  }
+
+  // A tick, in which Link went by `moved` and his head to `head`; `lift` is how much each strand
+  // floats.
+  void step(const Matrix &head, Vec facing, Vec moved, const float (&lift)[kStrands],
+            float ground) {
+    // A step's bob is not wind.
+    smoothed_ = between(smoothed_, moved, 0.35F);
+    Vec wind = smoothed_;
+    const float square = dot(wind, wind);
+    if (square > kMostWind * kMostWind) {
+      wind = wind * (kMostWind / root(square));
     }
-    head_ = head;
+    for (int s = 0; s < kStrands; ++s) {
+      Strand &strand = strands_[s];
+      for (int i = 0; i < kSegments; ++i) {
+        const Vec hang = hangs(head, facing, s, i);
+        const Vec to = unit(hang - wind * kWind[i] + Vec{0.0F, lift[s], 0.0F}, hang);
+        const Vec from = strand.way[i];
+        strand.wayBefore[i] = from;
+        const Vec speed = strand.speed[i] * (1.0F - kLoss[i]) + (to - from) * (kDraw[i] * kOwn[s]);
+        Vec way = within(unit(from + speed, hang), hang, kFarthestOff[i]);
+        if (i > 0) {
+          way = within(way, strand.way[0], kMostBend);
+        }
+        way = downBy(way, hang, kLeastDown[i]);
+        strand.way[i] = way;
+        strand.speed[i] = way - from;
+      }
+    }
+    place(head);
+    for (Strand &strand : strands_) {
+      const float least = ground + kOverGround;
+      if (strand.at[1].y < least) {
+        const float rise = (least - strand.at[0].y) * (1.0F / kLength[1]);
+        strand.way[1] = upTo(strand.way[1], facing * -1.0F, rise < 0.0F ? -rise : 0.0F);
+        strand.at[1] = strand.at[0] + strand.way[1] * kLength[1];
+      }
+    }
   }
 
 private:
-  // `way` turned out of what lies behind `out`.
-  static Vec clear(Vec way, Vec out) {
-    const float into = dot(way, out);
-    return into >= 0.0F ? way : unit(way - out * into, out);
+  static Vec hangs(const Matrix &head, Vec facing, int s, int i) {
+    const Vec left = {facing.z, 0.0F, -facing.x};
+    // The head's own across, which a roll leaves where it is.
+    const float across = dot(head.column(2), left) < 0.0F ? -1.0F : 1.0F;
+    const float side = s == 0 ? 0.0F : (s == 1 ? -across : across);
+    return unit(facing * -kHang[i].back + Vec{0.0F, -kHang[i].down, 0.0F} +
+                    left * (side * kHang[i].side),
+                {0.0F, -1.0F, 0.0F});
   }
 
-  [[nodiscard]] Matrix partway(const Matrix &head, float t) const {
-    Matrix now = head;
-    for (int i = 0; i < 4; ++i) {
-      now.setColumn(i, between(head_.column(i), head.column(i), t));
+  // `way`, no farther from `about` than `cosine`.
+  static Vec within(Vec way, Vec about, float cosine) {
+    const float along = dot(way, about);
+    if (along >= cosine) {
+      return way;
     }
-    return now;
+    const Vec off = unit(way - about * along, {0.0F, -1.0F, 0.0F});
+    return unit(about * cosine + off * root(1.0F - cosine * cosine), about);
   }
 
-  // Out of Link's trunk, a rounded column down from the neck.
-  static Vec outOfTrunk(Vec at, Vec neck) {
-    float down = neck.y - at.y;
-    down = down < kTrunkWide ? kTrunkWide : (down > kTrunkDown ? kTrunkDown : down);
-    const Vec from = at - Vec{neck.x, neck.y - down, neck.z};
-    const float square = dot(from, from);
-    if (square >= kTrunkWide * kTrunkWide || square < 1.0e-4F) {
-      return at;
-    }
-    return at + from * (kTrunkWide / root(square) - 1.0F);
+  // `way` raised or lowered until it points down by `down`.
+  static Vec turnedTo(Vec way, Vec otherwise, float down) {
+    const Vec level = unit({way.x, 0.0F, way.z}, unit({otherwise.x, 0.0F, otherwise.z}, {}));
+    return level * root(1.0F - down * down) + Vec{0.0F, -down, 0.0F};
   }
 
-  // `carried` is the way the strand's root went.
-  static void stepPart(Strand &strand, const Root &root, const Matrix &head, Vec carried,
-                       float pull, float ground) {
-    const Vec from = head.turned(root.at) + head.column(3);
-    const Vec out = unit(head.turned(root.out), {0.0F, 1.0F, 0.0F});
-    const Vec back = unit(head.column(0) * -1.0F, {});
-    const Vec neck = head.column(3) + Vec{back.x, 0.0F, back.z} * kTrunkBehind;
-    float energy = 0.0F;
-    for (int i = 0; i < kSegments; ++i) {
-      const Vec kept = (strand.at[i] - strand.was[i]) * (1.0F - kAir * kPart);
-      const Vec speed = between(kept, carried, kFriction * kPart);
-      strand.was[i] = strand.at[i];
-      strand.at[i] = strand.at[i] + speed;
-      strand.at[i].y += pull * kPart * kPart;
-      const Vec past = strand.at[i] - strand.was[i] - carried;
-      energy += dot(past, past);
-    }
-    Vec &joint = strand.at[0];
-    Vec &end = strand.at[1];
-    const Vec straight = joint + unit(joint - from, out) * kLength[1];
-    // Both ways, or it would be a push from nowhere that keeps a strand on the ground going round.
-    const Vec bend = (straight - end) * (kStraighten * kPart * 0.5F);
-    end = end + bend;
-    joint = joint - bend;
-    if (strand.was[1].y <= ground + kOverGround + 0.5F) {
-      const Vec lies = between(from, head.column(3), 0.3F) + back * kLiesBehind;
-      end = between(end, {strand.was[1].x, end.y, strand.was[1].z}, kDrag * kPart);
-      end = between(end, {lies.x, end.y, lies.z}, kSlip * kPart);
-    }
-    for (int round = 0; round < kRounds; ++round) {
-      joint = from + clear(unit(joint - from, out), out) * kLength[0];
-      const Vec apart = end - joint;
-      const Vec off = apart - unit(apart, out) * kLength[1];
-      joint = joint + off * 0.5F;
-      end = end - off * 0.5F;
-      joint = outOfTrunk(joint, neck);
-      end = outOfTrunk(end, neck);
-      const Vec middle = between(joint, end, 0.5F);
-      end = end + (outOfTrunk(middle, neck) - middle) * 2.0F;
-      end.y = end.y < ground + kOverGround ? ground + kOverGround : end.y;
-    }
-    strand.way[0] = clear(unit(joint - from, out), out);
-    joint = from + strand.way[0] * kLength[0];
-    strand.way[1] = unit(end - joint, strand.way[0]);
-    end = joint + strand.way[1] * kLength[1];
-    calm(strand, carried, energy);
+  static Vec downBy(Vec way, Vec otherwise, float least) {
+    return -way.y >= least ? way : turnedTo(way, otherwise, least);
   }
 
-  // What holds a strand, and what it is pushed out of, turn its speed and add none: pushes out of
-  // the trunk would keep it swinging for good.
-  static void calm(Strand &strand, Vec carried, float energy) {
-    float now = 0.0F;
-    for (int i = 0; i < kSegments; ++i) {
-      const Vec past = strand.at[i] - strand.was[i] - carried;
-      now += dot(past, past);
-    }
-    if (now <= energy) {
-      return;
-    }
-    const float share = root(energy / now);
-    for (int i = 0; i < kSegments; ++i) {
-      const Vec past = strand.at[i] - strand.was[i] - carried;
-      strand.was[i] = strand.at[i] - carried - past * share;
+  static Vec upTo(Vec way, Vec otherwise, float most) {
+    return -way.y <= most ? way : turnedTo(way, otherwise, most);
+  }
+
+  void place(const Matrix &head) {
+    for (int s = 0; s < kStrands; ++s) {
+      Vec from = head.turned(kRoots[s]) + head.column(3);
+      for (int i = 0; i < kSegments; ++i) {
+        from = from + strands_[s].way[i] * kLength[i];
+        strands_[s].at[i] = from;
+      }
     }
   }
 
   Strand strands_[kStrands]{};
-  Matrix head_{};
+  Vec smoothed_{};
 };
 
 } // namespace z3dmods::mm3d::hair

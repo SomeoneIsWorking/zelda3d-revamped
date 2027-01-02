@@ -87,6 +87,7 @@ void updatePlay(void *play) {
   afterActionWord(play);
   afterAreaChange(play);
   afterTownWalk(play);
+  moveMaskHair(play);
   updateTownRooms(play);
   // As the frame ends: a Skip button left up once Link is free would open the save screen.
   const bool skippable = sceneSkippable(play);

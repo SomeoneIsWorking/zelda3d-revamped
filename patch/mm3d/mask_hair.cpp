@@ -1,11 +1,10 @@
-// The Great Fairy's Mask's hair, our own motion (hair_swing.hpp) in place of the game's: that keeps
-// each segment as a heading and a pitch with narrow limits about the way Link faces, which makes
-// the strands stiff, and steps them in the draw, so an in-between picture
-// (docs/plans/replay-interpolation.md) stepped them once more from a head halfway. Here a tick's
-// first draw steps them, and an in-between draws each segment on the way from the step before to
+// The Great Fairy's Mask's hair, our own motion (hair_swing.hpp) in place of the game's, which
+// steps it in the draw. Here it moves in the update, and a draw places the bones: an in-between
+// picture (docs/plans/replay-interpolation.md), each segment on the way from the tick before to
 // this one. RE: decomp/mm3d docs/player_draw.md, "The Great Fairy's Mask".
 #include "../common/guest.hpp"
 #include "hair_swing.hpp"
+#include "play_update.hpp"
 #include "slot_link.hpp"
 #include "symbols.hpp"
 
@@ -26,28 +25,50 @@ using hair::operator*;
 // The second segment's place along the first, in the model's units.
 constexpr float kFirstLengthOfModel = 1680.0F;
 // Near a stray fairy the hair floats: a slow wave, up and down.
+constexpr float kFloatLift = 0.55F;
 constexpr float kFloatWave = 0.25F;
 constexpr int kFloatTicks = 64;
-// The head went somewhere else.
-constexpr float kFarthest = 150.0F;
+constexpr float kFarthest = 50.0F;
+// Updates without a draw of it until the mask is off.
+constexpr uint32_t kNotWorn = 3;
 
 hair::Hair swing;
-Vec headWas;
-// Straight back from the head, as the model has the hair: this tick's and the one's before.
-Vec back;
-Vec backBefore;
-int32_t steppedAt = 0;
+// The head as it was last drawn, and where it is from Link's own place.
+Matrix head;
+Vec headOver;
+Vec placeWas;
+int32_t drawnAt = 0;
 bool grown = false;
 
-// A strand's weight; `floats` near a stray fairy.
-float weight(int strand, bool floats, int32_t tick) {
-  if (!floats) {
-    return -hair::kGravity;
-  }
+// How much a strand floats.
+float lift(int strand, int32_t tick) {
   const int32_t at = (tick + strand * 11) % kFloatTicks;
   const int32_t half = kFloatTicks / 2;
   const int32_t up = at < half ? at : kFloatTicks - at;
-  return kFloatWave * (2.0F * static_cast<float>(up) / static_cast<float>(half) - 1.0F);
+  return kFloatLift +
+         kFloatWave * (2.0F * static_cast<float>(up) / static_cast<float>(half) - 1.0F);
+}
+
+// The sine of a binary angle, to a thousandth.
+float sine(uint16_t angle) {
+  const auto signedAngle = static_cast<float>(static_cast<int16_t>(angle)) / 32768.0F; // -1 to 1
+  const float size = signedAngle < 0.0F ? -signedAngle : signedAngle;
+  const float arch = 4.0F * signedAngle * (1.0F - size);
+  const float archSize = arch < 0.0F ? -arch : arch;
+  return 0.225F * (arch * archSize - arch) + arch;
+}
+
+Vec placeOf(const void *player) {
+  const auto at = [player](uint32_t axis) {
+    return guest::read<float>(player, kActorWorld + axis * sizeof(float));
+  };
+  return {at(0), at(1), at(2)};
+}
+
+Vec facingOf(const void *player) {
+  const auto yaw = guest::read<uint16_t>(player, kActorShape + sizeof(int16_t));
+  return hair::unit({sine(yaw), 0.0F, sine(static_cast<uint16_t>(yaw + 0x4000U))},
+                    {0.0F, 0.0F, 1.0F});
 }
 
 float chance() {
@@ -84,40 +105,57 @@ void glitter(void *play, int32_t tick) {
 
 } // namespace
 
-// Player_UpdateFairyHair, from the player's draw with the head's matrix.
+// Player_UpdateFairyHair, from the player's draw with the head's matrix: only whose hair it is and
+// where the head is. The hair moves in the update, as an in-between is drawn before its tick is.
 extern "C" void fairyHair(void *play, void *player, const Matrix *matrix) {
-  using CheckFn = uint32_t (*)(void *play, int32_t what);
-  if (slotLink().draw_fraction < 0.0F ||
-      guest::function<CheckFn>(kPlayPlayerCheck)(play, kPlayerCheckHairStill) != 0) {
+  if (slotLink().draw_fraction < 0.0F) {
     return;
   }
-  const auto tick = guest::read<int32_t>(play, kPlayFrames);
-  const Vec now = matrix->column(3);
-  const Vec moved = now - headWas;
-  // Since it was last worn, or since the head was here.
-  const bool anew = !grown || static_cast<uint32_t>(tick - steppedAt) > 2U ||
-                    dot(moved, moved) > kFarthest * kFarthest;
-  // A tick drawn again has been stepped.
-  if (!anew && tick == steppedAt) {
-    return;
-  }
-  headWas = now;
-  const Vec straight = hair::unit(matrix->column(0) * -1.0F, {0.0F, 0.0F, 1.0F});
-  if (anew) {
-    swing.hang(*matrix);
-    back = straight;
+  head = *matrix;
+  drawnAt = guest::read<int32_t>(play, kPlayFrames);
+  if (!grown) {
+    swing.hang(head, facingOf(player));
+    placeWas = placeOf(player);
+    headOver = head.column(3) - placeWas;
     grown = true;
   }
-  backBefore = back;
-  back = straight;
+}
+
+// After the game's update: the hair's tick.
+void moveMaskHair(void *play) {
+  using CheckFn = uint32_t (*)(void *play, int32_t what);
+  const void *const player = playerOf(play);
+  const auto tick = guest::read<int32_t>(play, kPlayFrames);
+  // Taken off, or another play state.
+  if (player == nullptr || static_cast<uint32_t>(tick - drawnAt) > kNotWorn) {
+    grown = false;
+  }
+  if (!grown) {
+    return;
+  }
+  const Vec place = placeOf(player);
+  const Vec moved = place - placeWas;
+  placeWas = place;
+  if (guest::function<CheckFn>(kPlayPlayerCheck)(play, kPlayerCheckHairStill) != 0) {
+    swing.rest();
+    return;
+  }
   const bool floats = (guest::read<uint8_t>(play, kPlayStrayFairyNear) & kStrayFairyNear) != 0;
-  const float pull[kStrands] = {weight(0, floats, tick), weight(1, floats, tick),
-                                weight(2, floats, tick)};
-  swing.step(*matrix, pull, guest::read<float>(player, kActorWorld + sizeof(float)));
+  float lifts[kStrands] = {};
+  if (floats) {
+    for (int s = 0; s < kStrands; ++s) {
+      lifts[s] = lift(s, tick);
+    }
+  }
+  // The last draw's head, where Link is now.
+  Matrix now = head;
+  now.setColumn(3, place + headOver);
+  // Put somewhere else he did not run there.
+  const bool put = dot(moved, moved) > kFarthest * kFarthest;
+  swing.step(now, facingOf(player), put ? Vec{} : moved, lifts, place.y);
   if (floats) {
     glitter(play, tick);
   }
-  steppedAt = tick;
 }
 
 // The mask model's hook for each bone as it is placed: `matrix` is its parent's.
@@ -134,9 +172,9 @@ extern "C" void fairyHairBone(void * /*hook*/, int32_t bone, Matrix *matrix) {
     return hair::unit(before + (after - before) * t, after);
   };
   const Vec way = now(strand.wayBefore[segment], strand.way[segment]);
-  // The model is drawn with each segment straight on from the one before, the first straight back.
-  const Vec straight =
-      segment == 0 ? now(backBefore, back) : now(strand.wayBefore[0], strand.way[0]);
+  // The model is drawn with each segment along its bone's x, straight on from the one before: from
+  // the matrix of this very picture, as an in-between's head is not where a tick's was.
+  const Vec straight = hair::unit(matrix->column(0), way);
   if (segment > 0) {
     matrix->setColumn(3, matrix->turned({kFirstLengthOfModel, 0.0F, 0.0F}) + matrix->column(3));
   }

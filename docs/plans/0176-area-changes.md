@@ -254,6 +254,8 @@ crossing comes in over 15 updates, half a second (`patch/mm3d/town_fade.cpp`): w
 take part in, and for the materials that do not, such as a shop's door and the carnival's balloon, with the GPU's blending by a constant alpha, put in where the game hands a material's blending
 over. An actor the game fades by itself goes on with that after. Seen on the PC into North (guard, balloon) and East (a shop's door). Glass and other materials that blend by
 themselves come in at once. An earlier note here said the game had no fade for actors; it was wrong.
+With a save of day 3 North's guard still came in whole. Those who came along were known by their place in memory alone, which someone started after the crossing may get
+once its owner is gone; now by place and kind, and whoever is gone is forgotten. The guard fades in with that save on the PC since; that this was the cause is likely, not shown.
 
 **A wall beside the Laundry Pool's mouth gone as Link crossed, 2027-01-02, fixed the same day.** The wall and the beams' ends that setup adds there stand on the line, and the section
 in play lost what lies on it. What lies on the line with all its corners is now cut from neither (`model_cut.cpp`).

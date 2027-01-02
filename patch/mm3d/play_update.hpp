@@ -78,6 +78,9 @@ void afterActionWord(void *play);
 void beforeAreaChange(void *play);
 void afterAreaChange(void *play);
 
+// After the game's update: the Great Fairy's Mask's hair (mask_hair.cpp).
+void moveMaskHair(void *play);
+
 // Around a tick after the Inverted Song of Time: false when the clock runs as usual
 // (slow_time.cpp).
 bool slowClock();

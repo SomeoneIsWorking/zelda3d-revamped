@@ -23,8 +23,14 @@ constexpr uint8_t kByConstantAlpha = 12;
 constexpr uint8_t kByTheRest = 13;
 constexpr uint8_t kAlphaColour = 1U << 3;
 
-struct Newcomer {
+// An actor by its place in memory and its kind: who is started may get the place of one just gone.
+struct Who {
   const uint8_t *actor;
+  int16_t id;
+};
+
+struct Newcomer {
+  Who who;
   const uint8_t *state; // its draw state
   uint8_t updates;
   bool fadesItself; // the game's own, which goes on with it
@@ -36,7 +42,7 @@ const void *fadingIn = nullptr;
 int32_t watched = 0;
 uint32_t alongCount = 0;
 uint32_t newCount = 0;
-const uint8_t *along[kMostAlong];
+Who along[kMostAlong];
 Newcomer newcomers[kMostNew];
 alignas(4) uint8_t fadedBlend[kMaterialBlendSize];
 
@@ -50,9 +56,35 @@ template <typename Visit> void eachActor(const void *play, const Visit &visit) {
   }
 }
 
+Who whoIs(const uint8_t *actor) {
+  return {actor, guest::read<int16_t>(actor, kActorId)};
+}
+
+bool isHere(const void *play, const Who &who) {
+  bool here = false;
+  eachActor(play, [&](const uint8_t *actor) {
+    here = here || (actor == who.actor && whoIs(actor).id == who.id);
+  });
+  return here;
+}
+
+// Before who is new is looked for, so that nobody is taken for one who has gone.
+void forgetTheGone(const void *play) {
+  for (uint32_t i = alongCount; i-- > 0;) {
+    if (!isHere(play, along[i])) {
+      along[i] = along[--alongCount];
+    }
+  }
+  for (uint32_t i = newCount; i-- > 0;) {
+    if (!isHere(play, newcomers[i].who)) {
+      newcomers[i] = newcomers[--newCount];
+    }
+  }
+}
+
 bool cameAlong(const uint8_t *actor) {
   for (uint32_t i = 0; i < alongCount; ++i) {
-    if (along[i] == actor) {
+    if (along[i].actor == actor) {
       return true;
     }
   }
@@ -65,7 +97,7 @@ uint8_t *drawStateOf(const uint8_t *actor) {
 
 Newcomer *started(const uint8_t *actor) {
   for (uint32_t i = 0; i < newCount; ++i) {
-    if (newcomers[i].actor == actor) {
+    if (newcomers[i].who.actor == actor) {
       return &newcomers[i];
     }
   }
@@ -82,7 +114,7 @@ Newcomer *known(const uint8_t *actor) {
   }
   Newcomer &one = newcomers[newCount++];
   const uint8_t *const state = drawStateOf(actor);
-  one.actor = actor;
+  one.who = whoIs(actor);
   one.state = nullptr;
   one.updates = 0;
   one.fadesItself = (guest::read<uint8_t>(actor, kActorDrawFlags) & kActorDrawFades) != 0;
@@ -132,7 +164,7 @@ void beginTownFade(void *play) {
   newCount = 0;
   eachActor(play, [](const uint8_t *actor) {
     if (alongCount < kMostAlong) {
-      along[alongCount++] = actor;
+      along[alongCount++] = whoIs(actor);
     }
   });
 }
@@ -142,6 +174,7 @@ void stepTownFade(void *play) {
     fadingIn = nullptr;
     return;
   }
+  forgetTheGone(play);
   eachActor(play, [](uint8_t *actor) {
     if (!cameAlong(actor)) {
       step(actor);

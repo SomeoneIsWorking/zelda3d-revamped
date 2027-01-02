@@ -16,14 +16,20 @@ with a head halfway. The hair also has limits of 27 degrees about straight back.
 
 ## Fix
 
-patch/mm3d/hair_swing.hpp is the motion: each strand is two weights that hang from the head, with their
-weight, the air and Link's trunk, and no knowledge of the way he faces, so they trail in a run and
-swing out as he circles. patch/mm3d/mask_hair.cpp steps them once a tick and places the bones, and an
-in-between lays each segment between the last two steps. Near a stray fairy they float and glitter,
-as in the game.
+patch/mm3d/hair_swing.hpp is the motion: each segment keeps its own way in the world and is drawn on a
+spring to where it hangs, behind Link and down. So the strands lag as he turns, come after him together,
+and lie back in the wind as he runs. Limits keep them from the head, the face and the ground. Near a stray
+fairy they float and glitter, as in the game.
 
-The first version of 2027-01-02 had angle limits about the head, which moved the strands with its every
-turn: that was the rest of the shaking.
+patch/mm3d/mask_hair.cpp moves them after the game's update (`moveMaskHair`), and a draw only places the
+bones, from the matrix of that very picture. An in-between lays each segment between the last two ticks.
 
-Two things kept strands swinging for good on the ground: a straightening that pushed the end and not
-the joint, and pushes out of the trunk counted as speed. Neither may add any.
+## What was wrong before (all 2027-01-02)
+
+- Angle limits about the head moved the strands with its every turn.
+- Two free weights a strand, with no knowledge of the way he faces: strands froze upright or in front of
+  him, each for itself. The game's own hang together behind him, and that is what ours is held against.
+- The hair was stepped in the draw. An in-between is drawn before its tick's own draw, so it blended the two
+  ticks before, and every second picture had the hair out of place, standing too. Measured on the PC,
+  the mean change of the hair's speed a picture, sideways and up, running: 0.50 and 1.99 pixels before,
+  0.44 and 0.38 after.
