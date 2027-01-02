@@ -42,6 +42,15 @@ constexpr double kFloorUp = 0.8;
 // Nor need their walls and ceilings stand in one place: North's way to South is 0.4 wider on each
 // side than South's. Their edges go on this far behind their faces.
 constexpr double kEdgeBehind = 3.0;
+// The two sides' edges lean apart, and a straight look at the line would go between them. Behind,
+// each goes on to this far past the line, this much deeper. The patch's slack is 1.
+constexpr double kEdgeOver = 0.8;
+constexpr double kEdgeDeeper = 1.2;
+// A place on an edge: how deep, as a share of it, and how far in from the line.
+struct Lean {
+  double deep;
+  double in;
+};
 // A floor's edge reaches this far aside under them, for the corner where the other floor is lower.
 constexpr double kEdgeAside = 1.0;
 
@@ -514,19 +523,24 @@ private:
     const auto onLine = [&](uint32_t vertex) {
       return std::abs(place(vertex, line.axis) - line.at) <= kOnLine;
     };
-    const auto leaning = [&](uint32_t vertex) {
-      Vec3 lean = way;
-      lean.at(line.axis) += line.at + side * kEdgeIn - place(vertex, line.axis);
+    const auto leaning = [&](uint32_t vertex, const Lean &by) {
+      Vec3 lean{way[0] * by.deep, way[1] * by.deep, way[2] * by.deep};
+      lean.at(line.axis) += line.at + side * by.in - place(vertex, line.axis);
       return lean;
     };
     for (size_t i = 0; i < part.size(); ++i) {
       const uint32_t from = part[i];
       const uint32_t to = part[(i + 1) % part.size()];
       if (onLine(from) && onLine(to)) {
-        const uint32_t fromBehind = moved(from, leaning(from));
-        const uint32_t toBehind = moved(to, leaning(to));
+        const uint32_t fromBehind = moved(from, leaning(from, {.deep = 1.0, .in = kEdgeIn}));
+        const uint32_t toBehind = moved(to, leaning(to, {.deep = 1.0, .in = kEdgeIn}));
+        const uint32_t fromOver =
+            moved(from, leaning(from, {.deep = kEdgeDeeper, .in = -kEdgeOver}));
+        const uint32_t toOver = moved(to, leaning(to, {.deep = kEdgeDeeper, .in = -kEdgeOver}));
         out.push_back({to, from, fromBehind});
         out.push_back({to, fromBehind, toBehind});
+        out.push_back({toBehind, fromBehind, fromOver});
+        out.push_back({toBehind, fromOver, toOver});
         if (way[1] <= -kEdgeDown) {
           const size_t across = 2 - line.axis;
           Vec3 aside{};

@@ -148,6 +148,8 @@ one tread ended 4 under the next. A floor that a line cuts has an edge going dow
 **Light through the walls of the way from North to South, closed 2027-01-02** (the user's picture from the phone: a thin upright line in both walls).
 North's way is 0.4 wider on each side than South's where the picture changes over, so one could look between the two walls' ends. A wall or ceiling
 that a line cuts has an edge too now, going 3 back behind its face.
+The two sides' edges lean apart, so a straight look at the line still went between them: a dashed line one pixel wide (the user's next picture, after
+v0.21.1's build). Each edge goes on behind, 0.8 past the line, under the 1 the patch allows (`kEdgeOver`). Seen gone with the camera turned round Link.
 
 **The user's design on the freeze, 2027-01-01.** A shorter freeze is not the aim: the crossing has to be built so that none can happen, on the game's own
 seamless change from one room to the next. So the scene is not loaded anew at a passage; the next section is there before Link walks into it.
