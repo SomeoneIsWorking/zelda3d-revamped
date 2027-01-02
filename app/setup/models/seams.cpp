@@ -9,6 +9,7 @@
 #include <array>
 #include <cmath>
 #include <map>
+#include <optional>
 #include <span>
 #include <utility>
 #include <vector>
@@ -80,8 +81,35 @@ constexpr std::array kTops{
         .like = {-1518, 663},
         .corners = {{{-1733, 626}, {-1733, 1160}, {-1511, 1160}, {-1511, 720}}}}};
 
+// Plates that end at `from`, where the wall behind goes on overgrown in another picture: they go
+// on over that stretch, level at the top, as far down as the ground. On the plan.
+struct Plates {
+  size_t section;
+  double line; // the wall's
+  double top;
+  double from;
+  // The ground along the wall, its first place the end of the plates there are.
+  std::array<std::array<double, 2>, 4> ground;
+  // The plates' stretch of their picture, and how wide that stands.
+  double picture;
+  double width;
+};
+// By North's gate, on the side where the ground rises (docs/issues/0208).
+constexpr std::array kPlates{
+    Plates{.section = 2,
+           .line = -3066.1,
+           .top = 250,
+           .from = -128.7,
+           .ground = {{{-128.6, 212.1}, {-60.1, 225.3}, {79.4, 238.5}, {117.5, 240}}},
+           .picture = 0.5,
+           .width = 141}};
+static_assert(town::sameSection(0xD620, (town::kFirstSection + 2) << town::kSectionShift));
+// How far the new plates go into the ground, which their lower edge need not meet point for point.
+constexpr double kSunk = 1.0;
+
 struct Additions {
   std::vector<Return> returns;
+  std::vector<Plates> plates;
   std::vector<End> ends;
   std::vector<Top> tops;
 };
@@ -186,6 +214,44 @@ public:
     }
   }
 
+  // The plates' own shape gets the rest of them; another loses what stood there.
+  void plate(const Plates &plates) {
+    const double end = plates.ground.back()[0];
+    std::optional<uint32_t> above;
+    std::optional<uint32_t> below;
+    for (const cmb::Triangle &triangle : triangles_) {
+      if (!std::ranges::all_of(triangle, [&](uint32_t vertex) {
+            return std::abs(place(vertex, 2) - plates.line) <= kOnLine &&
+                   place(vertex, 0) <= plates.from + kOnLine;
+          })) {
+        continue;
+      }
+      for (const uint32_t vertex : triangle) {
+        if (std::abs(place(vertex, 0) - plates.from) > kOnLine) {
+          continue;
+        }
+        if (std::abs(place(vertex, 1) - plates.top) <= kOnLine) {
+          above = vertex;
+        } else if (std::abs(place(vertex, 1) - plates.ground.front()[1]) <= kOnLine) {
+          below = vertex;
+        }
+      }
+    }
+    if (above && below) {
+      extend(plates, *above, *below);
+      changed_ = true;
+      return;
+    }
+    const size_t gone = std::erase_if(triangles_, [&](const cmb::Triangle &triangle) {
+      return std::ranges::all_of(triangle, [&](uint32_t vertex) {
+        return std::abs(place(vertex, 2) - plates.line) <= kOnLine &&
+               place(vertex, 0) >= plates.from - kOnLine && place(vertex, 0) <= end + kOnLine &&
+               place(vertex, 1) <= plates.top + kOnLine;
+      });
+    });
+    changed_ = changed_ || gone != 0;
+  }
+
   [[nodiscard]] bool changed() const {
     return changed_;
   }
@@ -213,6 +279,51 @@ private:
     double along;
     double across;
   };
+
+  // A vertex again, at another place along its wall and in its picture.
+  uint32_t moved(uint32_t vertex, const std::array<double, 2> &spot, double picture) {
+    const auto number = first_ + static_cast<uint32_t>(added_.at(cmb::Slice::Position).size());
+    for (auto &[slice, column] : added_) {
+      const auto old = value(slice, vertex);
+      std::vector<double> made(old.begin(), old.end());
+      if (slice == cmb::Slice::Position) {
+        made[0] = spot[0];
+        made[1] = spot[1];
+      } else if (slice == cmb::Slice::Tex0) {
+        made[0] = picture;
+      }
+      column.push(made);
+    }
+    return number;
+  }
+
+  // The plates from the two corners they end in, cut where the ground bends and where their
+  // stretch of the picture starts again: nothing beside it in the picture is theirs.
+  void extend(const Plates &plates, uint32_t above, uint32_t below) {
+    const double end = plates.ground.back()[0];
+    double x = plates.from;
+    double at = std::fmod(value(cmb::Slice::Tex0, above)[0], plates.picture);
+    double ground = plates.ground.front()[1];
+    size_t next = 1;
+    while (x < end) {
+      const double rest = (plates.picture - at) / plates.picture * plates.width;
+      const auto &bend = plates.ground.at(next);
+      const double to = std::min(x + rest, bend[0]);
+      const double slope = (bend[1] - ground) / (bend[0] - x);
+      const double there = ground + slope * (to - x);
+      const double reached = at + (to - x) / plates.width * plates.picture;
+      const uint32_t lowFrom = moved(below, {x, ground - kSunk}, at);
+      const uint32_t lowTo = moved(below, {to, there - kSunk}, reached);
+      const uint32_t highFrom = moved(above, {x, plates.top}, at);
+      const uint32_t highTo = moved(above, {to, plates.top}, reached);
+      triangles_.push_back({highFrom, lowFrom, lowTo});
+      triangles_.push_back({highFrom, lowTo, highTo});
+      at = to == bend[0] ? reached : 0.0;
+      next += to == bend[0] ? 1 : 0;
+      ground = there;
+      x = to;
+    }
+  }
 
   // What lies between an edge, as its triangle goes round it, and the same edge further on.
   void addPiece(const std::array<uint32_t, 2> &edge, const std::array<uint32_t, 2> &next) {
@@ -437,6 +548,9 @@ Bytes splitModel(Bytes data, const std::vector<Line> &lines, const Additions &ad
     for (const Return &corner : additions.returns) {
       split.turn(corner);
     }
+    for (const Plates &plates : additions.plates) {
+      split.plate(plates);
+    }
     for (const Top &top : additions.tops) {
       split.cover(top);
     }
@@ -490,6 +604,17 @@ Additions additionsOf(size_t section, const Vec3 &centre) {
       corner.z -= z;
       corner.to -= z;
       additions.returns.push_back(corner);
+    }
+  }
+  for (Plates plates : kPlates) {
+    if (plates.section == section) {
+      plates.line -= z;
+      plates.top -= y;
+      plates.from -= x;
+      for (auto &spot : plates.ground) {
+        spot = {spot[0] - x, spot[1] - y};
+      }
+      additions.plates.push_back(plates);
     }
   }
   for (End end : kEnds) {
