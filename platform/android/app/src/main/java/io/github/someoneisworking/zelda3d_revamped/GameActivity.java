@@ -3,6 +3,7 @@ package io.github.someoneisworking.zelda3d_revamped;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 
@@ -19,6 +20,10 @@ public final class GameActivity extends AndroidActivity {
     /** A debug build's own environment, as the tools' runs set it: {@code --esa z3d.env Z3D_SILENT=1,...}. */
     private static final String ENVIRONMENT = "z3d.env";
     static final int FOLDER_REQUEST = 1;
+    /** Shorter than Android waits for an activity before it calls the app hung. */
+    private static final int STOP_LIMIT_MS = 4000;
+    /** The longest the phone is kept awake for a game that is still being written. */
+    private static final int AWAKE_LIMIT_MS = 20000;
 
     private ChosenFolders folders;
 
@@ -39,15 +44,27 @@ public final class GameActivity extends AndroidActivity {
 
     /**
      * Android may end the app once this returns, and gives it less of the processor: the game that is being left is on
-     * the disk by then (app/src/suspended_game.hpp).
+     * the disk by then (app/src/suspended_game.hpp). On a slow phone it is not: the phone stays awake until it is.
      */
     @Override
     protected void onStop() {
         super.onStop();
-        awaitLeave();
+        if (awaitLeave(STOP_LIMIT_MS)) {
+            return;
+        }
+        PowerManager.WakeLock awake = ((PowerManager) getSystemService(POWER_SERVICE))
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "zelda3d-revamped:leaving");
+        awake.acquire(AWAKE_LIMIT_MS);
+        new Thread(() -> {
+            awaitLeave(AWAKE_LIMIT_MS);
+            if (awake.isHeld()) {
+                awake.release();
+            }
+        }, "leaving").start();
     }
 
-    private static native void awaitLeave();
+    /** Whether the game that is being left is on the disk, or none is, within the time. */
+    private static native boolean awaitLeave(int limitMs);
 
     // For native code (app/src/chosen_folders_android.cpp).
 

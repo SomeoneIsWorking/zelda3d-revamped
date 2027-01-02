@@ -294,9 +294,9 @@ void SuspendedGame::leave() {
   }
 }
 
-void SuspendedGame::awaitLeave(std::chrono::milliseconds limit) {
+bool SuspendedGame::awaitLeave(std::chrono::milliseconds limit) {
   std::unique_lock lock(leaving().mutex);
-  leaving().over.wait_for(lock, limit, [] {
+  return leaving().over.wait_for(lock, limit, [] {
     return leaving().written || !leaving().playing;
   });
 }

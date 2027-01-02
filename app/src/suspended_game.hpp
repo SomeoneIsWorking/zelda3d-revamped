@@ -94,9 +94,9 @@ public:
   // system, not by the player: its state stays.
   void quit(const std::string &game);
 
-  // From any thread: returns once the state of a game that is being left is on the disk, or there
-  // is none to write, or after `limit`.
-  static void awaitLeave(std::chrono::milliseconds limit);
+  // From any thread: whether, within `limit`, the state of a game that is being left is on the disk
+  // or there is none to write.
+  static bool awaitLeave(std::chrono::milliseconds limit);
 
 private:
   void changed(SurfaceChange change);

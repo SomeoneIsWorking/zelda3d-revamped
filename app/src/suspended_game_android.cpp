@@ -5,10 +5,10 @@
 
 #include <chrono>
 
-extern "C" JNIEXPORT void JNICALL
+extern "C" JNIEXPORT jboolean JNICALL
 Java_io_github_someoneisworking_zelda3d_1revamped_GameActivity_awaitLeave(JNIEnv * /*env*/,
-                                                                          jclass /*activity*/) {
-  // Shorter than Android waits for an activity before it calls the app hung.
-  constexpr std::chrono::milliseconds kLimit{4000};
-  z3d::app::SuspendedGame::awaitLeave(kLimit);
+                                                                          jclass /*activity*/,
+                                                                          jint limitMs) {
+  const std::chrono::milliseconds limit{limitMs};
+  return z3d::app::SuspendedGame::awaitLeave(limit) ? JNI_TRUE : JNI_FALSE;
 }
