@@ -21,7 +21,7 @@
 namespace z3dmods::oot3d {
 namespace {
 
-// The item grid: five columns of four, the cursor's node from the game.
+// The item grid: every node of the game's, six columns of four, the cursor's from the game.
 inline constexpr int32_t kGridRows = kItemMenuRows;
 // A cell's item, this much of the cell.
 inline constexpr float kCellIcon = 22.0F;
@@ -49,7 +49,7 @@ inline constexpr float kCellCountScale = 0.8F;
 // French and Spanish ones wider than the panel.
 inline constexpr float kWordsRight = 386.0F;
 inline constexpr float kWordsAboveSlots = 2.0F;
-inline constexpr Panel kItemsPanel = {184.0F, 148.0F};
+inline constexpr Panel kItemsPanel = {202.0F, 148.0F};
 inline constexpr Panel kGearPanel = {184.0F, 150.0F};
 inline constexpr Panel kSongsPanel = {232.0F, 148.0F};
 // The Bow's arrows, a cell a kind under its words; the one it shoots ringed.
@@ -337,7 +337,7 @@ void drawCellTab(MenuCanvas &canvas, const GearCell *cells, int32_t count, int32
   if (!quest && flight.cell >= 0) {
     drawFlight(canvas);
   }
-  drawPanelText(canvas, kGearPanel, item);
+  drawPanelText(canvas, kGearPanel, cellWords(cell));
   if (quest) {
     canvas.text(kMenuTextQuestMedallions, kGearLeft, kMedallionsLabel, Align::Left, kLabelSize,
                 Ink::Faded);
@@ -504,7 +504,7 @@ uint32_t clickItems(float x, float y) {
     return 0;
   }
   for (int32_t row = 0; row < kGridRows; ++row) {
-    for (int32_t column = 0; column < kGridColumns; ++column) {
+    for (int32_t column = 0; column < kItemMenuColumns; ++column) {
       if (x < gridLeft(column) || x >= gridLeft(column) + kAtlasCell.width || y < gridTop(row) ||
           y >= gridTop(row) + kAtlasCell.height) {
         continue;
@@ -660,7 +660,7 @@ int32_t itemMenuAction() {
     return kMenuTextPlace;
   }
   const int32_t cursor = itemCursorNode();
-  if (cursor < 0 || cursor % kItemMenuColumns >= kGridColumns) {
+  if (cursor < 0) {
     return 0;
   }
   const uint8_t slot = itemMenuNodes(linkIsChild())[cursor];
@@ -672,7 +672,7 @@ int32_t itemMenuAction() {
 
 int32_t itemArrows() {
   const int32_t cursor = itemCursorNode();
-  return itemMovedFrom() < 0 && cursor >= 0 && cursor % kItemMenuColumns < kGridColumns &&
+  return itemMovedFrom() < 0 && cursor >= 0 &&
                  choosesArrows(itemMenuNodes(linkIsChild())[cursor])
              ? kMenuTextArrows
              : 0;
@@ -699,7 +699,7 @@ void drawItemsTabParts() {
     const uint8_t slot = nodes[node];
     return slot == kSlotNone ? static_cast<uint8_t>(kItemNone) : inventoryItem(slot);
   };
-  const bool onGrid = cursor >= 0 && cursor % kItemMenuColumns < kGridColumns;
+  const bool onGrid = cursor >= 0;
   // The panel shows the item being moved while one is, else the cursor's.
   const int32_t shownNode = movedFrom >= 0 ? movedFrom : onGrid ? cursor : -1;
   const uint8_t shown = shownNode >= 0 ? nodeItem(shownNode) : static_cast<uint8_t>(kItemNone);
@@ -723,7 +723,7 @@ void drawItemsTabParts() {
                                    : beginMenu(alpha, MenuTab::Items, 0, idle, 2);
   drawPanelPieces(menu, kItemsPanel);
   for (int32_t row = 0; row < kGridRows; ++row) {
-    for (int32_t column = 0; column < kGridColumns; ++column) {
+    for (int32_t column = 0; column < kItemMenuColumns; ++column) {
       const int32_t node = row * kItemMenuColumns + column;
       const bool filled = nodeItem(node) != kItemNone && node != movedFrom;
       menu.piece(filled ? kAtlasCell : kAtlasCellEmpty, gridLeft(column), gridTop(row));
@@ -741,7 +741,7 @@ void drawItemsTabParts() {
     drawArrowItems(menu);
   }
   for (int32_t row = 0; row < kGridRows; ++row) {
-    for (int32_t column = 0; column < kGridColumns; ++column) {
+    for (int32_t column = 0; column < kItemMenuColumns; ++column) {
       const int32_t node = row * kItemMenuColumns + column;
       const uint8_t item = nodeItem(node);
       if (item != kItemNone && node != movedFrom) {
@@ -761,7 +761,7 @@ void drawItemsTabParts() {
   }
   // Each item's count, over the items; not on the cell the item being moved is held over.
   for (int32_t row = 0; row < kGridRows; ++row) {
-    for (int32_t column = 0; column < kGridColumns; ++column) {
+    for (int32_t column = 0; column < kItemMenuColumns; ++column) {
       const int32_t node = row * kItemMenuColumns + column;
       const bool covered = movedFrom >= 0 && (node == movedFrom || node == cursor);
       if (!covered && ammoOf(nodeItem(node), nodes[node]) != nullptr) {

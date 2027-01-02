@@ -8,7 +8,10 @@
 
 namespace z3dmods::oot3d {
 
-// The grid's columns; ItemMenu's last column is the buttons', which the slot column replaces.
+// The columns of the game's own screen's grid; ItemMenu's last column is its buttons', which the
+// slot column replaces there. The single-screen menus show that column as four more cells: the
+// game puts an item in it once the others are full, and a whole file has more than they hold
+// (issue 0206).
 inline constexpr int32_t kGridColumns = kItemMenuColumns - 1;
 
 // A menu sound (SFX_MENU_*), played as the game's menus play theirs.
@@ -24,6 +27,9 @@ int32_t itemCursorNode();
 void finishItemAssign();
 // The node an item is being moved from while one is, else -1.
 int32_t itemMovedFrom();
+// The layout of Link's age with every item that has a place on it once (issue 0206): the game's own
+// clearing of the buttons' nodes puts an item on two nodes and leaves another without one.
+void mendItemLayout();
 // ItemMenu_NodePosition, overridden: node's place, its icon's top left.
 void itemNodePosition(int node, float *x, float *y);
 // ItemMenu_PlaceCursor, overridden: the cursor's corners aimed at its node.

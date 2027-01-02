@@ -134,6 +134,26 @@ Place nodePlace(int32_t node) {
   return {static_cast<int32_t>(x), static_cast<int32_t>(y)};
 }
 
+// The items' slots in the inventory, the boots' two last.
+inline constexpr uint8_t kInventorySlots = 26;
+
+// Whether the game gives an item a place on the grid: none for the ocarinas and the magic arrows.
+bool hasPlace(uint8_t item) {
+  return item != kItemNone && item != kItemOcarinaFairy && item != kItemOcarinaTime &&
+         item != kItemArrowFire && item != kItemArrowIce && item != kItemArrowLight;
+}
+
+// The columns the cursor moves in.
+int32_t shownColumns() {
+  return singleScreenMenus() ? kItemMenuColumns : kGridColumns;
+}
+
+// Whether the move's two items may trade places. The game refuses an item Link's age cannot use a
+// button's node; on the single-screen menus those are cells as any other.
+bool canPlace() {
+  return singleScreenMenus() || guest::function<CheckFn>(kItemMenuCanPlace)() != 0;
+}
+
 int32_t cursorNode() {
   return field<int32_t>(kItemMenuCursorColumn) +
          field<int32_t>(kItemMenuCursorRow) * kItemMenuColumns;
@@ -248,10 +268,10 @@ void moveCursor(bool sounds, bool fromLeft) {
     return true;
   };
   if (!fromLeft && step(kButtonRight)) {
-    column = column + 1 < kGridColumns ? column + 1 : 0;
+    column = column + 1 < shownColumns() ? column + 1 : 0;
   }
   if (step(kButtonLeft)) {
-    column = column > 0 ? column - 1 : kGridColumns - 1;
+    column = column > 0 ? column - 1 : shownColumns() - 1;
   }
   if (step(kButtonUp)) {
     row = row > 0 ? row - 1 : kItemMenuRows - 1;
@@ -285,7 +305,7 @@ void select() {
       return;
     }
     lineSwap();
-    if (guest::function<CheckFn>(kItemMenuCanPlace)() == 0) {
+    if (!canPlace()) {
       refuse();
       setState(kStateChoosing);
       return;
@@ -344,7 +364,7 @@ void move() {
     lineSwap();
     hideTarget();
     restartSwap();
-    if (guest::function<CheckFn>(kItemMenuCanPlace)() == 0) {
+    if (!canPlace()) {
       refuse();
       setState(kStateChoosing);
       return;
@@ -357,7 +377,7 @@ void move() {
     setTo((pressed & kButtonX) != 0 ? kNodeX : kNodeY);
     restartSwap();
     lineSwap();
-    const bool placed = guest::function<CheckFn>(kItemMenuCanPlace)() != 0;
+    const bool placed = canPlace();
     if (!placed) {
       refuse();
     } else {
@@ -453,6 +473,36 @@ int touch(const Target &target, int phase) {
 }
 
 } // namespace
+
+void mendItemLayout() {
+  volatile uint8_t *const nodes = itemMenuNodes(linkIsChild());
+  uint32_t placed = 0;
+  for (int32_t node = 0; node < kItemMenuNodes; ++node) {
+    const uint8_t slot = nodes[node];
+    if (slot >= kInventorySlots) {
+      continue;
+    }
+    if (((placed >> slot) & 1U) != 0) {
+      nodes[node] = kSlotNone;
+    }
+    placed |= 1U << slot;
+  }
+  int32_t node = 0;
+  for (uint8_t slot = 0; slot < kInventorySlots; ++slot) {
+    // One the game has no record of it places itself, as the screen opens.
+    const auto recorded = guest::read<uint8_t>(kSaveContext + kSaveItemSlotRecords + slot);
+    if (((placed >> slot) & 1U) != 0 || recorded == kItemNone || !hasPlace(inventoryItem(slot))) {
+      continue;
+    }
+    while (node < kItemMenuNodes && nodes[node] != kSlotNone) {
+      ++node;
+    }
+    if (node == kItemMenuNodes) {
+      return;
+    }
+    nodes[node] = slot;
+  }
+}
 
 void placeItemCursorAt(int32_t column, int32_t row) {
   setField(kItemMenuCursorColumn, column);

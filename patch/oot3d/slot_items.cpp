@@ -89,6 +89,11 @@ public:
       // The age changed with slots on the lanes: the game put them away as the other age's.
       restore(lanesChild_ ? kSaveChildEquips : kSaveAdultEquips, lanesChild_);
     }
+    const bool itemScreen = guest::read<int32_t>(kItemMenuState) != kMenuScreenClosed;
+    if (itemScreen && !itemScreen_ && singleScreenMenus()) {
+      mendItemLayout();
+    }
+    itemScreen_ = itemScreen;
     Slots table(store->table);
     const uint32_t first = child ? 0 : kSlotCount;
     // The single-screen menus' clicks on their slots assign as the keys do (pause_menu.cpp).
@@ -363,6 +368,8 @@ private:
   // The age whose equips the lanes were written into.
   bool lanesChild_ = false;
   uint16_t held_ = 0;
+  // Whether the item screen was up in the last update.
+  bool itemScreen_ = false;
   // Lane buttons to press in the next update.
   uint32_t waiting_ = 0;
 };

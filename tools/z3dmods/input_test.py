@@ -2574,6 +2574,50 @@ def _pause_wide(session: Session, pad: Gamepad) -> None:
     session.shot("gear")
 
 
+def _whole_inventory(session: Session, pad: Gamepad) -> None:
+    """Every item is on the Items tab and can be chosen, the boots on the game's button nodes too: the
+    Hover Boots assigned to a slot and worn, a child's item put among those nodes; Biggoron's Sword has
+    its own name on Gear (issue 0206)."""
+    _oot3d_file_1(session)
+    session.key("play", "item_screen")
+    session.wait(2)
+    session.shot("items")
+    column, row = WHOLE_GRID_PITCH
+    for name, down in (("iron-boots", 0), ("hover-boots", 1)):
+        session.click_top(WHOLE_GRID[0] + 5 * column, WHOLE_GRID[1] + down * row)
+        session.wait(0.7)
+        session.shot(name)
+    session.key("slot", "7")
+    session.wait(0.5)
+    session.shot("assigned")
+    # The Slingshot, which a grown Link has no use for, taken and put where the Iron Boots are.
+    session.click_top(WHOLE_GRID[0], WHOLE_GRID[1] + row)
+    session.wait(0.7)
+    session.key("pause", "a")
+    session.wait(0.7)
+    session.click_top(WHOLE_GRID[0] + 5 * column, WHOLE_GRID[1])
+    session.wait(1)
+    session.shot("traded")
+    session.key("pause", "r")
+    session.wait(1.5)
+    session.click_top(WHOLE_GRID[0] + 2 * column, WHOLE_GRID[1])
+    session.wait(0.7)
+    session.shot("biggoron")
+    session.key("pause", "b")
+    session.wait(1.5)
+    session.key("slot", "7")
+    session.wait(1.5)
+    session.shot("worn")
+
+
+def _whole_inventory_room(session: Session, pad: Gamepad) -> None:
+    """The Nintendo 64 style's Items page with a young Link's whole inventory: each item once."""
+    _oot3d_file_1(session)
+    session.key("play", "item_screen")
+    session.wait(2)
+    session.shot("items")
+
+
 def _menus_keys(session: Session, pad: Gamepad) -> None:
     """OoT3D's single-screen menus from the keyboard and the pad (issues 0055, 0058, 0059, 0061,
     0062): Tab opens the Items tab, its slots the keyboard's eight; E and Q step to Gear and
@@ -4537,6 +4581,7 @@ DIRECT = {"button-icons": lambda session, pad: _button_icons(session, pad, _oot3
           "file-fade": _file_fade, "gallery": _gallery,
           "pause-wide": _pause_wide,
           "menus-keys": _menus_keys,
+          "whole-inventory": _whole_inventory, "whole-inventory-room": _whole_inventory_room,
           "menus-mm3d": _menus_mm3d,
           "menus-old-mm3d": _old_menus_mm3d,
           "files-mm3d": _files_mm3d,
@@ -4565,14 +4610,14 @@ DIRECT_GAME = {"touch-soaring-mm3d": "mm3d", "touch-ocarina": "oot3d", "touch-oc
                "interp": "oot3d", "interp-off": "oot3d", "interp-mm3d": "mm3d", "interp-textures": "oot3d",
                "interp-textures-mm3d": "mm3d", "interp-turn": "oot3d", "interp-turn-mm3d": "mm3d", "aim-smooth": "oot3d", "aim-turns": "oot3d",
                "aim-turns-mm3d": "mm3d", "aim-gyro": "oot3d", "aim-gyro-mm3d": "mm3d", "aim-stick": "oot3d", "aim-stick-mm3d": "mm3d", "aim-inverted": "oot3d", "aim-inverted-mm3d": "mm3d", "fast-forward": "oot3d", "fast-forward-phone": "oot3d", "report": "oot3d", "settings": "oot3d", "file-fade": "oot3d", "gallery": "oot3d", "pause-wide": "oot3d", "files-mm3d": "mm3d",
-               "menus-keys": "oot3d", "menus-mm3d": "mm3d", "menus-old-mm3d": "mm3d", "interp-scenes": "oot3d", "interp-scenes-mm3d": "mm3d", "debug": "oot3d", "debug-mm3d": "mm3d", "boot-options": "oot3d", "boot-options-mm3d": "mm3d", "state-loads": "oot3d", "state-loads-wayland": "oot3d", "state-loads-mm3d": "mm3d",
+               "whole-inventory": "oot3d", "whole-inventory-room": "oot3d", "menus-keys": "oot3d", "menus-mm3d": "mm3d", "menus-old-mm3d": "mm3d", "interp-scenes": "oot3d", "interp-scenes-mm3d": "mm3d", "debug": "oot3d", "debug-mm3d": "mm3d", "boot-options": "oot3d", "boot-options-mm3d": "mm3d", "state-loads": "oot3d", "state-loads-wayland": "oot3d", "state-loads-mm3d": "mm3d",
                "pipelines-stored": "oot3d", "pipelines-stored-mm3d": "mm3d"}
 # The direct scenarios that record every present into presents/ (app --record).
 # Scenarios that judge states by log lines and shots alone, not by how far the game ran in a time:
 # the app runs them as fast as it can.
 UNPACED = ("achievements", "achievements-mm3d", "report", "settings", "options", "options-oot3d", "options-kept", "language", "menu-pad", "picker", "setup", "setup-archive", "setup-plain",
            "setup-wrong-dump", "first-run", "title-setup", "title-setup-tall", "hotswap",
-           "oot3d", "mm3d", "pause-wide", "menus-keys", "menus-mm3d", "menus-old-mm3d",
+           "oot3d", "mm3d", "pause-wide", "menus-keys", "whole-inventory", "whole-inventory-room", "menus-mm3d", "menus-old-mm3d",
            "notebook-mm3d", "notebook-close-mm3d", "notebook-close-room-mm3d")
 RECORDED = ("interp-textures", "interp-textures-mm3d", "interp-turn", "interp-turn-mm3d", "aim-smooth", "aim-turns",
             "aim-turns-mm3d", "aim-gyro", "aim-gyro-mm3d", "aim-stick", "aim-stick-mm3d", "aim-inverted", "aim-inverted-mm3d", "interp-scenes",
@@ -4584,9 +4629,53 @@ SIZES = {"title-setup-tall": (720, 1280), "touch-phone": PHONE, "fast-forward-ph
 # The options a direct scenario runs with, over the player's (`--option`): the games' own pause screens.
 OPTIONS = {**{name: ("menu_layout=0",) for name in ("touch", "touch-mm3d", "touch-phone", "touch-phone-mm3d", "touch-ocarina", "touch-ocarina-mm3d")},
            "touch-mask-mm3d": ("quick_masks=0",), "pause-wide": ("menu_layout=0",), "menus-old-mm3d": ("menu_layout=0",),
-           "notebook-close-room-mm3d": ("menu_room=1",),
+           "notebook-close-room-mm3d": ("menu_room=1",), "whole-inventory-room": ("menu_room=1",),
            "aim-inverted": ("first_person_invert=3",), "aim-inverted-mm3d": ("first_person_invert=3",),
            "hum": ("ocarina_microphone=1",), "hum-mm3d": ("ocarina_microphone=1",)}
+
+
+# A grown Link's whole inventory: every slot the item grid gives a place, both trades included. With the
+# boots, which the game adds from the equipment, they are two more than the grid's own twenty cells.
+OOT3D_WHOLE = {"STICK": "STICK", "NUT": "NUT", "BOMB": "BOMB", "BOW": "BOW", "DINS_FIRE": "DINS_FIRE",
+               "SLINGSHOT": "SLINGSHOT", "OCARINA": "OCARINA_TIME", "BOMBCHU": "BOMBCHU",
+               "HOOKSHOT": "LONGSHOT", "FARORES_WIND": "FARORES_WIND", "BOOMERANG": "BOOMERANG",
+               "LENS": "LENS", "BEAN": "BEAN", "HAMMER": "HAMMER", "NAYRUS_LOVE": "NAYRUS_LOVE",
+               "BOTTLE_1": "BOTTLE", "BOTTLE_2": "POTION_RED", "BOTTLE_3": "FAIRY", "BOTTLE_4": "BUG",
+               "TRADE_ADULT": "CLAIM_CHECK", "TRADE_CHILD": "MASK_TRUTH"}
+# Every sword, shield, tunic and pair of boots owned; the Master Sword, Hylian Shield, Kokiri Tunic and
+# Boots worn.
+OOT3D_WHOLE_OWNED = 0x7777
+OOT3D_WHOLE_WORN = 0x1122
+# The middle of the Items tab's first cell, and from one cell to the next; Gear's first is there too.
+WHOLE_GRID = (25.0, 49.0)
+WHOLE_GRID_PITCH = (30.0, 30.0)
+# The Temple of Time, where a grown Link may stand.
+OOT3D_TEMPLE_OF_TIME = 0x53
+
+
+def _oot3d_whole_file(cfg: Config, user: Path, out: Path, child: bool = False) -> None:
+    """File 1 of a grown Link who owns every item, Biggoron's Sword among them (issue 0206). With `child`
+    of a young one, whose boots the game takes off the buttons' nodes, two for one place."""
+    d = symbols.load(cfg.repo, "oot3d")
+    save = symbols.global_(d, "gSaveContext")
+    inventory = save + symbols.offset(d, "SaveContext.inventory")
+    items = inventory + symbols.offset(d, "Inventory.items")
+    equips = save + symbols.offset(d, "SaveContext.adultEquips")
+    age = symbols.offset(d, "PlayState.linkAgeOnLoad")
+
+    def poke(address: int, value: int, size: int = 1) -> str:
+        return f"poke:{address:#x},{value.to_bytes(size, 'little').hex()}"
+
+    script = [*OOT3D_BOOT,
+              *(poke(items + d.define(f"SLOT_{slot}"), d.define(f"ITEM_{item}")) for slot, item in OOT3D_WHOLE.items()),
+              poke(inventory + symbols.offset(d, "Inventory.equipment"), OOT3D_WHOLE_OWNED, 2),
+              poke(inventory + symbols.offset(d, "Inventory.upgrades"), OOT3D_BAGS, 4),
+              poke(equips + symbols.offset(d, "ItemEquips.buttonItems"), d.define("ITEM_SWORD_MASTER")),
+              poke(equips + symbols.offset(d, "ItemEquips.equipment"), OOT3D_WHOLE_WORN, 2),
+              poke(save + symbols.offset(d, "SaveContext.bgsFlag"), 1),
+              *([] if child else [f"poke:play+{age:#x},00"]),
+              "wait:1", "option:autosave,1", f"warp:{OOT3D_TEMPLE_OF_TIME:#x}", "wait:12"]
+    copy_file(_harness_file(cfg, "oot3d", script, out), user)
 
 
 def _oot3d_sword_file(cfg: Config, user: Path, out: Path) -> None:
@@ -4605,6 +4694,8 @@ PREPARE = {"gallery": _gallery_file, "button-icons": _oot3d_slots_file, "button-
            "achievements-mm3d": lambda cfg, user, out: (_mm3d_slots_file(cfg, user, out), _achieved(cfg, user, out)),
            "hum": _hummed(_oot3d_slots_file), "hum-mm3d": _hummed(_mm3d_slots_file), "ocarina-mouse": _oot3d_slots_file, "ocarina-keys": _oot3d_slots_file, "ocarina-keys-mm3d": _mm3d_slots_file, "ocarina-list": _oot3d_slots_file, "ocarina-list-mm3d": _mm3d_slots_file,
            "ocarina-mouse-mm3d": _mm3d_slots_file, "slots": _oot3d_slots_file, "menus-keys": _oot3d_slots_file,
+           "whole-inventory": _oot3d_whole_file,
+           "whole-inventory-room": lambda cfg, user, out: _oot3d_whole_file(cfg, user, out, child=True),
            "menus-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, notebook=True,
                                                                  maps=True),
            "menus-old-mm3d": lambda cfg, user, out: _mm3d_slots_file(cfg, user, out, maps=True),

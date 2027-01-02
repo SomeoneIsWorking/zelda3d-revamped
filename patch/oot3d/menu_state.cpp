@@ -14,6 +14,10 @@ using EquipFn = void (*)(int32_t kind, int32_t index);
 // GearMenu.state while an equip's icon flies (decomp docs/pause.md).
 inline constexpr int32_t kGearMenuFlight = 3;
 inline constexpr int32_t kNoUpgrade = -1;
+// The swords' third cell, and the equipment's bit of a Giant's Knife that broke (GearMenu's name
+// update, 0x438964).
+inline constexpr int32_t kGearMenuCellBigSword = 2;
+inline constexpr uint16_t kOwnsBrokenKnife = 0x8;
 inline constexpr Ammo kAmmo[] = {
     {kItemStick, kMenuTextAmmoCarried, kUpgSticks},
     {kItemNut, kMenuTextAmmoCarried, kUpgNuts},
@@ -51,6 +55,18 @@ uint8_t cellNamedItem(int32_t cell) {
   return cell == kGearMenuCellHeartPieces ? static_cast<uint8_t>(guest::read<int32_t>(
                                                 kGearMenuCellItems + cell * sizeof(int32_t)))
                                           : cellItem(cell);
+}
+
+uint8_t cellWords(int32_t cell) {
+  const uint8_t item = cellNamedItem(cell);
+  if (cell != kGearMenuCellBigSword || item == kItemNone) {
+    return item;
+  }
+  if (guest::read<uint8_t>(kSaveContext + kSaveBgsFlag) != 0) {
+    return kItemBiggoronWords;
+  }
+  const auto owned = guest::read<uint16_t>(kSaveContext + kSaveInventory + kInventoryEquipment);
+  return (owned & kOwnsBrokenKnife) != 0 ? static_cast<uint8_t>(kItemSwordKnife) : item;
 }
 
 bool cellEquipped(int32_t cell) {

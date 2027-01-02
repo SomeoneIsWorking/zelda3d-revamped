@@ -59,7 +59,7 @@ inline constexpr RoomStone kDungeonBackStone = {{0.05F, 0.05F, 0.05F}, {0.05F, 0
 inline constexpr float kItemSide = 28.0F;
 inline constexpr float kItemPitch = 32.0F;
 inline constexpr float kItemsLeft =
-    (kRoomPageWidth - kItemPitch * static_cast<float>(kGridColumns)) / 2.0F + 2.0F;
+    (kRoomPageWidth - kItemPitch * static_cast<float>(kItemMenuColumns)) / 2.0F + 2.0F;
 inline constexpr float kItemsTop = 22.0F;
 inline constexpr Tint kCountFew = {0.55F, 1.0F, 0.35F};
 inline constexpr Tint kCountNone = {0.6F, 0.6F, 0.6F};
@@ -183,7 +183,7 @@ float itemTop(int32_t node) {
 }
 
 bool onGrid(int32_t node) {
-  return node >= 0 && node % kItemMenuColumns < kGridColumns;
+  return node >= 0;
 }
 
 uint8_t nodeItem(int32_t node) {
@@ -432,6 +432,8 @@ int32_t roomName(RoomPage page) {
       const int32_t row = (cursor.song + kWarpSongs) % kSongCount;
       return songLearned(cursor.song) ? kMenuTextSongName + row : kMenuTextUnknown;
     }
+    const uint8_t words = cellWords(cursor.cell);
+    return words == kItemNone ? 0 : kMenuTextItemName + words;
   }
   const uint8_t item = roomItem(page);
   return item == kItemNone ? 0 : kMenuTextItemName + item;

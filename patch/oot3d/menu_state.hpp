@@ -21,6 +21,9 @@ uint32_t cellOwned(int32_t cell);
 uint8_t cellItem(int32_t cell);
 // The same, and the heart pieces' cell names its piece while none is held, too.
 uint8_t cellNamedItem(int32_t cell);
+// The item whose message names and describes what the cell shows: cellNamedItem's, but the third
+// sword's is Biggoron's Sword, the Giant's Knife or the broken one, as the game's own screen tells.
+uint8_t cellWords(int32_t cell);
 bool cellEquipped(int32_t cell);
 // Equips what the cell holds, as the game does; whether the game's own icon set off for its button.
 bool equipCell(int32_t cell);
