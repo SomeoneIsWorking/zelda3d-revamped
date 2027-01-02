@@ -22,20 +22,25 @@ constexpr uint32_t kFirstRoom = 4096;
 
 // Coplanar ends on the line belong to both sides.
 constexpr float kLineSlack = 1.0F;
+// One that lies on the line with all its corners, a wall across the way, is past it for neither.
+constexpr float kOnLine = 0.5F;
 
 bool falls(const Side &side, const Corner *const (&corners)[3]) {
   float across = 0.0F;
   uint32_t past = 0;
+  bool onLine = true;
   const float slack = side.reach == Reach::Any ? kLineSlack : -kLineSlack;
   for (const Corner *const corner : corners) {
     across += corner->at[2 - side.axis] / 3.0F;
-    if ((corner->at[side.axis] - side.line) * side.way > slack) {
+    const float by = (corner->at[side.axis] - side.line) * side.way;
+    onLine = onLine && by < kOnLine && by > -kOnLine;
+    if (by > slack) {
       ++past;
     } else if (side.reach == Reach::Whole) {
       return false;
     }
   }
-  return past != 0 && across >= side.low && across < side.high;
+  return past != 0 && !onLine && across >= side.low && across < side.high;
 }
 
 // Writes a triangle's last two corners wherever the model has its indices.

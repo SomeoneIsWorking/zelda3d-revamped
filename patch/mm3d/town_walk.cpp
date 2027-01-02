@@ -3,6 +3,7 @@
 #include "../common/guest.hpp"
 #include "play_update.hpp"
 #include "symbols.hpp"
+#include "town_fade.hpp"
 #include "town_light.hpp"
 #include "town_passages.hpp"
 #include "town_people.hpp"
@@ -167,6 +168,7 @@ void cross(void *play, const town::Passage &passage) {
   swapTownRooms(play, town::back(passage).entrance, passage.entrance);
   enterTownScene(play, passage.entrance);
   holdTownPeople(play);
+  beginTownFade(play);
   askForLastSection(play);
   shift(play, by);
   guest::function<RespawnFn>(kPlaySetRespawnPoint)(play, kRespawnModeDown,
@@ -213,6 +215,7 @@ void beforeTownWalk(void *play) {
 
 void afterTownWalk(void *play) {
   stepTownLight(play);
+  stepTownFade(play);
   const uint8_t *const player = playerIn(play);
   if (!townScenesReady() || player == nullptr) {
     over = nullptr;

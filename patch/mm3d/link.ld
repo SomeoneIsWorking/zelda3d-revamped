@@ -25,6 +25,9 @@ SECTIONS {
   .patch.camera_mode kCameraChangeMode : { KEEP(*(.patch.camera_mode)) }
   .patch.collision kBgCheckAllocate : { KEEP(*(.patch.collision)) }
   .patch.player_exits kPlayerHandleExits : { KEEP(*(.patch.player_exits)) }
+  .patch.actor_draw kActorDrawOne : { KEEP(*(.patch.actor_draw)) }
+  .patch.material_draw_blend kMaterialDrawApply + kMaterialDrawBlend : { KEEP(*(.patch.material_draw_blend)) }
+  .patch.material_queue_blend kMaterialQueueApply + kMaterialQueueBlend : { KEEP(*(.patch.material_queue_blend)) }
   .patch.floor_push kSurfaceConveyorSpeed : { KEEP(*(.patch.floor_push)) }
   .patch.play_destroy kPlayDestroy : { KEEP(*(.patch.play_destroy)) }
   .patch.player_action kPlayerSetAction : { KEEP(*(.patch.player_action)) }

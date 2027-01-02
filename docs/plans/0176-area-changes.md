@@ -249,11 +249,11 @@ left before, and lost more with each crossing. Every crossing now gives both the
 triangles cut by every way into it, and none of them in the part that was missing. A step of the stairs at the line was out of place too (`stone_flight.cpp`).
 **The game ran out of memory, 2027-01-02, fixed the same day:** docs/issues/0200.
 
-**To do:** the next section's people and things come in at once; the user asks for a fade ("can they fade in instead?").
+**The next section's people, objects and lights fade in, 2027-01-02** (asked for 2027-01-01 and again 2027-01-02). The lights go over in `town_light.cpp`. Whoever is started after a
+crossing comes in over 15 updates, half a second (`patch/mm3d/town_fade.cpp`): with the game's own fade (`Actor_Draw`, decomp/mm3d docs/actors.md "Fading"), which people's materials
+take part in, and for the materials that do not, such as a shop's door and the carnival's balloon, with the GPU's blending by a constant alpha, put in where the game hands a material's blending
+over. An actor the game fades by itself goes on with that after. Seen on the PC into North (guard, balloon) and East (a shop's door). Glass and other materials that blend by
+themselves come in at once. An earlier note here said the game had no fade for actors; it was wrong.
 
-**The next section's people, objects and lights fading in** (asked for 2027-01-01, again 2027-01-02): open. The game has no fade for
-any actor. `Actor_Draw` (0x1829A4) gives each actor its own light environment (+0x17C) and can tint it (+0x11E, +0x120), which is a
-colour and not see-through. Actors that fade in the game write the alpha of one material's constant themselves (0x20CE94: model,
-material, constant, mode 2), and only materials made to blend show it. So a fade for all needs every material of a newcomer's models
-drawn blended for its first ticks: to be owned at the one place where a model's materials become GPU commands, with the actor being
-drawn known from `Actor_Draw`. `bringTownPeople` (patch/mm3d/town_people.cpp) knows who is new.
+**A wall beside the Laundry Pool's mouth gone as Link crossed, 2027-01-02, fixed the same day.** The wall and the beams' ends that setup adds there stand on the line, and the section
+in play lost what lies on it. What lies on the line with all its corners is now cut from neither (`model_cut.cpp`).

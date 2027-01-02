@@ -723,6 +723,38 @@ _ZN7z3dmods4mm3d15destroyPlayGameEPv:
 _ZN7z3dmods4mm3d21playerHandleExitsGameEPvS1_S1_i:
     push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
     b kPlayerHandleExits + 4
+@ Actor_Draw overridden: who comes up in Clock Town's next section fades in (town_fade.cpp).
+.section .patch.actor_draw, "ax", %progbits
+    b _ZN7z3dmods4mm3d9drawActorEPvS1_
+.section .expect.actor_draw, "", %progbits
+    .word 0xE92D4FF0 @ push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+.text
+.global _ZN7z3dmods4mm3d13drawActorGameEPvS1_
+_ZN7z3dmods4mm3d13drawActorGameEPvS1_:
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b kActorDrawOne + 4
+@ The blending a material is drawn with (town_fade.cpp), where MaterialDraw_Apply and MaterialQueue_Apply hand it over: r1 is
+@ it, r2 the command buffer that goes to r0, r4 the drawer, r6 and r10 whether the material blends by itself.
+.section .patch.material_draw_blend, "ax", %progbits
+    bl material_draw_blend
+.section .expect.material_draw_blend, "", %progbits
+    .word 0xE1A00002 @ mov r0, r2
+.section .patch.material_queue_blend, "ax", %progbits
+    bl material_queue_blend
+.section .expect.material_queue_blend, "", %progbits
+    .word 0xE1A00002 @ mov r0, r2
+.text
+material_draw_blend:
+    mov r0, r6
+    b material_blend
+material_queue_blend:
+    mov r0, r10
+material_blend:
+    push {r2, lr}
+    mov r2, r4
+    bl _ZN7z3dmods4mm3d13materialBlendEbPKvS2_
+    mov r1, r0
+    pop {r0, pc}
 @ SurfaceType_GetConveyorSpeed overridden: Clock Town's passages push no one (town_walk.cpp).
 .section .patch.floor_push, "ax", %progbits
     b _ZN7z3dmods4mm3d9floorPushEPvS1_i
