@@ -275,8 +275,12 @@ void makeWords(const Sheet &sheet, const json::Value &table, const Symbols &symb
     const int column = word.cell / rows;
     const int left = whole(first.at(0) + column * cell.at(0));
     const int top = whole(first.at(1) + word.cell % rows * cell.at(1));
-    const Image art = sheet.cut({left, top, left + whole(cell[0]), top + whole(cell[1])});
-    if (const auto ink = inkBox(inked(art, kWordInk))) {
+    // Without the ink of the words around it, which would count as part of its width.
+    const Image art = sheet.art({left, top, left + whole(cell[0]), top + whole(cell[1])});
+    // Its width where every letter has ink: a speck of the word above can hang into the cell's top.
+    const int margin = art.size.height / 6;
+    const Image middle = crop(art, {0, margin, art.size.width, art.size.height - margin});
+    if (const auto ink = inkBox(inked(middle, kWordInk))) {
       put(prefix + std::to_string(word.number),
           iconPng(crop(art, {ink->left, 0, ink->right, art.size.height})));
     }

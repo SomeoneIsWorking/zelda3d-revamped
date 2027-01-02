@@ -791,6 +791,35 @@ text_letter:
     pop {r0, r1, r2, r3, r12, lr}
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     b kTextElementAddGlyph + 4
+@ MapScreen_UpdateSoaring, as it takes a touch's column, of the touch screen's 320, across the top
+@ screen's 400 (map_screen.cpp soarColumn); s16 is the column, s18 the row, s19 what it goes on with.
+.section .patch.soar_column, "ax", %progbits
+    bl soar_column
+.section .expect.soar_column, "", %progbits
+    .word 0xEE689A00 @ vmul.f32 s19, s16, s0
+.text
+soar_column:
+    push {r0-r3, ip, lr}
+    vmov r0, s16
+    bl soarColumn
+    vmov s19, r0
+    pop {r0-r3, ip, pc}
+@ MapScreen_UpdateSoaring, as it compares the statue nearest to a touch with the chosen one
+@ (map_screen.cpp soarTouched); r4 is the screen, r5 the nearest, s17 the square of the way to it,
+@ 60 on the stack whether the screen is touched.
+.section .patch.soar_touched, "ax", %progbits
+    bl soar_touched
+.section .expect.soar_touched, "", %progbits
+    .word 0xE5D4074F @ ldrb r0, [r4, #0x74f]
+.text
+soar_touched:
+    ldr r2, [sp, #60]
+    push {r4, lr}
+    mov r0, r4
+    mov r1, r5
+    vmov r3, s17
+    bl soarTouched
+    pop {r4, pc}
 @ The end of MessageWindow_Update, where its text is told how many letters to draw: fewer on touch
 @ (text_answer.cpp); r0 is how many are printed, r1 the text, r4 the window,
 @ and s0 the step its animations take next.

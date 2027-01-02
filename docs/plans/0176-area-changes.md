@@ -250,3 +250,10 @@ triangles cut by every way into it, and none of them in the part that was missin
 **The game ran out of memory, 2027-01-02, fixed the same day:** docs/issues/0200.
 
 **To do:** the next section's people and things come in at once; the user asks for a fade ("can they fade in instead?").
+
+**The next section's people, objects and lights fading in** (asked for 2027-01-01, again 2027-01-02): open. The game has no fade for
+any actor. `Actor_Draw` (0x1829A4) gives each actor its own light environment (+0x17C) and can tint it (+0x11E, +0x120), which is a
+colour and not see-through. Actors that fade in the game write the alpha of one material's constant themselves (0x20CE94: model,
+material, constant, mode 2), and only materials made to blend show it. So a fade for all needs every material of a newcomer's models
+drawn blended for its first ticks: to be owned at the one place where a model's materials become GPU commands, with the actor being
+drawn known from `Actor_Draw`. `bringTownPeople` (patch/mm3d/town_people.cpp) knows who is new.

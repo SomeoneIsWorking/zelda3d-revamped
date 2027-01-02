@@ -9,6 +9,13 @@ namespace z3dmods::mm3d {
 
 // Whether the Map screen is the Song of Soaring's, up to choose where to: no tab of the menus.
 bool soaring();
+// Whether it waits for a statue to be chosen and not for the answer to whether to soar there.
+bool soarChoosing();
+
+// Whether A is to be pressed for the map, once: the statue that is chosen was tapped again, or the
+// question has its answer.
+bool takeSoarPress();
+void pressSoaring();
 
 // Whether the Map screen shows a place of several floors, a dungeon: its local map is the page's
 // main part (minimap.cpp).

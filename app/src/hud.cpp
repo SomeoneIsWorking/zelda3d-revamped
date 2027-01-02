@@ -782,10 +782,13 @@ void Hud::layTouch(View view) {
   const SDL_FRect left{0.0F, 0.0F, wide / 2.0F, tall};
   const SDL_FRect right{wide / 2.0F, 0.0F, wide / 2.0F, tall};
   const bool plays = ocarina_ && ocarina_->up();
-  const bool talk = link_.textUp() && !plays && !link_.screenUp() && view != View::Assign;
-  std::string_view use = "stylus";
+  const bool answerable = !plays && view != View::Assign;
   const SlotLink::Answers &answers = link_.answers();
-  const bool asked = talk && answers.count != 0;
+  // A screen can ask too: the Song of Soaring's map.
+  const bool asked = answerable && answers.count != 0;
+  const bool talk = asked || (answerable && link_.textUp() && !link_.screenUp());
+  link_.answerButtons(answerable && pad_.lastDevice() == HostDevice::Touch);
+  std::string_view use = "stylus";
   if (asked) {
     touchAnswers(pad_.lastDevice() == HostDevice::Touch);
     // A tap on its row in the box gives it too.

@@ -22,6 +22,8 @@ enum class PromptDevice : uint8_t { Pad, Keyboard, Touch, PlayStation };
 // The first key a prompt cell names.
 [[nodiscard]] const std::string &firstKey(const json::Value &cell);
 
+struct StickArrows;
+
 // Any thread may draw.
 class Prompts {
 public:
@@ -41,6 +43,8 @@ public:
   // coloured on touch, where no button plays them.
   [[nodiscard]] Image shown(PromptDevice device, Size size, const json::Value &cell,
                             const AppKeys &keys) const;
+  // The set's stick with `arrows` at its edges, as large as the other buttons beside it in a text.
+  [[nodiscard]] Image stick(Size size, std::string_view set, const StickArrows &arrows) const;
   // What it shows on a pad whose glyphs are `set`: its `glyph`, four of them as
   // the face buttons sit (top, left, right, bottom), or its `chord`, the held button over the
   // pressed one. Nothing for a cell of touch's alone.

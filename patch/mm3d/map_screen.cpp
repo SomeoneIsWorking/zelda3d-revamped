@@ -205,6 +205,11 @@ private:
   uint8_t *prompts_[3] = {};
 };
 
+struct SoarTap {
+  bool held = false;
+  bool tapped = false;
+};
+constinit SoarTap soarTap;
 constinit Page page;
 constinit Info info;
 
@@ -240,6 +245,40 @@ size_t footerPrompts(MenuPrompt *prompts) {
 
 bool soaring() {
   return guest::read<uint8_t>(kMapUiScreen + kMapScreenSoaring) != 0;
+}
+
+bool soarChoosing() {
+  return soaring() && guest::read<uint8_t>(kMapUiScreen + kMapScreenSoarAsked) == 0;
+}
+
+void pressSoaring() {
+  soarTap.tapped = true;
+}
+
+bool takeSoarPress() {
+  const bool tapped = soarTap.tapped;
+  soarTap.tapped = false;
+  return tapped;
+}
+
+// A touch's column on the top screen's map, from hooks.s: where the stylus is read across the top
+// screen already it is not stretched once more, which chose a statue further right.
+extern "C" float soarColumn(float column) {
+  return touchesTop() ? column : column * kTopWidth / kTouchWidth;
+}
+
+// As MapScreen_UpdateSoaring has a touch choose the statue nearest to it, from hooks.s: `chosen`
+// is that one, `far` the square of the way to it. Returns the one chosen before.
+extern "C" uint32_t soarTouched(const uint8_t *screen, uint32_t chosen, uint32_t touched,
+                                float far) {
+  // A fingertip, on the top screen.
+  constexpr float kNear = 32.0F;
+  const uint32_t before = guest::read<uint8_t>(screen, kMapScreenSoarChosen);
+  if (touched != 0 && !soarTap.held && chosen == before && far < kNear * kNear) {
+    soarTap.tapped = true;
+  }
+  soarTap.held = touched != 0;
+  return before;
 }
 
 bool mapHasFloors() {

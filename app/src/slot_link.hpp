@@ -73,6 +73,10 @@ public:
   [[nodiscard]] const Answers &answers() const {
     return answers_;
   }
+  // Whether the HUD has a question's answers as buttons, should one be asked.
+  void answerButtons(bool shown) {
+    answerButtons_ = shown;
+  }
   // Gives one, 0 the first.
   void answer(uint8_t which) {
     answered_ = which;
@@ -145,6 +149,7 @@ private:
     uint32_t answer = 0;
     uint32_t answerOn = 0;
     uint32_t answerText = 0;
+    uint32_t answerButtons = 0;
     // How many the block has room for, and each one's letters.
     uint32_t answersMost = 0;
     uint32_t answerLetters = 0;
@@ -171,6 +176,7 @@ private:
   Layout layout_;
   Answers answers_;
   std::optional<uint8_t> answered_;
+  bool answerButtons_ = false;
   // The block's beat as last read, and the frame it last moved in; none before it ever has.
   uint8_t beat_ = 0;
   std::optional<uint64_t> alive_;

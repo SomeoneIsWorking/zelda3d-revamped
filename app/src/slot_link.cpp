@@ -79,6 +79,7 @@ SlotLink::SlotLink(Emulator &emulator, PadInput &pad, const std::filesystem::pat
              link->at("answer"),
              link->at("answer_on"),
              link->at("answer_text"),
+             link->at("answer_buttons"),
              link->at("answers_most"),
              link->at("answer_letters"),
              link->has("pad_art") ? link->at("pad_art") : 0,
@@ -172,12 +173,14 @@ void SlotLink::update() {
   std::array<uint8_t, kSlotCount> lanes{};
   std::array<uint8_t, 1> beat{};
   std::array<uint8_t, kSlotCount> charge{};
+  const std::array<uint8_t, 1> buttons{static_cast<uint8_t>(answerButtons_ ? 1 : 0)};
   std::array<uint8_t, 1> drawn{};
   std::array<uint8_t, 1> screen{};
   std::array<uint8_t, 1> text{};
   std::array<uint8_t, 1> tap{};
   // A process without the patch's pages (a game still loading) has no slots yet.
   if (!emulator_.write(layout.held, heldBytes) || !emulator_.write(layout.device, device) ||
+      !emulator_.write(layout.answerButtons, buttons) ||
       (layout.padArt != 0 && !emulator_.write(layout.padArt, art)) ||
       !emulator_.read(layout.mode, mode) || !emulator_.read(layout.items, items) ||
       !emulator_.read(layout.songs, songs) || !emulator_.read(layout.lanes, lanes) ||

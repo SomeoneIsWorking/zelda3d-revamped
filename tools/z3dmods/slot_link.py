@@ -58,6 +58,7 @@ FIELDS = (
     Field("answer_rows", "float", 4, 2, "patch: with answers, the middle of the first one's row on the top screen, from its top, and how much lower the next is"),
     Field("answer_on", "uint8_t", 1, 1, "patch: with answers, the one the game's cursor is on"),
     Field("answer_text", "uint16_t", 2, ANSWERS * ANSWER_LETTERS, "patch: with answers, the words of each in UTF-16, 0 after their end"),
+    Field("answer_buttons", "uint8_t", 1, 1, "app: 1 while it would show a text's answers as buttons, so the text box leaves them out"),
     Field("answer", "uint8_t", 1, 1, "app: the answer the player tapped, plus one; the patch gives it and writes 0"),
     Field("ivy_table", "uint8_t", 1, 1, "patch: which of the scene's ivy tables the ivy marker draws: 0 none, 1 its ivy (romfs ivy/<scene>.bin), 2 its hanging stems alone (ivy/hang/<scene>.bin)"),
     Field("vine_style", "uint8_t", 1, 1, "patch: how the climbing vines are drawn, the player's choice (VineStyle, app/src/vine_host.hpp): 0 the card alone, 1 ivy"),

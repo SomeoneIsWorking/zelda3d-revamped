@@ -20,6 +20,9 @@ struct TopRect {
   float bottom;
 };
 
+// Whether the stylus is read across the top screen now.
+bool touchesTop();
+
 // What is queued on top queue 1 until it is next drawn shows only inside rect; with two rects
 // armed, inside each, the queue drawn once for each.
 void clipTopQueue1(const TopRect &rect);

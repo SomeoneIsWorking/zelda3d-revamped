@@ -480,6 +480,10 @@ void updateMenuTabs() {
     clickChoice();
     return;
   }
+  if (takeSoarPress() && soaringMapUp()) {
+    guest::write(play, kPlayInputPressed,
+                 guest::read<uint32_t>(play, kPlayInputPressed) | kButtonA);
+  }
   if (singleScreenMenus() && soaringMapUp()) {
     clickPrompts(play);
     return;

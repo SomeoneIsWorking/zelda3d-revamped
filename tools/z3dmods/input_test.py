@@ -675,7 +675,7 @@ MM3D_ITEMS = ("BOW", "BOMB")
 
 
 def _mm3d_slots_file(cfg: Config, user: Path, out: Path, notebook: bool = False, notes: bool = False, maps: bool = False,
-                     aimed_on_y: bool = False, form: str = "", aimed: str = "BOW") -> None:
+                     aimed_on_y: bool = False, form: str = "", aimed: str = "BOW", statues: bool = False) -> None:
     """File 1 at South Clock Town's owl statue with the ocarina, a bow, bombs, an empty bottle,
     the Bunny Hood, every song, with `notebook` the Bombers' Notebook and with `notes` all its people and events in it,
     every other event done and its stamp not shown yet, with `maps` every
@@ -699,6 +699,9 @@ def _mm3d_slots_file(cfg: Config, user: Path, out: Path, notebook: bool = False,
                f"poke:{save + symbols.offset(d, 'SaveData.questItems'):#x},{songs.to_bytes(4, 'little').hex()}",
                f"poke:{save + symbols.offset(d, 'SaveData.upgrades'):#x},{MM3D_BAGS.to_bytes(4, 'little').hex()}",
                "wait:1"]
+    if statues:
+        woken = symbols.global_(d, "gCommonData") + MM3D_STATUES_AT
+        script.insert(-1, f"poke:{woken:#x},{MM3D_STATUES.to_bytes(2, 'little').hex()}")
     if notes:
         # SaveData's ScheduleEventState, a step's and a person's state (decomp docs/ui.md "The notebook's data").
         script[-1:-1] = [f"poke:{save + symbols.offset(d, 'SaveData.scheduleEvents'):#x},{'0000010000001100' * 32}",
@@ -4125,6 +4128,9 @@ TOUCH_SONG = {"oot3d": (3, 4, 2), "mm3d": (3, 2, 1)}
 # The row in the list of a song a town takes without a cutscene, all of the slots files' learned: the Sun's Song and
 # Epona's Song.
 OCARINA_LIST_SONG = {"oot3d": 3, "mm3d": 2}
+# The Song of Soaring's row, and two statues of its map on the top screen.
+SOARING_ROW = 3
+SOARING_TAPS = {"ikana-canyon": (294, 104), "southern-swamp": (191, 148)}
 
 
 def _touch_ocarina(session: Session, pad: Gamepad, game: str) -> None:
@@ -4168,6 +4174,57 @@ def _touch_ocarina(session: Session, pad: Gamepad, game: str) -> None:
     session.shot("song-notes")
     session.wait(2.5)
     session.shot("song-played")
+
+
+# The owl statues woken: gCommonData's halfword at 0x14C, bit n for statue n; all ten.
+MM3D_STATUES_AT, MM3D_STATUES = 0x14C, 0x3FF
+
+
+def _mm3d_statues_file(cfg: Config, user: Path, out: Path) -> None:
+    """File 1 with every song and every owl statue woken."""
+    _mm3d_slots_file(cfg, user, out, statues=True)
+
+
+def _touch_soaring_mm3d(session: Session, pad: Gamepad) -> None:
+    """The Song of Soaring by touch: a tap on a statue of the map chooses it, a second one asks, No goes back to the
+    map, and Yes soars."""
+    fingers = Fingers(session)
+    _touch_file_1(session, fingers, "mm3d")
+    # Away from the statue, which the ocarina would wake.
+    fingers.drag(TOUCH_THUMB, (TOUCH_THUMB[0], TOUCH_THUMB[1] + 0.14), 0.8)
+    session.wait(1)
+    fingers.press(TOUCH_OCARINA)
+    session.expect(IN_OCARINA, 10)
+    session.wait(1)
+    fingers.press(OCARINA_SONGS)
+    fingers.place(OCARINA_BACK)
+    session.wait(0.5)
+    session.shot("song-list")
+    fingers.press(f"ocarina{OCARINA_ROW + SOARING_ROW}")
+    session.wait(12)
+    session.shot("map")
+    for name, place in SOARING_TAPS.items():
+        fingers.tap_top(*place)
+        session.wait(1)
+        session.shot(name)
+        if "answer0" in fingers.buttons():
+            raise RuntimeError(f"the first tap on {name} asked already")
+    last = list(SOARING_TAPS.values())[-1]
+    session.wait(0.5)
+    fingers.tap_top(*last)
+    fingers.place("answer0")
+    session.wait(0.5)
+    session.shot("asked")
+    fingers.press("answer1")
+    session.wait(1.5)
+    session.shot("no")
+    if "answer0" in fingers.buttons():
+        raise RuntimeError("No left the question up")
+    fingers.tap_top(*last)
+    fingers.press("answer0")
+    fingers.place("sword", 40)
+    session.wait(3)
+    session.shot("soared")
 
 
 def _ocarina_mouse(session: Session, pad: Gamepad, game: str, first: Callable[[Session], None]) -> None:
@@ -4430,6 +4487,7 @@ DIRECT = {"button-icons": lambda session, pad: _button_icons(session, pad, _oot3
           "button-icons-mm3d": lambda session, pad: _button_icons(session, pad, _mm3d_file_1, False),
           "touch-ocarina": lambda session, pad: _touch_ocarina(session, pad, "oot3d"),
           "touch-ocarina-mm3d": lambda session, pad: _touch_ocarina(session, pad, "mm3d"),
+          "touch-soaring-mm3d": _touch_soaring_mm3d,
           "touch-tabs": lambda session, pad: _touch_tabs(session, pad, "oot3d"),
           "touch-tabs-mm3d": lambda session, pad: _touch_tabs(session, pad, "mm3d"),
           "touch-skip": lambda session, pad: _touch_skip(session, pad, "oot3d"),
@@ -4496,7 +4554,7 @@ DIRECT = {"button-icons": lambda session, pad: _button_icons(session, pad, _oot3
           "interp-scenes-mm3d": lambda session, pad: _interp_scenes(session, pad, _mm3d_file_1,
                                                                     "mm3d-clock-town.json")}
 # The game a direct scenario launches, when it is not the scenario's name.
-DIRECT_GAME = {"touch-ocarina": "oot3d", "touch-ocarina-mm3d": "mm3d", "touch-tabs": "oot3d", "touch-tabs-mm3d": "mm3d",
+DIRECT_GAME = {"touch-soaring-mm3d": "mm3d", "touch-ocarina": "oot3d", "touch-ocarina-mm3d": "mm3d", "touch-tabs": "oot3d", "touch-tabs-mm3d": "mm3d",
                "touch-skip": "oot3d", "touch-skip-mm3d": "mm3d", "touch-mask-mm3d": "mm3d", "ocarina-slot": "oot3d", "ocarina-slot-mm3d": "mm3d", "touch-name-mm3d": "mm3d", "touch": "oot3d", "touch-mm3d": "mm3d", "touch-phone": "oot3d", "touch-phone-mm3d": "mm3d",
                "achievements-mm3d": "mm3d", "button-icons": "oot3d", "button-icons-mm3d": "mm3d", "display-gone": "oot3d", "display-gone-mm3d": "mm3d", "display-gone-wayland": "oot3d", "hum": "oot3d", "hum-mm3d": "mm3d", "ocarina-mouse": "oot3d", "ocarina-keys": "oot3d", "ocarina-keys-mm3d": "mm3d", "ocarina-list": "oot3d", "ocarina-list-mm3d": "mm3d",
                "ocarina-mouse-mm3d": "mm3d", "options-mm3d": "mm3d", "name-mm3d": "mm3d", "name-oot3d": "oot3d", "hotswap": "mm3d", "slots": "oot3d", "slots-small": "oot3d", "slots-mm3d": "mm3d", "slots-mm3d-small": "mm3d",
@@ -4539,6 +4597,7 @@ def _oot3d_sword_file(cfg: Config, user: Path, out: Path) -> None:
 # What a scenario puts in its user folder before the app starts.
 PREPARE = {"gallery": _gallery_file, "button-icons": _oot3d_slots_file, "button-icons-mm3d": _mm3d_slots_file, "touch-skip": _oot3d_slots_file, "touch-skip-mm3d": _mm3d_slots_file,
            "touch-ocarina": _oot3d_slots_file, "touch-ocarina-mm3d": _mm3d_slots_file,
+           "touch-soaring-mm3d": _mm3d_statues_file,
            "touch-tabs": _oot3d_slots_file, "touch-tabs-mm3d": _mm3d_slots_file,
            "touch": _oot3d_sword_file, "touch-mm3d": _mm3d_slots_file,
            "touch-phone": _oot3d_sword_file, "touch-phone-mm3d": _mm3d_slots_file,

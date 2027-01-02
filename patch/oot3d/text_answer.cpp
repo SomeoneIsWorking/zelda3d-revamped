@@ -4,7 +4,6 @@
 #include "../common/guest.hpp"
 #include "game.hpp"
 #include "play_update.hpp"
-#include "prompts.hpp"
 #include "symbols.hpp"
 
 namespace z3dmods::oot3d {
@@ -57,7 +56,7 @@ void hideAnswers() {
   const auto answers = guest::read<int32_t>(kMessageManager + kMessageManagerAnswers);
   const bool asks =
       answers > 0 && guest::read<uint8_t>(kMessageManager + kMessageManagerBoxMode) != 0;
-  const bool hides = asks && deviceInUse() == HostDevice::Touch;
+  const bool hides = asks && slotLink().answer_buttons != 0;
   const bool shows = asks && hidden && !hides;
   hidden = hides;
   if (!hides && !shows) {

@@ -85,6 +85,8 @@ SECTIONS {
   .patch.form_change kPlayerActionFormChange : { KEEP(*(.patch.form_change)) }
   .patch.form_change_end kPlayerActionFormChangeEnd : { KEEP(*(.patch.form_change_end)) }
   .patch.day_scenes kEnTest4Init + kEnTest4InitCsId : { KEEP(*(.patch.day_scenes)) }
+  .patch.soar_column kMapScreenUpdateSoaring + kMapScreenUpdateSoaringColumn : { KEEP(*(.patch.soar_column)) }
+  .patch.soar_touched kMapScreenUpdateSoaring + kMapScreenUpdateSoaringTouch : { KEEP(*(.patch.soar_touched)) }
   .patch.letters_shown kMessageWindowUpdate + kMessageWindowUpdateShown : { KEEP(*(.patch.letters_shown)) }
   .patch.step_height kPlayerUpdate + kPlayerUpdateStepHeightFade : { KEEP(*(.patch.step_height)) }
   .patch.name_keyboard kFileSelectScreenAskName + kAskNameKeyboardCall : { KEEP(*(.patch.name_keyboard)) }

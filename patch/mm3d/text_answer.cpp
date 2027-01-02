@@ -4,7 +4,7 @@
 
 #include "../common/guest.hpp"
 #include "game.hpp"
-#include "pause_menu.hpp"
+#include "map_screen.hpp"
 #include "play_update.hpp"
 #include "symbols.hpp"
 #include "ui_widget.hpp"
@@ -29,6 +29,10 @@ uint8_t *messageWindow() {
 }
 
 TextAnswers answersOf(void *play) {
+  // The map has its answer while the box still closes: another A would ask again.
+  if (soarChoosing()) {
+    return {};
+  }
   if (guest::function<MessageStateFn>(kMessageGetState)(
           static_cast<uint8_t *>(play) + kPlayMessageContext) != kMessageStateChoice) {
     return {};
@@ -63,7 +67,7 @@ extern "C" void noteLetter(const uint8_t *text, uint32_t character, int32_t x, i
 // `printed`, and on touch none of the answers'.
 extern "C" void showLetters(const uint8_t *window, uint8_t *text, int32_t printed) {
   const auto answers = guest::read<int32_t>(text, kMessageTextAnswers);
-  const bool hides = answers > 0 && deviceInUse() == HostDevice::Touch;
+  const bool hides = answers > 0 && slotLink().answer_buttons != 0;
   auto *cursor = guest::read<uint8_t *>(window, kMessageWindowCursor);
   if (cursor != nullptr && (hides || (cursorHidden && answers > 0))) {
     // Its blinking shows and hides it, so it has no size instead.
@@ -78,6 +82,11 @@ extern "C" void showLetters(const uint8_t *window, uint8_t *text, int32_t printe
 void answerText(void *play) {
   textAnswer.update(answersOf(play), lines, [play](int32_t answer) {
     guest::write<int32_t>(messageWindow(), kMessageWindowAnswer, answer);
+    if (soaring()) {
+      // The map reads the pad itself, and not what is pressed here.
+      pressSoaring();
+      return;
+    }
     guest::write<uint32_t>(play, kPlayInputPressed,
                            guest::read<uint32_t>(play, kPlayInputPressed) | kButtonA);
   });

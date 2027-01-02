@@ -15,6 +15,16 @@
 #include <vector>
 
 namespace z3d::setup {
+
+// The edges a stick's icon has an arrow at.
+struct StickArrows {
+  std::string_view name;
+  bool left = false;
+  bool right = false;
+  bool up = false;
+  bool down = false;
+};
+
 namespace {
 
 constexpr std::string_view kKeyFont = "assets/fonts/NotoSans-Bold-keys.ttf";
@@ -69,6 +79,23 @@ constexpr double kDashReach = 0.55;
 constexpr double kDashHeight = 0.24;
 constexpr int kDashOutline = 20;
 constexpr Colour kDashEdge{235, 235, 235, 255};
+// A stick pushed one way, or either of two, is the stick with a slim arrow at each such edge. Of
+// the icon's side: how much the stick takes, by its arrows; how far one arrow moves it from the
+// middle; and an arrow's length, half its width and its outline.
+constexpr std::array kStickArrows{StickArrows{.name = "ls_left", .left = true},
+                                  StickArrows{.name = "ls_right", .right = true},
+                                  StickArrows{.name = "ls_up", .up = true},
+                                  StickArrows{.name = "ls_down", .down = true},
+                                  StickArrows{.name = "ls_horizontal", .left = true, .right = true},
+                                  StickArrows{.name = "ls_vertical", .up = true, .down = true}};
+constexpr double kStickBetween = 0.8;
+constexpr double kStickBeside = 0.86;
+constexpr double kStickShift = 0.07;
+constexpr double kArrowLength = 0.2;
+constexpr double kArrowHalf = 0.23;
+constexpr double kArrowOutline = 0.04;
+constexpr Colour kArrowInk{255, 255, 255, 255};
+constexpr Colour kArrowEdge{48, 48, 48, 255};
 // A chord's held button takes this much of the cell's height, above the pressed one.
 constexpr double kHeld = 0.5;
 
@@ -242,6 +269,47 @@ Image Prompts::glyph(Size size, std::string_view set, std::string_view name, boo
   return layer;
 }
 
+Image Prompts::stick(Size size, std::string_view set, const StickArrows &arrows) const {
+  const int side = std::min(size.width, size.height) * kSupersample;
+  const double big = side;
+  Image icon({side, side}, 4);
+  const auto arrow = [&](double x, double y) {
+    // (x, y) is the edge it points to, from the middle; the corners are turned to it.
+    const double edge = big * (0.5 - kArrowOutline / 2);
+    const double base = edge - big * kArrowLength;
+    const double half = big * kArrowHalf;
+    const double middle = big / 2;
+    const std::array corners{Point{middle + x * edge, middle + y * edge},
+                             Point{middle + x * base - y * half, middle + y * base + x * half},
+                             Point{middle + x * base + y * half, middle + y * base - x * half}};
+    drawPolygon(icon, corners, {.fill = kArrowInk, .outline = {}});
+    const int width = std::max(1, whole(big * kArrowOutline));
+    drawLine(icon, std::array{corners[0], corners[1], corners[2], corners[0]}, kArrowEdge, width);
+  };
+  double x = 0;
+  double y = 0;
+  const auto point = [&](bool shown, double toX, double toY) {
+    if (shown) {
+      arrow(toX, toY);
+      x -= toX;
+      y -= toY;
+    }
+  };
+  point(arrows.left, -1, 0);
+  point(arrows.right, 1, 0);
+  point(arrows.up, 0, -1);
+  point(arrows.down, 0, 1);
+  const bool beside = x != 0 || y != 0;
+  const int across = whole(big * (beside ? kStickBeside : kStickBetween));
+  const Image drawn = resize(drawing(set, set == kPlayStationSet ? "stick_l" : "ls"),
+                             {across, across}, Filter::Lanczos);
+  const int corner = (side - across) / 2;
+  lay(icon, drawn, {corner + whole(x * big * kStickShift), corner + whole(y * big * kStickShift)});
+  Image layer(size, 4);
+  layCentred(layer, resize(icon, {side / kSupersample, side / kSupersample}, Filter::Lanczos));
+  return layer;
+}
+
 Image Prompts::pad(Size size, const json::Value &cell, std::string_view set) const {
   Image layer(size, 4);
   // One of the touch controls alone.
@@ -262,6 +330,11 @@ Image Prompts::pad(Size size, const json::Value &cell, std::string_view set) con
   const json::Value *own = set == kPlayStationSet ? cell.find("playstation") : nullptr;
   const json::Value &named = own != nullptr ? *own : json::at(cell, "glyph");
   if (named.array() == nullptr) {
+    const auto *arrows =
+        std::ranges::find(kStickArrows, std::string_view(json::string(named)), &StickArrows::name);
+    if (arrows != kStickArrows.end()) {
+      return stick(size, set, *arrows);
+    }
     return glyph(size, set, json::string(named), json::boolean(cell, "dimmed", false));
   }
   const Size half{size.width / 2, size.height / 2};
