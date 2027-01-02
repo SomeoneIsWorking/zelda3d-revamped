@@ -56,8 +56,8 @@ CodeLayer codeLayer(const Kit &kit, const GameSet &set, Bytes code, Bytes exhead
   }
   const auto payloadEnd = static_cast<uint32_t>(json::integer(json::at(hooks, "payload_end")));
   write(exheader, kBssSize, pages(payloadEnd - dataEnd));
-  exheader.at(kMemoryModeFlags) =
-      static_cast<uint8_t>((exheader.at(kMemoryModeFlags) & 0x0F) | (set.game->memoryMode << 4));
+  exheader.at(kMemoryModeFlags) = static_cast<uint8_t>(
+      (uint32_t{exheader.at(kMemoryModeFlags)} & 0x0FU) | (uint32_t{set.game->memoryMode} << 4U));
   return {.code = std::move(code),
           .patch = readFile(kit.path(built + "/code.ips")),
           .exheader = std::move(exheader)};
