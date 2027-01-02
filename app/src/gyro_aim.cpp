@@ -147,7 +147,9 @@ void GyroAim::openDevice() {
   if (!sensors_.empty()) {
     return;
   }
-  if (!SDL_InitSubSystem(SDL_INIT_SENSOR)) {
+  // It stays up with the app: SDL on Android ends its sensors' thread holding the lock that thread
+  // takes for a reading, so a game closed as one came in never ended.
+  if (SDL_WasInit(SDL_INIT_SENSOR) == 0 && !SDL_InitSubSystem(SDL_INIT_SENSOR)) {
     lucent::warn("pad", "the device's motion sensors: {}", SDL_GetError());
     // Asked once.
     ownDevice_ = false;
@@ -169,7 +171,6 @@ void GyroAim::openDevice() {
   }
   if (sensors_.empty()) {
     lucent::info("pad", "the device has no gyroscope");
-    SDL_QuitSubSystem(SDL_INIT_SENSOR);
     ownDevice_ = false;
     return;
   }
@@ -183,7 +184,6 @@ void GyroAim::closeDevice() {
   for (SDL_Sensor *sensor : std::exchange(sensors_, {})) {
     SDL_CloseSensor(sensor);
   }
-  SDL_QuitSubSystem(SDL_INIT_SENSOR);
 }
 
 GyroAim::Gyro *GyroAim::inUse(bool byTouch) {

@@ -471,6 +471,8 @@ kind = "button"
 device = "keyboard"
 frame = "ring"
 verb = "action"
+# Nothing where a press does nothing (action_word.cpp).
+when = [{ at = ["PlayState.aButtonDoAction"], through = "gPlayState", bytes = 2, except = ["DO_ACTION_NONE"] }]
 label = { at = ["PlayState.aButtonDoAction"], through = "gPlayState", bytes = 2 }
 # Tatl, where it calls her out: our own word (action_word.cpp).
 looks = [{ art = "tatl_words", when = [{ at = ["PlayState.aButtonDoAction"], through = "gPlayState", bytes = 2, equals = 60 }] }]
@@ -702,6 +704,8 @@ kind = "button"
 device = "touch"
 frame = "ring"
 verb = "action"
+# Nothing where a press does nothing (action_word.cpp).
+when = [{ at = ["PlayState.aButtonDoAction"], through = "gPlayState", bytes = 2, except = ["DO_ACTION_NONE"] }]
 touch = { side = "right", row = 240, middle = [134, -52], size = 58 }
 label = { at = ["PlayState.aButtonDoAction"], through = "gPlayState", bytes = 2 }
 # Tatl, where it calls her out: our own word (action_word.cpp).

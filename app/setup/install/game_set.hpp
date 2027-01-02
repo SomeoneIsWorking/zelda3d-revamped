@@ -16,6 +16,9 @@
 namespace z3d::setup {
 
 // A game this app has a set for.
+inline constexpr uint8_t kMemory64 = 0;
+inline constexpr uint8_t kMemory96 = 2;
+
 struct GameName {
   // Names its set, its patch and its decomp.
   std::string_view name;
@@ -23,10 +26,15 @@ struct GameName {
   bgcheck::Game rules;
   // Its text typeface at the weight the menus use (sets/text), a file of the package's fonts/.
   std::string_view menuFont;
+  // The console's memory the game runs with, a mode of its exheader (3dbrew, "NCCH/Extended
+  // Header"). Its heap is what the code and the graphics leave: Majora's Mask has Clock Town's
+  // sections loaded two at a time (docs/plans/0176-area-changes.md), which its own 64 MB are too
+  // tight for.
+  uint8_t memoryMode = kMemory64;
 };
 inline constexpr std::array kGames{
     GameName{"oot3d", "Ocarina of Time 3D", bgcheck::Game::Ocarina, "Arimo-Medium.ttf"},
-    GameName{"mm3d", "Majora's Mask 3D", bgcheck::Game::Majora, "Jost-SemiBold.ttf"},
+    GameName{"mm3d", "Majora's Mask 3D", bgcheck::Game::Majora, "Jost-SemiBold.ttf", kMemory96},
 };
 
 // The game of that name; throws for another.

@@ -139,8 +139,6 @@ public:
         assigned_ = true;
         dropItem();
       }
-    } else if (screen == screens::at(kUiScreenOcarina)) {
-      putSong(save, table);
     } else if (songMenuUp()) {
       drawn = true;
       mode = tabMode(songTaken(), held);
@@ -295,21 +293,6 @@ private:
                    itemIn(save, static_cast<uint8_t>(inventorySlot)) != kItemNone
                ? static_cast<uint8_t>(inventorySlot)
                : kNoValue;
-  }
-
-  // The song the app's list puts on a slot, by its row of the song table.
-  static void putSong(const uint8_t *save, Slots &table) {
-    volatile SlotLink &link = slotLink();
-    const uint32_t row = link.song_put[0];
-    const uint32_t slot = link.song_put[1];
-    link.song_put[0] = 0;
-    for (uint32_t entry = 0; row != 0 && slot < kSlotCount && entry < kOcarinaListSongCount;
-         ++entry) {
-      if (songs::learnedRow(save, entry) == row - 1) {
-        table.assign(0, kSlotCount, 1U << slot, static_cast<uint8_t>(kFirstSong + entry));
-        return;
-      }
-    }
   }
 
   static bool isSong(uint8_t value) {

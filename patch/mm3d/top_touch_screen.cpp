@@ -9,6 +9,7 @@
 #include "top_touch_screen.hpp"
 
 #include "../common/guest.hpp"
+#include "choice_menu.hpp"
 #include "file_start_page.hpp"
 #include "pause_menu.hpp"
 #include "notebook_screen.hpp"
@@ -250,6 +251,9 @@ bool readTouch(void *reader, void *status) {
     const auto x = guest::read<uint16_t>(status, kTouchStatusX);
     guest::write(status, kTouchStatusX,
                  static_cast<uint16_t>(static_cast<float>(x) * kTopWidth / kTouchWidth + 0.5F));
+  }
+  if (active == kLapTimeUiScreen) {
+    readLapTimeTouch(status);
   }
   if (active == kOcarinaUiScreen) {
     // Its page is not drawn: the app's own screen takes what is pressed there.

@@ -81,6 +81,10 @@ CLOCK_HEIGHT = 12
 ROW_WIDTH = 212
 ROW_HEIGHT = 14
 DOT = 6
+# A note of a song on touch, white for the page to tint (patch/common/coloured_notes.hpp).
+NOTE_WIDTH = 12
+NOTE_HEIGHT = 16
+NOTE_EDGE = (36, 26, 20)
 # Stretched to the staff's width by the patch: its lines are the same all along.
 STAFF_WIDTH = 8
 STAFF_LINES = 5
@@ -352,6 +356,15 @@ def _heart(d: ImageDraw.ImageDraw, s: float, edge, fill) -> None:
 
 
 # Both games' pieces.
+def _note(d: ImageDraw.ImageDraw, s: float) -> None:
+    """A quaver: its edge, then the same shape inside it, white."""
+    for fill, grow in ((NOTE_EDGE, 0.9), ("white", 0.0)):
+        d.ellipse(((1.4 - grow) * s, (10.4 - grow) * s, (7.4 + grow) * s, (15.0 + grow) * s), fill=fill)
+        d.rectangle(((6.0 - grow) * s, (1.4 - grow) * s, (7.4 + grow) * s, (12.8 + grow) * s), fill=fill)
+        d.polygon([(x * s, y * s) for x, y in ((6.6, 1.4 - grow), (11.0 + grow, 5.6), (10.4 + grow, 8.6 + grow),
+                                               (9.2, 6.8 + grow), (6.6, 5.6 + grow))], fill=fill)
+
+
 COMMON = (
     Piece("dark", 4, 4, lambda d, s: d.rectangle((0, 0, 4 * s, 4 * s), fill=DARK),
           inset=1),
@@ -371,6 +384,7 @@ COMMON = (
     Piece("dot_off", DOT, DOT,
           lambda d, s: d.ellipse((0.5 * s, 0.5 * s, (DOT - 0.5) * s, (DOT - 0.5) * s), outline=INK,
                                  width=max(1, round(0.75 * s)))),
+    Piece("note", NOTE_WIDTH, NOTE_HEIGHT, _note),
     Piece("staff", STAFF_WIDTH, 2 * STAFF_TOP + (STAFF_LINES - 1) * STAFF_GAP, _staff),
     *(_digit(str(n), f"digit{n}") for n in range(10)),
     _digit(":", "colon"),
@@ -481,18 +495,21 @@ class Placed:
 
 
 def _layout(atlas: Atlas) -> list[Placed]:
-    """Each piece as high as it goes, the tallest first, on the outline of the ones before, PAD apart."""
+    """Each piece as high as it goes, the tallest first, in the first free place PAD apart from the ones before."""
     placed: list[Placed] = []
-    # The first free point down each of the atlas's columns.
-    outline = np.zeros(atlas.side + PAD, int)
+    # A piece takes its PAD to the right and below with it, which may lie outside the atlas.
+    side = atlas.side + PAD
+    taken = np.zeros((side, side), int)
     for piece in sorted(atlas.pieces, key=lambda piece: (-piece.height, -piece.width)):
-        tops = [outline[x:x + piece.width + PAD].max() for x in range(atlas.side - piece.width + 1)]
-        x = int(np.argmin(tops))
-        y = int(tops[x])
-        if y + piece.height > atlas.side:
+        width, height = piece.width + PAD, piece.height + PAD
+        sums = np.pad(taken, ((1, 0), (1, 0))).cumsum(0).cumsum(1)
+        filled = sums[height:, width:] - sums[:-height, width:] - sums[height:, :-width] + sums[:-height, :-width]
+        free = np.argwhere(filled == 0)
+        if not len(free):
             raise ValueError(f"the menu atlas is full at {piece.name}")
+        y, x = (int(at) for at in free[0])
         placed.append(Placed(piece, x, y))
-        outline[x:x + piece.width + PAD] = y + piece.height + PAD
+        taken[y:y + height, x:x + width] = 1
     return placed
 
 

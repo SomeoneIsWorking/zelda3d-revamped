@@ -74,7 +74,6 @@ SlotLink::SlotLink(Emulator &emulator, PadInput &pad, const std::filesystem::pat
              link->at("song_table"),
              link->at("song_row"),
              link->at("heard_song"),
-             link->at("song_put"),
              link->at("answers"),
              link->at("answer_rows"),
              link->at("answer"),
@@ -152,11 +151,6 @@ std::vector<uint8_t> SlotLink::songNotes(uint8_t row) const {
 
 void SlotLink::playSong(uint8_t row) {
   (void)emulator_.write(layout_.heardSong, std::array<uint8_t, 1>{static_cast<uint8_t>(row + 1)});
-}
-
-void SlotLink::putSong(uint8_t row, size_t slot) {
-  (void)emulator_.write(layout_.songPut, std::array<uint8_t, 2>{static_cast<uint8_t>(row + 1),
-                                                                static_cast<uint8_t>(slot)});
 }
 
 void SlotLink::update() {

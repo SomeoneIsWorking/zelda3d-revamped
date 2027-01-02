@@ -791,6 +791,22 @@ text_letter:
     pop {r0, r1, r2, r3, r12, lr}
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     b kTextElementAddGlyph + 4
+@ The end of MessageWindow_Update, where its text is told how many letters to draw: fewer on touch
+@ (text_answer.cpp); r0 is how many are printed, r1 the text, r4 the window,
+@ and s0 the step its animations take next.
+.section .patch.letters_shown, "ax", %progbits
+    bl letters_shown
+.section .expect.letters_shown, "", %progbits
+    .word 0xE5810308 @ str r0, [r1, #0x308]
+.text
+letters_shown:
+    push {r1, r2, r3, lr}
+    vpush {s0, s1}
+    mov r2, r0
+    mov r0, r4
+    bl showLetters
+    vpop {s0, s1}
+    pop {r1, r2, r3, pc}
 @ Player_Update's fade of the height he is drawn from where he stands (step_glide.cpp); r0 is the
 @ height, s0 is 0, s1 the game's speed, r4 the actor: Link, or Kafei, whom it updates too.
 .section .patch.step_height, "ax", %progbits
@@ -809,6 +825,27 @@ step_height:
     bl _ZN7z3dmods4mm3d10daySceneIdEPKv
 .section .expect.day_scenes, "", %progbits
     .word 0xE1D003D8 @ ldrsb r0, [r0, #0x38]
+.text
+@ Player_TryTatl, what the action button does when nothing else took it: overridden
+@ (action_word.cpp).
+.section .patch.tatl_button, "ax", %progbits
+    b _ZN7z3dmods4mm3d10tatlButtonEPvS1_
+.section .expect.tatl_button, "", %progbits
+    .word 0xE92D41F0 @ push {r4-r8, lr}
+.text
+.global _ZN7z3dmods4mm3d14tatlButtonGameEPvS1_
+_ZN7z3dmods4mm3d14tatlButtonGameEPvS1_:
+    push {r4, r5, r6, r7, r8, lr}
+    b kPlayerTryTatl + 4
+@ The Great Fairy's Mask's hair: its step and its bones' placing overridden (mask_hair.cpp).
+.section .patch.fairy_hair, "ax", %progbits
+    b fairyHair
+.section .expect.fairy_hair, "", %progbits
+    .word 0xE92D4FF7 @ push {r0-r2, r4-r11, lr}
+.section .patch.fairy_hair_bone, "ax", %progbits
+    b fairyHairBone
+.section .expect.fairy_hair_bone, "", %progbits
+    .word 0xE92D4010 @ push {r4, lr}
 .text
 @ Player_ActionFormChange overridden (form_change.cpp).
 .section .patch.form_change, "ax", %progbits

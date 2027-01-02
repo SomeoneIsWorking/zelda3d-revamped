@@ -19,3 +19,7 @@ Surface. For calling Tatl the game has no word at all, and its Put Away for send
 
 **Fix.** The numbers are read from the table in `hud.toml` (`others`). Standing with nothing to do, unmasked Link's button shows Tatl, and Put Away at once while she is out
 (`patch/mm3d/action_word.cpp`), on every device.
+
+**2027-01-02, after a day on the phone.** The user: the button went blank as Link walks, though it still sends Tatl back, and said Put Away while she pointed at a sign, when it
+does nothing ("we can also hide the button when it will do nothing"). `Player_TryTatl` is overridden and says what its press would do: the word is there wherever a press calls her or
+puts her back, walking too, and the button is hidden while she hovers over something by herself. Her own icon is still the one for talking; one of its own waits for the shared art.

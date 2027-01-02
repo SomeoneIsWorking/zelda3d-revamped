@@ -701,16 +701,6 @@ void Hud::showOcarina() {
                     }
                     return found;
                   },
-                  [this](size_t slot, const ViewRect &at) {
-                    slotContent(slot, at);
-                  },
-                  [this](size_t slot) -> std::optional<ViewRect> {
-                    const auto button =
-                        std::ranges::find_if(elements_, [slot](const Element &element) {
-                          return element.place && element.slot == slot;
-                        });
-                    return button != elements_.end() ? std::optional(boxOf(*button)) : std::nullopt;
-                  },
                   [this](TouchTarget target, const ViewRect &at) {
                     zones_.push_back({target, {at.x, at.y, at.w, at.h}});
                   }});

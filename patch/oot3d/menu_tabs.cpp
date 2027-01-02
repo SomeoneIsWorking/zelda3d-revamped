@@ -4,6 +4,7 @@
 // reads them, with our cursor and GearMenu_Equip on A; Songs from the quest items' learned songs.
 // Each tab shows the cursor's item large, its name and its description from the game's own
 // message (menu_text.toml splits it), and the tabs that assign show the slots.
+#include "../common/coloured_notes.hpp"
 #include "../common/song_sequence.hpp"
 #include "../common/guest.hpp"
 #include "bow_arrows.hpp"
@@ -12,6 +13,7 @@
 #include "menu_layout.hpp"
 #include "menu_state.hpp"
 #include "pause_menu.hpp"
+#include "prompts.hpp"
 #include "room_menu.hpp"
 #include "song_player.hpp"
 #include "symbols.hpp"
@@ -136,6 +138,8 @@ inline constexpr float kStaffTop = 62.0F;
 inline constexpr float kStaffWidth = 150.0F;
 inline constexpr float kStaffNotesLeft = 14.0F;
 inline constexpr float kStaffNotePitch = 17.0F;
+inline constexpr float kStaffColouredSize = 13.0F;
+inline constexpr float kListColouredSize = 11.0F;
 inline constexpr float kNotesSize = 10.0F;
 inline constexpr float kListNotesLeft = 132.0F;
 inline constexpr float kListNotesGap = 4.0F;
@@ -352,6 +356,14 @@ void drawStaffNotes(MenuCanvas &canvas, int32_t song) {
       kStaffTop + kMenuStaffTop + kMenuStaffGap * static_cast<float>(kSongNotes - 1);
   for (uint32_t i = 0; i < notes[0]; ++i) {
     const uint8_t note = notes[1 + i];
+    if (deviceInUse() == HostDevice::Touch) {
+      drawColouredNote(canvas, kAtlasNote, note,
+                       kSongsPanel.left + kStaffNotesLeft + kStaffNotePitch * static_cast<float>(i),
+                       kBottom - kMenuStaffGap * static_cast<float>(note) -
+                           kStaffColouredSize * (kNoteHead - 0.5F),
+                       kStaffColouredSize);
+      continue;
+    }
     canvas.text(kMenuTextSongNotesPitch + note,
                 kSongsPanel.left + kStaffNotesLeft + kStaffNotePitch * static_cast<float>(i),
                 kBottom - kMenuStaffGap * static_cast<float>(note), Align::Centre, kNotesSize,
@@ -396,7 +408,15 @@ void drawSongsTab(MenuCanvas &canvas) {
                        wordsHeight(kSongsPanel, top), kWordsSize, Ink::Dark);
   }
   for (int32_t i = 0; i < kSongRows; ++i) {
-    if (rowSong(i) != kSongOcarina && songLearned(rowSong(i))) {
+    if (rowSong(i) == kSongOcarina || !songLearned(rowSong(i))) {
+      continue;
+    }
+    if (deviceInUse() == HostDevice::Touch) {
+      // Nothing presses a note on touch, so it has its colour instead.
+      drawColouredSong(
+          canvas, kAtlasNote, songNotes(static_cast<uint8_t>(rowSong(i))), kListNotesLeft,
+          kListTop + kRowPitch * static_cast<float>(i) + kRowHeight / 2.0F, kListColouredSize);
+    } else {
       canvas.text(kMenuTextSongNotes + i, kListNotesLeft,
                   kListTop + kRowPitch * static_cast<float>(i) + kRowHeight / 2.0F, Align::Left,
                   kListNotesSize, Ink::Dark);

@@ -38,3 +38,11 @@ far the game's touch page is shown small in the top left corner with its corner 
   OoT3D's files have one painting, which its page showed for both ocarinas too. They are made solid: the game's are thin in places, for a dark page.
 - [x] The art pin lacked the bubble Majora's Mask's HUD names, so a fresh checkout did not start that game.
 - [x] A hidden run's buttons did not reach the app's own pages (`PadInput::setButtons`).
+
+## 2027-01-02
+
+- [x] The song list no longer puts a song on a button, and the page behind it is gone, on every device: the pause menu's Songs page does that (the user:
+  "not needed imo because we can already do that from the menu").
+- [x] On touch the notes lie on the instrument too (the user: "place these on the ocarina please"), which is half as tall again there. In a lesson, whose
+  text has the instrument's place, they stay under the thumbs.
+- [x] On touch the notes are told by colour everywhere (docs/issues/0193).

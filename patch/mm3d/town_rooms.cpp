@@ -184,16 +184,17 @@ void cutPast(const RoomModel &model, uint16_t own, uint16_t other, Reach reach, 
         !town::joins(passage, own)) {
       continue;
     }
-    const town::Seam seam = town::seamOf(passage, exits);
-    const uint32_t axis = seam.axis == town::Axis::X ? 0 : 2;
-    Side side;
-    side.axis = axis;
-    side.way = static_cast<float>(passage.way);
-    side.line = seam.line - onPlan[axis];
-    side.low = seam.low - onPlan[2 - axis];
-    side.high = seam.high - onPlan[2 - axis];
-    side.reach = reach;
-    cutModel(model.cmb, side, cuts);
+    town::eachSeam(passage, exits, [&](const town::Seam &seam) {
+      const uint32_t axis = seam.axis == town::Axis::X ? 0 : 2;
+      Side side;
+      side.axis = axis;
+      side.way = static_cast<float>(passage.way);
+      side.line = seam.line - onPlan[axis];
+      side.low = seam.low - onPlan[2 - axis];
+      side.high = seam.high - onPlan[2 - axis];
+      side.reach = reach;
+      cutModel(model.cmb, side, cuts);
+    });
   }
 }
 
@@ -213,10 +214,11 @@ void releaseSecondRoom(void *play) {
   }
 }
 
-// The stand-in of the next section, put back when the real one goes.
-void showStandIn() {
-  putBack(standIn);
-  forget(standIn);
+// A room's file whole again, before the room or what is beside it goes: the game keeps a file it
+// has let go of, and gives the same one out again.
+void restore(Cuts &cuts) {
+  putBack(cuts);
+  forget(cuts);
 }
 
 void hideStandIn(void *play, uint16_t here) {
@@ -249,17 +251,21 @@ void place(const uint8_t *room, uint16_t own, uint16_t here) {
 // The two sections lie over each other past their lines: all on this side is this one's, with its
 // own copy of a third they both lead to, and past the line of each way into the next one the next
 // one's.
-void show(void *play, uint8_t *room, uint8_t *file, uint16_t here) {
-  const RoomModel model = modelOf(file);
-  if (model.cmb == nullptr || !startCuts(reaching, model.cmb)) {
-    return;
-  }
+void cutNext(const RoomModel &model, uint16_t here) {
   cutPast(model, next.entrance, here, Reach::Any, town::Exits::IntoOne, reaching);
   for (const town::Passage &passage : town::kPassages) {
     if (town::joins(passage, here) && !town::sameSection(passage.entrance, next.entrance)) {
       cutPast(model, next.entrance, passage.entrance, Reach::Whole, town::Exits::All, reaching);
     }
   }
+}
+
+void show(void *play, uint8_t *room, uint8_t *file, uint16_t here) {
+  const RoomModel model = modelOf(file);
+  if (model.cmb == nullptr || !startCuts(reaching, model.cmb)) {
+    return;
+  }
+  cutNext(model, here);
   addModel(room, model);
   takeCopy(reaching, room);
   place(room, next.entrance, here);
@@ -318,8 +324,8 @@ uint16_t nearestWay(const void *player, uint16_t here, uint16_t kept) {
 void destroyPlay(void *play) {
   dropJob();
   dropTownObjects();
-  forget(standIn);
-  forget(reaching);
+  restore(standIn);
+  restore(reaching);
   next.entrance = 0;
   destroyPlayGame(play);
   freeTownScenes();
@@ -331,6 +337,10 @@ bool townRoomReady(uint16_t entrance) {
 }
 
 void swapTownRooms(void *play, uint16_t back, uint16_t entrance) {
+  // What each is cut for changes with its part: the next one has no copy of a third section, the
+  // one in play has.
+  restore(standIn);
+  restore(reaching);
   auto *const first = reinterpret_cast<uint32_t *>(firstRoom(play));
   auto *const second = reinterpret_cast<uint32_t *>(secondRoom(play));
   for (uint32_t i = kRoomOwn / sizeof(uint32_t); i < kRoomSize / sizeof(uint32_t); ++i) {
@@ -338,10 +348,14 @@ void swapTownRooms(void *play, uint16_t back, uint16_t entrance) {
     first[i] = second[i];
     second[i] = word;
   }
-  const Cuts cuts = standIn;
-  standIn = reaching;
-  reaching = cuts;
   next.entrance = back;
+  const uint8_t *const room = secondRoom(play);
+  const RoomModel model = modelOf(guest::read<uint8_t *>(room, kRoomFile));
+  if (model.cmb != nullptr && startCuts(reaching, model.cmb)) {
+    takeCopy(reaching, room);
+    cutNext(model, entrance);
+  }
+  hideStandIn(play, entrance);
   place(firstRoom(play), entrance, entrance);
   place(secondRoom(play), back, entrance);
 }
@@ -362,10 +376,10 @@ void updateTownRooms(void *play) {
   if (next.entrance >> kEntranceSceneShift != way >> kEntranceSceneShift) {
     dropJob();
     dropTownObjects();
-    showStandIn();
+    restore(standIn);
     if (next.entrance != 0) {
+      restore(reaching);
       releaseSecondRoom(play);
-      forget(reaching);
     }
     next.entrance = 0;
     if (way != 0) {

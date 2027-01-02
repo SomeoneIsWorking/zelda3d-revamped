@@ -108,7 +108,6 @@ public:
         finishItemAssign();
       }
     } else if (ocarinaOut()) {
-      putSong(table, first);
     } else if (const int32_t song = menuSongShown(); song >= 0) {
       // The single-screen menus' Songs tab (pause_menu.cpp): A takes the song, as on Items.
       const int32_t taken = menuSongTaken();
@@ -159,20 +158,6 @@ public:
   }
 
 private:
-  // The song the app's list puts on a slot, by its row of the song table.
-  static void putSong(Slots &table, uint32_t first) {
-    volatile SlotLink &link = slotLink();
-    const uint32_t row = link.song_put[0];
-    const uint32_t slot = link.song_put[1];
-    link.song_put[0] = 0;
-    if (row == 0 || slot >= kSlotCount) {
-      return;
-    }
-    if (const uint8_t song = songOfRow(row - 1); song < kSongCount) {
-      table.assign(first, kSlotCount, 1U << slot, static_cast<uint8_t>(kFirstSong + song));
-    }
-  }
-
   // A file new to the slots: the items on the game's four buttons, and the ocarina on Down.
   static void seed(volatile Store *store) {
     Slots table(store->table);

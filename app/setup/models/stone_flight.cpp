@@ -25,6 +25,15 @@ constexpr double kCoplanar = 0.98;
 // its neighbours.
 constexpr int kSamples = 256;
 constexpr double kLeastSpan = 1.0;
+// This near half a step more, a flight takes the lower number: two rooms that both have it, one a
+// hair higher, get the same steps (Clock Town's from South to East, 100.4 and 100 high).
+constexpr double kHalfAtMost = 0.6;
+
+int stepsIn(double height, double rise) {
+  const double steps = height / rise;
+  const double whole = std::floor(steps);
+  return std::max(1, static_cast<int>(steps - whole > kHalfAtMost ? whole + 1 : whole));
+}
 
 } // namespace
 
@@ -57,7 +66,7 @@ std::optional<Flight> Flight::laid(const std::vector<Ramp> &ramps, std::vector<s
   if (std::min({out.highA_ - out.lowA_, out.highC_ - out.lowC_, out.highY_ - out.lowY_}) < 1) {
     return std::nullopt;
   }
-  out.steps_ = std::max(1, static_cast<int>(roundEven((out.highY_ - out.lowY_) / rise)));
+  out.steps_ = stepsIn(out.highY_ - out.lowY_, rise);
   out.spans_ = out.spansRead();
   return out;
 }

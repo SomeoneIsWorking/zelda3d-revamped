@@ -253,6 +253,15 @@
       ],
       "find": "\\{25:11\\}",
       "put": "{25:40}"
+    },
+    {
+      "why": "A choice taken with the menus' A, which a touch screen shows as its confirm button: the hour of the Song of Double Time and the place of the Song of Soaring.",
+      "only": [
+        "1BAD",
+        "1BB0"
+      ],
+      "find": "\\{25:1\\}",
+      "put": "{25:A}"
     }
   ]
 }

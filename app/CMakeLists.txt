@@ -166,12 +166,14 @@ target_sources(z3d PRIVATE $<IF:$<BOOL:${WIN32}>,src/term_signal_windows.cpp,src
     $<IF:$<BOOL:${WIN32}>,src/display_loss_windows.cpp,src/display_loss_posix.cpp>)
 if(ANDROID)
   target_sources(z3d PRIVATE src/chosen_folders_android.cpp src/handed_dumps_android.cpp
-    src/suspended_game_android.cpp)
+    src/suspended_game_android.cpp src/speed_request_android.cpp)
   # The app's half of a set-up from the computer.
   set(ANDROID_PORT_ROOT "$ENV{HOME}/repo/shared/android-port" CACHE PATH "Shared android-port checkout")
   target_include_directories(z3d SYSTEM PRIVATE "${ANDROID_PORT_ROOT}/android_port/native")
   # ANativeWindow.
-  target_link_libraries(z3d PRIVATE android)
+  target_link_libraries(z3d PRIVATE android ${CMAKE_DL_LIBS})
+else()
+  target_sources(z3d PRIVATE src/speed_request_none.cpp)
 endif()
 target_link_libraries(z3d PRIVATE AzaharCore::azahar_core z3d_setup_install lucent SDL3::SDL3 SDL3_ttf::SDL3_ttf SDL3_image::SDL3_image setup_ui::setup_ui bug_report::bug_report self_update::self_update rl_achievements game_suspend::game_suspend)
 target_include_directories(z3d PRIVATE "${Z3D_RMLUI_BACKENDS}")

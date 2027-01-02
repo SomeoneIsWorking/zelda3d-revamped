@@ -8,6 +8,7 @@
 #include "mod_swap.hpp"
 #include "pad_input.hpp"
 #include "slot_link.hpp"
+#include "speed_request.hpp"
 #include "frame_interpolation.hpp"
 
 #include <lucent/log.h>
@@ -32,6 +33,7 @@ Player::Left Player::run() {
   auto report = std::chrono::steady_clock::now() + kPacingReport;
   // The core paces itself (frame limit) and reads the pad through the window's event pump.
   Left left = Left::Closed;
+  SpeedRequest speed;
   while (!window_.closeRequested()) {
     if (window_.takeMenuRequest()) {
       left = Left::Menu;
@@ -74,6 +76,7 @@ Player::Left Player::run() {
       commands_();
     }
     emulator_.runFrames(1, recorder_ ? Emulator::Capture::Top : Emulator::Capture::None);
+    speed.shown();
     if (recorder_) {
       recorder_->add(emulator_.frame());
     }

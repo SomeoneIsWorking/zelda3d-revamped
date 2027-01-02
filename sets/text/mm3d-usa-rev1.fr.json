@@ -253,6 +253,15 @@
       ],
       "find": "Si vous le buvez avec\n\\{25:19\\}\\{25:1A\\}\\{25:18\\}\\{25:1B\\}, vous regagnerez peut-être\ndes",
       "put": "Si vous le buvez avec {25:19}{25:1A}{25:18}{25:1B},\nvous regagnerez peut-être\ndes"
+    },
+    {
+      "why": "A choice taken with the menus' A, which a touch screen shows as its confirm button: the hour of the Song of Double Time and the place of the Song of Soaring.",
+      "only": [
+        "1BAD",
+        "1BB0"
+      ],
+      "find": "\\{25:1\\}",
+      "put": "{25:A}"
     }
   ]
 }

@@ -1,5 +1,7 @@
 #include "imaging/prompts.hpp"
 
+#include "../../../patch/common/note_colours.hpp"
+
 #include "imaging/channels.hpp"
 #include "imaging/png.hpp"
 #include "imaging/resize.hpp"
@@ -41,7 +43,9 @@ constexpr std::array kTouchDrawings{
     std::pair{std::string_view("stick down"), std::string_view("direction_down")},
     std::pair{std::string_view("stick left"), std::string_view("direction_left")},
     std::pair{std::string_view("stick right"), std::string_view("direction_right")}};
-constexpr std::array<std::string_view, 5> kNotes{"note l", "note r", "note y", "note x", "note a"};
+// Low to high, as note_colours.hpp has them.
+constexpr std::array<std::string_view, z3dmods::kNoteColourCount> kNotes{
+    "note l", "note r", "note y", "note x", "note a"};
 constexpr Colour kOutline{0, 0, 0, 255};
 constexpr Colour kCapInk{40, 40, 40, 255};
 // What is drawn here is drawn this many times larger and reduced.
@@ -70,6 +74,17 @@ constexpr double kHeld = 0.5;
 
 Size larger(Size size) {
   return {size.width * kSupersample, size.height * kSupersample};
+}
+
+// A drawing in white and black with its white in `colour`, 0xRRGGBB.
+Image inked(Image drawn, uint32_t colour) {
+  for (size_t at = 0; at + 3 < drawn.pixels.size(); at += 4) {
+    for (size_t channel = 0; channel < 3; ++channel) {
+      uint8_t &value = drawn.pixels[at + channel];
+      value = static_cast<uint8_t>(value * ((colour >> (16 - 8 * channel)) & 0xFFU) / 255U);
+    }
+  }
+  return drawn;
 }
 
 int dimmedValue(int value) {
@@ -138,9 +153,6 @@ Image dashHalf(Size size, bool starts) {
   return resize(layer, size, Filter::Lanczos);
 }
 
-// A table whose cells are the ocarina's notes.
-constexpr std::string_view kNoteTable = "note ";
-
 } // namespace
 
 const std::string &firstKey(const json::Value &cell) {
@@ -150,7 +162,7 @@ const std::string &firstKey(const json::Value &cell) {
 Image Prompts::shown(PromptDevice device, Size size, const json::Value &cell,
                      const AppKeys &keys) const {
   const bool keyed = cell.find("key") != nullptr;
-  if (device == PromptDevice::Touch && !(keyed && firstKey(cell).starts_with(kNoteTable))) {
+  if (device == PromptDevice::Touch) {
     return touch(size, cell);
   }
   if (keyed && device == PromptDevice::Keyboard) {
@@ -328,9 +340,10 @@ Image Prompts::touch(Size size, const json::Value &cell) const {
     return glyph(size, kTouchSet, "stick", dimmed);
   }
   const std::string &key = json::string(json::array(*bindings).at(0));
-  // The ocarina's own touch screen has the pad's letters on its notes (app/src/ocarina_screen.cpp).
-  if (std::ranges::find(kNotes, std::string_view(key)) != kNotes.end()) {
-    return pad(size, cell, kPadSet);
+  // No button of the touch screen's plays a note, so its colour tells it (note_colours.hpp).
+  if (const auto *note = std::ranges::find(kNotes, std::string_view(key)); note != kNotes.end()) {
+    return inked(glyph(size, kHudSet, "note", dimmed),
+                 z3dmods::kNoteColours[static_cast<size_t>(note - kNotes.begin())]);
   }
   const auto *drawing = std::ranges::find(kTouchDrawings, std::string_view(key),
                                           &std::pair<std::string_view, std::string_view>::first);

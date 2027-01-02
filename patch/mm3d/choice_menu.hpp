@@ -17,6 +17,8 @@ void clickChoice();
 void drawPresentItem(void *manager, void *layout, int32_t queue, int32_t order);
 void drawPresentMask(void *manager, void *layout, int32_t queue, int32_t order);
 void drawPresentPhoto(void *manager, void *layout, int32_t queue, int32_t order);
+// A touch on the page of the hours, across the top screen, as the game's own page has it.
+void readLapTimeTouch(void *status);
 void drawLapTime(void *manager, void *layout, int32_t queue, int32_t order);
 
 } // namespace z3dmods::mm3d

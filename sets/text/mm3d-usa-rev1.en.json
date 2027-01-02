@@ -250,6 +250,15 @@
       ],
       "find": "Use it from a slot and snap pictographs\nwith \\{25:1\\}\\. You can keep only one\nshot at a time\\.",
       "put": "Use it from a slot and snap\npictographs with {25:1}. You can\nkeep only one shot at a time."
+    },
+    {
+      "why": "A choice taken with the menus' A, which a touch screen shows as its confirm button: the hour of the Song of Double Time and the place of the Song of Soaring.",
+      "only": [
+        "1BAD",
+        "1BB0"
+      ],
+      "find": "\\{25:1\\}",
+      "put": "{25:A}"
     }
   ]
 }

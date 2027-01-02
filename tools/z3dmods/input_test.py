@@ -834,12 +834,28 @@ def _ocarina_slot(session: Session, pad: Gamepad, file_1: Callable[[Session], No
     session.shot("still-out")
 
 
+def _song_on_up(session: Session, pad: Gamepad, right: int, down: int) -> None:
+    """A song of the Songs tab, `right` tabs on and `down` rows under its first, put on the D-pad's Up."""
+    pad.button("start")
+    session.wait(2)
+    for _ in range(right):
+        pad.trigger("righttrigger")
+        session.wait(1)
+    for _ in range(down):
+        pad.stick(0, 32767, 0.12)
+        session.wait(0.25)
+    _take(session, pad, lambda: pad.dpad("up"))
+    session.shot("song-on-up")
+    pad.button("b")
+    session.wait(2)
+
+
 def _slots(session: Session, pad: Gamepad) -> None:
     """OoT3D's item slots from a real pad and keyboard, in a file with items, the ocarina and
     songs and no slot set but the ocarina's: Menu opens the Items tab, where A takes the item under
     the cursor for Y, RB, the D-pad's Right and LB with A, and B closes; in play each uses its
     item, and 1 on the keyboard uses Y's with the HUD on key caps. The D-pad's Down brings
-    the ocarina out, RB its song list, where X and the D-pad's Up put Epona's Song on Up, which
+    the ocarina out; the Songs tab puts Epona's Song on the D-pad's Up, which
     plays it in play."""
     _oot3d_file_1(session)
     session.shot("play")
@@ -882,23 +898,11 @@ def _slots(session: Session, pad: Gamepad) -> None:
     pad.dpad("down")
     session.wait(3)
     session.shot("ocarina")
-    pad.button("rb")
-    session.wait(1)
-    # From Zelda's Lullaby down to Epona's Song.
-    pad.stick(0, 32767, 0.2)
-    session.wait(0.5)
-    session.shot("song-list")
-    pad.button("x")
-    session.wait(0.5)
-    session.shot("song-slots")
-    pad.dpad("up")
-    session.expect("put on slot 3", 5)
-    session.wait(0.5)
-    pad.button("b")
-    session.wait(0.5)
     # Put away: the pad's B is a note here.
     pad.button("a")
     session.wait(2.5)
+    # From Zelda's Lullaby down to Epona's Song.
+    _song_on_up(session, pad, 3, 1)
     session.shot("play-song-slot")
     pad.dpad("up")
     for shot in range(4):
@@ -997,7 +1001,7 @@ def _slots_mm3d(session: Session, pad: Gamepad) -> None:
     a bottle and songs and no slot set but the ocarina's: Menu opens the Items tab, where A takes
     the bow for Y, the bombs for RB and the D-pad's Right and the bottle for LB with A; in play each
     uses its item, and 1 on the keyboard the bow with the HUD on key caps. The D-pad's Down
-    brings the ocarina out, RB its song list, where X and the D-pad's Up put the Song of Time on Up;
+    brings the ocarina out; the Songs tab puts the Song of Time on the D-pad's Up;
     in play a tap of Up does nothing and Up held plays it."""
     _mm3d_file_1(session)
     session.shot("play")
@@ -1040,20 +1044,10 @@ def _slots_mm3d(session: Session, pad: Gamepad) -> None:
     pad.dpad("down")
     session.wait(3)
     session.shot("ocarina")
-    pad.button("rb")
-    session.wait(1)
-    session.shot("song-list")
-    pad.button("x")
-    session.wait(0.5)
-    session.shot("song-slots")
-    pad.dpad("up")
-    session.expect("put on slot 3", 5)
-    session.wait(0.5)
-    pad.button("b")
-    session.wait(0.5)
     # And the ocarina away.
     pad.button("b")
     session.wait(2.5)
+    _song_on_up(session, pad, 3, 0)
     session.shot("play-song-slot")
     pad.dpad("up")
     session.wait(3)
@@ -3923,11 +3917,13 @@ def _touch_only(fingers: Fingers, wanted: set[str]) -> None:
         raise RuntimeError(f"no touch button {sorted(missing)}; up are {sorted(fingers.buttons())}")
 
 
-def _touch_play(session: Session, pad: Gamepad, fingers: Fingers, way: float) -> None:
+def _touch_play(session: Session, pad: Gamepad, fingers: Fingers, way: float,
+                standing: set[str] = TOUCH_PLAY) -> None:
     """Play's moves by finger: the stick, the camera, the sword, a target held under it, the
     shield, a roll on the action, the first person, and the pad taking over and giving back. `way` is
-    where the stick leans, as a share of the window's height: -0.12 ahead, 0.12 back, to a free floor."""
-    _touch_only(fingers, TOUCH_PLAY)
+    where the stick leans, as a share of the window's height: -0.12 ahead, 0.12 back, to a free floor;
+    `standing` is what there is to press before."""
+    _touch_only(fingers, standing)
     session.shot("play")
     x, y = TOUCH_THUMB
     fingers.down(x, y)
@@ -4073,7 +4069,8 @@ def _touch_mm3d(session: Session, pad: Gamepad) -> None:
     """MM3D by touch, as _touch."""
     fingers = Fingers(session)
     _touch_file_1(session, fingers, "mm3d")
-    _touch_play(session, pad, fingers, 0.12)
+    # Tatl hovers over the statue File 1 stands before, where the action would do nothing.
+    _touch_play(session, pad, fingers, 0.12, TOUCH_PLAY - {"action"})
     _touch_menus(session, fingers, TOUCH_ITEMS_MM3D, fingers.tap_top)
 
 
@@ -4094,6 +4091,10 @@ def _touch_statue_mm3d(session: Session, fingers: Fingers) -> None:
             # "No", on its own row.
             asked = True
             session.shot("question")
+            # A key brings the answers back into the box.
+            session.key("stick", "up", 0.1)
+            session.wait(0.5)
+            session.shot("question-keys")
             fingers.tap(*answer)
         else:
             fingers.tap(0.7, 0.3)
@@ -4112,11 +4113,11 @@ def _touch_statue_mm3d(session: Session, fingers: Fingers) -> None:
 # The ocarina's slot in both games' slots files.
 TOUCH_OCARINA = "slot5"
 # The app's ocarina screen (app/src/ocarina_screen.hpp), by the names its zones are logged with: the notes low to high,
-# what puts the ocarina away, the song list's button, its Back and what puts a song on a slot, its songs and the slots.
+# what puts the ocarina away, the song list's button, its Back and its songs.
 OCARINA_NOTES = {"oot3d": ("l", "r", "y", "x", "b"), "mm3d": ("l", "r", "y", "x", "a")}
 OCARINA_AWAY = {"oot3d": "a", "mm3d": "b"}
-OCARINA_SONGS, OCARINA_BACK, OCARINA_PUT = "ocarina0", "ocarina1", "ocarina2"
-OCARINA_ROW, OCARINA_SLOT = 16, 64
+OCARINA_SONGS, OCARINA_BACK = "ocarina0", "ocarina1"
+OCARINA_ROW = 16
 # What the app logs as the ocarina comes out.
 IN_OCARINA = "the screen is for the ocarina"
 # The notes, twice over, of Zelda's Lullaby and of Epona's Song, which a town takes without a cutscene.
@@ -4127,8 +4128,8 @@ OCARINA_LIST_SONG = {"oot3d": 3, "mm3d": 2}
 
 
 def _touch_ocarina(session: Session, pad: Gamepad, game: str) -> None:
-    """The ocarina taken out by its slot and played by taps on its notes; its song list opened, a song of it put on a
-    slot, the list left, the ocarina put away, and out again a song played by its notes."""
+    """The ocarina taken out by its slot and played by taps on its notes; its song list opened and
+    left, the ocarina put away, and out again a song played by its notes."""
     fingers = Fingers(session)
     _touch_file_1(session, fingers, game)
     if game == "mm3d":
@@ -4150,16 +4151,6 @@ def _touch_ocarina(session: Session, pad: Gamepad, game: str) -> None:
     fingers.place(OCARINA_BACK)
     session.wait(0.5)
     session.shot("song-list")
-    fingers.press(OCARINA_PUT)
-    session.wait(0.5)
-    fingers.press(f"ocarina{OCARINA_ROW + OCARINA_LIST_SONG[game]}")
-    fingers.place(f"ocarina{OCARINA_SLOT}")
-    session.wait(0.5)
-    session.shot("slots")
-    fingers.press(f"ocarina{OCARINA_SLOT}")
-    session.expect("put on slot 0", 5)
-    session.wait(0.5)
-    session.shot("song-on-slot")
     fingers.press(OCARINA_BACK)
     fingers.place(OCARINA_SONGS)
     session.wait(0.5)
@@ -4227,7 +4218,7 @@ def _ocarina_keys(session: Session, pad: Gamepad, game: str, first: Callable[[Se
 
 def _ocarina_list(session: Session, pad: Gamepad, game: str, first: Callable[[Session], None]) -> None:
     """A song played straight from the ocarina's song list: by a click on it and by the action's key; the list left by
-    the key that goes back with the ocarina still out, and a song put on a key of the slots."""
+    the key that goes back with the ocarina still out."""
     zones = Fingers(session)
     first(session)
     row = OCARINA_LIST_SONG[game]
@@ -4263,11 +4254,6 @@ def _ocarina_list(session: Session, pad: Gamepad, game: str, first: Callable[[Se
     session.key("play", "action")
     played("key")
     opened("list-left")
-    session.key("menu", "x")
-    session.wait(0.5)
-    session.shot("slots")
-    session.key("slot", "1")
-    session.expect("put on slot 1", 5)
     session.key("name", "b")
     zones.place(OCARINA_SONGS)
     session.wait(1)

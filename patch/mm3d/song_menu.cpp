@@ -4,6 +4,7 @@
 // slots.
 #include "song_menu.hpp"
 
+#include "../common/coloured_notes.hpp"
 #include "../common/guest.hpp"
 #include "../common/song_sequence.hpp"
 #include "menu_pointer.hpp"
@@ -44,6 +45,8 @@ inline constexpr float kStaffWidth = 150.0F;
 inline constexpr float kStaffNotesLeft = 14.0F;
 inline constexpr float kStaffNotePitch = 17.0F;
 inline constexpr float kStaffNoteSize = 9.0F;
+inline constexpr float kStaffColouredSize = 13.0F;
+inline constexpr float kListColouredSize = 11.0F;
 inline constexpr float kDoesTop = 104.0F;
 inline constexpr float kDoesSize = 9.0F;
 inline constexpr float kSlotsTop = 148.0F;
@@ -99,6 +102,11 @@ const MenuPrompt &prompt() {
   return listed ? kPlayListed : kPlay;
 }
 
+// Nothing presses a note on touch, so it has its colour instead.
+bool byTouch() {
+  return static_cast<HostDevice>(slotLink().device) == HostDevice::Touch;
+}
+
 void drawStaff(MenuCanvas &canvas, uint32_t row) {
   canvas.piece(kAtlasStaff, kDetailLeft, kStaffTop, kStaffWidth, kAtlasStaff.height);
   const uint8_t *buttons = songs::buttons(row);
@@ -107,6 +115,14 @@ void drawStaff(MenuCanvas &canvas, uint32_t row) {
       kStaffTop + kMenuStaffTop + kMenuStaffGap * static_cast<float>(kSongNotes - 1);
   for (uint32_t i = 0; i < count; ++i) {
     const uint8_t note = buttons[1 + i];
+    if (byTouch()) {
+      const float height = kMenuStaffGap * static_cast<float>(note);
+      drawColouredNote(canvas, kAtlasNote, note,
+                       kDetailLeft + kStaffNotesLeft + kStaffNotePitch * static_cast<float>(i),
+                       bottom - height - kStaffColouredSize * (kNoteHead - 0.5F),
+                       kStaffColouredSize);
+      continue;
+    }
     canvas.text(texts.staff[i], kMenuTextSongNotesPitch + note,
                 kDetailLeft + kStaffNotesLeft + kStaffNotePitch * static_cast<float>(i),
                 bottom - kMenuStaffGap * static_cast<float>(note), Align::Centre, kStaffNoteSize,
@@ -233,7 +249,10 @@ void drawSongMenu(void *manager) {
     canvas.piece(known ? kAtlasDotOn : kAtlasDotOff, kDotLeft, middle - kAtlasDotOn.height / 2.0F);
     canvas.text(texts.names[i], songRowName(i), kNameLeft, middle, Align::Left, kListTextSize,
                 known ? Ink::Dark : Ink::Faded);
-    if (learned(entry)) {
+    if (learned(entry) && byTouch()) {
+      drawColouredSong(canvas, kAtlasNote, songs::buttons(songs::learnedRow(save(), entry)),
+                       kNotesLeft, middle, kListColouredSize);
+    } else if (learned(entry)) {
       canvas.text(texts.notes[i], kMenuTextSongNotes + static_cast<int32_t>(entry), kNotesLeft,
                   middle, Align::Left, kListTextSize, Ink::Dark);
     }

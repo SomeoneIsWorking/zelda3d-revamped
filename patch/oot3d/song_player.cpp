@@ -39,14 +39,6 @@ const uint8_t *songNotes(uint8_t song) {
                                            kSongRows[song] * kOcarinaSongButtonsSize);
 }
 
-uint8_t songOfRow(uint32_t row) {
-  uint8_t song = 0;
-  while (song < kSongCount && kSongRows[song] != row) {
-    ++song;
-  }
-  return song;
-}
-
 void playSong(uint8_t song) {
   if (song < kSongCount) {
     sequence.play(songNotes(song));

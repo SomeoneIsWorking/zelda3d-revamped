@@ -14,6 +14,8 @@ namespace {
 
 constexpr uint32_t kPage = 0x1000;
 constexpr size_t kBssSize = 0x3C;
+// The memory mode is the byte's high half.
+constexpr size_t kMemoryModeFlags = 0x20E;
 
 uint32_t pages(uint32_t size) {
   return (size + kPage - 1) & ~(kPage - 1);
@@ -54,6 +56,8 @@ CodeLayer codeLayer(const Kit &kit, const GameSet &set, Bytes code, Bytes exhead
   }
   const auto payloadEnd = static_cast<uint32_t>(json::integer(json::at(hooks, "payload_end")));
   write(exheader, kBssSize, pages(payloadEnd - dataEnd));
+  exheader.at(kMemoryModeFlags) =
+      static_cast<uint8_t>((exheader.at(kMemoryModeFlags) & 0x0F) | (set.game->memoryMode << 4));
   return {.code = std::move(code),
           .patch = readFile(kit.path(built + "/code.ips")),
           .exheader = std::move(exheader)};

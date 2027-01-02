@@ -37,8 +37,8 @@ public:
   [[nodiscard]] Image glyph(Size size, std::string_view set, std::string_view name,
                             bool dimmed = false) const;
   // What a prompt cell of the edit table (sets/hud/) shows on a device: the pad's buttons, the
-  // app's keys where it names any, or what a finger presses. The ocarina's notes keep their keys'
-  // digits on touch, where they are told apart by them.
+  // app's keys where it names any, or what a finger presses. The ocarina's notes are
+  // coloured on touch, where no button plays them.
   [[nodiscard]] Image shown(PromptDevice device, Size size, const json::Value &cell,
                             const AppKeys &keys) const;
   // What it shows on a pad whose glyphs are `set`: its `glyph`, four of them as
@@ -46,7 +46,8 @@ public:
   // pressed one. Nothing for a cell of touch's alone.
   [[nodiscard]] Image pad(Size size, const json::Value &cell, std::string_view set) const;
   // The cap of the keys the cell's `key` names, or the mouse button's; the drawing its `cap` names
-  // where that is no key; for a cell with a `dash`, that half of the dash between a range's two caps.
+  // where that is no key; for a cell with a `dash`, that half of the dash between a range's two
+  // caps.
   [[nodiscard]] Image key(Size size, const json::Value &cell, const AppKeys &keys) const;
   // The silhouette of what a finger presses for it, by the first key the cell names: a slot's ring,
   // the button of a verb, or a tap on what the prompt stands beside; the drawing its `touch` names

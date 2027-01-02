@@ -1,7 +1,7 @@
 // The ocarina's screen, drawn by the app over the game's picture in both games: the five notes as
-// buttons, where the thumbs are on touch and on the instrument's picture elsewhere, the
+// buttons on the instrument's picture (under the thumbs on touch while a text has its place), the
 // notes just played on a staff over it, what puts the ocarina away, and the list of the learned
-// songs, from which one is played or put on an item slot. The game stays on its own page that takes
+// songs, from which one is played. The game stays on its own page that takes
 // notes, which the patch draws nothing of; what the app knows of it and asks of it goes through the
 // link block (slot_link.hpp). While the list is up the game gets nothing of what is held.
 #pragma once
@@ -51,10 +51,6 @@ struct HudPen {
   std::function<float(const Prompt &, float size)> promptWide;
   // The game's picture of the instrument in hand, that many pixels tall; empty without one.
   std::function<Instrument(float tall)> instrument;
-  // What an item slot holds.
-  std::function<void(size_t slot, const ViewRect &)> slot;
-  // Where the slot's touch button is in play; nothing for one without.
-  std::function<std::optional<ViewRect>(size_t slot)> slotPlace;
   // A finger or the mouse presses it there.
   std::function<void(TouchTarget, const ViewRect &)> zone;
 };
@@ -84,14 +80,12 @@ public:
   void draw(const HudPen &pen);
 
 private:
-  enum class Page : uint8_t { Play, List, Slots };
+  enum class Page : uint8_t { Play, List };
   // What a finger presses of it besides the notes and what puts the ocarina away, which are the
-  // game's buttons; then the songs of the list, then the slots.
+  // game's buttons; then the songs of the list.
   static constexpr uint8_t kSongs = 0;
   static constexpr uint8_t kBack = 1;
-  static constexpr uint8_t kPut = 2;
   static constexpr uint8_t kFirstRow = 16;
-  static constexpr uint8_t kFirstSlot = 64;
 
   struct Entry {
     size_t song = 0;
@@ -99,15 +93,10 @@ private:
   };
 
   void open();
-  void showList();
   // Back to the notes; the game gets the pad again once everything is let go.
   void close();
   void choose(size_t entry);
-  void chooseSlots(size_t entry);
-  // The song the cursor is on, on a slot.
-  void put(size_t slot);
   void readList(const MenuPad &now);
-  void readSlots(const MenuPad &now);
   void pressed(uint8_t what);
   void listen();
 
@@ -117,7 +106,7 @@ private:
                                  float room);
   void drawStaff(const HudPen &pen, float foot);
   void drawList(const HudPen &pen);
-  void drawSlots(const HudPen &pen);
+  void drawNote(const HudPen &pen, size_t note, SDL_FPoint at, float size);
   // A plate with what presses it and its word; how wide it is, placed by `right` from its right
   // side.
   struct Key {
@@ -135,9 +124,7 @@ private:
     std::string_view songs;
     std::string_view away;
     std::string_view play;
-    std::string_view put;
     std::string_view back;
-    std::string_view choose;
   };
   static const Words &wordsOf(uint8_t language);
 
@@ -150,13 +137,10 @@ private:
   // The list's songs, and the one the cursor is on.
   std::vector<Entry> entries_;
   size_t cursor_ = 0;
-  // Touch: the next song tapped goes on a slot.
-  bool putting_ = false;
   // The list is gone and the pad still held as it was.
   bool letGo_ = false;
   MenuPad before_;
   bool songsBefore_ = false;
-  uint16_t slotsBefore_ = 0;
   // The notes played, the ones sounding as last seen, and when the last one was played, in
   // SDL_GetTicks' milliseconds.
   std::vector<uint8_t> played_;

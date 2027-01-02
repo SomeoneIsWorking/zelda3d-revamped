@@ -54,7 +54,6 @@ FIELDS = (
     Field("text_up", "uint8_t", 1, 1, "patch: 1 while a text box is up, which can lie anywhere on the screen: the app's HUD keeps only its counters"),
     Field("ocarina", "uint8_t", 1, 1, "patch: the OcarinaState, for the app's ocarina screen"),
     Field("ocarina_notes", "uint8_t", 1, 1, "patch: the notes that sound while the ocarina is out, bit n for note n, 0 to 4 low to high"),
-    Field("song_put", "uint8_t", 1, 2, "app: a song to put on a slot: its row of the song table plus one, then the slot; the patch does it and writes 0"),
     Field("answers", "uint8_t", 1, 1, "patch: how many answers the text that is up waits for one of, 0 for none"),
     Field("answer_rows", "float", 4, 2, "patch: with answers, the middle of the first one's row on the top screen, from its top, and how much lower the next is"),
     Field("answer_on", "uint8_t", 1, 1, "patch: with answers, the one the game's cursor is on"),

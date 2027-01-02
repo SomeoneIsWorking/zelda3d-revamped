@@ -30,3 +30,7 @@ touch, and the play keys on a keyboard. Ocarina's staff has cells keyed `note l`
 
 Hidden runs on the PC, 2027-01-01: the Song of Time and Epona's Song played on touch show all five notes as on the play screen, the Song of Time on the
 keyboard the keys 3, 1, 2. Not yet seen on the phone, nor a song played in Ocarina.
+
+**By colour, 2027-01-02.** The user, of the Songs pages: "for touch, I think it can be just colored notes since notes aren't assigned to buttons, for all UIs".
+The ocarina's own screen, both games' Songs pages, the song list and the staff in the text box have five coloured notes on touch
+(`patch/common/note_colours.hpp`), and the pad's buttons or the keys otherwise. Seen on the PC with touch: the ocarina's screen and the staff as the Song of Double Time plays.

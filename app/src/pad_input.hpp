@@ -213,7 +213,7 @@ public:
   void bindGame(std::string_view titleId);
   // The table from the next readHost on, and whether the ocarina's screen is up.
   void setMode(PadMode mode, bool ocarinaUp = false) {
-    mode_ = assigns_ ? PadMode::Assign : mode;
+    mode_ = mode;
     ocarinaUp_ = ocarinaUp;
   }
   [[nodiscard]] PadMode mode() const {
@@ -231,12 +231,6 @@ public:
   // The game gets nothing of what is held, which a keyboard over it reads as a menu does.
   void withhold(bool withheld) {
     withheld_ = withheld;
-  }
-  // The app's own screen takes a slot: the host's inputs are the slots', and the game still gets
-  // nothing of them (withhold).
-  void assignSlots(bool assigns) {
-    assigns_ = assigns;
-    mode_ = assigns ? PadMode::Assign : PadMode::ByName;
   }
   // The ocarina's note `note`, 0 to 4 low to high: the 3DS button that plays it in this game, and
   // what presses it. What puts the ocarina away.
@@ -409,7 +403,6 @@ private:
   uint64_t backUntil_ = 0;
   bool typing_ = false;
   bool withheld_ = false;
-  bool assigns_ = false;
   bool songsHeld_ = false;
   uint16_t slots_ = 0;
   bool chord_ = false;

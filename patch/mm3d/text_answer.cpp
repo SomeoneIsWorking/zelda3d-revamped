@@ -4,8 +4,10 @@
 
 #include "../common/guest.hpp"
 #include "game.hpp"
+#include "pause_menu.hpp"
 #include "play_update.hpp"
 #include "symbols.hpp"
+#include "ui_widget.hpp"
 
 namespace z3dmods::mm3d {
 namespace {
@@ -19,6 +21,8 @@ inline constexpr uint32_t kWorldY = 7 * sizeof(float);
 
 constinit TextAnswer textAnswer{};
 constinit TextLines lines{};
+// The cursor beside the answers is out of sight by us.
+bool cursorHidden = false;
 
 uint8_t *messageWindow() {
   return guest::read<uint8_t *>(guest::function<ManagerFn>(kMessageMgrGet)(), kMessageMgrWindow);
@@ -51,8 +55,24 @@ TextAnswers answersOf(void *play) {
 extern "C" void noteLetter(const uint8_t *text, uint32_t character, int32_t x, int32_t y) {
   const uint8_t *window = messageWindow();
   if (window != nullptr && guest::read<const uint8_t *>(window, kMessageWindowText) == text) {
-    lines.letter(guest::read<int32_t>(text, kTextGlyphCount) == 0, x, y, character);
+    lines.letter(guest::read<int32_t>(text, kTextGlyphCount), x, y, character);
   }
+}
+
+// The end of MessageWindow_Update, from hooks.s: the window draws the letters of its text that are
+// `printed`, and on touch none of the answers'.
+extern "C" void showLetters(const uint8_t *window, uint8_t *text, int32_t printed) {
+  const auto answers = guest::read<int32_t>(text, kMessageTextAnswers);
+  const bool hides = answers > 0 && deviceInUse() == HostDevice::Touch;
+  auto *cursor = guest::read<uint8_t *>(window, kMessageWindowCursor);
+  if (cursor != nullptr && (hides || (cursorHidden && answers > 0))) {
+    // Its blinking shows and hides it, so it has no size instead.
+    const float size = hides ? 0.0F : 1.0F;
+    ui::scale(cursor, size, size);
+  }
+  cursorHidden = hides;
+  const int32_t most = hides ? lines.before(answers) : printed;
+  guest::write<int32_t>(text, kTextShown, printed < most ? printed : most);
 }
 
 void answerText(void *play) {

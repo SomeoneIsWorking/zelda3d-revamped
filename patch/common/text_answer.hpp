@@ -1,6 +1,7 @@
 // A text's answers for a finger: how many there are, where their rows are and their words go to the
 // app, and the one it says was tapped is chosen and confirmed as the pad would
-// (tools/z3dmods/slot_link.py "answers").
+// (tools/z3dmods/slot_link.py "answers"). On touch, where the app has them as buttons, the box
+// draws its letters up to the first answer's only.
 #pragma once
 
 #include "slot_link.hpp"
@@ -12,10 +13,10 @@ namespace z3dmods {
 // The letters of the text box as the game lays them out, by line.
 class TextLines {
 public:
-  // Before the game places one: `first` in an empty text, with the pen at (x, y).
-  void letter(bool first, int32_t x, int32_t y, uint32_t character) {
+  // Before the game places one: after `before` others of its text, with the pen at (x, y).
+  void letter(int32_t before, int32_t x, int32_t y, uint32_t character) {
     // A text laid out again starts over, above or left of where the last letter was.
-    if (first || y < y_ || (y == y_ && x < x_ - kBack)) {
+    if (before == 0 || y < y_ || (y == y_ && x < x_ - kBack)) {
       count_ = 0;
       ++version_;
     }
@@ -23,6 +24,7 @@ public:
       if (count_ == kLines) {
         return;
       }
+      starts_[count_] = before;
       lengths_[count_++] = 0;
     }
     x_ = x;
@@ -46,6 +48,11 @@ public:
     }
   }
 
+  // How many letters the text has before the last `answers` lines.
+  [[nodiscard]] int32_t before(int32_t answers) const {
+    return answers <= count_ ? starts_[count_ - answers] : 0;
+  }
+
   [[nodiscard]] uint32_t version() const {
     return version_;
   }
@@ -57,6 +64,7 @@ private:
 
   uint16_t letters_[kLines][kAnswerLetters]{};
   int32_t lengths_[kLines]{};
+  int32_t starts_[kLines]{};
   int32_t count_ = 0;
   int32_t x_ = 0;
   int32_t y_ = 0;

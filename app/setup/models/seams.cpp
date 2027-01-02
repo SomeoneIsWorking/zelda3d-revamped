@@ -465,12 +465,13 @@ std::vector<Line> linesOf(size_t section, const Vec3 &centre) {
     if (!town::joins(passage, here)) {
       continue;
     }
-    const town::Seam seam = town::seamOf(passage, town::Exits::IntoOne);
-    const size_t axis = seam.axis == town::Axis::X ? 0 : 2;
-    lines.push_back({.axis = axis,
-                     .at = seam.line - origin.at(axis),
-                     .low = seam.low - origin.at(2 - axis),
-                     .high = seam.high - origin.at(2 - axis)});
+    town::eachSeam(passage, town::Exits::IntoOne, [&](const town::Seam &seam) {
+      const size_t axis = seam.axis == town::Axis::X ? 0 : 2;
+      lines.push_back({.axis = axis,
+                       .at = seam.line - origin.at(axis),
+                       .low = seam.low - origin.at(2 - axis),
+                       .high = seam.high - origin.at(2 - axis)});
+    });
   }
   return lines;
 }

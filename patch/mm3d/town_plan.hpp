@@ -41,6 +41,9 @@ struct Passage {
   int16_t middle; // of the way, across it
   // Where the picture changes over, if not at the line; of a pair the first's counts.
   int16_t picture = INT16_MIN;
+  // Where its part of that line begins, if not half way from the passage before it on the same
+  // side; of a pair the first's counts.
+  int16_t begins = INT16_MIN;
 };
 
 // In pairs, there and back.
@@ -51,7 +54,9 @@ inline constexpr Passage kPassages[] = {
     // passage at 611.
     {0xD230, Axis::X, 1, 450, -1117, 611},
     {0xD820, Axis::X, -1, 446, -1117},
-    {0xD210, Axis::X, 1, 800, -187}, // South to East, below
+    // South to East, below. From the house between the two ways on, whose roof both models have:
+    // East's square reaches up to it, where South has no ground.
+    {0xD210, Axis::X, 1, 800, -187, INT16_MIN, -380},
     {0xD870, Axis::X, -1, 800, -120},
     {0xD420, Axis::X, -1, -1304, -1100}, // South to West, by the stairs
     {0xD830, Axis::X, 1, -1304, -1100},
@@ -62,6 +67,19 @@ inline constexpr Passage kPassages[] = {
     {0xD860, Axis::X, 1, -1180, 680},
     {0xD250, Axis::X, 1, 960, -2437}, // North to East
     {0xD610, Axis::X, -1, 960, -2437},
+};
+
+// Beside a passage the next section can reach past its line, up to a wall of this one's: there the
+// picture changes over at the wall.
+struct Front {
+  uint16_t entrance; // of the pair's first
+  int16_t line;
+  int16_t low;
+  int16_t high;
+};
+
+inline constexpr Front kFronts[] = {
+    {0xD230, 486, -860, -380}, // East's flower bed, before the house between the ways to South
 };
 
 // The same passage the other way.
@@ -92,6 +110,20 @@ struct Seam {
   float high;
 };
 
+constexpr float earlier(float a, float b) {
+  return a < b ? a : b;
+}
+constexpr float later(float a, float b) {
+  return a > b ? a : b;
+}
+
+// Where the parts of two passages on one side meet, `before` being the one of the lower middle.
+constexpr float between(const Passage &before, const Passage &after) {
+  const Passage &pair = kPassages[static_cast<uint32_t>(&after - kPassages) & ~1U];
+  return pair.begins != INT16_MIN ? static_cast<float>(pair.begins)
+                                  : static_cast<float>(before.middle + after.middle) / 2;
+}
+
 constexpr Seam seamOf(const Passage &passage, Exits exits) {
   const Passage &pair = kPassages[static_cast<uint32_t>(&passage - kPassages) & ~1U];
   const uint16_t section = back(passage).entrance;
@@ -103,14 +135,30 @@ constexpr Seam seamOf(const Passage &passage, Exits exits) {
         other.way != passage.way) {
       continue;
     }
-    const float half = static_cast<float>(other.middle + passage.middle) / 2;
-    if (other.middle < passage.middle && half > seam.low) {
-      seam.low = half;
-    } else if (other.middle > passage.middle && half < seam.high) {
-      seam.high = half;
+    if (other.middle < passage.middle) {
+      seam.low = later(seam.low, between(other, passage));
+    } else if (other.middle > passage.middle) {
+      seam.high = earlier(seam.high, between(passage, other));
+    }
+  }
+  for (const Front &front : kFronts) {
+    if (front.entrance == pair.entrance) {
+      seam.high = earlier(seam.high, static_cast<float>(front.low));
     }
   }
   return seam;
+}
+
+// Every line of a passage's: its own and its fronts'.
+template <typename Use> constexpr void eachSeam(const Passage &passage, Exits exits, Use use) {
+  use(seamOf(passage, exits));
+  const Passage &pair = kPassages[static_cast<uint32_t>(&passage - kPassages) & ~1U];
+  for (const Front &front : kFronts) {
+    if (front.entrance == pair.entrance) {
+      use(Seam{pair.axis, static_cast<float>(front.line), static_cast<float>(front.low),
+               static_cast<float>(front.high)});
+    }
+  }
 }
 
 } // namespace z3dmods::mm3d::town

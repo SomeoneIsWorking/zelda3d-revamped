@@ -12,6 +12,8 @@ bool textUp();
 void updateSlotItems(void *play);
 // A text's answer the player tapped, given (text_answer.cpp).
 void answerText(void *play);
+// On touch the box leaves out the answers, which the app has as buttons (text_answer.cpp).
+void hideAnswers();
 // A letter about to be laid out by a text's renderer, where the pen is (text_answer.cpp).
 void noteLetter(const void *renderer, uint32_t character);
 // The buttons in a saved file as the game has them (slot_items.cpp).

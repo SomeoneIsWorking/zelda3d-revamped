@@ -26,6 +26,8 @@ inline constexpr float kTitleBarHeight = 30.0F;
 inline constexpr float kHourScale = (kTopHeight - kTitleBarHeight) / kTopHeight;
 inline constexpr PageFrame kHourFrame{(kTopWidth - kHourScale * kTouchWidth) / 2.0F,
                                       kTitleBarHeight, kHourScale};
+// Its corner buttons for A and B: no corner here has them, and its text names what to press.
+inline constexpr const char *kHourButtons[] = {"btn_quit_g", "btn_advance_g"};
 inline constexpr PageFrame kPhotoFrame{kTouchLeft, 0.0F, 1.0F};
 
 uintptr_t active() {
@@ -116,8 +118,27 @@ void drawPresentPhoto(void *manager, void *layout, int32_t /*queue*/, int32_t or
   drawLayoutGame(manager, layout, kDrawQueueTop2, order);
 }
 
+// The game looks for a touch where its own page has the hours (docs/ui.md "Choosing the hour").
+void readLapTimeTouch(void *status) {
+  const auto back = [status](uint32_t at, float from, float most) {
+    const float touch =
+        (static_cast<float>(guest::read<uint16_t>(status, at)) - from) / kHourFrame.scale;
+    guest::write(status, at,
+                 static_cast<uint16_t>(touch <= 0.0F  ? 0.0F
+                                       : touch > most ? most
+                                                      : touch + 0.5F));
+  };
+  back(kTouchStatusX, kHourFrame.left, kTouchWidth - 1.0F);
+  back(kTouchStatusY, kHourFrame.top, kTopHeight - 1.0F);
+}
+
 void drawLapTime(void *manager, void *layout, int32_t /*queue*/, int32_t order) {
   kHourFrame.place(layout);
+  for (const char *const name : kHourButtons) {
+    if (uint8_t *const button = ui::find(layout, name); button != nullptr) {
+      ui::setVisible(button, false);
+    }
+  }
   drawLayoutGame(manager, layout, kDrawQueueTop2, order);
 }
 

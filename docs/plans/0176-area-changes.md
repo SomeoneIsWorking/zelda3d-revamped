@@ -243,3 +243,10 @@ as after the second. Not looked at on the phone yet.
 so"). From the way out of South one looks down on the quay by the canal, of which the game has the walls only, and into the ends of two beams and a ledge of the
 pool's wall, cut at the line. Setup gives the quay a top of the pool's own ground, and the beams their ends (`app/setup/models/seams.cpp`, `kTops` and `kEnds`). Seen on the PC
 from the phone's place, with the camera low and high. Not yet seen on the phone.
+
+**Parts of the town missing at some crossings, 2027-01-02, fixed the same day** (the user, phone: "even more of the town disappeared"). The next section kept the cuts made for the section
+left before, and lost more with each crossing. Every crossing now gives both their triangles back and cuts the next one anew (`town_rooms.cpp`). On the PC East has the same 4,509
+triangles cut by every way into it, and none of them in the part that was missing. A step of the stairs at the line was out of place too (`stone_flight.cpp`).
+**The game ran out of memory, 2027-01-02, fixed the same day:** docs/issues/0200.
+
+**To do:** the next section's people and things come in at once; the user asks for a fade ("can they fade in instead?").

@@ -798,7 +798,7 @@ void PadInput::readHost() {
     gameHeld_ = false;
     state.buttons = {};
     state.sticks = {};
-    slots = assigns_ ? slots : uint16_t{0};
+    slots = 0;
     chord = false;
   }
   buttonsDown_.reset();

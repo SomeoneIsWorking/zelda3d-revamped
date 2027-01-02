@@ -101,7 +101,6 @@ public:
   [[nodiscard]] std::vector<uint8_t> songNotes(uint8_t row) const;
   // Plays the song of that row on the ocarina that is out, and puts it on a slot.
   void playSong(uint8_t row);
-  void putSong(uint8_t row, size_t slot);
   // Whether the running patch takes the free camera's turn (look()).
   [[nodiscard]] bool looks() const {
     return mode_ != PadMode::ByName;
@@ -141,7 +140,6 @@ private:
     uint32_t songTable = 0;
     uint32_t songRow = 0;
     uint32_t heardSong = 0;
-    uint32_t songPut = 0;
     uint32_t answers = 0;
     uint32_t answerRows = 0;
     uint32_t answer = 0;
